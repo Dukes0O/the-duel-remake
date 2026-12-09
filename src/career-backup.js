@@ -240,17 +240,37 @@ export async function createCompleteCareerExport(storage, store=createIndexedDbB
   if(townRecords.some((record,index)=>!record||record.id!==townIds[index]))throw new Error('A saved town could not be read. No partial export was made.');
   return careerStringify({format:CAREER_FORMAT,version:2,exportedAt:now().toISOString(),entries,archives,townRecords});
 }
+// The records of these towns as the game would open them: an unfinished load is settled first, and a damaged record
+// gives way to the last good copy. Call it only under the town save lock. A town with nothing saved is undefined.
+export async function openedTownRecords(townStore, ids) {
+  const records = [];
+  for (const id of ids) {
+    const {town} = await townStore.load(id);
+    const [record] = await townStore.towns([id]);
+    records.push(town ? {...(record ?? {id, mayors: town.mayors}), town} : record);
+  }
+  return records;
+}
 // Adds the saved towns to a career export that was built without them, as the laptop copy is.
 export async function addTownRecords(text, storage, townStore) {
   const archive = careerParse(text);
   if (!has(archive.entries, TOWN_POINTER_KEY)) return text;
   const towns = await townApi(townStore);
-  const ids = towns.readTownPointer(storage);
-  const records = await towns.store.towns(ids);
-  if (records.some((record, index) => !record || record.id !== ids[index])) {
-    throw new Error('A saved town could not be read. No partial export was made.');
-  }
-  return careerStringify({ ...archive, townRecords: records });
+  // The same lock a career load holds, so a half-written load is never read, or settled as if it had failed.
+  const {withTownSaveLock: whileNoTownIsWritten} = await import('./town/town-store.js');
+  return whileNoTownIsWritten(async () => {
+    if (storage.getItem(TOWN_POINTER_KEY) !== archive.entries[TOWN_POINTER_KEY]) {
+      throw new Error('The career changed during export. Retry.');
+    }
+    const ids = towns.readTownPointer(storage);
+    const records = await openedTownRecords(towns.store, ids);
+    // A record that no career load would accept must never go into a file, or it would become the newest laptop copy.
+    if (records.some((record, index) => record?.id !== ids[index] || record.town?.id !== ids[index] ||
+      !Array.isArray(record.town.mayors))) {
+      throw new Error('A saved town could not be read. No partial export was made.');
+    }
+    return careerStringify({ ...archive, townRecords: records });
+  });
 }
 export function parseCareerExport(text) {
   let archive;

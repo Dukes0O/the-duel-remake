@@ -24,7 +24,7 @@ needs between the sardines and the sea lions (this round has two sea lions
 and three schools).
 
 Not shown: the otter (no model, held), the turtle's breath at the surface,
-sound. No frame was judged by eye; the cost is in `docs/changes/DEEP-LIFE.md`.
+sound. No frame was judged by eye; the cost is in `docs/THE_DEEP.md` section 5.1.
 
 ## Verdict (Claude, design lead, 25 October 2026)
 

@@ -19,6 +19,8 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
   const x = new Float32Array(capacity), y = new Float32Array(capacity), r = new Float32Array(capacity);
   const pin = new Float32Array(capacity), age = new Float32Array(capacity), life = new Float32Array(capacity);
   const travel = new Float32Array(capacity), vy = new Float32Array(capacity), sort = new Uint8Array(capacity);
+  // How soft each bead's edge is, as a share of the glass's own softness: the first drop is firmer, so that it is seen.
+  const soft = new Float32Array(capacity).fill(1);
   let count = 0, waiting = 0, hits = 0;
   const window = {width: 1, height: 1};
 
@@ -27,6 +29,7 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
     if (index === count) return;
     x[index] = x[count]; y[index] = y[count]; r[index] = r[count]; pin[index] = pin[count]; age[index] = age[count];
     life[index] = life[count]; travel[index] = travel[count]; vy[index] = vy[count]; sort[index] = sort[count];
+    soft[index] = soft[count];
   }
   function absorb(into, from) {
     const a = r[into] ** 3, b = r[from] ** 3, sum = a + b;
@@ -59,6 +62,7 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
       }
     } else count++;
     x[index] = px; y[index] = py; r[index] = radius; age[index] = 0; travel[index] = 0; vy[index] = 0; sort[index] = type;
+    soft[index] = 1;
     pin[index] = lens ? 0 : look.runRadiusMm * (.85 + rng.float() * .4);
     life[index] = lens ? look.lifeSeconds[0] + rng.float() * (look.lifeSeconds[1] - look.lifeSeconds[0]) : 0;
     return index;
@@ -94,6 +98,7 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
           const behind = count++;
           x[behind] = x[i]; y[behind] = y[i] - Math.sign(dy) * (r[i] + small); r[behind] = small; age[behind] = 0;
           travel[behind] = 0; vy[behind] = 0; sort[behind] = TRAIL; pin[behind] = look.runRadiusMm; life[behind] = 0;
+          soft[behind] = 1;
         }
       }
       // A running bead takes up the beads in its way.
@@ -129,10 +134,13 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
       if (lens) ageLens(dt); else moveBeads(dt, speedKmh);
     },
     // A drop placed by hand. `sits`: it holds where it lands until something takes it (the first drop of the shower).
-    drop(px, py, radius, {sits = false} = {}) {
+    // `softness`: its edge, as a share of the glass's own softness. `seconds`: on the lens, how long it stays.
+    drop(px, py, radius, {sits = false, softness = 1, seconds} = {}) {
       hits++;
       const index = place(px, py, radius);
       if (sits && !lens) pin[index] = Math.max(pin[index], r[index] * 1.4);
+      soft[index] = softness;
+      if (lens && seconds > 0) life[index] = seconds;
       return index;
     },
     // Remove every bead the wiper passed over, between two angles about its pivot.
@@ -147,14 +155,16 @@ export function createRainGlass({kind = 'windscreen', capacity, seed = 0x52414e,
       return swept;
     },
     clear() { count = 0; waiting = 0; },
-    // Writes each bead for drawing: position, radius and how strongly it shows, then how far it is drawn out by its run.
+    // Writes each bead for drawing: position, radius and how strongly it shows; then how far it is drawn out by its run,
+    // how much it sags, and how soft its edge is.
     write(beads, shapes, toScreen = 1) {
       for (let i = 0; i < count; i++) {
         const fade = lens ? smooth((life[i] - age[i]) / 1.5) * smooth(age[i] / .12) : smooth(age[i] / .05);
         beads[i * 4] = x[i] * toScreen; beads[i * 4 + 1] = y[i] * toScreen; beads[i * 4 + 2] = r[i] * toScreen;
         beads[i * 4 + 3] = fade * (sort[i] === TRAIL ? .8 : 1);
-        shapes[i * 2] = 1 + Math.min(1.1, Math.abs(vy[i]) / Math.max(1, look.slideMmPerSecond ?? 1) * .45);
-        shapes[i * 2 + 1] = vy[i] === 0 ? look.sag ?? 0 : 0;
+        shapes[i * 3] = 1 + Math.min(1.1, Math.abs(vy[i]) / Math.max(1, look.slideMmPerSecond ?? 1) * .45);
+        shapes[i * 3 + 1] = vy[i] === 0 ? look.sag ?? 0 : 0;
+        shapes[i * 3 + 2] = soft[i];
       }
       return count;
     },

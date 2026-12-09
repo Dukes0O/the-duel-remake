@@ -1,13 +1,12 @@
 // HELI-RUSTWALL slice 3: the town's side of Kestrel One over the wall (src/town/town-heli.js). The fire on the Ridge comes as
-// Old Tam's report in his year, opens the Helipad, and is put out by the pilot or by Dune; what the helicopter did comes back
+// Old Tam's report in his year and is put out by the pilot or by Dune; what the helicopter did comes back
 // as commands; a town saved with all of it loads again. Pure town rules, memory only.
 import assert from 'node:assert/strict';
 import {createTown, deserializeTown, dispatchTownCommand, serializeTown, stepTown, registeredTownSystems, townReports, answerReport,
   TOWN_TIME, townNeighbourStanding} from '../src/town/index.js';
 import {TOWN_HELI, townHeliOf, townHelipad, scablandsVisitRefusal, townHeliSystem, scablandsHeliInputs} from '../src/town/town-heli.js';
-import {isOpen} from '../src/town/town-links.js';
 import {TOWN_CAPTIONS} from '../src/town/content/lines.js';
-import {REPORT_TEXT} from '../src/town/content/report-text.js';
+import {REPORT_TEXT} from '../src/machines/work/content/report-text.js';
 
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
@@ -25,14 +24,12 @@ ok(TOWN_HELI.ridgeFireYear === 6, 'the Ridge fire comes in Old Tam\'s year, Year
   town.tick = (BigInt(TOWN_HELI.ridgeFireYear - 1) * YEAR) - 2n * DAY;
   days(town, 1);
   ok(townHeliOf(town).ridgeFire === null && !town.heli, 'before Year 6 nothing burns and the town gains nothing');
-  ok(isOpen(town, {}, 'helipad') === 'Wait for the fire on the Ridge.', 'the Helipad waits for the fire on the Ridge');
   days(town, 2);
   const fire = townHeliOf(town).ridgeFire;
   ok(fire?.state === 'burning', 'in Year 6 the Ridge is on fire');
   const [report] = ridgeReports(town);
   ok(report && report.who === 'Old Tam' && report.where === 'The Ridge' && report.unanswered, 'Old Tam reports it');
   same(report.answers.map(answer => answer.id), ['fly', 'send-dune', 'leave'], 'fly yourself, send Dune, or leave it for now');
-  ok(isOpen(town, {}, 'helipad') === true, 'the fire opens the Helipad');
   // Ignored for the week, the report settles as "leave", and comes back on the first of the next month while it burns.
   days(town, 8);
   ok(ridgeReports(town).every(r => !r.unanswered) && townHeliOf(town).ridgeFire.state === 'burning', 'left alone, the fire keeps burning and Old Tam waits');

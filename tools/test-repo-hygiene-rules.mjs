@@ -171,7 +171,7 @@ try {
   test('change notes and card files follow the board', () => {
     const root = fixture('board-documents');
     put(root, 'docs/board/board.yaml', [
-      'completed: [DONE-1, DEEP-LIFE]',
+      'completed: [DONE-1]',
       'tasks:',
       '  - id: OPEN-1',
       '    status: backlog',
@@ -179,18 +179,17 @@ try {
       '  - id: CLOSED-1',
       '    status: merged',
     ].join('\n'));
-    for (const id of ['OPEN-1', 'DEEP-LIFE', 'DRIVE-LESSON-3', 'DRIVE-LESSON-FINISH',
-      'HELI-PAY-CONTINUE', 'LAB-TUNE', 'LESSONS-V2-LINES']) put(root, 'docs/changes/' + id + '.md');
+    put(root, 'docs/changes/OPEN-1.md');
     put(root, 'docs/board/cards/OPEN-1.md');
-    same(run(hygieneTool, root).report.failures, [], 'open work and the six legacy notes pass');
+    same(run(hygieneTool, root).report.failures, [], 'open work passes');
     const offenders = ['docs/changes/NEED-1.md', 'docs/changes/OPEN-10.md', 'docs/changes/DONE-1.md',
-      'docs/changes/CLOSED-1.md', 'docs/changes/LAB-TUNE-2.md', 'docs/board/cards/DONE-1.md',
-      'docs/board/cards/CLOSED-1.md', 'docs/board/cards/DEEP-LIFE.md'];
+      'docs/changes/CLOSED-1.md', 'docs/changes/LAB-TUNE.md', 'docs/board/cards/DONE-1.md',
+      'docs/board/cards/CLOSED-1.md'];
     for (const path of offenders) put(root, path);
     const {status, report} = run(hygieneTool, root);
     same(status, 1, 'stale board documents fail the command');
     same(report.failures.map(message => message.split(':')[0]).sort(), offenders.sort(),
-      'completed and unknown notes fail, and the note exception never covers a completed card');
+      'completed and unknown notes fail, with no exception by name, and so does a closed card file');
   });
 
   test('board document caps count blank and unterminated lines', () => {

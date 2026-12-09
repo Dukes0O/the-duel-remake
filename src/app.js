@@ -68,7 +68,7 @@ import {createShowBoard} from './show-board-client.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
@@ -76,11 +76,13 @@ import {night2Banked} from './world/jobs/night-2.js';
 import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
 import {arriveHiddenRoadVisitAtOnce} from './hidden-road-journey.js';
 import {OPEN_ROAM_ID, openRoamJob} from './world/open/roam-job.js';
+import {FAR_SIDE_VISIT} from './world/far-side/far-side-visit.js';
 import {NIGHT_2_SITES} from './world/jobs/night-2-sites.js';
 import {canSaveOpenArrival, savedRoamPoint, savePointAt} from './world/open/save-point-places.js';
 import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
 import {EXILE_REFUSAL, returningAfterAmends, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
+import {cabinetGoUp, withUnplayedScrap} from './world/open/parts/arcade.js';
 import {returnSneakSacks} from './world/open/home-sneak-rule.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
@@ -113,7 +115,7 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, CONTROLLER_HELP, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,arcadeControls,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
   configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,inputActions,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
@@ -611,6 +613,10 @@ export class App {
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
+      // PAD-ARCADE-AND-PAUSE: during any other talk the pad still pauses the game, as the keyboard's Escape does, and
+      // reaches nothing else. With the controls setup on, the setup's reader lets the pause through where no menu holds
+      // the pad (a cabinet's go hides its talk's menu).
+      else this._readGamepad(SIMULATION_STEP);
       this._frameStepping = true;
       try { this.duel.step(SIMULATION_STEP); }
       finally { this._frameStepping = false; }
@@ -668,7 +674,7 @@ export class App {
   _setDriveLessonPaint(car) {
     this._racePaint = getPaintAppearance(this.profile, car, {muddyHollowEnabled: true,
       yetiEnabled: this._switches().enabled('yeti'), labEnabled: this._switches().enabled('lab'),
-      deepEnabled: this._switches().enabled('the-deep'), wastelandTownEnabled: this._switches().enabled('wasteland-town')});
+      deepEnabled: this._switches().enabled('the-deep'), wastelandPaintsEnabled: this._switches().enabled('wasteland-paints')});
     this._racePaintCar = car;
   }
 
@@ -894,6 +900,7 @@ export class App {
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
     if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
+    if(definition.farSide===true)return this.startFarSideVisit(); // FAR-REGION
     return this._story.retryEmberJob(definition);
   }
   _restartAfterPeopleHarm(job) {
@@ -953,7 +960,7 @@ export class App {
     const legacySeed=this.duel.state.status==='menu'&&this.duel.seed!==this.seed?this.duel.seed>>>0:null;
     const selectedSeed=isRouteVariant(options.routeVariant)?getRouteVariant(options.routeVariant).seed:explicitSeed??legacySeed??this.getMenuSeed(stageIndex);
     this.seed=supportsRouteVariants(stage)?selectedSeed:1989;
-    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.runId=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
     this._settledMuddyHollowDeparture = null;
     this._stageStartCrashes=0;
@@ -1126,7 +1133,7 @@ export class App {
   }
   getPaintPreset(car,{menu=false}={}){
     if(menu||this.duel.state.status==='menu')return getPaintAppearance(this.profile,car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     return car===this._racePaintCar?this._racePaint:null;
   }
   getRoofLook(car,{menu=false}={}){
@@ -1145,7 +1152,7 @@ export class App {
   _paintOperation(car,id,buy){
     if(this.duel.state.status!=='menu')return {ok:false,reason:'Return to the garage before changing paint.',cost:0};
     this._refreshPlayer();const result=(buy?buyPaint:equipPaint)(this.profile,car,id,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     if(result.ok&&result.changed){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true,paintChanged:true});
       if(result.purchased&&car==='falcone_sirena'&&id==='restored-1966'){this._labRestoreBody=true;this.openLab();}
     }return result;
@@ -1590,7 +1597,10 @@ export class App {
     if (!wastelandUnlocked(owner.profile) || this.profileSaved === false && !matchesSaveOwner(owner, verified)) return false;
 
     const source = this.profileSaved === false ? this.profile : owner.profile;
-    const {world, daySeconds} = job.open;
+    const {daySeconds} = job.open;
+    // ARCADE-CABINET-MENDS: a save point never keeps a cabinet's go paid for and not started; "Restart from last save"
+    // and a closed game come back to this save.
+    const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
     const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
     const open = {...world.open, car: {...world.open.car, armour}};
     const kept = settleOpenSavePoint(source, {...world, open}, {pointId, daySeconds,
@@ -1646,7 +1656,8 @@ export class App {
         return false;
       }
       const previous = this.profileSaved === false ? this.profile : owner.profile;
-      const world = job.open.world;
+      // ARCADE-CABINET-MENDS: a cabinet's go paid for and never started gives its scrap back in what is saved.
+      const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
       const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
       const open = {...world.open, car: {...world.open.car, armour}};
       const homeState = job.open.parts?.home;
@@ -2045,6 +2056,12 @@ export class App {
     if (mode === 'world-job' && !this._story.canStartEmberJob(venueId, job, restartOwner?.profile)) return false;
     return this._startArenaFight({venueId, mode, opponents, job, restartOwner});
   }
+  // FAR-REGION: the dev drive to the Far Side, from the yard, while far-side-open is on (src/world/far-side/far-side-visit.js).
+  // It has no goal, so it pays nothing and saves nothing; it ends when the player leaves it.
+  startFarSideVisit() {
+    if (this._switches().enabled('far-side-open') !== true) return false;
+    return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
+  }
   async startTownDrive(town) {
     if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
     const {createTownWorld} = await import('./town/town-world.js');
@@ -2086,7 +2103,7 @@ export class App {
     const playerId=this.player.id;
     const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
       {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
+      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./machines/work/town-commands.js'),import('./town/town-page-store.js')]);
     let record;
     try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
     catch(error){
@@ -2188,6 +2205,7 @@ export class App {
       (chapter ? chapterEnabled(chapter, this._switches()) :
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
           job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
+        job.farSide===true?this._switches().enabled('far-side-open')===true:
         ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
@@ -2227,7 +2245,7 @@ export class App {
       this.driftNotice = this.checkpointNotice = null;
       this._clearHiddenRoadInput(); this._stepAccumulator = 0;
       this._racePaint = getPaintAppearance(profile, car,
-        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
       this.audio.unlock(); this.audio.setPaused(false);
     };
     if (!restartOwner) prepare();
@@ -2597,7 +2615,7 @@ export class App {
     this.driftNotice = this.checkpointNotice = null;
     this._clearHiddenRoadInput(); this._stepAccumulator = 0;
     this._racePaint = getPaintAppearance(this.profile, car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.audio.unlock(); this.audio.setPaused(false);
     const started = this.duel.startHiddenRoadVisit({playerId: this.player.id, car, driverId,
       upgrades: getUpgradeLevels(this.profile, car), seed: this.getMenuSeed(0),
@@ -2650,7 +2668,7 @@ export class App {
     this._racePaint = getPaintAppearance(this.profile, car, {
       muddyHollowEnabled: true, yetiEnabled: this._switches().enabled('yeti'),
       labEnabled: this._switches().enabled('lab'), deepEnabled: this._switches().enabled('the-deep'),
-      wastelandTownEnabled: this._switches().enabled('wasteland-town'),
+      wastelandPaintsEnabled: this._switches().enabled('wasteland-paints'),
     });
     this._racePaintCar = car;
     this._raceRoof = getRoadRoofLook(this.profile, car, {yetiEnabled: this._switches().enabled('yeti')});
@@ -3122,7 +3140,7 @@ export class App {
     }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
-    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
+    if (action === 'deep-ping' && (recoverNight1Bridge(this.duel) || recoverDay3Road(this.duel))) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();
@@ -3268,9 +3286,16 @@ export class App {
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
     catch (_) { return neutral; } // Some embedded browsers disable gamepad permission.
     if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
+    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through. The buttons are still noted, so a button
+    // held through the talk is not taken for a fresh press after it, and it waits to be let go before it holds anything.
+    const talking = !!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state);
+    const cabinet = !!cabinetGoUp(this.duel.state) || talking;
+    pad = this._heldThroughTalk(pad, cabinet);
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons);
+    const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)
+      .filter(action => !cabinet || action === 'pause');
     if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
       const ski = skiPadInput(pad);
       const previous = this._releasedSkiInput;
@@ -3281,10 +3306,41 @@ export class App {
     } else this._releasedSkiInput = null;
     for (const action of actions) this._inputAction(action);
     this._gamepadButtons = pressed;
+    if (cabinet) return {...neutral, interact: false};
     const context = this.activeInputContext();
     if (context === 'heli') return {...neutral, pad};
     if (context === 'foot') return footGamepadInput(pad, pressed, dt);
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
+  }
+
+  // PAD-ARCADE-AND-PAUSE: a button down as a talk ends (the A that closed a cabinet's board, say) is not the player's
+  // again until it is let go, as the cabinet keeps a key held as it closes: the pad is read with it up until then.
+  _heldThroughTalk(pad, talking) {
+    const slot = controllerSlot(pad);
+    const down = pad.buttons.map(button => button?.pressed === true || button?.value >= .5);
+    this._talkButtons ??= new Map();
+    if (talking) {
+      this._talkButtons.set(slot, new Set(down.flatMap((on, index) => on ? [index] : [])));
+      return pad;
+    }
+    const waiting = this._talkButtons.get(slot);
+    if (!waiting) return pad;
+    for (const index of [...waiting]) if (!down[index]) waiting.delete(index);
+    if (!waiting.size) { this._talkButtons.delete(slot); return pad; }
+    return {id: pad.id, index: pad.index, mapping: pad.mapping, connected: pad.connected, timestamp: pad.timestamp,
+      axes: pad.axes, buttons: pad.buttons.map((button, index) => waiting.has(index) ? {pressed: false, touched: false, value: 0} : button)};
+  }
+
+  // PAD-ARCADE-AND-PAUSE: what the controllers hold at a cabinet's go, read through the arcade's controls
+  // (src/input-contexts.js). The cabinet's launcher asks each frame and passes them to its game as keys. Nothing outside
+  // a go, while the whole game is paused, or while the controller setup holds the pad.
+  arcadePad() {
+    if (!cabinetGoUp(this.duel.state)) return null;
+    const setup = this._switches().enabled('controls-setup');
+    if (setup && (this._controllerSetupCaptured || this.controllerSetup?.open)) return null;
+    const pads = setup ? this._controllerFrame ?? connectedControllers() : connectedControllers();
+    return arcadeControls(pads, {controlsSetup: setup, bindingsFor: id => this.controllerSetup?.bindingsFor?.(id),
+      context: this.activeInputContext()});
   }
 
   _readMenuNavigation(pads, now) {
@@ -3340,6 +3396,15 @@ export class App {
     // A button still held when a panel closes cannot become a driving control.
     this._menuInputCaptured = menuActive || (this._menuInputCaptured && heldMenuInput);
     if (this._controllerSetupCaptured) return;
+    // ARCADE-CABINET-MENDS: during a cabinet's go the pad's menu buttons reach nothing under the cabinet; its pause
+    // still pauses.
+    if (cabinetGoUp(this.duel.state)) {
+      if (actions.has('pause')) {
+        this.audio.unlock();
+        this._inputAction('pause');
+      }
+      return;
+    }
     if (helpOpen) {
       if (actions.has('menu-back')) this.toggleHelp();
       else if (actions.has('menu-up')) this.scrollControlsHelp(-1);
@@ -3373,6 +3438,9 @@ export class App {
     const paused = this.duel.state.paused;
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
+    // ARCADE-CABINET-MENDS: during a cabinet's go the pad drives, walks and opens nothing; its pause still pauses.
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through.
+    const cabinet = !!cabinetGoUp(this.duel.state) || (!!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state));
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
@@ -3380,7 +3448,8 @@ export class App {
     const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     const sliderReadings = new Map();
-    for (const pad of pads) {
+    for (const connected of pads) {
+      const pad = this._heldThroughTalk(connected, cabinet);
       const slot = controllerSlot(pad);
       const previous = this._controllerButtons.get(slot);
       const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
@@ -3420,7 +3489,7 @@ export class App {
       }
 
       const helpButton = controlsHelpButton(pad, bindings);
-      if ((helpOpen || !paused && !menuFocus) && helpButton !== null) {
+      if ((helpOpen || !paused && !menuFocus && !cabinet) && helpButton !== null) {
         const pressed = frame => {
           const button = frame?.buttons?.[helpButton];
           return button?.pressed || button?.value >= .5;
@@ -3432,6 +3501,7 @@ export class App {
       const amount = name => configuredAmount(context, name, pad, bindings);
       for (const action of configuredEdges(context, pad, previous, bindings)) {
         if (action === 'help') continue; // The dedicated control owns help in every activity.
+        if (cabinet && action !== 'pause') continue;
         if (menuFocus && !(paused && action === 'pause') && !(menu && ['mute', 'camera-cycle'].includes(action))) continue;
         // In the pause card, wait for release so the setup hold can win.
         if (paused && action === 'pause') starts.add(slot);
@@ -3444,7 +3514,7 @@ export class App {
         if (amount('pause') >= .5) starts.add(slot);
         else edgeActions.add('pause');
       }
-      if (menuFocus) continue;
+      if (menuFocus || cabinet) continue;
       const pressed = snapshot.buttons.some((button, index) =>
         (button.pressed || button.value >= .2) && !(previous?.buttons[index]?.pressed || previous?.buttons[index]?.value >= .2));
       const used = input => !paused && (moved || pressed) && Object.values(input).some(Boolean);

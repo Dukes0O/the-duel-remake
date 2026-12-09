@@ -135,7 +135,6 @@ const generators = [
   // WW-ART-MULE: the card's budget, 40,000 triangles and 2 MB. Recipe only: no Blend file is kept.
   {id:'ww-art-mule',script:'tools/blender/scablands-mule.py',args:[],candidate:true,recipeOnly:true,
     glb:['public/assets/models/wasteland/scablands/mule.glb'],budget:40000,maxBytes:2000000},
-  {script:'tools/blender/lab-tunnel-parts.py',args:[],recipeOnly:true,glb:['public/assets/models/lab/tunnel-parts.glb']},
   {script:'tools/blender/summit-finish.py',args:[],recipeOnly:true,
     glb:['public/assets/models/circuits/kits/summit-finish.glb','public/assets/models/circuits/kits/summit-finish-lod.glb']},
   { script: 'tools/blender/deep-art-fit.py', args: [],
@@ -192,7 +191,6 @@ const generators = [
   { script: 'tools/blender/sirena-wreck.py', args: [], recipeOnly: true, glb: ['public/assets/models/sirena/sea-wreck.glb'] },
   { script: 'tools/blender/kestrel-one.py', args: [], glb: ['public/assets/heli/kestrel-one.glb'] },
   { script: 'tools/blender/lab-brian.py', args: [], recipeOnly: true, glb: ['public/assets/models/lab/brian.glb'] },
-  { script: 'tools/blender/lab-workshop-props.py', args: [], recipeOnly: true, glb: ['public/assets/models/lab/workshop-lesson-props.glb'] },
   { script: 'tools/blender/heli-accessories.py', args: [], recipeOnly: true,
     glb: ['cargo-hook', 'helipad', 'fuel-pump'].map(name => `public/assets/heli/${name}.glb`) },
   { script: 'tools/blender/skin-gear.py', args: [], glb: ['public/assets/heli/gear/drop-sight.glb', 'public/assets/heli/gear/heat-camera.glb', 'public/assets/heli/gear/zoom-camera.glb', 'public/assets/heli/gear/nose-camera.glb', 'public/assets/heli/gear/cargo-net.glb', 'public/assets/heli/gear/main-rotor-quiet.glb'] },

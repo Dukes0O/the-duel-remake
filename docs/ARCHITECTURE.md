@@ -49,15 +49,7 @@ Static features need no registered system. The registry is a small lifecycle hel
 
 `npm test` runs the original suites in their established order, then discovers additional `tools/test-*.mjs` files. Missing original suites are an error. Use `node tools/run-tests.mjs --list` to see the plan and `node tools/run-tests.mjs --filter scene --filter world` for focused work. Direct calls also avoid PowerShell/npm argument forwarding differences. `--filter core` selects the simulation suite.
 
-By default the core suite includes its expensive campaign matrix. For a quicker complete regression pass in PowerShell:
-
-```powershell
-$env:DUEL_SKIP_CAMPAIGNS='1'
-npm test
-Remove-Item Env:DUEL_SKIP_CAMPAIGNS
-```
-
-Always report that skip. Do not describe the result as a new full campaign-matrix run.
+Which checks a change needs, and who runs them, is in `docs/HOW_WE_WORK.md` section 3.
 
 App-based QA pages install `tools/qa-storage.js` before importing the App. Their players, balances and settings live only in page memory and disappear on reload. The helper fails closed if it cannot isolate storage. It never reads or copies real careers. The vehicle-only showroom does not create an App or use saves.
 

@@ -118,8 +118,10 @@ export function buildEnvironment(course, {saltFlats,trackKits,snow=false,preload
       }
     }
   }
+  // A pit lane drawn in the road's own surface (`pitLane.roadSurface`, Skylark Downs) shares the road material; grip
+  // in the pit lane is the same either way (pit-lane.js).
   if(course.script)addTrackScriptScene(group,course,{snow:winter,
-    ...(course.def.dampRoad !== undefined ? {roadMaterial:roadMat} : {})});
+    ...(course.def.dampRoad !== undefined || course.def.pitLane?.roadSurface === true ? {roadMaterial:roadMat} : {})});
   if(course.def.dampRoad !== undefined)bindPavedDampRoad(group,course,roadMat);
   addCircuitWater(group,course);addRoadGlow(group,course);addNightGlows(group,course);addWaterside(group,course);
   for(const theme of new Set(course.sections.map(s=>s.theme))){
@@ -177,7 +179,8 @@ export function buildEnvironment(course, {saltFlats,trackKits,snow=false,preload
   addCourseLandmarks(group,course);
   addRallyDetail(group,course);
   // The Bowl has no road gantry across its floor: its show starts where each event puts it.
-  if(!course.def.practice&&!course.def.bowl)addFinish(group, course);
+  // A course whose start gantry kit carries its own board (`finishBanner: false`, Skylark Downs) draws no red banner.
+  if(!course.def.practice&&!course.def.bowl&&course.def.finishBanner!==false)addFinish(group, course);
   addCheckpointGates(group,course);
   addCircuitLandmarks(group,course);
   if (trackKits || course.def.kitPlacements?.length || winter) {

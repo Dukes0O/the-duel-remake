@@ -4,8 +4,10 @@
 // forward in even steps and takes a picture at each moment, from the driver's seat and from the chase camera, on High and
 // on Performance: the first drop, ten seconds in, and full rain (everything settled, puddles too). It first takes the
 // same four views dry, for comparison, and records the draw calls and triangles of every picture.
-// The report is `far-rain.json` in the scenario's output folder. With FAR_RAIN_SHEET=1 it also makes the comparison sheet
-// of the High pictures at `docs/board/looks/far-rain/round-1.jpg` (JPEG, 500 KB at most).
+// The report is `far-rain.json` in the scenario's output folder. With FAR_RAIN_SHEET=1 it also makes the round's look
+// sheet, `docs/board/looks/far-rain/round-2.jpg` (JPEG, 500 KB at most): the chase camera on High and on Performance,
+// then the driver's seat on High. Each row runs dry, the first drop, the first drop close up (twice the size, cut from
+// the same picture), ten seconds in, and full rain.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -19,7 +21,7 @@ export const MOMENTS = Object.freeze([
   {name: 'full-rain', at: SETTLED},
 ]);
 const CAMERAS = ['hood', 'chase'], QUALITIES = ['high', 'performance'];
-const SHEET_ROUND = 1;
+const SHEET_ROUND = 2;
 
 const evaluate = (context, expression) => { new Script(expression); return context.evaluate(expression); };
 const click = (context, selector) => evaluate(context, `(() => {
@@ -108,33 +110,53 @@ export async function run(context) {
       }
     }
     await evaluate(context, 'window.__rain.stop()');
-    if (process.env.FAR_RAIN_SHEET === '1') report.sheet = await makeSheet(context, report.pictures.filter(row => row.quality === 'high' && row.moment !== 'dry'));
+    if (process.env.FAR_RAIN_SHEET === '1') {
+      const row = (camera, quality) => SHEET_COLUMNS.map(column => {
+        const shot = report.pictures.find(picture => picture.camera === camera && picture.quality === quality && picture.moment === column.moment);
+        if (!shot) throw Error(`The sheet is missing ${column.moment}, ${camera}, ${quality}.`);
+        return {file: shot.file, close: column.close === true,
+          name: `${column.label}, ${camera === 'hood' ? 'driver’s seat' : 'chase camera'}, ${quality === 'high' ? 'High' : 'Performance'}`};
+      });
+      report.sheet = await makeSheet(context, [row('chase', 'high'), row('chase', 'performance'), row('hood', 'high')],
+        `round-${SHEET_ROUND}.jpg`);
+    }
     await persist();
   } catch (error) {
     report.failure = error.message; await persist(); throw error;
   }
 }
 
-// The sheet: the six High pictures, a row per camera and a column per moment, each named, as a JPEG of 500 KB or less.
-async function makeSheet(context, rows) {
-  const cell = {width: 640, height: 360}, columns = MOMENTS.length, lines = CAMERAS.length;
-  const ordered = CAMERAS.flatMap(camera => MOMENTS.map(moment => rows.find(row => row.camera === camera && row.moment === moment.name)));
+// A sheet: one row of pictures per entry, each named, as a JPEG of 500 KB or less. A close-up cell is the part of its
+// picture around the first drop, at twice its size.
+const SHEET_COLUMNS = Object.freeze([
+  {moment: 'dry', label: 'dry'},
+  {moment: 'first-drop', label: 'first drop'},
+  {moment: 'first-drop', label: 'first drop, close up', close: true},
+  {moment: 'ten-seconds', label: 'ten seconds'},
+  {moment: 'full-rain', label: 'full rain'},
+]);
+async function makeSheet(context, rows, fileName) {
+  const cell = {width: 640, height: 360}, columns = rows[0].length, lines = rows.length;
+  const cells = rows.flat(), [dropX, dropY] = RAIN_LOOK.glass.firstDropAt;
   await evaluate(context, 'window.__sheet = {images: []}');
-  for (const row of ordered) {
-    if (!row) throw Error('The sheet is missing a picture.');
-    const base64 = (await readFile(row.file)).toString('base64');
+  for (const entry of cells) {
+    const base64 = (await readFile(entry.file)).toString('base64');
     await context.evaluate(`(async () => { const image = new Image(); image.src = 'data:image/png;base64,${base64}'; await image.decode(); window.__sheet.images.push(image); return true; })()`);
   }
-  const names = ordered.map(row => `${row.moment}, ${row.camera === 'hood' ? 'driver’s seat' : 'chase camera'}`);
   const data = await evaluate(context, `(() => {
-    const names = ${JSON.stringify(names)}, cell = ${JSON.stringify(cell)}, canvas = document.createElement('canvas');
+    const cells = ${JSON.stringify(cells.map(({name, close}) => ({name, close})))}, cell = ${JSON.stringify(cell)};
+    const canvas = document.createElement('canvas');
     canvas.width = cell.width * ${columns}; canvas.height = cell.height * ${lines};
     const g = canvas.getContext('2d');
     window.__sheet.images.forEach((image, index) => {
       const x = (index % ${columns}) * cell.width, y = Math.floor(index / ${columns}) * cell.height;
-      g.drawImage(image, x, y, cell.width, cell.height);
+      if (cells[index].close) {
+        const w = image.width / 4, h = image.height / 4;
+        const cx = image.width / 2 + ${dropX} * image.height, cy = image.height / 2 - ${dropY} * image.height;
+        g.drawImage(image, cx - w / 2, cy - h / 2, w, h, x, y, cell.width, cell.height);
+      } else g.drawImage(image, x, y, cell.width, cell.height);
       g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, y + cell.height - 22, cell.width, 22);
-      g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(names[index], x + 8, y + cell.height - 7);
+      g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(cells[index].name, x + 8, y + cell.height - 7);
     });
     for (let quality = .86; quality >= .4; quality -= .06) {
       const url = canvas.toDataURL('image/jpeg', quality);
@@ -146,7 +168,6 @@ async function makeSheet(context, rows) {
   if (buffer.length > 500 * 1024) throw Error('The sheet is over 500 KB: ' + buffer.length);
   const folder = new URL('../../docs/board/looks/far-rain/', import.meta.url);
   await mkdir(folder, {recursive: true});
-  const target = new URL(`round-${SHEET_ROUND}.jpg`, folder);
-  await writeFile(target, buffer);
-  return {file: `docs/board/looks/far-rain/round-${SHEET_ROUND}.jpg`, bytes: buffer.length};
+  await writeFile(new URL(fileName, folder), buffer);
+  return {file: `docs/board/looks/far-rain/${fileName}`, bytes: buffer.length};
 }

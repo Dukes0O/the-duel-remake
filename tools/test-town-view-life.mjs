@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import * as THREE from 'three';
 import {createTown, stepTown, serializeTown} from '../src/town/index.js';
-import {storeGood} from '../src/town/town-goods.js';
+import {storeGood} from '../src/machines/work/town-goods.js';
 import {createHauler, stepHauler} from '../src/town/town-haulers.js';
 import {createTownScene} from '../src/town/view/town-scene.js';
 import {createTownWalkers, townLifePlaces, townLifeSample, townLifeHash, townLifeSeed, townPersonErrand, townWalkRoute, townWalkerFeet,

@@ -105,7 +105,7 @@ writes about 4 GB): the tool stops, leaves one line in
 `.evidence/<date>/FAC-03/night/not-run.txt` and exits with code 2. On
 4 December 2026 the disk was at 2.3 GB free four hours before the night. Tonight's
 03:45 to Record night/06:30 pause still applies (next-run.md). A full-check failure puts its fix
-first while other clean merges continue. A release always needs full green on its exact final commit.
+first while other clean merges continue. What a release needs is the release gate in `docs/HOW_WE_WORK.md` section 6 (rule 19).
 Do not claim an unmeasured check passed.
 
 ## Recycling completed lanes on Windows

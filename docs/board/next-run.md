@@ -100,20 +100,54 @@ merging, so that Claude does not hold up the work. Fixed job lists, and items ma
 built now, except the cards that rest on a recipe still being refined, which wait for it: the car cards wait for
 `CAR-RECIPE` (the Skyline, the Wasteland paints, the art pages) and the course cards for `WHEEL-COURSES` (Eifel Crown,
 Kogane Pass). Show Night round 3 is built now as insane mode. Each line is one session that works through its cards in
-order and hands each one back on its own branch, with `Status: ready to merge` at the top of its change note. Ground and
-walks and Rain run in the cloud on `cloud/<CARD>`; the others run on the laptop on `lane/<CARD>`:
+order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `cloud/<CARD>` in the cloud), with
+`Status: ready to merge` at the top of its change note:
 
-| Line | Cards, in order |
-| --- | --- |
-| Insane mode | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
-| Clear-out (Codex's cards until Friday) | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
-| Town parts | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
-| Ground and walks | `WASH-SAND-SEEN-ALWAYS`, `RATCHET-WALKS-LEFT` |
-| Rain | `FAR-RAIN`, round 2 |
-| Tools and saves | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+| Line | Where | Cards, in order |
+| --- | --- | --- |
+| Insane mode | laptop | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
+| Clear-out (Codex's cards until Friday) | laptop | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
+| Town parts | laptop | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
+| Tools and saves | laptop | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+| People's motion | laptop | `NIGHT-2-OUTLINES-RECUT` first (`test-walk-solids` fails on integration until it merges), `CREW-BOOT-SOLES`, `PEOPLE-MOTION-HOME-SHEET`, `PEOPLE-CARRY-VALVE-LAMP` |
+| Car recipe | laptop | `CAR-RECIPE`, round by round |
+| First cut play | laptop | `FIRST-CUT-PLAY` |
+| Ground and walks | cloud | `WASH-SAND-SEEN-ALWAYS` (round 2, from Claude's answers), `RATCHET-WALKS-LEFT` |
+| Wheel courses | cloud | `WHEEL-COURSES`, round 3 (the far land) |
+| Ratchet looks | cloud | `WALL-DRESS-LOOK`, `WALL-ASKS-LOOK` |
+| Show Night challenge | cloud | `SHOW-NIGHT-CHALLENGE`: the design, then its build cards in backlog |
+| The Far Side | cloud | `FAR-REGION` |
 
-The people's motion cards (`CREW-BOOT-SOLES`, `NIGHT-2-OUTLINES-RECUT`, `PEOPLE-MOTION-HOME-SHEET`,
-`PEOPLE-CARRY-VALVE-LAMP`) need laptop pictures and start on the laptop when a helper there finishes.
+Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
+
+**Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
+quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; its next run is Thursday 10 December at
+4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
+
+| Role | Who | When it works |
+| --- | --- | --- |
+| Director | Claude's directing session, "Night one character/animation issues" | answers questions, judges looks and plays, gives each line its next card, keeps the board; works whenever a message reaches it |
+| Integration | the integration session | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it |
+| Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
+| Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
+| Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
+
+**Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
+can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
+saves and town parts at medium effort; insane mode (it changes the save) and the first-cut play at high. Opus keeps
+only the car recipe, at high, because the cars are judged against photographs and the recipe itself is being worked
+out. The alarm clock runs on Haiku and the session review on Sonnet. A new line or helper starts on Sonnet at medium,
+and goes higher only when its card changes a save, scrap or pay, or is graphics judged at 95 per cent as seen. Cloud
+sessions keep the model they started with; a new cloud line starts on Sonnet unless its card is design or graphics.
+
+A laptop line that has to wait for a free heavy-job slot ends its turn, and the alarm clock wakes it within 30
+minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
+and the alarm clock leaves that line alone.
+
+**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them. Kyle read the radio's
+round 3 summary and said "yes, start the radio build" (8 December 2026, night). (The F40 and 959 are settled: Codex
+made their pictures, now in the art library.)
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four

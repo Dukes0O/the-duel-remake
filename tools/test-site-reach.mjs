@@ -19,7 +19,7 @@ import {STORY_FIGURES} from '../src/world/jobs/story-people.js';
 import {TALK_RANGE} from '../src/world/open/parts/people.js';
 import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {installOutpostWalking,installShipsWalking,installDamWalking} from '../src/world/sites-walking.js';
-import {townOutpostWorld} from '../src/town/town-outpost-world.js';
+import {townOutpostWorld} from '../src/world/neighbours/town-outpost-world.js';
 import {setScablandsDeckTown,setScablandsIronLine,getScablandsIronLine,getScablandsDeckTown} from '../src/world/scablands-ground.js';
 import {IRON_DAM} from '../src/world/iron-line-layout.js';
 import {whoseTools} from '../src/world/open/content/whose-tools-places.js';

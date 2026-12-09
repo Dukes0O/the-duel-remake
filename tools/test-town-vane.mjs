@@ -1,13 +1,12 @@
-import {townCalendarAt} from '../src/town/town-calendar.js';
+import {townCalendarAt} from '../src/machines/work/town-calendar.js';
 import assert from 'node:assert/strict';
 import {createTown,serializeTown} from '../src/town/town-state.js';
-import {stepTown,registeredTownSystems} from '../src/town/town-sim.js';
+import {stepTown,registeredTownSystems} from '../src/machines/work/town-sim.js';
 import {townVaneState,setTownVaneBrownStreets,recordTownVaneEvent,unregisterTownVaneForTest,ACT3_CHAPTERS,VANE_LETTERS} from '../src/town/town-vane.js';
 import {ACT3_CAPTIONS} from '../src/town/content/lines-act3.js';
 import {captionText} from '../src/story/story-lines.js';
-import {TOWN_DEEDS} from '../src/town/content/deeds.js';
-import {placeTownDeedBid,townDeedState} from '../src/town/town-deeds.js';
-import {townBookViewModel} from '../src/town/ui/town-book-view.js';
+import {TOWN_DEEDS} from '../src/machines/work/content/deeds.js';
+import {placeTownDeedBid,townDeedState} from '../src/machines/work/town-deeds.js';
 
 assert.equal(registeredTownSystems().some(row=>row.name==='town-vane'),true);
 assert.equal(VANE_LETTERS.length,35);
@@ -61,8 +60,8 @@ assert.ok(centuryLetters.every((letter,index)=>typeof letter.text==='string'
   &&(!index||letter.id!==centuryLetters[index-1].id)),
 'the full letter archive stays readable and alternates its yearly letters');
 assert.equal(centuryTown.vane.letters.length,centuryLetters.length,'every letter remains in the saved town archive');
-const bookLetters=townBookViewModel(centuryTown).pages.flatMap(page=>page.chronicle);
-for(const letter of centuryLetters) assert.ok(bookLetters.includes(letter.text),`the Book shows ${letter.id}`);
+const bookLetters=centuryTown.book.map(event=>event.text);
+for(const letter of centuryLetters) assert.ok(bookLetters.includes(letter.text),`the Book keeps ${letter.id}`);
 
 // Saved marks stay few however long she writes, and a calendar past safe integers does not stop her.
 {

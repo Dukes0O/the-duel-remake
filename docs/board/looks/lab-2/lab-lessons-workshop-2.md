@@ -9,7 +9,7 @@ zero errors. Sheet: 2800 × 2415 pixels, 450,256 bytes. Each small strip also
 comes from this final-source run; G-force is paused with the real control.
 
 Round 2 replaces cube controls with Blender-built named workshop objects and
-handwheels. `tools/blender/lab-workshop-props.py` rebuilds the one runtime GLB.
+handwheels. (Its one model file and script were removed on 8 December 2026: no lesson loaded them.)
 The material names and jar identities are model geometry. Dry has an empty,
 sealed jar; paint, zinc, salt and water have recognisable containers.
 

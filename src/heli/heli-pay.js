@@ -5,7 +5,7 @@
 // and harder to control than a car, so it earns that same rate, never less.
 //
 // The minutes below are the typical time a job takes, worked out from its parts (see
-// docs/changes/HELI-PAY-CONTINUE.md). A clean delivery (no hard landing, crash, dropped load or
+// docs/HELICOPTER.md section 6.1). A clean delivery (no hard landing, crash, dropped load or
 // cargo knock while the job was in hand) adds a quarter on top.
 export const HELI_PAY = Object.freeze({
   creditsPerMinute: 350,

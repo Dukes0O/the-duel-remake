@@ -1,7 +1,7 @@
 // Seeded placement for the realism trial.
 import {makeRng} from '../rng.js';
 import {ROAD_NET, ROAD_HALF_WIDTH, distanceToNet} from './scablands-road.js';
-import {GROUND_AREAS, edgeWarp, polygonMargin, riverDistanceAt, scablandsRegionAt} from './scablands-regions.js';
+import {GROUND_AREAS, edgeWarp, polygonMargin, riverDistanceAt, scablandsScatterRegionAt} from './scablands-regions.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {SOLID_GRID, createSolidGrid} from './scablands-solids.js';
 import {RIVER_LAND} from './scablands-regions.js';
@@ -69,7 +69,7 @@ export function loneBoulderInCell(seed, i, j) {
   const x = (i + rng.float()) * BOULDER_CELL;
   const z = (j + rng.float()) * BOULDER_CELL;
   const size = 1 + rng.float() * 3, heading = rng.float() * Math.PI * 2;
-  const ground = scablandsRegionAt(x, z);
+  const ground = scablandsScatterRegionAt(x, z);
   const chance = ground === 'scab-plates' || ground === 'river-bed' ? .45 : .12;
   if (ground === 'salt-pan' || present >= chance) return null;
   return {id: `boulder:single:${i}:${j}`, x, z,
@@ -568,7 +568,7 @@ export function smallThingsInCell(seed, i, j, jobStarts = []) {
     const x = (i + rng.float()) * THINGS_CELL, z = (j + rng.float()) * THINGS_CELL;
     const choice = rng.float(), size = rng.float(), turn = rng.float();
     if (!thingFootprintClear(x, z, .3, jobStarts, {jobLegs: false})) continue;
-    const ground = scablandsRegionAt(x, z);
+    const ground = scablandsScatterRegionAt(x, z);
     const weights = {...SMALL_DENSITY[ground]};
     if (ground === 'salt-pan' && Math.abs(polygonMargin(pan.points, x, z) + edgeWarp(x, z, pan.phase)) > 90) delete weights.salt;
     if (ground !== 'salt-pan' && riverDistanceAt(x, z) < 110) weights.stone = Math.max(weights.stone || 0, .42);

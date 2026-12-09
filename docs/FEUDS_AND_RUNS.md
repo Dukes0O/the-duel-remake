@@ -76,6 +76,10 @@ After either, the story map's choice stands: make peace, or drive them off.
 
 ## 5. What this changes in the Everburn, the story being finished now
 
+> **Retired.** Kyle rejected this fixed route on 18 November 2026 and on 8 December asked for its jobs to be removed
+> (card `RETIRED-EVERBURN-REMOVE`). The current story is `docs/story/five-cold-nights.md`; its section 6 lists the
+> parts it reuses.
+
 The six jobs stay. Three small changes make Old Smoke pass the three rules.
 
 1. **He is seen earlier.** Job 1: the furnace on the skyline beside the smoke. Job 3: the thief is carrying the

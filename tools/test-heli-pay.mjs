@@ -1,5 +1,5 @@
 // HELI-PAY-CONTINUE: helicopter work pays about what winning races pays for the same minutes
-// (docs/changes/HELI-PAY-CONTINUE.md has the table and the reasoning). Pure numbers, no graphics.
+// (docs/HELICOPTER.md section 6.1 has the table). Pure numbers, no graphics.
 import assert from 'node:assert/strict';
 import {HELI_PAY, HELI_MINUTES, HELI_PAYS, payForMinutes, cleanBonusFor, deliveryMinutes, payWords, resultWords} from '../src/heli/heli-pay.js';
 import {CPU_REWARDS, DRIVING_MILESTONES} from '../src/progression.js';

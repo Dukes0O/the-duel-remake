@@ -25,11 +25,6 @@ const PORTABLE_CARS = new Set([
   'dusthawk_rally.glb', 'titan_monster.glb', 'viper_proto.glb',
 ]);
 
-// Historical change notes with live readers. Do not add new exceptions.
-const LEGACY_CHANGE_NOTES = new Set([
-  'DEEP-LIFE', 'DRIVE-LESSON-3', 'DRIVE-LESSON-FINISH',
-  'HELI-PAY-CONTINUE', 'LAB-TUNE', 'LESSONS-V2-LINES',
-]);
 const BOARD_LINE_LIMITS = new Map([
   ['docs/board/decisions.md', 140],
   ['docs/board/run-log.md', 400],
@@ -96,7 +91,7 @@ function boardDocumentFailures(root, files) {
     const id = basename(path, extname(path));
     if (path.startsWith('docs/board/cards/')) {
       if (completed.has(id)) failures.push(`${path}: remove the completed card file for ${id}`);
-    } else if (!LEGACY_CHANGE_NOTES.has(id) && (!active.has(id) || completed.has(id))) {
+    } else if (!active.has(id) || completed.has(id)) {
       failures.push(`${path}: no active board card named ${id}`);
     }
   }
@@ -165,7 +160,6 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       name === 'docs/board/looks/home-ground/fix-c.jpg' ||
       name === 'docs/board/looks/home-ground/level-2.jpg' ||
       name === 'docs/board/looks/home-ground/tin-round-1.jpg' ||
-      name === 'docs/board/looks/home-ground/vane-round-1.jpg' ||
       name === 'docs/board/looks/home-ground/vane-round-2.jpg' ||
       name === 'docs/board/looks/under-the-wall/rooms-round-1.jpg' ||
       name === 'docs/board/looks/kogane-pass/wall-round-1.jpg' ||

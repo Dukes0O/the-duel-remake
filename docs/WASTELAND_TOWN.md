@@ -1,5 +1,9 @@
 # Wasteland Tycoon: the town around the Scrapdome
 
+> **Development of this town screen has ended** (Kyle, 27 to 29 November 2026). Where this page and
+> `docs/HOME_GROUND.md` differ, HOME_GROUND wins. The buildings, people and water rules here are reused where they
+> fit Home Ground; the rest is not continued, and card `TOWN-SCREEN-REMOVE` removes the screen.
+
 Claude, 5 November 2026, from Kyle: a mix of city building, theme park tycoon and
 board game property, wrapped around the action we already have. "You earn credits
 and you can build clean water, sanitation, protective fencing." "Zoom out and see
@@ -302,7 +306,7 @@ The `wasteland-cars` switch is `dev`. The plans open from the town toolbar. Each
 | Scarab | 350 / 500 | 8 minutes | Light buggy for rough ground |
 | Bully | 2,000 / 4,500 | 12 minutes | Slow bus with a plough |
 
-These costs, times and handling values are fictional game tuning. `src/town/content/workshop-cars.js` owns them. An order stores its recipe and remaining work so later tuning cannot change a build already started. Missing ingredients pause assembly; the Workshop can use the existing `sort-salvage` recipe on hauled salvage to recover parts and steel.
+These costs, times and handling values are fictional game tuning. `src/vehicles/content/workshop-cars.js` owns them. An order stores its recipe and remaining work so later tuning cannot change a build already started. Missing ingredients pause assembly; the Workshop can use the existing `sort-salvage` recipe on hauled salvage to recover parts and steel.
 
 The optional `town.workshop` version 1 stores orders and completion receipts. Old towns gain no field until an order starts. Unreadable orders and future versions stay intact and do not run. Taking a completed car first saves the town, then grants the car to a mayor through the existing `profile.unlockedCars` list. Failed profile writes can be retried without spending the parts again. Visitors cannot collect cars.
 
@@ -368,7 +372,7 @@ These are settled. A card's own open question goes on the card in writing first.
   mission's effect on the town is a separate `missionResult`.
 - **The Ledger is double entry.** Every money move has two sides in named accounts, monthly and yearly, so it always balances, with
   loans, interest and what buildings are worth. A test proves it balances after 30 years.
-- **Links are read-only.** `src/town/town-links.js` reads warlords beaten, Everburn progress, rank, crew and owned cars from the profile
+- **Links are read-only.** The town reads warlords beaten, Everburn progress, rank, crew and owned cars from the profile
   as `water-save.js` does, and never writes.
 - **Jobs.** Town missions are job data on the existing engine and `world-job` mode. New step kinds, each its own file in
   `src/world/jobs/steps/`: `douse`, `haul` (load, carry with shed risk, unload), `tow`, `repair`, `fence`, `clear`, `hold`. A job may set
@@ -382,7 +386,7 @@ These are settled. A card's own open question goes on the card in writing first.
 - **During a mission** the app ticks the town at one tick every 10 real seconds outside race state, and passes serious reports to the
   radio at most once a minute. Nothing in race state reads the town. Results go back as one `missionResult`, settled once per run id.
 - **Support vehicles** are computer drivers on the player's team through `combat-teams.js` and the arena pilot. Work vehicles are drivable
-  but are not garage cars: `src/town/work-vehicles.js` gives them to the arena's player setup without adding them to `CARS`, so no menu,
+  but are not garage cars: `src/vehicles/work-vehicles.js` gives them to the arena's player setup without adding them to `CARS`, so no menu,
   medal, computer field or existing test changes.
 - **Dispatch.** Chance = 0.5 + crew skill for that kind of job (0 to 0.3) + vehicle (0 to 0.15) + standing with the place (-0.1 to 0.1) -
   job difficulty (0 to 0.5), clamped to .1 to .95, shown in words (Risky, Even, Likely, Sure thing) and as a number. Failure means bruised

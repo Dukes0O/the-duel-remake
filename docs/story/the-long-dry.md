@@ -6,7 +6,8 @@ weave them together so that they still remain coherent with the things that we'v
 so far built in the game."
 
 This page is the map of every Wasteland story: what already shipped, what is being
-built and where it all ends. How the town plays is in `docs/WASTELAND_TOWN.md`.
+built and where it all ends. How the player's own ground plays is in `docs/HOME_GROUND.md`;
+development of the town screen in `docs/WASTELAND_TOWN.md` ended in late November 2026.
 Where this page and `docs/WASTELAND_WORLD.md` disagree about a story, this page
 wins. Kyle and Gratian can overrule anything.
 
@@ -118,7 +119,9 @@ share of the camp's water.
 Long stretches of this have nothing to do with chapters: a dry summer, a family leaving,
 a good harvest, who runs the kitchen now.
 
-### The Everburn and the Bowl (being built now, any time you like)
+### The Everburn and the Bowl (any time you like)
+
+> **The Everburn's jobs are retired** (Kyle, 8 December 2026). See `docs/WASTELAND_WORLD.md` section 5.
 
 Neither changes, and both now plug in:
 

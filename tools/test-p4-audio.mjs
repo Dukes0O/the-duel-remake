@@ -20,46 +20,15 @@ import {stepField, finishGrandPrix} from '../src/race-field.js';
 import {EngineAudio} from '../src/audio.js';
 import {SUMMIT_TIME_ATTACK} from '../src/circuits/summit-time-attack.js';
 import {ffmpeg} from './audio/codec.mjs';
-// HELI-HOOKS: the helicopter's own cues joined the bank behind its switch; exactly that list is left out.
-import {HELI_CUES} from '../src/heli/heli-audio.js';
-const HELI_BANK_CUES = new Set(Object.keys(HELI_CUES));
-// SKI-AUDIO: exclude exactly the new, dev-only cues from the historical pre-P4 projection.
-import {SKI_CUES} from '../src/ski/ski-lines.js';
-const SKI_BANK_CUES = new Set(Object.keys(SKI_CUES));
-// DRIVE-LESSON-LINES: the driving instructor's cues joined the bank behind their switch; exactly that list is left out.
-import {DRIVE_LESSON_CUES} from '../src/lessons/drive-radio-lines.js';
-const DRIVE_BANK_CUES = new Set(Object.keys(DRIVE_LESSON_CUES));
-// LAB-RADIO: the Lab's voice and sound cues joined the bank behind the lab switch: every lab.* id and the two Lab cars' sounds.
-const LAB_BANK_CUES = {has: id => id.startsWith('lab.') || id === 'car.sputter' || id === 'car.speirling'};
-// Skyline adds only these two dev cues. Keep every historical object and hash exact.
-const SKYLINE_CUES = new Set(['vehicle.turbo-whistle', 'vehicle.blowoff']);
-// KOGANE-PASS-C5 adds the two Kogane ambience beds and the shrine bell behind the dev switch; EIFEL-CROWN-C5 adds the
-// Eifel forest and birds bed and the village bell behind the Eifel switch. Exactly those are left out here.
-const KOGANE_CUES = new Set(['ambience.kogane', 'ambience.kogane-night', 'landmark.shrine-bell', 'ambience.eifel', 'landmark.village-bell']);
-
-// EVERBURN-REMAKE adds Cinder's pot cues, made in code. Exactly those three are left out; the pinned hash below is unchanged.
-// EVERBURN-REMAKE job 1 (16 November 2026) adds the furnace's horn, Tin Town's gate and the forge catching, left out of the old pin too.
-const EMBER_CUES = new Set(['world.lamp.lighting', 'world.ember.spark', 'world.ember.out', 'world.ember.scoop', 'world.furnace.horn', 'world.ashmen.horn', 'world.tintown.gate', 'world.forge.catch', 'ambience.scablands',
-  // Five Cold Nights adds three composed conversation cues to the same Wasteland bank.
-  'story.talk.line', 'story.thought', 'story.talk.choose',
-  'world.gas.flash', 'world.bess.plug', 'world.bess.leak', 'world.bridge.ash', 'world.salt.horn', 'world.brand.catch', 'world.brand.out', 'world.ash.throw', 'world.town.wake', 'world.thief.ash', 'world.bellows.load']);
+// The Everburn aliases keep their source's complete definition.
 for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
-  ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
-  EMBER_CUES.add(id);
+  ['world.everburn.ash-man.poof', 'night.ash-man.poof']])
   assert.deepEqual(SOUND_BANK[id], {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'});
-}
-// Only the named Preview cues are absent from the historical bank projection.
 for (const id of ['world.harm.warning.radio', 'world.harm.mission-failed']) {
-  EMBER_CUES.add(id);
   assert.equal(SOUND_BANK[id].flag, 'people-harm');
   assert.equal(SOUND_BANK[id].loop, false, id + ' ends on its own');
 }
-EMBER_CUES.add('world.harm.warning.aloud');
 assert.deepEqual(SOUND_BANK['world.harm.warning.aloud'], {...SOUND_BANK['story.talk.line'], aliasOf: 'story.talk.line', flag: 'people-harm'});
-// SCABLANDS-LAND round 4, slice 2a: one cue for each ground of the Scablands, new cues left out of the old pin as the ember's three were.
-const GROUND_CUES = new Set(['road', 'flats', 'salt-pan', 'river-bed', 'river-soft', 'sand', 'wreck-fields', 'burn'].map(id => 'world.ground.' + id));
-// SCABLANDS-LAND realism step 3: a fence post knocked down by a car. One new cue, left out of the old pin as the ember's three were.
-const FENCE_CUES = new Set(['world.fence.snap']);
 
 const CUES = [
   'race.start.light', 'race.start.go', 'race.position.gain', 'race.lap.final',
@@ -68,32 +37,10 @@ const CUES = [
   'yeti.roar', 'snowman.burst', 'crowd.cheer', 'wind.summit',
   'ambient.harbour-night', 'ambient.forest-morning', 'ambient.mountain-wind',
 ];
-// DEEP-AUDIO and DEEP-GO-LIVE add only these IDs; historical hashes stay exact.
-const DEEP_CUES = ['deep.splash', 'deep.engine-muffle', 'deep.bubbles', 'deep.sand-land',
-  'deep.logged', 'deep.pearl', 'deep.whale', 'deep.cave',
-  'deep.sonar', 'deep.liftbag', 'deep.lift-cancel', 'deep.raised', 'deep.squeak',
-  // MACHINE-VIEW adds these four, behind wasteland-town.
-  'machine.engine', 'machine.hydraulic', 'machine.dig', 'machine.tip',
-  // DIG-YARD-TOY adds these machine tones behind the-dig.
-  'drill-engine', 'drill-feed', 'drill-clay', 'drill-gravel', 'drill-rock', 'drill-jam',
-  'drill-reverse', 'drill-water', 'dozer-blade', 'roller-ground', 'paver-surface',
-  'borer.stall', 'borer.call', 'borer.refuse', 'borer.breakthrough', 'borer.daylight',
-  // MACHINE-YARD-NEXT adds the tone of one yard machine stopping against another, behind the-dig.
-  'machine-contact'];
 const added = new Set(CUES);
-// These six later chapter cues are checked by the native Story Choices scheduler below.
+// These six chapter cues are checked by the native Story Choices scheduler below.
 const NIGHTS_RAID_CUES = new Set(['story.store.robbed', 'story.tower.raised', 'story.rule.shouted',
   'story.furnace.doors', 'story.lights.far', 'story.hearth.out']);
-// STORY-NIGHT-2 adds four chapter-only cues. The pre-P4 bank pin is unchanged.
-// STORY-NIGHT-2-FLOW adds three more: the Remembered notice, an Ash Man run down, and the camp taken.
-const NIGHT_2_CUES = new Set(['night.one.grey', 'night.one.lamp', 'night.one.oven', 'town.gate.bell', 'night.whistle', 'luck.kind', 'luck.unkind',
-  'story.journal.note', 'night.ash-man.down', 'night.ash-man.poof', 'night.camp.taken',
-  // NIGHT-1-BRIDGE-CHOICE: exactly these later aliases leave the historical projection;
-  // their complete definitions are checked below. The pre-P4 hash stays exact.
-  'night.one.rider.crew-bail', 'night.one.world.ash.throw', 'night.one.rider.breaks-off',
-  'night.one.rider.won', 'night.one.rider.surrounded',
-  // LAMP-HANDS adds the swing when the Night 1 brand is in hand.
-  'world.brand.swing', 'night.lamp.strike', 'night.lamp.sack', 'night.lamp.gutter']);
 for (const id of ['night.lamp.strike', 'night.lamp.sack', 'night.lamp.gutter']) {
   assert.equal(SOUND_BANK[id].flag, 'story-choices');
   assert(SOUND_BANK[id].layers.length >= 2);
@@ -102,31 +49,16 @@ for (const source of ['rider.crew-bail', 'world.ash.throw', 'rider.breaks-off', 
   assert.deepEqual(SOUND_BANK['night.one.' + source], {...SOUND_BANK[source], aliasOf: source,
     flag: 'story-choices', loop: false}, 'the Night 1 alias keeps the complete native sound behind story-choices');
 }
-// Five Cold Nights' ledger adds two dev cues. The historical projection keeps all earlier cues.
-const LEDGER_CUES = new Set(['story.ledger.open', 'story.ledger.choose']);
-// TOWN-VEHICLES adds the fire truck's bell, behind wasteland-town. The historical projection keeps all earlier cues.
-const TOWN_VEHICLE_CUES = new Set(['town.bell']);
-// TOWN-FIRE-JOB: the fire call's own cues, made after P4 from the helicopter's fire recordings.
-const TOWN_FIRE_CUES = new Set(['town.fire', 'town.spray', 'town.fire.out', 'town.fill']);
-// WEAPON-WATER-CANNON: the car cannon's two cues, the same recordings as the fire call's spray and hiss.
-const WATER_CANNON_CUES = new Set(['weapon.water.spray', 'weapon.water.douse']);
-// BOWL-SOUND-CRUSH and BOWL-SOUND: the Bowl's own cues (bowl.*), all made after P4, behind titan-bowl. The historical
-// projection keeps all earlier cues.
-const BOWL_CRUSH_CUE = id => id.startsWith('bowl.');
-// WILDLIFE-HITS-2: the animal-hit splat and its heavy thump, behind wildlife-hits. The historical projection keeps all earlier cues.
-const WILDLIFE_HIT_CUES = new Set(['wildlife.hit', 'wildlife.hit.heavy']);
-// HOME-SOUND adds only these declared event names to the old bank and catalog projection.
+// HOME-SOUND: every declared Home Ground event name.
 const HOME_BANK_CUES = new Set([...Object.values(COLLECTION_CUES), ...Object.values(MULE_CUES), ...Object.values(DEED_CUES), ...Object.values(GROW_CUES), ...Object.values(HOME_CUES), ...Object.values(TIMBER_CUES), ...Object.values(APPRENTICE_CUES), ...Object.values(VANE_CUES), ...Object.values(FILTER_CUES),
   ...[HOME_BOX, ...Object.values(HOME_CROPS), ...Object.values(HOME_BUILDS), ...Object.values(HOME_PIECES)]
     .flatMap(row => [row.cue, row.upCue]).filter(Boolean)]);
-// OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.
-// Exclude exactly this set from the old projection; both historical hashes stay unchanged.
-const WALL_BANK_CUES = new Set(['wall.bell', 'wall.gate.chain']);
 assert.equal(SOUND_BANK['wall.bell'].layers.length, 4, 'Ratchet bell has four ringing partials');
 assert.deepEqual(SOUND_BANK['wall.gate.chain'], {...SOUND_BANK['gate.chain'], aliasOf: 'gate.chain',
   flag: 'story-choices', volume: .8, bus: 'impacts', limit: 1, loop: false});
-for (const id of WALL_BANK_CUES) assert.equal(SOUND_BANK[id].flag, 'story-choices');
+for (const id of ['wall.bell', 'wall.gate.chain']) assert.equal(SOUND_BANK[id].flag, 'story-choices');
 const BOARD_BANK_CUES = new Set(['board.pin', 'board.take', 'board.new']);
+// OPEN-SOUND: read the cue names where the open-world parts and their story data declare them.
 const OPEN_BANK_CUES = new Set();
 function readOpenCues(directory) {
   for (const entry of readdirSync(directory, {withFileTypes: true})) {
@@ -168,7 +100,7 @@ for (const id of HOME_BANK_CUES) {
 const hash = data => createHash('sha256').update(data).digest('hex');
 const hashObject = value => hash(JSON.stringify(value));
 const catalog = JSON.parse(readFileSync(new URL('./audio/catalog.json', import.meta.url)));
-// RACE-RAIDERS-DOWN adds exactly this alias; every historical bank object stays pinned.
+// RACE-RAIDERS-DOWN's alias of the Ash Man's fall.
 assert.deepEqual(SOUND_BANK['raider.down'], {...SOUND_BANK['night.ash-man.down'],
   aliasOf: 'night.ash-man.down', flag: 'wasteland2'});
 assert.deepEqual(SOUND_BANK['raider.launch'], {...SOUND_BANK['weapon.bomb.flight'],
@@ -177,8 +109,7 @@ assert.equal(SOUND_BANK['raider.thump'].flag, 'raider-flight-seen');
 assert.equal(SOUND_BANK['raider.thump'].layers.length, 2);
 assert.equal(SOUND_BANK['raider.fireworks'].flag, 'raider-flight');
 assert.equal(SOUND_BANK['raider.fireworks'].layers.length, 7, 'one bang, one body and five crackles');
-// Night 1 admits just this extra horn behind Story Choices. The older horn
-// remains part of the pinned bank.
+// Night 1 admits just this extra horn behind Story Choices.
 const night1RiderHorn = 'night.one.rider.warning';
 const ashMenHorn = SOUND_BANK['world.ashmen.horn'];
 assert.deepEqual(SOUND_BANK[night1RiderHorn], {...ashMenHorn, flag: 'story-choices', limit: 2,
@@ -188,13 +119,22 @@ assert.equal(SOUND_BANK['night.ash-man.poof'].flag, 'story-choices');
 for (const id of ['taser.spark','bop.shot','bop.hit','bop.reel']) assert.equal(SOUND_BANK[id].flag, 'belt');
 assert.equal(SOUND_BANK['fight.boof'].bus, 'impacts');
 assert.equal(SOUND_BANK['fight.boof'].layers.length, 3, 'two falling tones and a short low noise');
-// Full pre-P4 objects are pinned; no old record or credit can silently change.
-assert.equal(hashObject(Object.fromEntries(Object.entries(SOUND_BANK).filter(([id]) => id !== night1RiderHorn && !['taser.spark','bop.shot','bop.hit','bop.reel','fight.boof', 'raider.thump', 'raider.down', 'raider.launch', 'raider.fireworks'].includes(id) && !added.has(id) && !SKI_BANK_CUES.has(id) && !DEEP_CUES.includes(id) && !HELI_BANK_CUES.has(id) && !DRIVE_BANK_CUES.has(id) && !id.startsWith('deep.ana.') && !LAB_BANK_CUES.has(id) &&
-  !LEDGER_CUES.has(id) && !NIGHTS_RAID_CUES.has(id) && !NIGHT_2_CUES.has(id) && !TOWN_VEHICLE_CUES.has(id) && !TOWN_FIRE_CUES.has(id) && !WATER_CANNON_CUES.has(id) && !BOWL_CRUSH_CUE(id) && !WILDLIFE_HIT_CUES.has(id) && !HOME_BANK_CUES.has(id) && !OPEN_BANK_CUES.has(id) && !WALL_BANK_CUES.has(id) && !BOARD_BANK_CUES.has(id) && !['rider.breaks-off', 'rider.crew-bail', 'rider.won', 'rider.surrounded'].includes(id) &&
-  id !== 'vehicle.rival-engine' && id !== 'vehicle.traffic-engine' && !SKYLINE_CUES.has(id) && !KOGANE_CUES.has(id) && !EMBER_CUES.has(id) && !GROUND_CUES.has(id) && !FENCE_CUES.has(id)))),
-  'df5cf72de6db8a8f50273c78ae0e6dd349b6ed0ae32ff1ad37627ddbc8a725ba', 'pre-P4 sound bank changed');
-assert.equal(hashObject({...catalog, sounds: catalog.sounds.filter(row => !added.has(row.cue) && !SKI_BANK_CUES.has(row.cue) && !DEEP_CUES.includes(row.cue) && !String(row.cue).startsWith('heli.') && !String(row.cue).startsWith('deep.ana.') && !String(row.cue).startsWith('lab.brian.') && !DRIVE_BANK_CUES.has(row.cue) && !SKYLINE_CUES.has(row.cue) && !KOGANE_CUES.has(row.cue) && !BOWL_CRUSH_CUE(String(row.cue)) && !HOME_BANK_CUES.has(row.cue))}),
-  '772989c2d66e55d6c7c6f795b85cbf3395c30abe4edc8a6cc3a526421a06e8f0', 'pre-P4 catalog changed');
+// Every released sound (no switch, or a switch that is on) and its credit rows were recorded one by one in
+// audio/released-sounds.json (P4-AUDIO-PIN-TODAY, 8 December 2026), so none can change or leave unnoticed. A new sound
+// needs nothing here. A deliberate change to a recorded sound replaces its line there, with the reason (rule 18).
+const released = JSON.parse(readFileSync(new URL('./audio/released-sounds.json', import.meta.url)));
+const print = value => hashObject(value).slice(0, 16);
+assert.ok(Object.keys(released.sounds).length >= 547 && Object.values(released.credits).flat().length >= 492,
+  'the record of released sounds and credit rows keeps every line it was recorded with');
+const changedSounds = Object.entries(released.sounds).filter(([id, was]) => !SOUND_BANK[id] || print(SOUND_BANK[id]) !== was)
+  .map(([id, was]) => `${id} (recorded ${was}, now ${SOUND_BANK[id] ? print(SOUND_BANK[id]) : 'gone'})`);
+assert.deepEqual(changedSounds, [], 'a released sound changed');
+const rowsNow = {};
+for (const row of catalog.sounds) (rowsNow[row.cue || row.key || row.file] ??= []).push(print(row));
+const changedCredits = Object.entries(released.credits).filter(([name, was]) => String((rowsNow[name] ?? []).sort()) !== String(was))
+  .map(([name]) => `${name} (now ${rowsNow[name] ?? 'gone'})`);
+assert.deepEqual(changedCredits, [], 'a released sound has a changed, missing or extra credit row in tools/audio/catalog.json');
+assert.equal(catalog.version, 1, 'the catalog keeps its shape');
 
 // Real FIELD emits feed the production event handler. Only the audio sink is
 // replaced: captured voices expose starts/stops without a device or player saves.
@@ -721,7 +661,7 @@ for (const id of CUES) {
   for (const cue of cueIds) assert(plays(cue, 'gas-run'), `${cue}: the old gas run still schedules audio alone`);
   for (const source of audio.context.sources) source.onended?.();
 }
-console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and unchanged pre-P4 pins pass.');
+console.log('P4, Home Ground and open-world audio: native cues, recorded assets, source credits and every released sound as recorded pass.');
 
 for (const [id, source] of [['board.pin', 'home.fence.hammer'], ['board.take', 'story.ledger.open'], ['board.new', 'town.gate.bell']]) {
   const def = SOUND_BANK[id];

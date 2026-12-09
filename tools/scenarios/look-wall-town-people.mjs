@@ -149,6 +149,19 @@ async function lookKept(context) {
   await choose('Do you like it here?');
   await context.waitFor(source(() => window.__qaApp.duel.state.arena.worldJob.open.world.open.wallTown.asks.questions.includes('spanner-likes')),
     'Spanner remembers the question', 15000);
+  // WALL-ASKS-LOOK: Dunk in his chair by day, seen from the yard, before he hands it over.
+  await context.evaluate(put(48, 33, 0, 300));
+  await context.evaluate(source(() => {
+    const app = window.__qaApp, job = app.duel.state.arena.worldJob, town = job.wallTown;
+    app.advance(.3);
+    const dunk = job.storyPeople?.find(person => person.id === 'dunk');
+    if (dunk?.action !== 'sit' || Math.hypot(dunk.position.x - town.origin.x - 54, dunk.position.z - town.origin.z - 39) > .1)
+      throw Error('Dunk is not sitting at his post: ' + JSON.stringify(dunk && {action: dunk.action, position: dunk.position}));
+    app.inspectionCamera = {position: [town.origin.x + 50.5, town.floor + 2.4, town.origin.z + 34.5],
+      target: [town.origin.x + 54, town.floor + 1, town.origin.z + 39]};
+    app.advance(.05);
+  }));
+  const seated = await context.screenshot('dunk-seated');
   // Dunk's own seat is solid; he is spoken to from beside it.
   await context.evaluate(put(54, 39, 0, 1000, 2.4));
   // Nothing kept is in reach of the chair, so the talk key opens Dunk's ask directly.
@@ -165,7 +178,7 @@ async function lookKept(context) {
     app.advance(.05);
   }));
   const chair = await context.screenshot('dunk-chair');
-  return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-chair', file: chair},
+  return [{name: 'spanner-counting-house', file: spanner}, {name: 'dunk-seated', file: seated}, {name: 'dunk-chair', file: chair},
     {name: 'buggy-line-apron', file: apron}, {name: 'market-carried-crate', file: crate},
     ...await lookClose(context, put)];
 }
@@ -178,6 +191,11 @@ export const CLOSE_PICTURES = [
   {name: 'close-apron-back', dress: 'apron', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
   {name: 'close-armband', dress: 'armband', from: [-.9, -1.3, 1.65], to: [0, -.2, 1.3]},
   {name: 'close-jacket', dress: 'jacket', from: [2, .35, 1.4], to: [0, 0, 1.05]},
+  // WALL-DRESS-LOOK: the jacket from behind, mid-stride, and as the talk camera sees him over his shoulder
+  // (talkCameraPose in src/story/talk-view.js, with the one he speaks to 2.4 m ahead): the nearest camera that shows him.
+  {name: 'close-jacket-back', dress: 'jacket', from: [-1.8, .6, 1.5], to: [0, 0, 1.05]},
+  {name: 'close-jacket-stride', dress: 'jacket', stride: .62, from: [1.2, -2.2, 1.3], to: [0, 0, 1]},
+  {name: 'close-jacket-talk', dress: 'jacket', from: [-1.65, .85, 1.9], to: [2.4, 0, 1.47]},
   {name: 'close-tag', dress: 'tag', from: [2, .35, 1.4], to: [0, 0, 1.05]},
   ...['fireworks', 'rockets', 'glasshouse', 'mall-road', 'panels'].map(kind =>
     ({name: 'close-crate-' + kind, dress: 'own', cargo: [kind], from: [1.75, 1.05, 1.75], to: [.47, 0, .95]})),
@@ -213,7 +231,7 @@ async function lookClose(context, put) {
     // What he wears is cut from his drawn figure and follows it; the stand-in shape would not prove that.
     const following = await context.evaluate(source(() =>
       window.__render.scene.getObjectByName('Ratchet/kept carry')?.userData.following ?? null));
-    if (['apron', 'armband'].includes(picture.dress) && following === null)
+    if (['apron', 'armband', 'jacket', 'tag'].includes(picture.dress) && following === null)
       throw Error(`The ${picture.dress} does not follow his drawn figure in ${picture.name}`);
     pictures.push({name: picture.name, file: await context.screenshot(picture.name), following});
     await context.evaluate(source(() => { window.__qaApp.keys.KeyW = false; }));
@@ -360,8 +378,10 @@ export async function run(context) {
     report.pictures.push({name, file: await context.screenshot(name), camera: expected});
   }
   report.pictures.push(...await lookKept(context));
-  for (const [name, inPen] of [['gate-chained', false], ['sump-in-the-pen', true]]) {
-    const camera = await context.evaluate(source((record, inPen) => {
+  // WALL-ASKS-LOOK: Sump in his chair is taken from the talk camera's place (talkCameraPose in src/story/talk-view.js),
+  // the camera a player has in the pen; the pen's chained gate and its wire are taken from behind his chair.
+  for (const [name, inPen] of [['gate-chained', false], ['sump-in-the-pen', true], ['pen-gate', true]]) {
+    const camera = await context.evaluate(source((record, inPen, name) => {
       const app = window.__qaApp, state = app.duel.state, job = state.arena.worldJob;
       const town = job.wallTown;
       const at = (x, y, z) => [town.origin.x + x, town.floor + y, town.origin.z + z];
@@ -378,17 +398,34 @@ export async function run(context) {
       // Frame each picture from the thing it shows: the gate and the pen stand on the land, not on the town's floor.
       const shown = window.__render.scene.getObjectByName(inPen ? 'Ratchet/Sump-chair' : 'Ratchet/gate-chain');
       const p = shown.getWorldPosition(new shown.position.constructor());
-      app.inspectionCamera = inPen ? {position: [p.x - 2.5, p.y + 4.5, p.z + 4.5], target: [p.x, p.y + .8, p.z]} :
+      // His head as he sits, and the talk camera's pose from the player's feet to it.
+      const head = {x: p.x, y: p.y + 1.22, z: p.z}, f = state.fighter;
+      const dx = head.x - f.x, dz = head.z - f.z, distance = Math.hypot(dx, dz), ux = dx / distance, uz = dz / distance;
+      const reach = Math.min(distance + 1.65, 5.65);
+      app.inspectionCamera = name === 'sump-in-the-pen' ?
+        {position: [head.x - ux * reach + uz * .85, head.y + .25, head.z - uz * reach - ux * .85], target: [head.x, head.y - .18, head.z]} :
+        name === 'pen-gate' ? {position: [p.x + 2.2, p.y + 2.6, p.z - 2.4], target: [p.x - .8, p.y + 1.1, p.z + 4]} :
         {position: [p.x + 8, p.y + 1.4, p.z + 2.5], target: [p.x, p.y - .2, p.z]};
       if (inPen && !job.open.parts.people.cast.some(row => row.id === 'sump' && row.task === 'sit'))
         throw Error('Sump is missing from his chair');
       return app.inspectionCamera;
-    }, newTownRecord(), inPen));
+    }, newTownRecord(), inPen, name));
     // The drawing learns of the bell on the next drawn frame, so wait for it there.
     await context.waitFor(source(inPen =>
       !!window.__render.scene.getObjectByName(inPen ? 'Ratchet/Sump-chair' : 'Ratchet/gate-chain')?.visible, inPen),
       'the bell fixture in the drawing', 15000);
     report.pictures.push({name, file: await context.screenshot(name), camera});
+    // A person drawn with a turn that is not a number is not drawn at all: that left the pen's chair empty.
+    if (inPen) await context.evaluate(source(() => {
+      const scene = window.__render.scene, chair = scene.getObjectByName('Ratchet/Sump-chair');
+      const p = chair.getWorldPosition(new chair.position.constructor()), drawn = [];
+      scene.traverse(node => { if (node.name === 'Wasteland story people') drawn.push(...node.children.filter(child => child.visible)); });
+      const lost = drawn.filter(child => !Number.isFinite(child.rotation.y) || !child.matrixWorld.elements.every(Number.isFinite));
+      if (lost.length) throw Error('People drawn with no heading: ' + lost.map(child => child.name).join(', '));
+      const sump = drawn.find(child => child.name === 'story-person-sump' &&
+        Math.hypot(child.position.x - p.x, child.position.z - p.z) < .3);
+      if (!sump) throw Error('Sump is not drawn in his chair');
+    }));
   }
   await writeFile(join(context.outputDir, 'look-wall-town.json'), JSON.stringify(report, null, 2) + '\n');
 }

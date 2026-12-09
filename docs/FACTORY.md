@@ -302,7 +302,7 @@ Every session, Claude or Codex, follows the same four steps; no other tool
 or queue exists.
 
 1. **Look.** Read the Holds section of `docs/playtest-inbox.md` for a hold
-   (FRAME CHECK, FULL TIER FOR RELEASE, NEXT HEAVY SLOT) and count the jobs
+   (FRAME CHECK, NEXT HEAVY SLOT) and count the jobs
    already running. A job counts once, by its outermost process; its
    children are never counted again:
    `$p = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='blender.exe'" | ? { $_.CommandLine -match 'run-tests|vite build|combat-balance|browser-harness|run-browser|blender' }; $ids = $p.ProcessId; ($p | ? { $ids -notcontains $_.ParentProcessId }).Count`
@@ -310,8 +310,8 @@ or queue exists.
    reservation for someone else is open. Always `--jobs 4` or fewer.
 3. **Check again one minute later.** If the count is now over two, the
    session whose job started last stops its own job and waits for the next
-   turn. Never stop another session's job. A release full tier and the 04:00
-   full check are never the job that stops.
+   turn. Never stop another session's job. A release's own checks and the 04:00
+   night check are never the job that stops.
 4. **Reserving the next turn.** A session whose green work is only waiting
    for one short job may write one line under Holds in the inbox:
    `NEXT HEAVY SLOT: <job>, <session>, <HH:MM>`. The next freed turn is its
@@ -319,5 +319,5 @@ or queue exists.
    and the owner deletes it then. One reservation at a time; a later one
    waits until it clears.
 
-Frame timing still needs the laptop alone (AGENTS 8), and a release full
-tier still runs alone (AGENTS 2).
+Frame timing still needs the laptop alone (rule 8). What a release needs is
+`docs/HOW_WE_WORK.md` section 6 (rule 19).

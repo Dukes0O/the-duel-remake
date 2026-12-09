@@ -14,7 +14,11 @@ import {createRainGlass} from '../src/render/rain-glass.js';
 import {RAIN_LOOK} from '../src/render/rain-look.js';
 import {RAIN_REGIONS, rainPlace, rainWanted} from '../src/render/rain-regions.js';
 import {createRainSky} from '../src/render/rain-sky.js';
-import {createRainView} from '../src/render/rain-view.js';
+import {createRainView, inGroundBore} from '../src/render/rain-view.js';
+import {FAR_JOIN} from '../src/world/far-side/far-side-join.js';
+import {FAR_SIDE_VISIT} from '../src/world/far-side/far-side-visit.js';
+import {farToWorld} from '../src/world/far-side/far-side-region.js';
+import {farSideHeightAt} from '../src/world/far-side/far-side-land.js';
 
 const values = new Map();
 globalThis.localStorage = {
@@ -112,6 +116,37 @@ check(() => {
   assert.deepEqual(wet.prints, dry.prints, 'a world job replays exactly with the rain drawn');
 }, 'a replay with rain on matches one with it off');
 
+// The wet ground lies on the ground as the place draws it (the Scablands' coarse lattice stands above the land's own height
+// in a hollow), and on the course's own ground where a place draws none. Round 1's near ground stayed dry for want of this.
+check(() => {
+  const app = hotDelivery(), state = app.duel.state, course = app.duel.course, lift = RAIN_LOOK.ground.lift;
+  const camera = new THREE.PerspectiveCamera(55, 16 / 9, .15, 2400);
+  const p = course.worldAt(state.s, state.lateral);
+  camera.position.set(p.x, p.y + 3.6, p.z); camera.lookAt(p.x + 10, p.y, p.z); camera.updateMatrixWorld();
+  const laid = drawnAt => {
+    const scene = new THREE.Scene(), host = {};
+    scene.fog = new THREE.Fog(0xb5bcbd, 200, 1500);
+    if (drawnAt) { const place = new THREE.Group(), world = new THREE.Group(); place.userData.drawnGroundHeightAt = drawnAt; world.add(place); scene.add(world); }
+    const view = createRainView({scene, qa: true, host});
+    host.__rain.start('far-side'); host.__rain.advance(RAIN_LOOK.arrival.wetFullAt);
+    for (let frame = 0; frame < 400 && host.__rain.status().tilesReady < 4; frame++) view.update({app, state: readOnly(state), course, camera, dt: 0});
+    assert.ok(host.__rain.status().tilesReady >= 4, 'wet ground was laid');
+    const position = scene.getObjectByName('Rain wet ground').geometry.attributes.position, points = [];
+    for (let i = 0; i < position.count; i++) if (position.getX(i) !== 0 || position.getZ(i) !== 0) points.push([position.getX(i), position.getY(i), position.getZ(i)]);
+    view.dispose();
+    return points;
+  };
+  const drawn = (x, z) => 40 + x * .01 - z * .02;
+  const onDrawn = laid(drawn);
+  assert.ok(onDrawn.length > 100);
+  for (const [x, y, z] of onDrawn) assert.ok(Math.abs(y - (drawn(x, z) + lift)) < 1e-3, 'on the drawn ground, just above it');
+  const onCourse = laid(null);
+  for (const [x, y, z] of onCourse.slice(0, 40)) {
+    const near = course.nearest(x, z, state.s);
+    assert.ok(Math.abs(y - (course.groundAt(near.s, near.lateral).y + lift)) < 1e-3, 'on the course ground where nothing is drawn');
+  }
+}, 'the wet ground lies on the ground as drawn');
+
 // No released course rains: not with the switch on, not with every region forced, not with a step asking for rain.
 check(() => {
   const released = new Set(COURSE.map(event => event.id));
@@ -139,6 +174,48 @@ check(() => {
   assert.equal(createFeatureFlags({storage: null, qa: false}).enabled('far-rain'), false);
   assert.equal(FEATURE_STATES['far-rain'], 'dev');
 }, 'a released course never enables it');
+
+// FAR-REGION: no rain falls in a bored tube. The Far Side's bore is a ground tube (src/world/ground-tunnels.js), not one of the
+// oval's tunnels, and in the first look the rain fell inside it. In the bore, at its floor, the player is sheltered (in the
+// car or on foot); out in the valley, and on the Teeth right above the bore, they are not.
+check(() => {
+  const duel = new Duel({seed: 7, featureFlags: createFeatureFlags({storage: null, overrides: {...FLAGS, 'far-side-open': true}})});
+  duel.state.wastelandGateDiscovered = true;
+  assert.ok(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'titan_monster', seed: 7, opponents: [], job: FAR_SIDE_VISIT}));
+  duel.state.status = 'racing';
+  const {state, course} = duel, mouth = FAR_JOIN.farSide.mouth;
+  assert.ok(course.groundTunnels, 'the course has the bore');
+  const put = (x, z, feet) => {
+    const at = course.nearest(x, z, state.s);
+    Object.assign(state, {s: at.s, prevS: at.s, lateral: at.lateral, prevLateral: at.lateral, groundHeight: feet, prevGroundHeight: feet,
+      _jumpY: feet, airborne: false, airHeight: 0, onFoot: false});
+  };
+  const scene = new THREE.Scene(), host = {}, camera = new THREE.PerspectiveCamera(54, 16 / 9, .15, 2400);
+  scene.fog = new THREE.Fog(0xb5bcbd, 200, 1500);
+  const view = createRainView({scene, qa: true, host});
+  host.__rain.start('far-side'); host.__rain.hold(false);
+  const sheltered = () => { view.update({app: {duel}, state: readOnly(state), course, camera, dt: 1 / 60}); return host.__rain.status().sheltered; };
+  // In the Far Side's tube, 60 m in from its mouth, on its floor.
+  put(mouth.x, mouth.z - 60, mouth.y + 60 * FAR_JOIN.grade);
+  assert.equal(inGroundBore(state, course), true, 'in the bore');
+  assert.equal(sheltered(), true, 'the rain knows it is sheltered in the bore');
+  // In the Scablands' tube too.
+  const home = FAR_JOIN.scablands.mouth;
+  put(home.x, home.z + 50, home.y - 50 * FAR_JOIN.grade);
+  assert.equal(sheltered(), true, 'and in the Scablands tube');
+  // Out of the mouth, in the valley.
+  const valley = farToWorld(0, -380);
+  put(valley.x, valley.z, farSideHeightAt(0, -380));
+  assert.equal(sheltered(), false, 'out in the valley it rains');
+  // On the Teeth above the bore: the same x and z as in the bore, the feet on the hill.
+  put(mouth.x, mouth.z - 60, mouth.y + 60 * FAR_JOIN.grade + 40);
+  assert.equal(inGroundBore(state, course), false, 'above the bore is not in it');
+  assert.equal(sheltered(), false, 'and it rains there');
+  // On foot in the bore.
+  Object.assign(state, {onFoot: true, fighter: {x: mouth.x, y: mouth.y + 30 * FAR_JOIN.grade, z: mouth.z - 30}});
+  assert.equal(sheltered(), true, 'on foot in the bore');
+  view.dispose();
+}, 'no rain in a bored tube');
 
 // The arrival, on the rain's own clock.
 check(() => {
@@ -169,6 +246,22 @@ check(() => {
   arrival.step(30, {raining: false});
   assert.ok(arrival.levels.wet > wet * .8 && arrival.levels.drops === 0, 'the ground dries slowly after the rain');
 }, 'one drop first, then more, then wet ground and puddles, the sound slowly');
+
+// The first drop is plain to see from either seat: 25 to 35 pixels across on a 1080-line screen at the game's field of
+// view, near the middle third of the view (round 1's verdict). Most beads on the windscreen are 8 to 16 pixels across.
+check(() => {
+  const lines = 1080, glassHeightMm = 2 * Math.tan(THREE.MathUtils.degToRad(55) / 2) * RAIN_LOOK.glass.distance * 1000;
+  const acrossOnGlass = radiusMm => 2 * radiusMm / glassHeightMm * lines;
+  const first = [acrossOnGlass(RAIN_LOOK.glass.firstDropRadiusMm), 2 * RAIN_LOOK.lens.firstDropRadius * lines];
+  for (const size of first) assert.ok(size >= 25 && size <= 35, `the first drop is ${size.toFixed(1)} px across`);
+  const [x, y] = RAIN_LOOK.glass.firstDropAt;
+  assert.ok(Math.abs(x) < 16 / 9 / 6 && Math.abs(y) < 1 / 6, 'in the middle third of the view');
+  const glass = createRainGlass({kind: 'windscreen', capacity: 400, look: {...RAIN_LOOK.glass, runRadiusMm: 1e3}});
+  glass.step(1, {rate: 300, width: glassHeightMm * 16 / 9, height: glassHeightMm});
+  const sizes = glass.snapshot().map(bead => acrossOnGlass(bead.r)).sort((a, b) => a - b);
+  const within = sizes.filter(size => size >= 8 && size <= 16).length / sizes.length;
+  assert.ok(sizes.length > 100 && within > .7, `most beads are 8 to 16 px across (${(within * 100).toFixed(0)}%)`);
+}, 'the first drop is seen, and the beads are the size of beads');
 
 // The sky closes over in proportion, and returns the very same settings when there is no rain.
 check(() => {

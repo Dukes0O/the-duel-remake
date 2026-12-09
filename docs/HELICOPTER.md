@@ -250,7 +250,7 @@ damped pendulum (no new library; it borrows the tether ideas in
   plus 25% in Real mode. Every helicopter job pays about 350 credits a minute
   of work, the rate a Medium race win earns; a cruise leg plays as a short fade, so it counts
   one minute whatever its length (HELI-PAY-CONTINUE, 28 October 2026;
-  docs/changes/HELI-PAY-CONTINUE.md has the table). A play day is a
+  section 6.1 has the table). A play day is a
   calendar day on which the game is opened (stored in the save).
 - **Your own car.** Always on the board: "Fly my car", no pay.
 - **Cruise leg.** The flying area holds the helicopter at its sides and at
@@ -349,6 +349,37 @@ damped pendulum (no new library; it borrows the tether ideas in
 - **Save.** `takeJob`, `dropJob` and `finishJob` in `heli-save.js` change only
   the `jobs` field and the credits, and credits stop at the same
   1,000,000,000 as the rest of the save. They need the save review.
+
+### 6.1 What helicopter work pays
+
+About 350 credits for each minute of work, the rate a Medium race win earns (HELI-PAY-CONTINUE). The minutes are
+estimates and live in one place, `HELI_MINUTES` in `src/heli/heli-pay.js`; a cruise leg counts one minute. A clean
+delivery (no hard landing, crash, dropped load or cargo knock while the job is in hand) adds a quarter, and Real mode
+adds a quarter on car jobs, recovery, return crates, the ski group and their clean bonus.
+
+| Job | Pays (base, clean bonus) | Minutes used |
+| --- | --- | --- |
+| Car job, car waiting at the home pad (Woods to Snow, Woods to Ridge) | 2,100 + 550 | 6 |
+| Car job, car waiting at another pad (Snow to Ridge) | 2,800 + 700 | 8 |
+| Car jobs from the pilot's map | 2,100 + 550 from the home pad, 2,800 + 700 from any other (all 244 pairs pinned) | 6 or 8 |
+| Return crate, any leg | 2,100 + 550 | 6 |
+| Car recovery (Panorama Ridge) | 2,300 + 600 | 6.5 |
+| Wildlife count: good, close, off | 3,500, 2,350, 1,150 | 10 |
+| Wildlife count: rare animal | +600 |  |
+| Fire put out | 6,300 | 18 |
+| Rescue: lost hiker | 2,650 | 7.5 |
+| Rescue: avalanche | 3,000 | 8.5 |
+| Rescue: hoist | 3,000 | 8.5 |
+| Rescue shares (unhurt, hurt, badly hurt) | unchanged |  |
+| Medevac stretcher bonus on a hoist | +500 |  |
+| Supply run, each crate | 1,250 | 12 for three |
+| Supply run, crate released from over 1 m | 650 less |  |
+| Supply run, all three in time | +400 (4,150 in all) |  |
+| Heli-ski group job | 3,150 + 800 | 9 |
+| Ski medals per run: bronze, silver, gold (total) | 700, 1,400, 2,300 | 6.5 |
+| Powder stash, each of three | 700 | 2 |
+| The Table, found once | 1,750 | 5 |
+| Lessons, Lab challenges | no pay |  |
 
 ## 7. Lessons and the radio
 

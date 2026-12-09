@@ -187,7 +187,20 @@ the shape of each trade stays.
   top speed for grip in fast corners (faster on the authored circuits, slower on the older courses with long straights),
   pressure the other way; brake balance and springs trade two numbers against each other by construction, and the springs'
   other half is proved on rough ground, because a lap on the road never leaves the road. Braking strength alone hardly
-  moves a lap (a step is about 0.01%), so no lap claim is made for the brakes. See `docs/changes/LAB-TUNE.md` for the table.
+  moves a lap (a step is about 0.01%), so no lap claim is made for the brakes. First Time Trial lap against stock, % faster
+  (positive) or slower (negative); a step of 1 is about half of a step of 2:
+
+  | Course | pressure -2 | pressure +2 | wing -2 | wing +2 |
+  | --- | --- | --- | --- | --- |
+  | Tremblant Woods | +0.72 | -0.78 | -2.85 | +1.71 |
+  | Harbour Lights | +0.53 | -0.74 | -2.09 | +1.35 |
+  | Panorama Ridge | +0.86 | -0.65 | -2.75 | +1.75 |
+  | Pacific Canyon | -0.27 | +0.24 | +0.97 | -1.03 |
+  | Harbor Highlands | -0.26 | +0.23 | +0.96 | -1.03 |
+  | Cloudbreak Skyway | -0.07 | +0.04 | +0.81 | -0.87 |
+
+  On every wind-tunnel course some setting beats stock by 0.5% or more. A fuel setting of +2 or +1 runs a Summit Run
+  Grand Prix dry at 55% or 82.5%, and without a stop the race takes longer than stock.
 
 ## 6. The secret: the McMurtry Spéirling
 
@@ -250,9 +263,7 @@ the show; the Sea wreck finish stays selectable for good. LAB-RESTORE's single
 - **Art:** the hangar room and the bench models are written by one script,
   `tools/art/lab-props.mjs` (the room in `lab-hangar.mjs`, the benches in
   `lab-benches.mjs` and its two companions), into `public/assets/models/lab/`;
-  Brian from `tools/blender/lab-brian.py`, the workshop props from
-  `lab-workshop-props.py` and the wind tunnel's parts from `lab-tunnel-parts.py`
-  in the same folder. They reuse Kestrel One, the car models, tyres, the
+  Brian from `tools/blender/lab-brian.py`. They reuse Kestrel One, the car models, tyres, the
   fire and smoke effects and the Deep's crust for the rust jars; the
   Spéirling from `tools/blender/speirling-tries.py`. At most three rounds each;
   Claude judges; no frame checks for the Lab (rule 9), only for the

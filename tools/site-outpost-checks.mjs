@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Duel} from '../src/game.js';
 import {createFighter,stepFighter} from '../src/onfoot.js';
-import {thingPoint} from '../src/town/town-world-things.js';
-import {townOutpostWorld} from '../src/town/town-outpost-world.js';
+import {thingPoint} from '../src/world/neighbours/town-world-things.js';
+import {townOutpostWorld} from '../src/world/neighbours/town-outpost-world.js';
 
 test('walk up and down the drawn outpost gangway and platform at 120 Hz',()=>{
   const outposts = townOutpostWorld();

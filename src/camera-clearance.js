@@ -18,12 +18,40 @@ export function scablandsLandingCamera(course, position, target, car, heading, b
   return next;
 }
 
+// FAR-REGION: in a narrow bore (a tube of `radius` metres or less, such as the Far Side's 6 m one) the chase and wide cameras
+// come in closer and lower, over `seconds`, so that the car is seen from behind rather than from above (the first look: in the
+// 6 m bore the usual chase camera stood close under the roof and the car read tall and boxy; round 2: 6.2 m back and 2.45 m up,
+// the car hid the mouth ahead, so it stands a little farther and higher). `back` and `height` are each
+// camera's in the bore, metres behind the car and above its feet; `tall` is for the monster trucks.
+export const NARROW_BORE = Object.freeze({radius: 3.5, seconds: .6,
+  chase: Object.freeze({back: 7, height: 2.8}), wide: Object.freeze({back: 9.5, height: 3.1}),
+  tallChase: Object.freeze({back: 8.2, height: 3.3}), tallWide: Object.freeze({back: 11, height: 3.6})});
+/** True when the car stands in a narrow bore. */
+export function inNarrowBore(tunnels, car, feet) {
+  if (!Number.isFinite(feet) || typeof tunnels?.tubeAt !== 'function') return false;
+  const bore = tunnels.tubeAt(car, feet, .6);
+  return !!bore && bore.tube.radius <= NARROW_BORE.radius;
+}
+/** How far the narrow bore's camera has come in (0 to 1) after `dt` seconds, moving toward `wanted`. */
+export const stepNarrowBore = (share, wanted, dt) =>
+  Math.max(0, Math.min(1, share + (wanted ? 1 : -1) * Math.max(0, dt) / NARROW_BORE.seconds));
+/** The camera's `back` (negative: behind) and `height` with the narrow bore's share mixed in. The driver's seat is unchanged. */
+export function narrowBoreChase(mode, tall, share, back, height) {
+  const close = mode === 'chase' ? (tall ? NARROW_BORE.tallChase : NARROW_BORE.chase) : mode === 'wide' ? (tall ? NARROW_BORE.tallWide : NARROW_BORE.wide) : null;
+  if (!close || !(share > 0)) return {back, height};
+  const t = share * share * (3 - 2 * share);
+  return {back: back + (-close.back - back) * t, height: height + (close.height - height) * t};
+}
+
 // Keep the camera over the visible ground, while using the car's floor under a roof.
-export function raiseScablandsCamera(course, position, car, feet, drawnHeightAt) {
+// `rise` (FAR-REGION): how far a sloped bore's floor may climb between the car and the camera behind it. The Far Side's bore
+// falls 1 in 10, so 8.7 m behind a car going down it the floor is 0.87 m above the car's feet. Without it the camera there is
+// not in the bore and stands on the hill above. Nothing else passes it.
+export function raiseScablandsCamera(course, position, car, feet, drawnHeightAt, rise = 0) {
   if (!course.def?.scablands || !Number.isFinite(feet) || !drawnHeightAt) return false;
   const tunnels = course.groundTunnels;
   const carBore = tunnels?.tubeAt(car, feet, .6);
-  const cameraBore = carBore && tunnels.tubeAt(position, feet, .6);
+  const cameraBore = carBore && (tunnels.tubeAt(position, feet, .6) ?? (rise > 0 ? tunnels.tubeAt(position, feet, .6 + rise) : null));
   let ground;
   if (cameraBore) {
     ground = cameraBore.floor;
