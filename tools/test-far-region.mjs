@@ -13,7 +13,8 @@ import {regionAt, REGIONS} from '../src/world/regions.js';
 import {getScablandsOpenMarks, scablandsSurfaceHeightAt, setScablandsOpenMarks} from '../src/world/scablands-ground.js';
 import {scablandsHeightAt} from '../src/world/scablands-height.js';
 import {SCABLANDS_LAYOUT} from '../src/world/scablands.js';
-import {FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
+import {FAR_CAMERA_RISE, FAR_JOIN, JOIN, joinMove} from '../src/world/far-side/far-side-join.js';
+import {raiseScablandsCamera} from '../src/camera-clearance.js';
 import {FAR_LAND, FAR_PLACES, FAR_RIVER, farPlace, farSideHeightAt, farSideWaterAt, inLongBottom, nearestOnLine} from '../src/world/far-side/far-side-land.js';
 import {FAR_KIT, kitCorners} from '../src/world/far-side/far-side-kit.js';
 import {FAR_DRIVE, MUD, mudDrive, TYRE_WIDTH_M, tyreWidthFor} from '../src/world/far-side/far-side-ground.js';
@@ -224,6 +225,7 @@ function distance(car, localX, localZ) {
   }
   check(shares.nissan_skyline_gtr_r34 < shares.titan_monster * .75,
     `the mud slows the Skyline's narrow tyres more than the monster truck's wide ones (${shares.nissan_skyline_gtr_r34.toFixed(2)} against ${shares.titan_monster.toFixed(2)} of their meadow distance)`);
+  console.log(`Mud: the Skyline makes ${shares.nissan_skyline_gtr_r34.toFixed(2)} of its meadow distance, the monster truck ${shares.titan_monster.toFixed(2)}.`);
 }
 
 // --- Every place of the region's data sits on its ground. ---
@@ -267,6 +269,31 @@ for (const item of FAR_KIT) {
 for (const id of ['far-portal', 'highwater-mill', 'long-bottom', 'top-pond', 'low-road', 'spill-flag-1', 'spill-flag-4'])
   check(FAR_SIDE_PLACES.some(place => place.id === id), `the place ${id} is in the data`);
 check(FAR_DRIVE.pond.waterDepth === 1 && FAR_DRIVE.ford.waterDepth < FAR_DRIVE.river.waterDepth, 'the ford is shallower than the river');
+
+// --- The chase camera in the bore (the drawing's rule, read headless). The bore falls 1 in 10, so 8.7 m behind a car going
+// down it the floor is 0.87 m above the car's feet. The camera must still find the bore, not stand on the hill above it
+// (the first look's chase pictures at the join were taken from the hill). ---
+{
+  const duel = startVisit(true), course = duel.course;
+  const tubes = [['the Scablands tube', FAR_JOIN.scablands.join.z - 4, FAR_JOIN.scablands.mouth],
+    ['the Far Side tube', farMouth.z - 12, farMouth]];
+  for (const [label, z, mouth] of tubes) {
+    const feet = mouth.y - (z - mouth.z) * JOIN.grade, car = {x: mouth.x, y: feet, z};
+    for (const back of [8.7, 16]) {
+      const at = {x: mouth.x, y: feet + 3.65, z: z - back}, surface = scablandsSurfaceHeightAt(at.x, at.z);
+      const without = {...at};
+      raiseScablandsCamera(course, without, car, feet, scablandsSurfaceHeightAt);
+      check(without.y > surface, `${label}, ${back} m back: without the rise the camera's test misses the bore`);
+      const camera = {...at};
+      raiseScablandsCamera(course, camera, car, feet, scablandsSurfaceHeightAt, FAR_CAMERA_RISE);
+      check(camera.y < feet + JOIN.radius * 1.6 && camera.y >= feet + back * JOIN.grade + 1.2 - 1e-9,
+        `${label}, ${back} m back: with it the camera stays in the bore, above its floor (${camera.y.toFixed(2)} at feet ${feet.toFixed(2)})`);
+      const behind = course.nearest(at.x, at.z, duel.state.s);
+      near(course.groundAt(behind.s, behind.lateral, feet + FAR_CAMERA_RISE).y, feet + back * JOIN.grade, .05,
+        `${label}, ${back} m back: the ground behind the car is the bore's floor`);
+    }
+  }
+}
 setScablandsOpenMarks([]);
 
 console.log(`FAR-REGION: ${checks} checks pass.`);

@@ -29,7 +29,7 @@ in a table in the Far Side's ground file, and move to the cars when a second gro
 **9 December 2026, line The Far Side, before code.** The card left these open; each pick is what slice 1 builds.
 
 - **Where the map is.** The Far Side keeps section 5's own frame (`far-portal` at (0, -420), the mill at (40, -120) and
-  so on) and stands in the same world as the Scablands, as the Whites do, with its middle 3,320 m south of
+  so on) and stands in the same world as the Scablands, as the Whites do, with its middle 1,922 m south of
   `mabel-portal`: beyond the wall, outside the drawn land (the Scablands' ground ends at 5,000 m south) and inside the
   9,000 m a car may go from the yard's ring. So the car, the arena, the HUD and every rule a world job uses carry on
   there unchanged, and "changing maps" is moving the car. It is a row in `REGIONS` (`src/world/regions.js`), the route
@@ -42,13 +42,13 @@ in a table in the Far Side's ground file, and move to the cars when a second gro
   Scablands one stays under the gully between the Ridge and the wall. The Scablands tube starts at the first face south
   of `mabel-portal` (the ground rising 6 m within 12 m, MACHINE-BORER's rule), the Far Side tube at `far-portal`, facing
   south into the valley. Section 2's "first 120 m and last 120 m": each tube's join is 120 m in from its mouth, and each
-  tube runs on 180 m past its join, dark with ring lamps, so neither end is ever seen. A car that crosses a join is
+  tube runs on 280 m past its join (each is 400 m), dark with ring lamps, so neither end is ever seen. A car that crosses a join is
   moved to the same place on the other tube by one fixed offset: heading, speed, spin, armour, dents and everything else
   on the car are untouched, and the camera moves with it. Both ways. With the player's own bore saved
-  (MACHINE-BORER-APPRENTICE slice 2), the Scablands tube becomes hers; until then it is fixed data.
+  (MACHINE-BORER-APPRENTICE slice 2), the Scablands tube becomes that bore; until then it is fixed data.
 - **Mud and tyres.** No car carries a tyre width, so the Far Side's ground file holds one per car, from the real cars'
   sizes, with a default by kind. Mud's top speed, grip and drag follow the tyre's width: a narrow tyre sinks and spins,
-  a wide one floats (the Titan's 0.66 m tyres keep about twice the share of their speed a 0.245 m sports tyre does).
+  a wide one floats (in the first drive the Titan's 1.09 m tyres kept 0.93 of their meadow distance in four seconds and a Skyline's 0.245 m tyres 0.48).
 - **The ground.** Meadow, the gravel track from the portal to the mill and on, the river's shallows, the Long Bottom's
   mud, and rock on the Teeth. Each kind drives by a record like the Scablands' regions (`top`, `grip`, `scrub`,
   `roughness`, `dust`, `cue`), read where the Scablands floor reads its own.

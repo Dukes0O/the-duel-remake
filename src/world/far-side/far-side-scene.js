@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FAR_JOIN} from './far-side-join.js';
 import {FAR_LAND, FAR_RIVER, farSideHeightAt, farTrackDistance, inLongBottom, nearestOnLine, onTheTeeth} from './far-side-land.js';
-import {FAR_SIDE_REGION, inFarSide} from './far-side-region.js';
+import {FAR_SIDE_REGION, farSideWorldHeightAt, inFarSide} from './far-side-region.js';
 import {FAR_KIT, PORTAL_ARCH} from './far-side-kit.js';
 
 export const FAR_SIDE_ASSET = '/assets/models/wasteland/far-side/far-side.glb';
@@ -108,22 +108,36 @@ function cutsMouths(material, mouths) {
 }
 
 // ---- Water ------------------------------------------------------------------------------------------------------------------
+// The river's water: a sheet at the water's level over its channel, laid on a 2 m grid along the river's line. (A ribbon of rows
+// offset from the line folded over itself at the tight bends by the ford and showed as pale slivers in the first look.) The
+// sheet reaches 3 m past the channel's edge, where the banks stand above it and hide its own edge.
 function riverGeometry() {
-  const positions = [], indices = [], half = FAR_LAND.riverHalfWidth + .6, points = FAR_RIVER.points;
-  let rows = 0;
+  const step = 2, reach = FAR_LAND.riverHalfWidth + 3, points = FAR_RIVER.points, cells = new Set();
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i], length = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.max(1, Math.ceil(length / 4));
-    const nx = -(b.z - a.z) / length, nz = (b.x - a.x) / length;
-    for (let k = i === 1 ? 0 : 1; k <= steps; k++) {
-      const t = k / steps, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t + .03;
-      positions.push(x - nx * half, y, z - nz * half, x + nx * half, y, z + nz * half);
-      if (rows) { const r = (rows - 1) * 2; indices.push(r, r + 2, r + 1, r + 1, r + 2, r + 3); }
-      rows++;
+    const a = points[i - 1], b = points[i];
+    for (let gx = Math.floor((Math.min(a.x, b.x) - reach) / step); gx <= Math.ceil((Math.max(a.x, b.x) + reach) / step); gx++)
+      for (let gz = Math.floor((Math.min(a.z, b.z) - reach) / step); gz <= Math.ceil((Math.max(a.z, b.z) + reach) / step); gz++)
+        if (nearestOnLine(FAR_RIVER, (gx + .5) * step, (gz + .5) * step).distance < reach) cells.add(gx * 100000 + gz);
+  }
+  const positions = [], indices = [], vertices = new Map();
+  const vertex = (gx, gz) => {
+    const key = gx * 100000 + gz;
+    if (!vertices.has(key)) {
+      const x = gx * step, z = gz * step;
+      vertices.set(key, positions.length / 3);
+      positions.push(x, nearestOnLine(FAR_RIVER, x, z).y + .03, z);
     }
+    return vertices.get(key);
+  };
+  for (const key of cells) {
+    const gx = Math.round(key / 100000), gz = key - gx * 100000;
+    const a = vertex(gx, gz), b = vertex(gx + 1, gz), c = vertex(gx, gz + 1), d = vertex(gx + 1, gz + 1);
+    indices.push(a, c, b, b, c, d);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(positions.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  geometry.setIndex(indices); geometry.computeBoundingSphere();
   return geometry;
 }
 
@@ -287,4 +301,20 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   group.userData.assetStatus = 'loading'; group.userData.loadErrors = [];
   update(NaN, NaN);
   return {group, land, scablandsSide, ready, update, animate, dispose, isInside: () => inside};
+}
+
+// The Scablands' drawn feet stand a car or a person on the Scablands' near ground as it is drawn (src/world/scablands-drawn-
+// feet.js). In the Far Side that ground is hidden, and the Far Side's own is drawn at the ground's true heights, so there is
+// nothing to shift by: in the first look a car at the Top Pond was drawn 1.2 m down, in the grass, to meet the hidden mesh.
+export function farSideDrawnFeet(feet) {
+  const still = (object, seconds) => {
+    const data = object.userData ?? (object.userData = {});
+    data.scablandsFeet = {blocked: true, value: 0, offset: 0, start: seconds};
+    return 0;
+  };
+  return {...feet,
+    groundAt: (x, z) => inFarSide(x, z) ? farSideWorldHeightAt(x, z) : feet.groundAt(x, z),
+    standingAt: (x, z) => inFarSide(x, z) ? farSideWorldHeightAt(x, z) : feet.standingAt(x, z),
+    shift: (x, z, ...rest) => inFarSide(x, z) ? 0 : feet.shift(x, z, ...rest),
+    shiftFor: (object, seconds, x, z, ...rest) => inFarSide(x, z) ? still(object, seconds) : feet.shiftFor(object, seconds, x, z, ...rest)};
 }

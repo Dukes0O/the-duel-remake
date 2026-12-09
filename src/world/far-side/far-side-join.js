@@ -28,6 +28,9 @@ export const JOIN = freeze({radius: 3, grade: .1, tubeM: 400, joinM: 120, face: 
   originFromPortal: 1920, lampEvery: 14});
 // The tube's floor is 0.55 of its radius below its centre (the borer's rule).
 const centreAbove = JOIN.radius * .55;
+// How far the bore's floor climbs between a car and the camera behind it (the wide camera stands 16 m back). The camera's
+// test for the bore allows this much (src/camera-clearance.js, raiseScablandsCamera; src/render3d.js passes it).
+export const FAR_CAMERA_RISE = JOIN.grade * 17;
 
 // The first face south of a point on the Scablands: where the floor (the lowest of the bore's left edge, middle and right
 // edge) has ground at least `face` metres higher within `faceWithin` metres ahead, at all three.

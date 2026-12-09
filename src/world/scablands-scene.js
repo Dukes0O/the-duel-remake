@@ -35,7 +35,7 @@ import {furnaceSighting, hotDeliveryGlass, FURNACE_GLASS} from './jobs/furnace-s
 import {BED_MIST, bedMistCorners, BRIDGE_ASH, bridgeAshFall} from './jobs/ember-rule.js';
 import {createGlassPatchMaterial, createGlassBeam, createMistMaterial, createMistGeometry, createAshFall} from './ember-ways-look.js';
 import {createTheWhitesScene} from './the-whites-scene.js';
-import {createFarSideScene} from './far-side/far-side-scene.js';
+import {createFarSideScene, farSideDrawnFeet} from './far-side/far-side-scene.js';
 import {createScrapWear,createFlameMaterial,createSmokeMaterial,createGroundGlowMaterial,createSparks,createCinderArc,createGroundShade,createDustTrail} from './scrap-look.js';
 import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.js';
 import {createTinTownShacks,createTinTownChimneySmoke} from './tin-town-shacks.js';
@@ -1596,6 +1596,7 @@ export function createScablandsScene(course,options={}){
   // The road net, the gorge and the crossings are drawn in pieces built as the player nears them; a check or a picture can build them all.
   group.userData.roads=roads;group.userData.gorge=gorge;group.userData.crossings=crossings;group.userData.stepsWay=stepsWay;
   group.userData.drawnFeet=createScablandsDrawnFeet({near,gorge,riverField,course,roads});
+  if(farSide)group.userData.drawnFeet=farSideDrawnFeet(group.userData.drawnFeet); // FAR-REGION: no shift where the Far Side is drawn
   group.userData.drawnGroundHeightAt=(x,z)=>getScablandsIronLine()&&IRON_GROUND_PATCHES.some(p=>Math.abs(x-p.x)<p.halfX&&Math.abs(z-p.z)<p.halfZ)?
     scablandsSurfaceHeightAt(x,z)+.025:scablandsGroundEdit.siteGround?.hasChunkAt(x,z) ?
     scablandsGroundEdit.heightAt(x,z) + .035 :
