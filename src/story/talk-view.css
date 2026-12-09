@@ -237,6 +237,8 @@ body:has(.story-dawn-page) .story-talk { display: none }
 .story-tin-ledger :is(button,.story-replay-comparison):focus-visible { outline-color: #695027 }
 .story-dawn-page footer { margin: 0 }
 .story-dawn-page .story-dawn-note, .story-dawn-page .story-dawn-issue { margin: 0 }
+/* NIGHT-5-SCREENS: the ending's name sits at the top, so the picture and the page are not covered by it. */
+.night-five-dawn .story-dawn-note { position: absolute; top: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content }
 @keyframes story-dawn-in { from { opacity: 0; transform: translateY(-6px) } }
 @media (prefers-reduced-motion: reduce) { .story-dawn-note, .story-dawn-issue { animation: none } }
 .story-journal { margin: auto }
