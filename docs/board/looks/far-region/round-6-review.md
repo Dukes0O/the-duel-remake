@@ -26,3 +26,7 @@ lean, not the motion: the sway itself is for the laptop.
 **What to look at on the laptop:** the reeds moving, in the rain and after it stops: a slow nod in still air, a
 stronger sway and a lean in the rain, the gusts passing across the patch rather than every clump moving in step; and
 the reeds' shadows on the mud moving with them.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: The reeds read as cattails standing in clumps in the shallows, with their seed heads leaning with the wind and their feet still at the water (4/5). In the enlarged reed patch, the lean is small but plain beside round 5, and no blade is cut short or stretched. The clumps stand at rather even spacing along the shore, a little like a planted row, but that does not show enough in play to need a round. Merge, and the look closes. The sway itself is for the laptop to see in motion.
