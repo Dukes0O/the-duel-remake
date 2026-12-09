@@ -14,8 +14,10 @@ import {makeRng} from '../../kit/seeded.js';
 
 export const GAME_ID = 'junk-giant';
 export const GAME_TITLE = 'JUNK GIANT';
-// The screen, in screen points. The street is the bottom 24 points; a window is 10 points on a side.
-export const FIELD = Object.freeze({width: 320, height: 200, ground: 176, top: 20});
+// The play field, in points (a point is a quarter of a metre in the picture). The street is the bottom 20 points; a window
+// is 10 points on a side. Round 4 (Kyle, 9 December 2026): the buildings dwarf the monsters, a short one about twice a
+// monster's height and a tall one about three times, so the field is taller than round 3's 320 by 200 screen.
+export const FIELD = Object.freeze({width: 320, height: 260, ground: 240, top: 20});
 export const SQUARE = 10;
 export const STEP_SECONDS = 1 / 60;
 export const MOST_SCORE = 999999;
@@ -29,15 +31,15 @@ export const MONSTERS = Object.freeze([
   Object.freeze({id: 'henny', name: 'BIG HENNY', shrinks: 'a hen'}),
 ]);
 export const PLACES = Object.freeze(['TIN TOWN', 'THE DEAD MALL', 'RATCHETS WALL', 'THE BONEYARD']);
-export const HEALTH = Object.freeze({max: 100, drain: 1.05, struckProof: .5, stun: .4, wireStun: .7, shrink: 1.2});
-export const MONSTER = Object.freeze({halfWidth: 14, height: 56, speed: 44, climb: 36, slide: 130, reach: 20, fistY: 26,
-  fistHalf: 7, punchGap: .26, punchSeconds: .18, hop: 30, hopSeconds: .55, leap: 70, leapFall: 150, startX: 24, left: 16,
+export const HEALTH = Object.freeze({max: 100, drain: .9, struckProof: .5, stun: .4, wireStun: .7, shrink: 1.2});
+export const MONSTER = Object.freeze({halfWidth: 14, height: 56, speed: 44, climb: 48, slide: 170, reach: 20, fistY: 26,
+  fistHalf: 7, punchGap: .26, punchSeconds: .18, hop: 30, hopSeconds: .55, leap: 70, leapFall: 200, startX: 24, left: 16,
   right: 304, cling: 6, eat: .3, joinGap: 60, returnProof: 2});
 // Big Henny pecks (a quicker punch with the beak), her hop is a flap of both wings that strikes both sides at a short reach, and
 // off a falling building she flutters down slowly where the Junk Giant slides.
-export const HENNY = Object.freeze({peckGap: .2, flapReach: 16, flutterSlide: 55, peckShow: .42, heldShow: .6});
+export const HENNY = Object.freeze({peckGap: .2, flapReach: 16, flutterSlide: 72, peckShow: .42, heldShow: .6});
 export const CONTINUE = Object.freeze({seconds: 9.9});
-export const TOWER = Object.freeze({fallShare: .4, shake: 1, fall: .9, windowFrom: 3, mostRows: 11, left: 52, roomRight: 308});
+export const TOWER = Object.freeze({fallShare: .4, shake: 1, fall: .9, windowFrom: 3, mostRows: 17, left: 52, roomRight: 308});
 export const HEAL = Object.freeze({squatter: 6, worker: 6, guard: 8, beans: 14, pie: 18, ham: 22, walker: 5, pilot: 12});
 export const HARM = Object.freeze({wire: 12, dynamite: 16, cactus: 7, bullet: 6, shell: 11, burst: 7, smack: 5});
 export const SCORE = Object.freeze({smash: 10, hole: 20, squatter: 100, worker: 100, guard: 150, walker: 50, food: 200,
@@ -49,6 +51,11 @@ export const TRUCK = Object.freeze({halfWidth: 14, halfHeight: 8, hits: 3, speed
 export const HELI = Object.freeze({halfWidth: 13, halfHeight: 6, hits: 3, speed: 78, hover: 2.2, burst: 3, burstGap: .14, bullet: 110, spin: 1.6});
 export const GUARD = Object.freeze({range: 130, bullet: 130, firstGap: 2.5});
 
+// Round 4's taller buildings hold more windows, so a day runs about this much longer than round 3's. The gaps between the
+// attackers' shots and arrivals, and the health bar's drain, are stretched by the same share, so a day asks as much of a
+// player as it did.
+export const STRETCH = 1.2;
+
 // What day n asks of the player. Every number moves the same way as the days go on, to a limit.
 export function dayPlan(day) {
   const n = Math.max(1, Math.floor(day));
@@ -57,17 +64,17 @@ export function dayPlan(day) {
   return Object.freeze({
     day: n, place: PLACES[(n - 1) % PLACES.length], bonus,
     towers: bonus ? 3 : Math.min(5, 3 + Math.floor((n - 1) / 3)),
-    rowsLeast: 6 + taller, rowsMost: Math.min(TOWER.mostRows, 8 + taller),
+    rowsLeast: 11 + taller, rowsMost: Math.min(TOWER.mostRows, 14 + taller),
     steel: n < 3 || bonus ? 0 : Math.min(.4, .12 * (n - 2)),
-    guards: bonus ? 0 : Math.min(9, 3 + n), guardGap: Math.max(2, 3.8 - .3 * n),
+    guards: bonus ? 0 : Math.min(9, 3 + n), guardGap: STRETCH * Math.max(2, 3.8 - .3 * n),
     showing: bonus ? 99 : Math.min(16, 9 + n), appearGap: Math.max(.8, 1.6 - .08 * n),
     mix: bonus ? Object.freeze({person: 0, food: 1, harm: 0}) :
       Object.freeze({person: .62, food: .13, harm: Math.min(.3, .15 + .02 * n)}),
     life: bonus ? 99 : Math.max(5, 11 - .5 * n),
     cars: Math.min(22, 9 + 1.5 * n), walkers: bonus ? 0 : Math.max(5, 12 - n),
-    trucks: bonus || n < 2 ? 0 : Math.min(3, 1 + Math.floor(n / 3)), truckFirst: 14, truckGap: Math.max(2.6, 4 - .15 * n),
-    truckReturn: Math.max(9, 24 - 2 * n),
-    helis: bonus || n < 3 ? 0 : n >= 6 ? 2 : 1, heliFirst: 10, heliGap: Math.max(9, 22 - 1.5 * n),
+    trucks: bonus || n < 2 ? 0 : Math.min(3, 1 + Math.floor(n / 3)), truckFirst: 14, truckGap: STRETCH * Math.max(2.6, 4 - .15 * n),
+    truckReturn: STRETCH * Math.max(9, 24 - 2 * n),
+    helis: bonus || n < 3 ? 0 : n >= 6 ? 2 : 1, heliFirst: 10, heliGap: STRETCH * Math.max(9, 22 - 1.5 * n),
   });
 }
 
@@ -116,7 +123,7 @@ function startDay(go, day, events) {
   const plan = dayPlan(day), rng = go.rng;
   go.day = day;
   go.plan = plan;
-  const cols = Array.from({length: plan.towers}, () => plan.towers === 5 ? 4 : rng.int(4, 5));
+  const cols = Array.from({length: plan.towers}, () => plan.towers === 5 ? 3 : rng.int(3, 4));
   const total = cols.reduce((sum, count) => sum + count * SQUARE, 0);
   const gap = clamp(Math.floor((TOWER.roomRight - TOWER.left - total) / plan.towers), 8, 22);
   let left = TOWER.left;
@@ -263,7 +270,9 @@ function stepFolk(go, dt, events) {
       folk.cooldown -= dt;
       if (folk.cooldown > 0) continue;
       const target = nearestMonster(go, folk.x);
-      if (!target || Math.abs(folk.x - target.x) > GUARD.range) continue;
+      // A guard fires at a monster within range: across and up or down the face, now that the buildings are tall.
+      const body = target && bodyOf(target);
+      if (!target || Math.hypot(folk.x - body.x, folk.y - body.y) > GUARD.range) continue;
       folk.cooldown = plan.guardGap * go.rng.range(.8, 1.25);
       shoot(go, 'bullet', {x: folk.x, y: folk.y}, target, events);
     }
