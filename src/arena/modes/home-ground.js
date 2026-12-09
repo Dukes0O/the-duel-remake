@@ -15,7 +15,7 @@ import {stepMover, FOOT_GRADE} from '../../world/scablands-movers.js';
 import {selectFootGear} from '../../onfoot-weapons.js';
 import {DRIVE} from '../../config.js';
 import {wrapHeading} from '../../offroad-physics.js';
-import {startWorkVehicle} from '../../town/work-vehicles.js';
+import {startWorkVehicle} from '../../vehicles/work-vehicles.js';
 import {damageFighter, knockdownFighter, respawnFighter} from '../../onfoot.js';
 import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
 import {sawpitSolids} from '../../world/open/content/home-timber.js';

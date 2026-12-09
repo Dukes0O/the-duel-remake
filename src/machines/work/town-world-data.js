@@ -1,7 +1,7 @@
-import {scablandsSurfaceHeightAt, getScablandsIronLine, getScablandsDeckTown} from '../world/scablands-ground.js';
-import {SHIPS_RESERVED} from '../world/ships-layout.js';
-import {ironLineReservedGround} from '../world/iron-line-layout.js';
-import {outpostReservedGround} from './town-outpost-world.js';
+import {scablandsSurfaceHeightAt, getScablandsIronLine, getScablandsDeckTown} from '../../world/scablands-ground.js';
+import {SHIPS_RESERVED} from '../../world/ships-layout.js';
+import {ironLineReservedGround} from '../../world/iron-line-layout.js';
+import {outpostReservedGround} from '../../world/neighbours/town-outpost-world.js';
 
 export const TOWN_CELL_METRES = 8;
 export const TOWN_CHUNK_CELLS = 16;
@@ -58,7 +58,7 @@ function insideRectangle(cellX, cellZ, width, depth, shape) {
     return gap<=shape.halfWidth+Math.hypot(right-left,bottom-top)/2;
   }
   if (shape.type === 'footprint') {
-    // A rectangle turned by `heading` ([west, north, east, south] in its own metres, as src/town/town-world-things.js turns a thing).
+    // A rectangle turned by `heading` ([west, north, east, south] in its own metres, as src/world/neighbours/town-world-things.js turns a thing).
     // Two rectangles overlap when they overlap along each one's own two axes.
     const cos=Math.cos(shape.heading), sin=Math.sin(shape.heading);
     const own=[[shape.west,shape.north],[shape.east,shape.north],[shape.east,shape.south],[shape.west,shape.south]]

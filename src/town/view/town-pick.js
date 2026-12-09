@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {TOWN_CELL_METRES} from '../town-world-data.js';
+import {TOWN_CELL_METRES} from '../../machines/work/town-world-data.js';
 
 export function pickTownItem(camera, objects, clientX, clientY, rect) {
   if (!rect || rect.width <= 0 || rect.height <= 0) return null;

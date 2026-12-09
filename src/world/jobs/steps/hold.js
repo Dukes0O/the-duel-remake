@@ -9,7 +9,7 @@
 // With `placeActorId` the ring is where that actor stands when the step begins (a truck that has been stopped).
 //
 // Real numbers, and where they come from:
-// - The water tanker's pump gives 600 litres a minute (src/town/content/work-vehicles.js), so its 5,600 litre tank takes nine
+// - The water tanker's pump gives 600 litres a minute (src/vehicles/content/work-vehicles.js), so its 5,600 litre tank takes nine
 //   minutes to empty. The game's clock runs that in the gauge's `seconds`, as loading runs faster than life (section 2:
 //   "nothing makes you wait around").
 import {stepRats, dismissRats} from '../town-rats.js';

@@ -1,5 +1,5 @@
 import {createMenuNavigation, registerMenuScope} from '../../menu-navigation.js';
-import {buildingById} from '../content/registry.js';
+import {buildingById} from '../../machines/work/content/registry.js';
 
 export function bindTownInput(root,{command=()=>{},viewAction=()=>{},onMessage=()=>{},onPlacementChange=()=>{}}={}) {
   if(!root?.addEventListener) throw new TypeError('Choose a place for town controls first.');

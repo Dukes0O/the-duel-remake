@@ -5,8 +5,8 @@ import {getTownNext} from '../src/town/town-chapters.js';
 import {changeTownNeighbourStanding, completeTownNeighbourTrade, setTownOutpostProtection, townNeighbourStanding} from '../src/town/town-outposts.js';
 import {townCaptionText} from '../src/town/content/lines.js';
 import {townLedger} from '../src/town/town-money.js';
-import {answerReport} from '../src/town/town-reports.js';
-import {storeGood, stockpileAt} from '../src/town/town-goods.js';
+import {answerReport} from '../src/machines/work/town-reports.js';
+import {storeGood, stockpileAt} from '../src/machines/work/town-goods.js';
 
 function makeTown(year=1) {
   const town=createTown(412,'Dry Town');

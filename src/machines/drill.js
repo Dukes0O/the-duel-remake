@@ -1,4 +1,4 @@
-import {groundWaterFieldAt} from '../town/town-ground.js';
+import {groundWaterFieldAt} from './work/town-ground.js';
 import {createMachineState, stepMachine} from './machine.js';
 import {machineDefinition} from './content/machines.js';
 

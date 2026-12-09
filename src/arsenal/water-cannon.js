@@ -15,7 +15,7 @@ export {WATER_RULES, waterStreamStart, waterStreamReach} from './water-stream-ru
 //   with the flamethrower's own end cue.
 // - Counter: steer out of the line of water, or raise a star shield. A shield stops the shove; water still puts a fire out.
 //
-// Numbers. The fire truck's pump gives 1,000 L a minute (src/town/content/work-vehicles.js). A real jet's push is its mass
+// Numbers. The fire truck's pump gives 1,000 L a minute (src/vehicles/content/work-vehicles.js). A real jet's push is its mass
 // flow times its speed: about 17 kg a second at about 30 m/s is about 500 N, which would barely slide a parked car. The shove
 // here is therefore a game number, as the flamethrower's damage is: 7 m/s more each second in the water, never more than
 // 4 m/s from one stream, which moves a car about a lane in a 2 s burst. The length and width are chosen to be read at a

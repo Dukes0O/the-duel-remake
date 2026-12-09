@@ -1,12 +1,12 @@
-import {townCalendarAt} from '../src/town/town-calendar.js';
+import {townCalendarAt} from '../src/machines/work/town-calendar.js';
 import assert from 'node:assert/strict';
 import {createTown,serializeTown} from '../src/town/town-state.js';
-import {stepTown,registeredTownSystems} from '../src/town/town-sim.js';
+import {stepTown,registeredTownSystems} from '../src/machines/work/town-sim.js';
 import {townVaneState,setTownVaneBrownStreets,recordTownVaneEvent,unregisterTownVaneForTest,ACT3_CHAPTERS,VANE_LETTERS} from '../src/town/town-vane.js';
 import {ACT3_CAPTIONS} from '../src/town/content/lines-act3.js';
 import {captionText} from '../src/story/story-lines.js';
-import {TOWN_DEEDS} from '../src/town/content/deeds.js';
-import {placeTownDeedBid,townDeedState} from '../src/town/town-deeds.js';
+import {TOWN_DEEDS} from '../src/machines/work/content/deeds.js';
+import {placeTownDeedBid,townDeedState} from '../src/machines/work/town-deeds.js';
 
 assert.equal(registeredTownSystems().some(row=>row.name==='town-vane'),true);
 assert.equal(VANE_LETTERS.length,35);

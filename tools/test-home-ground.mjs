@@ -95,7 +95,7 @@ import {machineDefinition} from '../src/machines/content/machines.js';
 import {createMachineState, machineToolPosition} from '../src/machines/machine.js';
 import {sweepObstacle} from '../src/collision.js';
 import {Duel} from '../src/game.js';
-import {startWorkVehicle} from '../src/town/work-vehicles.js';
+import {startWorkVehicle} from '../src/vehicles/work-vehicles.js';
 import {cleanupWorldJobLoan} from '../src/arena/modes/world-job.js';
 import {buildHasLoad} from '../src/world/open/home-rule.js';
 
@@ -4233,7 +4233,7 @@ const memory = values => {
   check(world.controls.throttle === 1 && input.throttle === 0 && input.steer === 0, 'rail driving consumes steering and car throttle');
   applyHomeMuleRequest(duel, world, {type: 'muleRailEnd'});
   check(duel.state.s === 12 && duel.state.speedMph === 0, 'train ending restores the parked car');
-  const {createWorkVehicleView} = await import('../src/town/view/work-vehicle-view.js');
+  const {createWorkVehicleView} = await import('../src/vehicles/view/work-vehicle-view.js');
   const body = {visible: true}, renderState = {arena: {worldJob: world}}, stateBytes = JSON.stringify(renderState);
   createWorkVehicleView().update({player: body, state: renderState, flags: {enabled: () => true}});
   check(!body.visible && JSON.stringify(renderState) === stateBytes, 'train drawing hides the garage body without changing race or save state');

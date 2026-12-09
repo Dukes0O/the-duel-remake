@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {CARS, COURSE} from '../src/config.js';
 import {Duel} from '../src/game.js';
 import {createFeatureFlags, FEATURE_STATES} from '../src/feature-flags.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
 import {createProfile, normalizeProfile, unlockCar, CAR_PRICES, settleRace, completionCarProgress} from '../src/progression.js';
 import {shownCarIds, wonCars, medalSheetPanel} from '../src/earned-cars-ui.js';
 import {chooseCars, chooseRacers} from '../src/race-field.js';

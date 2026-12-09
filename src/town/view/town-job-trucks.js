@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {scrapBuilder} from '../../world/scablands-yard-look.js';
-import {haulWearMaterial} from './haul-load-look.js';
+import {haulWearMaterial} from '../../vehicles/view/haul-load-look.js';
 
 const SOURCE = '/assets/models/wasteland/town/trucks-1.glb';
 export const TOWN_JOB_TRUCKS = Object.freeze({

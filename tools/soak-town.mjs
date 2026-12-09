@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
 import {bestRun} from './timing-guard.mjs';
 import {createTown, dispatchTownCommand, deserializeTown, serializeTown, stepTown, TOWN_TIME} from '../src/town/index.js';
-import {groundWaterAt} from '../src/town/town-ground.js';
+import {groundWaterAt} from '../src/machines/work/town-ground.js';
 
 const DAYS_PER_YEAR=TOWN_TIME.daysPerMonth*TOWN_TIME.monthsPerYear;
 const TICKS_PER_YEAR=DAYS_PER_YEAR*TOWN_TIME.ticksPerDay;

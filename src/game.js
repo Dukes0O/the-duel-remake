@@ -175,7 +175,7 @@ export class Duel {
   }
 
   get car() {
-    // TOWN-VEHICLES: a job's work vehicle is driven in place of the garage car (src/town/work-vehicles.js).
+    // TOWN-VEHICLES: a job's work vehicle is driven in place of the garage car (src/vehicles/work-vehicles.js).
     const workVehicle = this.state.arena?.worldJob?.vehicle?.car; if (workVehicle) return workVehicle;
     const base = CARS[this.state.car], upgrades = base.factoryMaxed ? FACTORY_MAX_UPGRADES : this.state.upgrades;
     const driverId = normalizeDriverId(this.state.driverId);

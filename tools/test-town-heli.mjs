@@ -6,7 +6,7 @@ import {createTown, deserializeTown, dispatchTownCommand, serializeTown, stepTow
   TOWN_TIME, townNeighbourStanding} from '../src/town/index.js';
 import {TOWN_HELI, townHeliOf, townHelipad, scablandsVisitRefusal, townHeliSystem, scablandsHeliInputs} from '../src/town/town-heli.js';
 import {TOWN_CAPTIONS} from '../src/town/content/lines.js';
-import {REPORT_TEXT} from '../src/town/content/report-text.js';
+import {REPORT_TEXT} from '../src/machines/work/content/report-text.js';
 
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };

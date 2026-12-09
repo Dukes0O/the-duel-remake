@@ -11,7 +11,7 @@ import {settleOpenWorld} from '../src/world/open/open-save.js';
 import {newHome, markBuild, buildInLand, raiseBuild, markWell, wellInLand, groundPoint} from '../src/world/open/home-rule.js';
 import {HOME_LOAD_STACK, HOME_BUILDS} from '../src/world/open/content/home-ground.js';
 import {ringJobVehicleBell} from '../src/arena/modes/world-job.js';
-import {workVehicleToDraw} from '../src/town/view/work-vehicle-view.js';
+import {workVehicleToDraw} from '../src/vehicles/view/work-vehicle-view.js';
 
 const memory = new Map();
 globalThis.localStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)),

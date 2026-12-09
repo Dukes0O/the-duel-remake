@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {CARS} from '../src/config.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
 import {loadWastelandVehicle, wastelandModelUrl} from '../src/wasteland-vehicles.js';
 import {createVehicleAssets} from '../src/vehicle-assets.js';
 import {ensureVehicleSockets} from '../src/vehicle-sockets.js';

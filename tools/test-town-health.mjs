@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {makeRng} from '../src/rng.js';
-import {registeredTownSystems} from '../src/town/town-sim.js';
+import {registeredTownSystems} from '../src/machines/work/town-sim.js';
 import {stepTownHealth} from '../src/town/town-health.js';
 
 function population(count) {

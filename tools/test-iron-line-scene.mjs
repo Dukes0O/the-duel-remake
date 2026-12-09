@@ -14,7 +14,7 @@ import {LAND} from '../src/world/scablands-names.js';
 import {resetScablandsGroundEdit, setScablandsIronLine, scablandsSurfaceHeightAt,
   scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {createJobSolidGrid, pushOutOfSolids} from '../src/world/scablands-solids.js';
-import {cellIsReserved, SCABLANDS_TOWN_REGION} from '../src/town/town-world-data.js';
+import {cellIsReserved, SCABLANDS_TOWN_REGION} from '../src/machines/work/town-world-data.js';
 
 resetScablandsGroundEdit();
 const beforePlaces = JSON.stringify(SCABLANDS_PLACES);
