@@ -277,7 +277,6 @@ export const SCENARIO_AREAS = [
   {prefixes:['story-day-4','story-kogane'], paths:['src/story/','src/world/jobs/','src/world/story-people-view.js','src/screen-yard-home.js','src/lessons/']},
   {prefixes:['arms-skin-look'], paths:['src/first-person-gear.js','src/onfoot-figures.js','src/world/jobs/night-1.js','src/world/open/open-record.js','src/world/open/open-land.js','tools/scenarios/everburn-job2.mjs','tools/blender/people-arm-skin.mjs']},
   {prefixes:['art-source-current'], paths:['src/rigged-fighter.js','src/onfoot-figures.js','src/onfoot.js']},
-  {prefixes:['art-source-hands'], paths:['src/first-person-gear.js','src/onfoot-weapons.js','src/rigged-fighter.js']},
   {prefixes:['art-source-rustwall'], paths:['src/rustwall-scene.js','src/hidden-road.js','public/assets/models/wasteland/rustwall/']},
   {prefixes:['ash-scout-bike'], paths:['src/world/jobs/everburn.js','src/wasteland-vehicles.js','src/world/ash-bodies.js','tools/nights-things-stand.mjs','tools/scenarios/frame-pacing.mjs']},
   {prefixes:['blackiron'], paths:['src/warlords/blackiron.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js','tools/scenarios/audio-race.mjs']},
@@ -374,7 +373,7 @@ export const MAIN_GAME_SCENARIOS = Object.freeze([
 // night and --all leave them out; a usual night picks one only when its own scenario file or a file in its own area changed.
 // Each one's card is closed (its card id is not an open entry on the board).
 export const PICTURE_ONLY_SCENARIOS = Object.freeze([
-  'art-source-current', 'art-source-hands', 'art-source-rustwall',   // ART-SRC-CREW, ART-SRC-HANDS, ART-SRC-RUSTWALL
+  'art-source-current', 'art-source-rustwall',                       // ART-SRC-CREW, ART-SRC-RUSTWALL
   'arms-skin-look',                                                  // PEOPLE-ARMS-SKIN
   'arena-fuel-look',                                                 // SCRAPDOME-TANKER-FIX
   'car-whole-look',                                                  // CAR-RECIPE
