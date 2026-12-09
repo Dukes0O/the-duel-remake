@@ -19,3 +19,7 @@ Sheet: `round-3.jpg`, taken in the game with its screens up (FIRST-CUT-PLAY roun
 Not played: the friends and alone endings, refusing the parley, paying for peace, and a whole Night 5 on Medium. The cold
 road's 74 checkpoints were reached by placing the car at each, not by driving 5.9 km, so only the first kilometre of that
 road was seen at speed.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes as a play report. Night 5 plays end to end on Easy, through the peace ending and the cold-town ending, and Clinker beside the pot on the bridge is the night's best scene. The four cards are right, and the director's picks are on them. Still owed by the line: the friends and alone endings, refusing the parley, paying for peace, Night 5 on Medium, and the cold road driven at speed.

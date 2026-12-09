@@ -28,3 +28,9 @@ memory-only saves, driven by pure pursuit along the road's own line at 80 and th
 
 Each item is mended or answered on this card, and a hand drive sees the ships road, the arrival and the raid's first
 screen. `tools/test-day-4.mjs`, the suites naming `day-4-outing`, `story-day-4` scenario, the four guards and the build pass.
+
+## Director's picks, 9 December 2026
+
+1. Besides the line about the fire lasting about five minutes, slow the pot's fade on Easy so a steady driver averaging 65 km/h arrives with some ember left. Medium and Hard stay as built.
+2. Bring the car home with the cut, rather than hiding the pill. The pill's own rule (shown only within about 300 m of the car) belongs to NIGHT-5-SCREENS; this card only brings the car home with the cut.
+3. Show the ships at the arrival, and let Imre say one full sentence of thanks before the cut.

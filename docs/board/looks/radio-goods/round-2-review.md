@@ -32,3 +32,7 @@ Verdict: accepted by Claude as the builder, for the director to judge.
 Open: the marks are seen from about 6 m behind the car at the chase camera's height, so they are small on the sheet;
 the full-size picture `eggs-burst-on-the-car.png` in `.evidence/radio-goods/` shows them better. Kyle and Gratian to
 judge the burst, the wash and the hood splash on a hand drive.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes; burst on the car 4/5, hood splash 4/5, cans and parts crate 4/5, open to Kyle and Gratian's hand drive.

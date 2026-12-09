@@ -17,3 +17,7 @@ Sheet: `round-2.jpg`, taken in the game with its screens up (FIRST-CUT-PLAY roun
 
 Not played: the gas outing, the boxed-in branch of the ships road, and a whole Day 4 on Medium. The raid was played on
 Medium through its trial.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes as a play report. Day 4 plays end to end, and each tile shows its finding at the moment the player meets it. The three cards are right, and the raid's stalls come first. Still owed by the line: the gas outing, the ships road's boxed-in branch, a whole Day 4 on Medium, then Night 5.

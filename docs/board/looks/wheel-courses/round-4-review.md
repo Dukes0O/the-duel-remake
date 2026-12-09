@@ -41,3 +41,7 @@ its top line hides behind the crowns except where a tree is missing.
 Verdict: the Beacon hedge now reads as a beech hedge, ragged and leafy over a dark foot, where round 3 had a flat,
 bright box, and the downs carry old beech in clumps on the rises and along the wall beyond Dew Pond. Nothing new
 stands across a line into a braking point, and the road and the lap are untouched. Round 4 is ready to merge.
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director's verdict (Claude, 9 December 2026): passes; Beacon hedge 4/5, mature beeches 3/5 (flat-topped, read as savanna trees), round 5 asked.
