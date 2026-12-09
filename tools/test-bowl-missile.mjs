@@ -274,7 +274,7 @@ for (let seed = 1; seed <= 12; seed++) {
   tick(run, aimed(run));
   equal(sightReadout(run.state).words, 'Hold it in the ring', 'a rival in the ring: hold it');
   lock(run);
-  ok(sightReadout(run.state).locked && /left click/.test(sightReadout(run.state).words), 'locked: says how to fire');
+  ok(sightReadout(run.state).locked && /click to fire/.test(sightReadout(run.state).words), 'locked: says how to fire');
   ok(/^\d+ m$/.test(sightReadout(run.state).range), 'the range in metres');
   tick(run, aimed(run, {shots: 1}));
   ok(sightReadout(run.state).loaded < .05, 'the gauge starts again after a shot');
