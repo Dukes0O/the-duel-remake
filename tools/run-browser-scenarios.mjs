@@ -95,6 +95,9 @@ export const SCENARIO_AREAS = [
     'src/world/open/looks/wall-town-look.js','src/world/open/looks/wall-town-kept-look.js','src/world/open/site-ground.js','src/world/open/site-view.js',
     'src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
     'src/world/open/wall-town-kept-rule.js','src/world/open/wall-town-kept-record.js']},
+  {prefixes:['look-ratchet-walks'], paths:['src/world/open/wall-town-people-rule.js','src/world/open/content/wall-town-people.js',
+    'src/world/open/wall-town-ground.js','src/world/open/looks/rats-nest-look.js','src/world/ratchet-walk-outlines.js',
+    'tools/scenarios/look-ratchet-walks.mjs']},
   {prefixes:['look-glasshouse'], paths:['src/world/open/looks/glasshouse-look.js']},
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
@@ -378,6 +381,7 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'look-iron-line',                                                  // IRON-LINE-LOOK-4
   'look-radio-hill',                                                 // OPEN-LOOK-RADIO-HILL
   'look-rats-nest',                                                  // OPEN-LOOK-RATS-NEST
+  'look-ratchet-walks',                                              // RATCHET-WALKS-LEFT
 ]);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
 
