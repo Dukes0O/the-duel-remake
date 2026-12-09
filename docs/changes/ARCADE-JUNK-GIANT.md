@@ -1,7 +1,9 @@
 # ARCADE-JUNK-GIANT: Junk Giant, the arcade's second game
 
-Status: round 5 built for the look judge; ready to merge once the laptop's headed run of the `arcade-games` scene passes
-(it cannot pass in this cloud container, which draws in software; every other check passes here)
+Status: round 5 again, with the start made quicker for the laptop's `arcade-games` scene (it failed there with
+"junk-giant: 60 frames a second while playing", too short a span); ready to merge once the laptop runs `arcade-games`
+headed and it passes. That run cannot be made in this cloud container, which draws in software at about 5 frames a
+second; every other check passes here. The look judge's round-5 verdict stands: nothing drawn changed.
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
@@ -10,6 +12,36 @@ Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-JUNK-GIANT`, from `or
 slices, each pushed with a look sheet, then a fourth round in live 3D after Kyle saw round 3. The design is on the card, `docs/board/cards/ARCADE-JUNK-GIANT.md` (the
 director's rewrite after Kyle's words, then my "Design details" and "Big Henny's moves, as built"); the questions and my
 picks are in `docs/board/questions/ARCADE-JUNK-GIANT.md`.
+
+## After round 5: a quicker start, so the frame-rate check sees ten seconds of play
+
+Round 5 was dropped from batch 10 and reverted on integration (41fd3cd08): on the laptop, headless and headed, the
+`arcade-games` scene failed with "junk-giant: 60 frames a second while playing". The frame rate was fine; the span was
+short. The scene times play from the moment the cabinet hears `ready` to 10.5 seconds after Space, and needs 9 seconds
+of it, so a game must say `ready` within about a second and a half of Space. Junk Giant was slower than that.
+
+Where the time went, timed in this container's software Chromium with the game alone in a tab (`ready` at 2.3 s): the
+first day's models load and parse in about 0.45 s; the warm-up compiled 20 shaders; then the first picture compiled 28
+more, taking over half a second, before `ready` could go. Twenty of those 28 were the warm-up's own shaders compiled
+again: three.js sets the street's clipping plane (the plane falling buildings sink through) only when it renders, not
+when it compiles, so every shader the warm-up built was the wrong one and was built again on the first picture.
+
+The fix (`scene.js`, `main.js`), with nothing drawn changed and the scene untouched:
+
+- the warm-up first renders an empty scene once, so the clipping plane is in place, and only then compiles: 27 shaders
+  are built before the go opens and the first picture builds only its 5 shadow shaders, 32 in all where it was 53;
+- the page makes its first go while it loads and hands it to `prepare`, so the opening day's buildings, place and
+  camera are put up and compiled with everything else (in parallel on the graphics card's own threads where the card
+  can, as the laptop's can), and the go opens on that same day.
+
+Alone in a tab here, `ready` now comes at about 2.1 s instead of 2.3 s; most of what is left here is the software
+renderer drawing the first frames, which a graphics card does in milliseconds. The shaders were the laptop's cost:
+there each one is compiled by the graphics driver, and 21 fewer, compiled in parallel, is the larger part of the
+saving. **The laptop must run `arcade-games` headed** (`node tools/run-browser-scenarios.mjs --scenarios arcade-games
+--headed`) before this merges; if the span is still under 9 seconds, the next step is to load the helicopter, the hen
+and the crew bodies after `ready` and compile them in the background, which this round did not need to risk.
+
+The branch also brings round 5 back (it reverts integration's revert), so it merges as round 5 plus this fix.
 
 ## Round 5: the look judge's six fixes
 

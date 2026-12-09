@@ -32,8 +32,12 @@ function inputFor(set, held, pressed) {
     punch: any(held, set.punch) || any(pressed, set.punch), jump: any(held, set.jump) || any(pressed, set.jump)};
 }
 
+// The first go is made while the page loads, so the scene can draw its first day before the go opens.
+let opening = null;
 function begin(page, seed) {
-  const state = {go: newGo(seed), endSeconds: 0, asked: [null, null]};
+  const go = opening?.seed === seed ? opening : newGo(seed);
+  opening = null;
+  const state = {go, endSeconds: 0, asked: [null, null]};
   events = [];
   if (!state.listening) {
     state.listening = true;
@@ -47,7 +51,7 @@ function begin(page, seed) {
 }
 
 startGamePage({
-  fill: true, prepare: () => scene.prepare(), stepSeconds: STEP_SECONDS, sounds: SOUNDS,
+  fill: true, prepare: page => scene.prepare(opening = newGo(page.address.seed)), stepSeconds: STEP_SECONDS, sounds: SOUNDS,
   begin: page => begin(page, page.address.seed),
   step(state, {held, pressed}, seconds, page) {
     const go = state.go, scores = () => [go.monsters[0].score, go.monsters[1].state === 'unjoined' ? null : go.monsters[1].score];

@@ -383,9 +383,28 @@ export function createScene(win, doc) {
     if (hen) { hen.object.scale.setScalar(METRE * 3.2); hen.object.visible = false; scene.add(hen.object); world.hen = hen; }
   }
 
+  // The day's place, its buildings and the camera that frames them.
+  function showDay(go) {
+    monsterObjects();
+    setPlace(go.plan.place, go.plan.bonus, go.phase === 'play');
+    if (world.towersOf !== go.towers) {
+      buildTowers(go);
+      // The camera frames the day: the tallest building with room above it for a monster on its roof.
+      top = Math.max(VIEW.least, ...go.towers.map(tower => tower.rows * SQUARE)) + VIEW.room;
+      fit();
+    }
+  }
+
   // Every kind of thing a go draws, put up once and compiled before the go opens, so no shader is built in play (a
   // first truck or helicopter would otherwise hold its frame while the graphics card compiles it).
-  async function warmUp() {
+  // Before the go opens, every shader the go will use is compiled (where the graphics card can, on its own threads,
+  // while the page goes on), so the first picture compiles nothing but its shadows' and `ready` comes as soon as it
+  // can. The opening day itself is in the scene while it compiles, with one of each thing that comes later beside it.
+  async function warmUp(opening) {
+    // The street's clipping plane reaches the shaders only through a render, not through compile: one empty render
+    // first, so the shaders compiled here are the ones play uses, and none is compiled twice.
+    renderer.render(new THREE.Scene(), camera);
+    if (opening) showDay(opening);
     const warm = new THREE.Group();
     for (const name of [...new Set(CAR_MODELS), 'truck']) { const object = assets.part(name); if (object) warm.add(object); }
     const heli = heliObject();
@@ -505,14 +524,7 @@ export function createScene(win, doc) {
     clockNow = clock;
     // While the go stands still (paused by the cabinet) the picture does too, at the same resolution.
     if (dt > 0) holdFrameTime(now); else pace.last = null;
-    monsterObjects();
-    setPlace(go.plan.place, go.plan.bonus, go.phase === 'play');
-    if (world.towersOf !== go.towers) {
-      buildTowers(go);
-      // The camera frames the day: the tallest building with room above it for a monster on its roof.
-      top = Math.max(VIEW.least, ...go.towers.map(tower => tower.rows * SQUARE)) + VIEW.room;
-      fit();
-    }
+    showDay(go);
     // A heap where each building came down, rising as the building sinks.
     world.towers.forEach((built, i) => {
       built.update(clock);
@@ -695,11 +707,12 @@ export function createScene(win, doc) {
     camera,
     assets,
     // Loads what the first day needs: the page waits for it before it tells the cabinet it is ready.
-    async prepare() {
+    // `opening` is the go the page will open with, if it knows it, so its first day is ready too.
+    async prepare(opening = null) {
       try { await assets.first(); } finally {
         effects = createEffects(scene, assets);
         monsterObjects();
-        await warmUp();
+        await warmUp(opening);
       }
     },
     frame,
