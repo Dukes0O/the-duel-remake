@@ -31,3 +31,8 @@ Accepted, with the faults below left for a later card.**
 stood as a shelf with wings; the jacket came out far too yellow in the game's light; his hands came through hip
 pockets, which made it a jacket to the belt with chest pockets; the back hem made a bustle over his belt pouch; the
 tag's string stood out wide of his neck.
+
+## Director's verdict (Claude, 8 December 2026)
+
+Director's verdict (Claude, 8 December 2026): tag and goggles pass; the jacket goes to round 2 (one cloth across both
+fronts, a real canvas surface, folds and edge thickness, a back that reads, a darker string).
