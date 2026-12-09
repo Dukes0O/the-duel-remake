@@ -247,9 +247,10 @@ function scatterScenery(course) {
     // stand on a jittered grid of `spacing` m inside `radius`, thinner and smaller toward a ragged edge. Trees may crowd
     // each other to `crowd` crown widths. A grove with fewer than `minGrove` trees is dropped, and a tree that would stand
     // against the sky as seen from the road beside it (no ground behind it rises above its top) is dropped too unless
-    // `lone` other trees stand within 14 m, so only groves, never single trees, reach the ridge lines.
+    // `lone` other trees stand within 14 m, so only groves, never single trees, reach the ridge lines. With `swell`, a
+    // grove starts only on far land that high (see below).
     function plantGroves() {
-      const { every, chance, radius: [rLeast, rMost], spacing: grid, crowd = 1.6, size = .3, lone = 5, minGrove = 6, rise = 0 } = band.groves;
+      const { every, chance, radius: [rLeast, rMost], spacing: grid, crowd = 1.6, size = .3, lone = 5, minGrove = 6, rise = 0, swell = 0 } = band.groves;
       const sky = band.groves.skyline ?? {}, seeAhead = sky.reach ?? 1100;
       const eyeHeight = sky.eye ?? 6, topHeight = sky.top ?? 6.5;
       const clearOf = (n, scale) => cleared(n.s, n.lateral, 2.5 * scale) || zones.length && ownClear(n.s, n.lateral, 2.5 * scale);
@@ -269,7 +270,11 @@ function scatterScenery(course) {
       for (const side of [-1, 1]) for (let base = 6; base < course.length - 6; base += every) {
         const s = base + random.float() * every, depth = from + (to - from) * random.float();
         if (random.float() > chance || random.float() < thin * (depth - from) / Math.max(1, to - from)) continue;
-        const centre = course.worldAt(s, side * (course.roadHalfWidthAt(s) + depth)), radius = random.range(rLeast, rMost);
+        const centre = course.worldAt(s, side * (course.roadHalfWidthAt(s) + depth));
+        // `swell` (a course with far land, circuit-hills.js): a grove starts only on a swell at least that high, so the
+        // clumps stand on the swells and their flanks, never in the hollows between.
+        if (swell > 0 && !(course.farLandAt?.(centre.x, centre.z) >= swell)) continue;
+        const radius = random.range(rLeast, rMost);
         const found = [];
         for (let u = -radius; u <= radius; u += grid) for (let v = -radius; v <= radius; v += grid) {
           const x = centre.x + u + (random.float() - .5) * grid * jitter, z = centre.z + v + (random.float() - .5) * grid * jitter;

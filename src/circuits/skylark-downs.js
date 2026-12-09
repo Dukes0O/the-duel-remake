@@ -193,6 +193,95 @@ function farm() {
 }
 const farmLayout = farm();
 
+// The far land: from 80 m beyond the road the open downs rise and fall in round swells, 8 to 25 m high and 300 to
+// 1,500 m across, one in each 520 m square of the land the far ground covers (1,100 m beyond the circuit all round,
+// world-surfaces.js), and a low ridge stands on the skyline to the west, the south and the east, so the land never
+// runs flat to a straight horizon. Out there the theme's own relief eases to a quarter, so the swells shape the land.
+// The road and the land within 80 m of it keep their heights (circuit-hills.js): a car is put back on the road at 78 m.
+const FAR_REACH = 1100, SWELL_EVERY = 520;
+function farLand() {
+  const xs = road.samples.map(p => p.x), zs = road.samples.map(p => p.z);
+  const x0 = Math.min(...xs) - FAR_REACH, x1 = Math.max(...xs) + FAR_REACH, z0 = Math.min(...zs) - FAR_REACH, z1 = Math.max(...zs) + FAR_REACH;
+  const domes = [];
+  let n = 0;
+  for (let x = x0 + SWELL_EVERY / 2; x < x1; x += SWELL_EVERY) for (let z = z0 + SWELL_EVERY / 2; z < z1; z += SWELL_EVERY, n++) {
+    const along = 150 + 600 * unit(n * 1.37 + .2);
+    domes.push({x: Math.round(x + (unit(n * 2.11 + .5) - .5) * 340), z: Math.round(z + (unit(n * 3.07 + .8) - .5) * 340),
+      along: Math.round(along), across: Math.round(Math.max(150, along * (.5 + .4 * unit(n * 4.3 + .1)))),
+      turn: Math.round(unit(n * 5.9 + .3) * Math.PI * 1000) / 1000, height: Math.round((8 + 17 * unit(n * 6.7 + .9)) * 10) / 10});
+  }
+  // The skyline ridges, near the far ground's edge so they stand behind the swells: each a chain of seven round humps
+  // of different heights (18 to 36 m), so its crest rises and dips along the horizon instead of drawing a level line.
+  const middleZ = (Math.min(...zs) + Math.max(...zs)) / 2, middleX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const ridge = (x, z, turn) => {
+    for (let i = 0; i < 7; i++, n++) {
+      const step = (i - 3) * 380 + (unit(n * 7.3 + .4) - .5) * 100, aside = (unit(n * 8.1 + .6) - .5) * 180;
+      domes.push({x: Math.round(x + step * Math.sin(turn) + aside * Math.cos(turn)), z: Math.round(z + step * Math.cos(turn) - aside * Math.sin(turn)),
+        along: Math.round(170 + 110 * unit(n * 9.7 + .2)), across: Math.round(220 + 100 * unit(n * 10.3 + .7)),
+        turn: Math.round((turn + (unit(n * 11.9 + .1) - .5) * .5) * 1000) / 1000, height: Math.round((18 + 18 * unit(n * 12.7 + .3)) * 10) / 10,
+        ridge: true});
+    }
+  };
+  ridge(x0 + 280, middleZ, 0);
+  ridge(middleX, z0 + 300, Math.PI / 2);
+  // East: square to the view from the top of Mast Rise, 900 m beyond it, past Farm Bend.
+  ridge(Math.max(...xs) + 150, Math.min(...zs) - 90, .35);
+  // Two swells placed by hand where the grid left level ground in view: 500 m beyond the Dew Pond hairpin, and 600 m
+  // ahead from the top of Mast Rise. A wall climbs over each (FAR_WALLS).
+  domes.push({x: -1150, z: -1330, along: 300, across: 220, turn: Math.PI / 2, height: 20},
+    {x: -150, z: -880, along: 280, across: 200, turn: .35, height: 18});
+  return Object.freeze({from: 80, to: 260, keep: .25, domes: Object.freeze(domes.map(dome => Object.freeze(dome)))});
+}
+
+// Field walls out on the far land: long straight drystone walls that run up and over the swells, each piece on the
+// drawn ground, so the eye reads the rise and fall of the land along them. They stand where the four views and the
+// driver look: west and south of Downs Straight and The Drop, south of Mast Rise and Beacon, east of the start and
+// north of the Hedgerows. A piece is 6 m (the 4 m kit drawn half as long again), and no piece stands within 60 m of
+// any road's edge or on the inside of a corner.
+const FAR_WALLS = [
+  // West of Downs Straight and The Drop: one along the field, one out across it.
+  [[-1560, 150], [-1560, -1150]], [[-1330, -420], [-2050, -420]],
+  // Beyond Dew Pond: one straight away from the hairpin, up and over the swell there.
+  [[-1120, -960], [-1120, -1700]],
+  // Ahead from the top of Mast Rise: one running away over its swell; one south of Beacon.
+  [[-480, -780], [250, -1050]], [[-350, -800], [-350, -1450]],
+  // East of the start, up the east ridge; north of the Hedgerows.
+  [[350, -1000], [350, 0]], [[-1100, 800], [-200, 800]],
+];
+const FAR_PIECE = 6, FAR_CLEAR = 60;
+// The road's place nearest a world point: distance along the lap, signed offset and the piece of road it lies
+// beside, in Course.worldAt's terms (the same interpolated frame), so the piece stands exactly on its wall's line even
+// 300 m outside a hairpin, where one sample of road swings a point that far out by 15 m.
+function roadFrame(s) {
+  const p = wrap(s), i = Math.min(road.samples.length - 2, Math.floor(p / road.step)), a = road.samples[i], b = road.samples[i + 1];
+  const u = (p - a.s) / road.step, heading = a.heading + (b.heading - a.heading) * u;
+  return {x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, heading};
+}
+function roadPlace(x, z) {
+  let best = road.samples[0], bestD = Infinity;
+  for (const p of road.samples) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bestD) { best = p; bestD = d; } }
+  // Along the road from the frame at `s` to the point: zero where the point lies square off the road.
+  const along = s => { const f = roadFrame(s); return (x - f.x) * Math.sin(f.heading) + (z - f.z) * Math.cos(f.heading); };
+  let lo = best.s - 2 * road.step, hi = best.s + 2 * road.step;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (along(mid) > 0) lo = mid; else hi = mid; }
+  const s = wrap((lo + hi) / 2), f = roadFrame(s);
+  return {s, lateral: (x - f.x) * Math.cos(f.heading) - (z - f.z) * Math.sin(f.heading), heading: f.heading, piece: road.pieceAt(s)};
+}
+function farWalls() {
+  const out = [];
+  for (const [[ax, az], [bx, bz]] of FAR_WALLS) {
+    const length = Math.hypot(bx - ax, bz - az), direction = Math.atan2(bx - ax, bz - az);
+    for (let d = FAR_PIECE / 2; d < length; d += FAR_PIECE) {
+      const place = roadPlace(ax + (bx - ax) * d / length, az + (bz - az) * d / length), {piece} = place;
+      if (Math.abs(place.lateral) - road.halfWidthAt(place.s) < FAR_CLEAR) continue;
+      if (piece.kind === 'turn' && Math.sign(place.lateral) === piece.dir) continue;
+      out.push(row('drystone-wall', place.s, place.lateral, {heading: direction - place.heading + Math.PI / 2, solid: true,
+        scale: [FAR_PIECE / 4, 1, 1]}));
+    }
+  }
+  return out;
+}
+
 // Beech woods on the downs: every clump on the hills and every tree beyond 16 m of the road edge is the Ardennes
 // beech, with a fir kept among every few (vegetation.js), so the hills read as beech hangers, not pine forest.
 const BEECH_EVERY = 120;
@@ -204,6 +293,7 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
   lightPath: Object.freeze({axis: 'race-progress', keyframes: Object.freeze([
     Object.freeze({at: 0, look: 'day'}), Object.freeze({at: 1, look: 'golden'})])}),
   water: Object.freeze({glitter: false, ripple: .2}),
+  farLand: farLand(),
   basins: Object.freeze([POND]),
   circuitLandmarks: Object.freeze([
     // The radio mast on the ridge, beyond the Mast Rise crest and right of the road: aim at it, turn as the road appears.
@@ -218,9 +308,9 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
   kitLook: Object.freeze({'ardennes-beech': Object.freeze({leafColour: 0x5d8a3c})}),
   scenery: Object.freeze({trees: 260, rocks: 40, mountains: false,
     // Clumps and spinneys on the far hills, open grass between them: downland, not forest.
-    farForest: Object.freeze({from: 70, to: 320, thin: .55, scale: Object.freeze([1.4, 2.5]), jitter: .8,
+    farForest: Object.freeze({from: 70, to: 700, thin: .55, scale: Object.freeze([1.4, 2.5]), jitter: .8,
       groves: Object.freeze({every: 28, chance: .2, radius: Object.freeze([18, 40]), spacing: 7, crowd: 1.4, size: .3,
-        lone: 4, minGrove: 5, rise: 6})}),
+        lone: 4, minGrove: 5, rise: 6, swell: 6})}),
     clear: Object.freeze([
       // The paddock, the grid and the stands.
       Object.freeze({s0: 0, s1: PIT_END, from: -60, to: 55}),
@@ -241,7 +331,8 @@ export const SKYLARK_DOWNS = defineScriptedCourse({
       Object.freeze([.86, .95, .78])]),
     gravel: Object.freeze({colour: Object.freeze([.8, .78, .7]), width: 12, fade: 8, ends: 24,
       grass: Object.freeze([.78, .92, .7]), to: 55})}),
-  kitPlacements: Object.freeze([...paddock(), ...safety(), ...boards, ...fields(), ...dewPondStands(), ...farmLayout.walls]),
+  kitPlacements: Object.freeze([...paddock(), ...safety(), ...boards, ...fields(), ...dewPondStands(), ...farmLayout.walls,
+    ...farWalls()]),
 });
 
 // Behind its own switch until Claude has driven it by hand (the card).

@@ -164,7 +164,9 @@ test('scenery stands clear of the road, its run-off and the insides of the long 
 test('the downs: low round hills, beech woods with a few firs, hedges with broken tops', () => {
   // The course's own relief: from 20 m beyond the edge the alpine hills fall to a third, so no ground within 400 m
   // stands more than 35 m above its own road (84 m without it), and the road and its first 20 m are as they were.
-  const alpine = new Course({...SKYLARK_DOWNS, relief: undefined}, 1989);
+  // The far land's swells (the next test) stand on that relief and keep within the same 35 m; the alpine course here
+  // has neither.
+  const alpine = new Course({...SKYLARK_DOWNS, relief: undefined, farLand: undefined}, 1989);
   let highest = 0, alpineHighest = 0;
   for (let s = 0; s < course.length; s += 10) for (const off of [-400, -250, -150, 150, 250, 400]) {
     highest = Math.max(highest, renderedGroundHeight(course, course.groundAt(s, off)) - course.groundAt(s, 0).y);
@@ -192,6 +194,112 @@ test('the downs: low round hills, beech woods with a few firs, hedges with broke
     .map(row => row.s).sort((a, b) => a - b);
   const steps = mastHedge.slice(1).map((s, i) => s - mastHedge[i]);
   assert.ok(steps.filter(step => step > 6 && step < 12).length >= 3, 'single pieces missing beside Mast Rise');
+});
+
+// The skyline from 4 m above the road at a place, every 2 degrees across 40 degrees either side of the road ahead: the
+// highest angle of drawn ground out to 1,650 m, where the clear look's fog closes.
+function skyline(target, s) {
+  const at = target.worldAt(s, 0), eye = target.groundAt(s, 0).y + 4, row = [];
+  for (let degrees = -40; degrees <= 40; degrees += 2) {
+    const heading = at.heading + degrees * Math.PI / 180;
+    let top = -90;
+    for (let d = 20; d <= 1650; d += 8) {
+      const x = at.x + Math.sin(heading) * d, z = at.z + Math.cos(heading) * d, near = target.nearest(x, z);
+      const y = renderedGroundHeight(target, {x, z, s: near.s, off: near.lateral});
+      if (Number.isFinite(y)) top = Math.max(top, Math.atan2(y - eye, d) * 180 / Math.PI);
+    }
+    row.push(top);
+  }
+  // How often the skyline turns from rising to falling or back, each swing at least 0.3 degrees, and how many
+  // stretches of 20 degrees stay within 0.2 degrees of level.
+  let turns = 0, low = row[0], high = row[0], going = 0, level = 0;
+  for (const angle of row) {
+    if (going >= 0) high = Math.max(high, angle);
+    if (going <= 0) low = Math.min(low, angle);
+    if (going >= 0 && high - angle >= .3) { turns += going > 0; going = -1; low = angle; }
+    else if (going <= 0 && angle - low >= .3) { turns += going < 0; going = 1; high = angle; }
+  }
+  for (let i = 0; i + 10 < row.length; i++) level += Math.max(...row.slice(i, i + 11)) - Math.min(...row.slice(i, i + 11)) < .2;
+  return {turns, level};
+}
+
+test('the far land: swells and low ridges beyond 80 m, walls and beech clumps over them, the lap untouched', () => {
+  const {farLand} = SKYLARK_DOWNS, swells = farLand.domes.filter(dome => !dome.ridge), humps = farLand.domes.filter(dome => dome.ridge);
+  // Swells 8 to 25 m high and 300 to 1,500 m across; three skyline ridges of seven humps, none above 36 m.
+  assert.ok(swells.length >= 40, `swells ${swells.length}`);
+  for (const dome of swells) {
+    assert.ok(dome.height >= 8 && dome.height <= 25, `a swell ${dome.height} m high`);
+    assert.ok(2 * Math.min(dome.along, dome.across) >= 300 && 2 * Math.max(dome.along, dome.across) <= 1500,
+      `a swell ${2 * dome.along} by ${2 * dome.across} m`);
+  }
+  assert.equal(humps.length, 21, 'three ridges of seven humps');
+  for (const hump of humps) assert.ok(hump.height >= 18 && hump.height <= 36, `a ridge hump ${hump.height} m high`);
+  const xs = course.samples.map(p => p.x), zs = course.samples.map(p => p.z);
+  let tallest = 0, raised = 0, points = 0;
+  for (let x = Math.min(...xs) - 1100; x < Math.max(...xs) + 1100; x += 40)
+    for (let z = Math.min(...zs) - 1100; z < Math.max(...zs) + 1100; z += 40, points++) {
+      const height = course.farLandAt(x, z);
+      tallest = Math.max(tallest, height);
+      raised += height > 4;
+    }
+  assert.ok(tallest <= 36, `the far land stands ${tallest.toFixed(1)} m at most`);
+  assert.ok(raised / points > .4, `${(100 * raised / points).toFixed(0)}% of the far land raised more than 4 m`);
+  // The road and the ground a car can reach (a car is put back on the road at 78 m) are exactly as without the far land.
+  const own = new Course({...SKYLARK_DOWNS, farLand: undefined}, 1989);
+  for (let s = 0; s < course.length; s += 10) for (const out of [-7.5, 0, 20, 40, 60, 78]) for (const side of [-1, 1]) {
+    const off = side * (road.halfWidthAt(s) + out);
+    assert.equal(course.groundAt(s, off).y, own.groundAt(s, off).y, `ground ${out} m out at ${s}`);
+  }
+  // The drawn far ground carries the swells where they stand: 300 m and more beyond the road, it stands above the same
+  // land without domes by the swells' own height, within half a metre (its grid is 16 m), behind the hairpins too.
+  const level = new Course({...SKYLARK_DOWNS, farLand: {...farLand, domes: []}}, 1989);
+  let checked = 0;
+  for (let x = Math.min(...xs) - 1000; x < Math.max(...xs) + 1000; x += 37) for (let z = Math.min(...zs) - 1000; z < Math.max(...zs) + 1000; z += 37) {
+    const near = course.nearest(x, z);
+    if (Math.abs(near.lateral) - road.halfWidthAt(near.s) < 300) continue;
+    const at = {x, z, s: near.s, off: near.lateral}, lift = renderedGroundHeight(course, at) - renderedGroundHeight(level, at);
+    if (!Number.isFinite(lift)) continue;
+    checked++;
+    assert.ok(Math.abs(lift - course.farLandAt(x, z)) < .5, `drawn ground at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+  }
+  assert.ok(checked > 5000, `${checked} places checked`);
+  // The skyline is never level across 20 degrees from the four places on the sheet, and beyond Dew Pond and from the
+  // top of Mast Rise it rises and falls again and again. Without the far land, beyond Dew Pond it runs level.
+  const places = {start: 0, brow: named('Downs Straight').s0 + 265, dewPond: named('Dew Pond').s0 - 40, beacon: named('Beacon').s0 - 60};
+  for (const [name, s] of Object.entries(places)) {
+    const line = skyline(course, s);
+    assert.equal(line.level, 0, `${name}: a level skyline`);
+    if (name === 'dewPond' || name === 'beacon') assert.ok(line.turns >= 4, `${name}: the skyline turns ${line.turns} times`);
+  }
+  assert.ok(skyline(own, places.dewPond).level > 10, 'without the far land, the skyline beyond Dew Pond is level');
+  // Walls: seven long field walls, each piece 60 m or more beyond any road's edge, each wall over 600 m long and
+  // climbing at least 8 m of swell, so the walls draw the land's rise and fall.
+  const runs = [];
+  let last = null;
+  for (const wall of SKYLARK_DOWNS.kitPlacements.filter(row => row.id === 'drystone-wall' && row.scale?.[0] === 1.5)) {
+    const p = course.worldAt(wall.s, wall.lateral), near = course.nearest(p.x, p.z);
+    assert.ok(Math.abs(near.lateral) - road.halfWidthAt(near.s) >= 60, `a far wall ${Math.abs(near.lateral).toFixed(0)} m out`);
+    if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 6.5) runs.push([]);
+    runs.at(-1).push(course.farLandAt(p.x, p.z));
+    last = p;
+  }
+  assert.equal(runs.length, 7, 'seven far walls');
+  for (const run of runs) {
+    assert.ok(run.length * 6 >= 600, `a far wall ${run.length * 6} m long`);
+    assert.ok(Math.max(...run) - Math.min(...run) >= 8, `a far wall climbs ${(Math.max(...run) - Math.min(...run)).toFixed(1)} m`);
+  }
+  // Beech clumps stand on the swells: every far tree stands on land the swells raise more than 4 m.
+  const farTrees = course.features.trees.filter(tree => tree.farForest);
+  assert.ok(farTrees.length >= 300, `far trees ${farTrees.length}`);
+  for (const tree of farTrees) assert.ok(course.farLandAt(tree.x, tree.z) > 4, `${tree.id} off the swells`);
+  // The lap: the test driver's three laps take exactly as long with and without the far land.
+  const drive = def => driveCircuit(def, {car: manifest.driver.car, difficulty: 'pro', cpuDifficulty: 'medium',
+    skill: manifest.driver.skill, maxSeconds: 600});
+  const withLand = drive(SKYLARK_DOWNS), without = drive({...SKYLARK_DOWNS, farLand: undefined});
+  assert.ok(withLand.completed && withLand.laps === 3);
+  assert.deepEqual(withLand.lapTimes, without.lapTimes);
+  console.log(`far land: ${swells.length} swells, ${humps.length} ridge humps, highest ${tallest.toFixed(1)} m; ` +
+    `${runs.length} far walls; ${farTrees.length} far trees; laps ${withLand.lapTimes.map(t => t.toFixed(2)).join(', ')} s`);
 });
 
 test('the pit lane shares the road surface, grip unchanged, and the start says THE DUEL once', async () => {
