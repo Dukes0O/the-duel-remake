@@ -21,6 +21,7 @@ import { buildFreestyleFeatures, freestyleSurfaceHeightAt, onFreestyleDrag } fro
 import { installBasins, installFarGround, installFarLand, installHillPads, installReliefScale } from './circuit-hills.js';
 import {scablandsActorHeightAt,scablandsSurfaceAt,scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {openGateSegments} from './bowl/bowl-outside.js';
+import {crowdRampGap} from './bowl/bowl-crowd-ramp.js';
 import {buildBowlFeatures, bowlRingPoint, bowlReliefAt} from './bowl/bowl-course.js';
 import {createGroundTunnels} from './world/ground-tunnels.js';
 import {featureFlags} from './feature-flags.js';
@@ -468,7 +469,8 @@ export class Course {
         const grow=1-this.at(s).curvature*off,length=bowl?Math.max(.15,grow)*step*.52:4.2*Math.max(1,grow);
         const outside = f.bowl?.outside;
         if (outside && side > 0) {
-          const piece = openGateSegments(outside.gates, s, length);
+          // BOWL-TOW: an insane night's wall is also open at the head of the crowd ramp.
+          const piece = openGateSegments(f.bowl.crowdRamp ? [...outside.gates, crowdRampGap(f.bowl.crowdRamp)] : outside.gates, s, length);
           if (piece) f.barriers.push(add(`arena-wall-${s}-1`,'prop',piece.s,off,.5,piece.half,0,{barrier:true,arenaWall:true}));
           for (const [radius, kind] of [[outside.back, 'back'], [outside.bank, 'bank']]) {
             const span = Math.max(.15, 1 - this.at(s).curvature * radius) * step * .52;

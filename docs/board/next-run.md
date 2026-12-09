@@ -78,6 +78,22 @@ after 04:00 waits for the next night's check.
 2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Codex's lines from 10 December 2026
+
+Codex has quota again from 10 December. Each line is one continuing Codex session, model Sol, that works through its
+cards in order, on `codex/<CARD>` branches, and hands each back for integration:
+
+| Codex line | Cards, in order |
+| --- | --- |
+| Radio trade | `RADIO-WANTS`, `RADIO-CALLS`, `RADIO-CALLS-PLACES`, `RADIO-GOODWILL`, `RADIO-FORGE-UPGRADES`, `RADIO-ARCADE-TREAT` |
+| Radio marks | after `RADIO-CALLS` merges: `RADIO-LOOKOUT`, `RADIO-RIM`, `RADIO-WATCH-LINE`, `RADIO-OUTPOST-MAST`, `RADIO-MARKS-TROUBLE` |
+| Show Night challenge | after the insane-mode batch frees the Bowl's locks: `SHOW-NIGHT-CHALLENGE-BOUT`, `-CANNON`, `-WAGON`, `-HOME`, `-RADIO` |
+| People photographs (Astra) | `PEOPLE-PHOTOS-REST` |
+
+The radio's fight cards stay with the Claude cloud line (`RADIO-HOME-KEEPERS`, `RADIO-RAID-MATCHES-DEFENCE`,
+`RADIO-HOME-TIMBER`), and the arcade's with the arcade line. A card that only adds saved fields with defaults takes no
+`save-shape` lock (`docs/FACTORY.md`).
+
 ## Kyle's order of 8 December 2026
 
 Kyle, 8 December 2026, after the Everburn and the older strands were dropped: the game keeps a balance of freedom and
@@ -125,13 +141,8 @@ quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; it
 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
 free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
 
-| Role | Who | When it works |
-| --- | --- | --- |
-| Director | Claude's directing session, "Night one character/animation issues" | answers questions, judges looks and plays, gives each line its next card, keeps the board; works whenever a message reaches it |
-| Integration | the integration session | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it |
-| Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
-| Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
-| Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
+The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed
+in `docs/roles/README.md`. The lines in the table above are contractors.
 
 **Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
 can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
@@ -158,9 +169,8 @@ Claude directs: the order, the designs, the verdicts and Kyle's questions.
 **Questions from a line.** A line never waits on a question. A cloud line writes it to
 `docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
 once and carries on with its pick. A laptop line may message Claude's directing session instead. A line stops the card
-(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. On each
-round, every 30 to 45 minutes, the integration session reads every branch's questions file and sends any new one to
-Claude. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
+(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. The watcher
+sends each new questions file to the director. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
 messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
 line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
 commit. A question only Kyle can settle, Claude puts to Kyle.

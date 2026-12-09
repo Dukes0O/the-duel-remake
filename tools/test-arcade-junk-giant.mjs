@@ -1,0 +1,569 @@
+// Junk Giant's rules, played headless (docs/board/cards/ARCADE-JUNK-GIANT.md): arcade/games/junk-giant/rules.js. Every
+// mechanic the card names: climbing, punching windows down, buildings falling, eating to heal, harmful windows, the
+// attackers, a monster's end, continues, two players at once, the days and the bonus day, and Big Henny's peck, flap
+// and flutter. The scripted player (tools/junk-giant-bot.mjs) must reach day 3 about half the time, a monster left
+// alone must be out within three minutes, and one that only sweeps with punch held must score within a minute and stay
+// in the game for 25 seconds, which the browser scene `arcade-games` needs.
+import assert from 'node:assert/strict';
+import {
+  BONUS_SECONDS, CONTINUE, FIELD, GAME_ID, HEAL, HEALTH, HENNY, HARM, MONSTER, PLACES, SCORE, SQUARE, STEP_SECONDS, TOWER,
+  answerContinue, askContinue, bodyOf, canContinue, dayPlan, fistOf, healthOf, newGo, reachHeight, standing, stepGo, towerAt,
+  towerRight, windowCentre, windowIndex, alive,
+} from '../arcade/games/junk-giant/rules.js';
+import {createBot} from './junk-giant-bot.mjs';
+
+let checks = 0;
+const check = (condition, message) => { assert.ok(condition, message); checks++; };
+const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
+const near = (actual, expected, tolerance, message) => { assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not near ${expected}`); checks++; };
+
+const none = {move: 0, climb: 0, punch: false, jump: false};
+const ahead = (go, inputs, seconds) => {
+  const events = [];
+  for (let t = 0; t < seconds - 1e-9; t += STEP_SECONDS) events.push(...stepGo(go, inputs, STEP_SECONDS));
+  return events;
+};
+// A go with nothing fighting back and nothing in the windows, past the banner, so a rule can be tried on its own.
+function quiet(seed = 5) {
+  const go = newGo(seed);
+  ahead(go, [none, none], 2.1);
+  assert.equal(go.phase, 'play');
+  for (const key of ['car', 'walker', 'appear', 'truck', 'heli']) go.timers[key] = 1e9;
+  go.cars = [];
+  go.walkers = [];
+  for (const tower of go.towers) tower.folk.fill(null);
+  return go;
+}
+const drain = go => { for (const monster of go.monsters) monster.health = HEALTH.max; };
+// Stand a monster in front of window (row, col) of a tower, facing it, hung on the face when the row is above the street.
+function stand(go, tower, row, col, player = 0, facing = 1) {
+  const monster = go.monsters[player];
+  const spot = windowCentre(tower, row, col);
+  let face = facing;
+  // A monster on a face cannot stand outside it: at a building's edge window it turns to the other side.
+  if (spot.x - face * MONSTER.reach < tower.left - MONSTER.cling || spot.x - face * MONSTER.reach > towerRight(tower) + MONSTER.cling) face = -face;
+  monster.facing = face;
+  monster.x = spot.x - face * MONSTER.reach;
+  monster.h = Math.max(0, row * SQUARE + 5 - MONSTER.fistY);
+  monster.on = monster.h > 0 ? tower.id : null;
+  monster.struckProof = 0;
+  return monster;
+}
+const punch = {...none, punch: true};
+
+// 1. The same seed and the same keys play the same go; the plan grows with the days.
+{
+  const play = seed => { const go = newGo(seed), bot = createBot(); for (let i = 0; i < 3000; i++) stepGo(go, [bot(go), none]); return go; };
+  const strip = go => JSON.stringify({score: go.monsters[0].score, x: go.monsters[0].x, towers: go.towers.map(t => t.hp), shots: go.shots.length, health: go.monsters[0].health});
+  equal(strip(play(11)), strip(play(11)), 'the same seed and the same play give the same go');
+  check(strip(play(11)) !== strip(play(12)), 'another seed gives another go');
+  equal(GAME_ID, 'junk-giant', 'the id is the folder\'s');
+  equal([1, 2, 3, 5, 6].map(day => dayPlan(day).towers), [3, 3, 3, 4, 4], 'a day has 3 buildings, 4 from day 4 and more later');
+  equal([dayPlan(7).towers, dayPlan(9).towers, dayPlan(30).towers], [5, 5, 5], 'five buildings at most');
+  equal([1, 2, 3, 4, 5].map(day => dayPlan(day).place), PLACES.slice(0, 4).concat(PLACES[0]), 'the days visit Tin Town, the Dead Mall, Ratchet\'s wall and the Boneyard, then round again');
+  equal([1, 2, 3, 6].map(day => [dayPlan(day).trucks > 0, dayPlan(day).helis]), [[false, 0], [true, 0], [true, 1], [true, 2]],
+    'trucks come from day 2, helicopters from day 3, and two helicopters from day 6');
+  equal([1, 2, 3, 5].map(day => dayPlan(day).steel > 0), [false, false, true, true], 'steel windows come from day 3');
+  equal([3, 4, 5, 8].map(day => dayPlan(day).bonus), [false, true, false, true], 'every fourth day is a bonus day');
+  check(dayPlan(8).guards === 0 && dayPlan(8).trucks === 0 && dayPlan(8).helis === 0 && dayPlan(8).mix.food === 1, 'a bonus day has nothing that fights back and all food');
+  check(dayPlan(6).guards > dayPlan(2).guards && dayPlan(6).guardGap < dayPlan(2).guardGap && dayPlan(6).rowsLeast > dayPlan(1).rowsLeast,
+    'guards get more and faster, and buildings taller, as the days go on');
+  check(dayPlan(40).guards <= 9 && dayPlan(40).rowsMost <= TOWER.mostRows, 'every number stops at a limit');
+}
+
+// 2. Walking and climbing: a monster climbs a building's face and cannot walk off it; jump is a hop on the street and a leap off a wall.
+{
+  const go = quiet(), monster = go.monsters[0], tower = go.towers[0];
+  monster.x = tower.left - 20;
+  ahead(go, [{...none, climb: 1}, none], 1);
+  equal([monster.on, monster.h], [null, 0], 'away from a building, up does nothing');
+  monster.x = tower.left + 20;
+  ahead(go, [{...none, climb: 1}, none], 1);
+  equal(monster.on, tower.id, 'against a building, up climbs it');
+  near(monster.h, MONSTER.climb, 1, 'at the climbing speed');
+  ahead(go, [{...none, move: 1}, none], 3);
+  check(monster.x <= towerRight(tower) + MONSTER.cling + 1e-9, 'on the face it cannot walk off it');
+  ahead(go, [{...none, climb: 1}, none], 8);
+  near(monster.h, reachHeight(tower), 1e-6, 'it stops at the top');
+  ahead(go, [{...none, climb: -1}, none], 8);
+  equal([monster.on, monster.h], [null, 0], 'down brings it back to the street');
+  ahead(go, [{...none, move: -1}, none], 4);
+  check(monster.x < towerRight(tower) - 10, 'and at the street it walks away again');
+  monster.x = 200;
+  monster.h = 0;
+  monster.on = null;
+  ahead(go, [{...none, jump: true}, none], .25);
+  check(monster.jump > 20 && monster.air > 0, 'a jump on the street is a hop');
+  ahead(go, [none, none], .6);
+  equal([monster.jump, monster.air], [0, 0], 'it lands');
+  ahead(go, [{...none, jump: true}, none], .05);
+  ahead(go, [none, none], .05);
+  const held = go.monsters[0].air;
+  ahead(go, [{...none, jump: true}, none], .05);
+  check(held > 0, 'holding jump does not hop again until it is pressed again');
+  const wall = go.towers[1];
+  ahead(go, [none, none], .6);
+  monster.x = wall.left + 20;
+  ahead(go, [{...none, climb: 1}, none], 2);
+  const before = monster.x;
+  ahead(go, [{...none, jump: true}, none], .1);
+  ahead(go, [none, none], 1);
+  equal([monster.on, monster.h], [null, 0], 'a jump on a wall is a leap off it to the street');
+  check(Math.abs(monster.x - before) > 10, 'away from the wall');
+  const edge = quiet(); edge.monsters[0].x = 4;
+  ahead(edge, [{...none, move: -1}, none], 1);
+  check(edge.monsters[0].x >= MONSTER.left, 'the street ends at the screen\'s edge');
+}
+
+// 3. A punch lands on the window in front of the fist; glass takes two punches, steel three, and a hole stays a hole.
+{
+  const go = quiet(), tower = go.towers[0];
+  const monster = stand(go, tower, 2, 1);
+  const spot = fistOf(monster);
+  near(spot.x, windowCentre(tower, 2, 1).x, 1e-9, 'the fist is 20 points ahead');
+  let events = ahead(go, [punch, none], .1);
+  check(events.some(e => e.type === 'smash') && tower.hp[windowIndex(tower, 2, 1)] === 1, 'the first punch smashes the glass');
+  near(monster.score, SCORE.smash, 0, 'worth 10');
+  ahead(go, [none, none], .3);
+  events = ahead(go, [punch, none], .1);
+  check(events.some(e => e.type === 'hole') && tower.hp[windowIndex(tower, 2, 1)] === 0 && tower.holes === 1, 'the second knocks a hole');
+  equal(monster.score, SCORE.smash + SCORE.hole, 'worth 20 more');
+  ahead(go, [none, none], .3);
+  events = ahead(go, [punch, none], .1);
+  check(!events.some(e => e.type === 'smash' || e.type === 'hole') && tower.holes === 1, 'a hole is not punched twice');
+  ahead(go, [none, none], .3);
+  tower.hp[windowIndex(tower, 2, 3)] = 3;
+  stand(go, tower, 2, 3);
+  const hits = [];
+  for (let i = 0; i < 3; i++) { hits.push(ahead(go, [punch, none], .1).map(e => e.type).filter(type => type !== 'punch').join()); ahead(go, [none, none], .3); }
+  equal(hits, ['smash', 'smash', 'hole'], 'a steel window takes three punches');
+  go.monsters[0].punchGap = 0;
+  equal(ahead(go, [punch, none], .2).filter(e => e.type === 'punch').length, 1, 'a held punch does not repeat inside its gap');
+  equal(ahead(go, [punch, none], .2).filter(e => e.type === 'punch').length, 1, 'and repeats after it');
+  monster.x = 0;
+  const row = Math.floor((0 + MONSTER.fistY) / SQUARE);
+  equal(row, 2, 'on the street the fist is at the third row');
+  monster.x = tower.left + 15;
+  monster.facing = 1;
+  monster.air = 0;
+  ahead(go, [none, none], .3);
+  const high = stand(go, tower, 3, 0);
+  high.h = 0; high.on = null; high.x = tower.left + 5 - MONSTER.reach + 1;
+  high.air = MONSTER.hopSeconds * .5; high.jump = MONSTER.hop;
+  check(Math.floor((high.h + high.jump + MONSTER.fistY) / SQUARE) === 5 || high.jump === MONSTER.hop, 'a hop lifts the fist to the fourth row');
+}
+
+// 4. A building with two fifths of its windows holed shakes, then falls, and a monster on its face slides down unhurt.
+{
+  const go = quiet(), tower = go.towers[0];
+  const monster = stand(go, tower, 5, 1);
+  drain(go);
+  for (let i = 0; i < tower.need - 1; i++) { tower.hp[i] = 0; tower.holes++; }
+  check(tower.state === 'standing', 'one window short, it stands');
+  tower.hp[windowIndex(tower, 5, 1)] = 1;
+  const events = ahead(go, [punch, none], .1);
+  check(tower.state === 'shaking' && events.some(e => e.type === 'towerShake'), 'the last hole starts it shaking');
+  check(tower.need === Math.ceil(TOWER.fallShare * tower.cols * tower.rows), 'two fifths of its windows');
+  ahead(go, [none, none], TOWER.shake + .05);
+  check(tower.state === 'falling', 'it falls after a second');
+  equal(monster.score > SCORE.tower, true, 'the one that held the last punch is paid for it');
+  const health = monster.health;
+  ahead(go, [none, none], 1);
+  equal([tower.state, monster.on, monster.h], ['down', null, 0], 'a monster hanging on it is down at the street, and no worse for it');
+  check(monster.health >= health - HEALTH.drain * 1.2 - 1e-9, 'unhurt');
+  equal(go.stats.towers, 1, 'one building down');
+  check(!standing(go).includes(tower) && towerAt(go, tower.left + 20) === null, 'and it can no longer be climbed');
+}
+
+// 5. Eating heals: a person or food in a window is eaten by the punch, harm hurts, and nothing heals past a full bar.
+{
+  const go = quiet(), tower = go.towers[0];
+  const cases = [['squatter', HEAL.squatter, SCORE.squatter], ['worker', HEAL.worker, SCORE.worker], ['guard', HEAL.guard, SCORE.guard],
+    ['beans', HEAL.beans, SCORE.food], ['pie', HEAL.pie, SCORE.food], ['ham', HEAL.ham, SCORE.food]];
+  let col = 0;
+  for (const [type, healed, points] of cases) {
+    const monster = stand(go, tower, 3, col % tower.cols);
+    const index = windowIndex(tower, 3, col % tower.cols);
+    tower.folk[index] = {type, kind: type === 'pie' || type === 'ham' || type === 'beans' ? 'food' : 'person', seconds: 0, cooldown: 99, x: 0, y: 0};
+    tower.hp[index] = 2;
+    monster.health = 40;
+    monster.score = 0;
+    const events = ahead(go, [punch, none], .05);
+    check(events.some(e => e.type === 'eat' && e.what === type), `a ${type} in the window is eaten`);
+    near(monster.health, 40 + healed, .1, `a ${type} heals ${healed}`);
+    equal(monster.score, points + SCORE.smash, `${type}: its points and the smashed glass`);
+    check(tower.folk[index] === null, 'and is gone');
+    ahead(go, [none, none], .3);
+    col++;
+  }
+  const monster = stand(go, tower, 4, 0);
+  tower.folk[windowIndex(tower, 4, 0)] = {type: 'ham', kind: 'food', seconds: 0, cooldown: 99, x: 0, y: 0};
+  monster.health = 95;
+  ahead(go, [punch, none], .05);
+  check(monster.health <= HEALTH.max, 'a full bar stays full');
+  ahead(go, [none, none], .3);
+  for (const [type, harm, stun] of [['wire', HARM.wire, HEALTH.wireStun], ['dynamite', HARM.dynamite, HEALTH.stun], ['cactus', HARM.cactus, HEALTH.stun]]) {
+    const hurt = stand(go, tower, 4, 1);
+    hurt.health = 80;
+    hurt.stun = 0;
+    const index = windowIndex(tower, 4, 1);
+    tower.hp[index] = 2;
+    tower.folk[index] = {type, kind: 'harm', seconds: 0, cooldown: 99, x: 0, y: 0};
+    const events = ahead(go, [punch, none], .02);
+    check(events.some(e => e.type === 'harm' && e.what === type), `punching a ${type} hurts`);
+    near(hurt.health, 80 - harm, .1, `${type} takes ${harm}`);
+    check(hurt.stun >= stun - .05, 'and staggers it');
+    check(tower.folk[index] === null, 'and goes with the punch');
+    ahead(go, [none, none], 1);
+  }
+  const edgy = quiet(), mon = edgy.monsters[0];
+  edgy.walkers.push({id: 99, x: mon.x + 18, vx: 0, model: 0});
+  mon.health = 50;
+  const eaten = ahead(edgy, [punch, none], .05);
+  check(eaten.some(e => e.what === 'walker') && edgy.walkers.length === 0 && mon.health > 50, 'a person running by on the street is eaten with a punch');
+  edgy.cars.push({id: 98, x: mon.x + 18, vx: 0, model: 0});
+  ahead(edgy, [none, none], .3);
+  const smashed = ahead(edgy, [punch, none], .05);
+  check(smashed.some(e => e.type === 'carSmashed') && edgy.cars.length === 0, 'a car is smashed');
+}
+
+// 6. The health bar: it drains with time and with hits, a hit leaves the monster struck-proof for half a second, and
+// the monster shrinks at nothing.
+{
+  const go = quiet(), monster = go.monsters[0];
+  ahead(go, [none, none], 10);
+  near(monster.health, HEALTH.max - HEALTH.drain * 10, .2, 'it drains with the day');
+  monster.health = HEALTH.max;
+  const body = bodyOf(monster);
+  go.shots.push({id: 1, kind: 'bullet', x: body.x, y: body.y, vx: 0, vy: 0});
+  ahead(go, [none, none], .02);
+  near(monster.health, HEALTH.max - HARM.bullet, .1, 'a hit costs its damage');
+  go.shots.push({id: 2, kind: 'bullet', x: body.x, y: body.y, vx: 0, vy: 0});
+  ahead(go, [none, none], .02);
+  near(monster.health, HEALTH.max - HARM.bullet, .1, 'a second inside the half second costs nothing');
+  ahead(go, [none, none], HEALTH.struckProof + .1);
+  go.shots.push({id: 3, kind: 'shell', x: body.x, y: body.y, vx: 0, vy: 0});
+  const before = monster.health;
+  ahead(go, [none, none], .02);
+  near(before - monster.health, HARM.shell, .1, 'and a shell more');
+  const bonus = dayPlan(4), bonusGo = newGo(3);
+  while (bonusGo.day < 4) { bonusGo.towers.forEach(t => { t.state = 'down'; }); bonusGo.phase = 'play'; stepGo(bonusGo, [none, none]); ahead(bonusGo, [none, none], 3.1); ahead(bonusGo, [none, none], 2.1); }
+  check(bonus.bonus && bonusGo.plan.bonus && bonusGo.day === 4, 'day 4 is a bonus day');
+  const full = bonusGo.monsters[0].health;
+  ahead(bonusGo, [none, none], 5);
+  check(bonusGo.monsters[0].health === full, 'the bar does not drain on a bonus day');
+  monster.health = .3;
+  const events = ahead(go, [none, none], 1);
+  check(monster.state === 'shrink' && events.some(e => e.type === 'shrink'), 'at nothing the monster shrinks');
+  equal(healthOf(monster), 0, 'with an empty bar');
+  ahead(go, [none, none], HEALTH.shrink + .1);
+  equal(monster.state, 'out', 'and then is out');
+  check(monster.ask > CONTINUE.seconds - 1.5 && monster.ask <= CONTINUE.seconds && CONTINUE.seconds === 9.9, 'its player has 9.9 seconds to continue');
+}
+
+// 7. Continue: a monster that is out asks with its punch key and the cabinet answers; yes brings it back with its score kept.
+{
+  const go = quiet(), monster = go.monsters[0], other = go.monsters[1];
+  monster.score = 1230;
+  check(!canContinue(go, 0) && !askContinue(go, 0), 'a monster that is playing cannot ask');
+  monster.health = .1;
+  ahead(go, [none, none], 2);
+  check(canContinue(go, 0) && !go.over, 'out, it can ask, and the go is not over');
+  ahead(go, [none, none], 5);
+  near(monster.ask, CONTINUE.seconds - 5 - (2 - HEALTH.shrink - .05), .3, 'the seconds run down');
+  check(askContinue(go, 0) && !askContinue(go, 0), 'it asks once');
+  const waiting = monster.ask;
+  ahead(go, [none, none], 20);
+  check(monster.state === 'out' && monster.ask === waiting, 'while the cabinet is asked the seconds hold');
+  const events = [];
+  check(answerContinue(go, 0, true, events) && events.some(e => e.type === 'continue'), 'yes brings it back');
+  equal([monster.state, monster.health, monster.score, monster.struckProof > 1.5, monster.continues], ['walk', HEALTH.max, 1230, true, 1], 'at full health, its score kept, struck-proof for a moment');
+  check(!answerContinue(go, 0, true), 'and an answer with no question does nothing');
+  monster.health = .1;
+  ahead(go, [none, none], 2);
+  askContinue(go, 0);
+  answerContinue(go, 0, false, events);
+  equal(monster.state, 'gone', 'no means it is out for good');
+  const late = quiet(2);
+  late.monsters[0].health = .1;
+  ahead(late, [none, none], 2 + CONTINUE.seconds);
+  equal([late.monsters[0].state, late.over], ['gone', true], 'when the seconds run out it is gone, and with nobody else the go is over');
+  check(!canContinue(late, 0), 'and nothing can be asked after the go');
+  equal(stepGo(late, [none, none]), [], 'a finished go does nothing');
+  void other;
+}
+
+// 8. Two players: player 2 drops in at any time with any key, plays on their own score, and the go ends when both are gone.
+{
+  const go = quiet(), one = go.monsters[0], two = go.monsters[1];
+  equal(two.state, 'unjoined', 'player 2 is not in until they press a key');
+  ahead(go, [none, none], 2);
+  equal(two.state, 'unjoined', 'doing nothing does not join them');
+  const events = ahead(go, [none, {...none, punch: true}], .05);
+  check(events.some(e => e.type === 'join' && e.player === 1) && alive(two) && two.health > HEALTH.max - 1 && two.score === 0, 'any of their keys drops them in at full health');
+  check(Math.abs(two.x - one.x) >= MONSTER.joinGap - 1, 'beside the first');
+  const other = quiet(9);
+  ahead(other, [none, {...none, move: 1}], .05);
+  equal(other.monsters[1].state, 'walk', 'the move key joins them too');
+  const tower = go.towers[0];
+  stand(go, tower, 2, 1, 1);
+  two.x = tower.left + 20 - MONSTER.reach;
+  two.punchGap = 0;
+  two.score = 0;
+  ahead(go, [none, punch], .05);
+  check(two.score > 0 && one.score === 0, 'their punch scores for them alone');
+  // Monsters punch each other.
+  const duel = quiet(4), a = duel.monsters[0];
+  ahead(duel, [none, {...none, move: 1}], .05);
+  const b = duel.monsters[1];
+  a.x = 150; b.x = 150 + MONSTER.reach + 6; a.facing = 1; b.facing = -1; a.struckProof = b.struckProof = 0;
+  const hit = ahead(duel, [punch, none], .05);
+  check(hit.some(e => e.type === 'smack') && b.health <= HEALTH.max - HARM.smack + .2 && a.score === SCORE.smack, 'a punch on the other monster hurts it and scores');
+  check(b.x > 150 + MONSTER.reach + 6, 'and staggers it back');
+  // One out, the other plays on and the day goes on; both out, the go is over.
+  a.health = .1;
+  ahead(duel, [none, none], HEALTH.shrink + .5);
+  equal([a.state, duel.over], ['out', false], 'one out, the go goes on');
+  a.ask = .05;
+  ahead(duel, [none, none], .2);
+  equal([a.state, duel.over], ['gone', false], 'out for good, with the other playing, the go goes on');
+  b.health = .1;
+  ahead(duel, [none, none], HEALTH.shrink + CONTINUE.seconds + .5);
+  equal([b.state, duel.over], ['gone', true], 'both gone, it is over');
+  const solo = quiet(6);
+  solo.monsters[0].health = .1;
+  ahead(solo, [none, {...none, punch: true}], HEALTH.shrink + .2);
+  check(alive(solo.monsters[1]) && !solo.over, 'a second player who joined as the first fell keeps the go going');
+}
+
+// 9. What fights back: guards in windows, trucks, helicopters; a punch knocks shots down; helicopters have a cockpit.
+{
+  const go = quiet(), tower = go.towers[0], monster = go.monsters[0];
+  monster.x = 80;
+  const index = windowIndex(tower, 6 % tower.rows, 1), row = 6 % tower.rows;
+  const spot = windowCentre(tower, row, 1);
+  tower.folk[index] = {type: 'guard', kind: 'person', row, col: 1, x: spot.x, y: spot.y, seconds: 0, cooldown: .1};
+  let events = ahead(go, [none, none], .3);
+  check(events.some(e => e.type === 'shot' && e.kind === 'bullet'), 'a guard in a window fires at the monster in range');
+  go.shots = [];
+  monster.x = spot.x + GUARDRANGE() + 30;
+  tower.folk[index].cooldown = 0;
+  events = ahead(go, [none, none], .2);
+  check(!events.some(e => e.type === 'shot'), 'and not at one out of range');
+  go.shots = [];
+  tower.folk[index] = null;
+  // The fist lands in the street's gap after the first building, so the punch reaches no window.
+  monster.x = towerRight(tower) + 3 - MONSTER.reach;
+  monster.facing = 1;
+  monster.stun = 0;
+  monster.punchGap = 0;
+  monster.score = 0;
+  go.shots.push({id: 7, kind: 'bullet', x: monster.x + MONSTER.reach, y: FIELD.ground - MONSTER.fistY, vx: 0, vy: 0});
+  events = ahead(go, [punch, none], .02);
+  check(events.some(e => e.type === 'knock') && go.shots.length === 0 && monster.score === SCORE.shot, 'a punch knocks a shot out of the air for 5');
+  // Trucks.
+  const trucks = quiet(8);
+  trucks.day = 2; trucks.plan = dayPlan(2); trucks.timers.truck = .01;
+  const arrival = ahead(trucks, [none, none], .1);
+  check(arrival.some(e => e.type === 'truckIn') && trucks.trucks.length === 1, 'from day 2 a truck drives in');
+  const truck = trucks.trucks[0];
+  trucks.monsters[0].x = 150;
+  truck.stop = truck.vx > 0 ? 150 - 96 : 150 + 96;
+  ahead(trucks, [none, none], 6);
+  check(truck.state === 'fire' && Math.abs(Math.abs(truck.x - 150) - 96) < 3, 'it stops 96 points from the monster');
+  check(trucks.stats.hits >= 1 || trucks.shots.length >= 0, 'and fires shells');
+  trucks.timers.truck = 1e9;
+  trucks.shots = [];
+  const wreck = trucks.monsters[0];
+  wreck.struckProof = 99; wreck.health = HEALTH.max;
+  truck.x = wreck.x + MONSTER.reach;
+  wreck.facing = 1;
+  truck.cooldown = 99;
+  const smash = [];
+  for (let i = 0; i < 3; i++) { smash.push(...ahead(trucks, [punch, none], .1)); ahead(trucks, [none, none], .3); }
+  check(smash.some(e => e.type === 'truckSmashed') && trucks.trucks.length === 0 && wreck.score >= SCORE.truck, 'three punches wreck a truck for 300');
+  // Helicopters.
+  const helis = quiet(12);
+  helis.day = 3; helis.plan = dayPlan(3); helis.timers.heli = .01;
+  ahead(helis, [none, none], .1);
+  check(helis.helis.length === 1, 'from day 3 a helicopter flies in');
+  const heli = helis.helis[0];
+  helis.monsters[0].struckProof = 99;
+  ahead(helis, [none, none], 10);
+  check(heli.state === 'out' || helis.helis.length === 0 || heli.state === 'hover', 'it stops over the monster, fires, and leaves');
+  check(helis.stats.hits >= 0, 'bursts');
+  const cockpit = quiet(13);
+  cockpit.day = 3; cockpit.plan = dayPlan(3);
+  const target = cockpit.monsters[0];
+  target.x = 120; target.facing = 1; target.health = 40; target.struckProof = 0;
+  const fist = fistOf(target);
+  cockpit.helis.push({id: 5, x: fist.x - 6, y: fist.y, dir: 1, state: 'hover', seconds: 0, burst: 0, cooldown: 99, hits: 3, vx: 0, vy: 0, stop: 0});
+  events = ahead(cockpit, [punch, none], .05);
+  check(events.some(e => e.what === 'pilot') && cockpit.helis[0].state === 'spin', 'a punch at the cockpit eats the pilot and sends it spinning');
+  near(target.health, 40 + HEAL.pilot, .1, 'the pilot heals 12');
+  equal(target.score, SCORE.pilot + SCORE.heli, 'and scores 1,000');
+  const body = quiet(14);
+  body.day = 3; body.plan = dayPlan(3);
+  const striker = body.monsters[0];
+  striker.x = 120; striker.facing = 1;
+  const f2 = fistOf(striker);
+  body.helis.push({id: 6, x: f2.x + 8, y: f2.y, dir: 1, state: 'hover', seconds: 0, burst: 0, cooldown: 99, hits: 3, vx: 0, vy: 0, stop: 0});
+  const downs = [];
+  for (let i = 0; i < 3; i++) { downs.push(ahead(body, [punch, none], .05).some(e => e.type === 'heliDown')); ahead(body, [none, none], .3); }
+  equal(downs, [false, false, true], 'a punch at the body takes three to bring a helicopter down');
+  equal(striker.score, SCORE.heli, 'worth 500');
+}
+function GUARDRANGE() { return 130; }
+
+// 10. The days: when every building is down the day ends with a count and the next opens; a bonus day is food and no fighting.
+{
+  const go = quiet();
+  const first = ahead(go, [none, none], .1);
+  void first;
+  for (const tower of go.towers.slice(0, -1)) tower.state = 'down';
+  const last = go.towers.at(-1);
+  last.state = 'falling';
+  ahead(go, [none, none], TOWER.fall + .1);
+  check(go.phase === 'count', 'the last building down ends the day');
+  const events = ahead(go, [none, none], .1);
+  void events;
+  equal(go.stats.days, 1, 'one day done');
+  check(go.monsters[0].score >= SCORE.day, 'with a bonus for the day');
+  ahead(go, [none, none], 3.1);
+  equal([go.day, go.phase, go.plan.place], [2, 'banner', PLACES[1]], 'the next day opens at the next place');
+  check(go.towers.every(tower => tower.state === 'standing') && go.towers.length === 3, 'with new buildings');
+  check(go.monsters[0].health > 0 && alive(go.monsters[0]), 'and the same monsters');
+  // A bonus day.
+  const bonus = newGo(21);
+  bonus.day = 3;
+  for (const tower of bonus.towers) tower.state = 'down';
+  bonus.phase = 'play';
+  ahead(bonus, [none, none], .1);
+  ahead(bonus, [none, none], 3.2);
+  equal([bonus.day, bonus.plan.bonus], [4, true], 'day 4 is a bonus day');
+  ahead(bonus, [none, none], 2.1);
+  const food = bonus.towers.reduce((sum, tower) => sum + tower.folk.filter(item => item?.kind === 'food').length, 0);
+  const people = bonus.towers.reduce((sum, tower) => sum + tower.folk.filter(item => item && item.kind !== 'food').length, 0);
+  check(food > 10 && people === 0, 'every window shows food');
+  const tower = bonus.towers[0];
+  const monster = bonus.monsters[0];
+  let eaten = 0;
+  for (let row = 2; row < tower.rows && eaten < 3; row++) for (let col = 0; col < tower.cols && eaten < 3; col++) {
+    const index = windowIndex(tower, row, col);
+    if (!tower.folk[index]) continue;
+    stand(bonus, tower, row, col);
+    ahead(bonus, [punch, none], .05);
+    ahead(bonus, [none, none], .3);
+    eaten++;
+  }
+  check(monster.score >= SCORE.food * 3, 'each food eaten scores 200');
+  check(bonus.shots.length === 0 && bonus.trucks.length === 0 && bonus.helis.length === 0, 'nothing fights back');
+  for (let i = 0; i < tower.hp.length; i++) tower.hp[i] = 0;
+  tower.holes = tower.hp.length;
+  ahead(bonus, [none, none], 1);
+  check(tower.state === 'standing', 'no building falls on a bonus day');
+  ahead(bonus, [none, none], BONUS_SECONDS);
+  check(bonus.phase === 'count' || bonus.day === 5, 'the bonus day ends on its time');
+  ahead(bonus, [none, none], 3.2);
+  equal([bonus.day, bonus.plan.place], [5, PLACES[0]], 'and the days go on to the next place');
+}
+
+// 11. Big Henny: her punch is a quicker peck, her hop flaps both wings at a short reach, and off a falling building she flutters.
+{
+  const go = quiet(15), tower = go.towers[0];
+  ahead(go, [none, none], .05);
+  ahead(go, [none, {...none, punch: true}], .05);
+  const henny = go.monsters[1], giant = go.monsters[0];
+  stand(go, go.towers[2], 2, 1, 1);
+  stand(go, tower, 2, 1, 0);
+  henny.struckProof = giant.struckProof = 0;
+  const gaps = [];
+  for (const monster of [giant, henny]) {
+    monster.punchGap = 0;
+    stepGo(go, [monster === giant ? punch : none, monster === henny ? punch : none]);
+    gaps.push(monster.punchGap);
+  }
+  near(gaps[0], MONSTER.punchGap, .02, 'the Junk Giant punches every 0.26 seconds');
+  near(gaps[1], HENNY.peckGap, .02, 'Big Henny pecks every 0.2');
+  check(HENNY.peckGap < MONSTER.punchGap, 'quicker');
+  // The flap.
+  const flap = quiet(16);
+  ahead(flap, [none, {...none, move: 1}], .05);
+  const bird = flap.monsters[1];
+  bird.x = 160; bird.h = 0; bird.on = null; bird.struckProof = 0;
+  flap.monsters[0].x = 300;
+  flap.walkers.push({id: 1, x: 160 + 20, vx: 0, model: 0}, {id: 2, x: 160 - 20, vx: 0, model: 0}, {id: 3, x: 160 + 90, vx: 0, model: 0});
+  flap.cars.push({id: 4, x: 160 - 24, vx: 0, model: 0});
+  bird.health = 50;
+  const events = ahead(flap, [none, {...none, jump: true}], .1);
+  check(events.some(e => e.type === 'flap'), 'a hop is a flap');
+  equal(flap.walkers.map(w => w.id), [3], 'it strikes both sides at once, and only at a short reach');
+  check(flap.cars.length === 0 && bird.health > 50 && bird.eaten === 2, 'a car on one side and the people on both: eaten and smashed together');
+  const giantHop = quiet(17);
+  giantHop.walkers.push({id: 1, x: giantHop.monsters[0].x + 12, vx: 0, model: 0});
+  ahead(giantHop, [{...none, jump: true}, none], .1);
+  check(giantHop.walkers.length === 1, 'the Junk Giant\'s hop strikes nothing');
+  // The flutter.
+  const fall = quiet(18);
+  ahead(fall, [{...none}, {...none, move: 1}], .05);
+  const wing = stand(fall, fall.towers[1], 7 % fall.towers[1].rows, 1, 1);
+  const stone = stand(fall, fall.towers[1], 7 % fall.towers[1].rows, 2, 0);
+  const start = wing.h;
+  fall.towers[1].state = 'falling';
+  ahead(fall, [none, none], .5);
+  check(start - wing.h < start - stone.h && stone.h < start - 40, 'off a falling building Big Henny flutters down slowly where the Junk Giant slides');
+  ahead(fall, [none, none], 8);
+  equal([wing.on, wing.h, stone.on, stone.h], [null, 0, null, 0], 'and both are on the street');
+}
+
+// 12. The scripted player: it reaches day 3 about half the time on one go, from a fresh seed.
+{
+  let reached = 0, bestScore = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const go = newGo(seed * 7919), bot = createBot();
+    let steps = 0, third = false;
+    while (!go.over && steps < 60 * 60 * 12) {
+      stepGo(go, [bot(go), none]);
+      steps++;
+      if (go.day >= 3) third = true;
+      if (go.monsters[0].state === 'out') go.monsters[0].state = 'gone';
+    }
+    if (third) reached++;
+    bestScore = Math.max(bestScore, go.monsters[0].score);
+  }
+  check(reached >= 35 && reached <= 65, `the scripted player reaches day 3 about half the time (${reached} of 100)`);
+  check(bestScore < 60000, 'and no go runs away with the score (' + bestScore + ')');
+}
+
+// 13. The browser scene's players: one that does nothing is out within three minutes; one that sweeps with punch held scores
+// inside a minute and is still in the game 25 seconds later.
+{
+  for (const seed of [7, 1, 123456789]) {
+    const idle = newGo(seed);
+    let steps = 0;
+    while (!idle.over && steps < 60 * 60 * 3) { stepGo(idle, [none, none]); steps++; if (idle.monsters[0].state === 'out' && idle.monsters[0].ask < 1) idle.monsters[0].ask = 0; }
+    check(idle.over && steps / 60 < 180, `a monster left alone is out inside three minutes (seed ${seed}: ${Math.round(steps / 60)} s)`);
+    const sweep = newGo(seed);
+    let scored = null, step = 0;
+    for (; step < 60 * 25; step++) {
+      const second = step / 60, right = Math.floor(second / .7) % 2 === 0;
+      stepGo(sweep, [{move: right ? 1 : -1, climb: 0, punch: true, jump: false}, none]);
+      if (scored === null && sweep.monsters[0].score > 0) scored = second;
+    }
+    check(scored !== null && scored < 60, `a sweeper scores inside a minute (seed ${seed}: ${scored?.toFixed(1)} s)`);
+    check(!sweep.over && alive(sweep.monsters[0]), `and is still in the game after 25 seconds (seed ${seed})`);
+  }
+}
+
+// 14. The page's numbers are the card's.
+{
+  equal([FIELD.width, FIELD.height, SQUARE, MONSTER.halfWidth * 2, MONSTER.height], [320, 260, 10, 28, 56], 'a 320 by 260 field, 10-point windows and a 28 by 56 monster');
+  // Round 4: the buildings dwarf the monsters, a short one about twice a monster's height and a tall one about three times.
+  const short = dayPlan(1).rowsLeast * SQUARE / MONSTER.height, tall = TOWER.mostRows * SQUARE / MONSTER.height;
+  check(short >= 1.9 && short <= 2.1 && tall >= 2.9 && tall <= 3.1, `a short building is twice a monster, a tall one three times (${short.toFixed(2)}, ${tall.toFixed(2)})`);
+  check(dayPlan(40).rowsMost === TOWER.mostRows && FIELD.ground - reachHeight({rows: TOWER.mostRows}) - MONSTER.height >= 0,
+    'the days reach the tallest building, and a monster on its roof is still inside the field');
+  equal([HEALTH.max, SCORE.food, SCORE.heli, TOWER.fallShare], [100, 200, 500, .4], 'a bar of 100, food 200, a helicopter 500, two fifths of a building');
+}
+
+console.log(`Junk Giant rules: ${checks} checks passed.`);

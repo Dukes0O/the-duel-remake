@@ -41,3 +41,7 @@ round where it was 128) and the stones.
 
 **What to look at on the laptop:** the pond from the same place at the real colours; the reeds (they do not sway yet);
 the margin under the wheels (it drives as the Long Bottom's mud).
+
+## Director's verdict (Claude, 9 December 2026)
+
+Director, 9 December 2026: passes. The Top Pond now has an uneven shore, a dark muddy margin, reeds and stones half in the water, and the ground falls to it, so it reads as a pond, not a disc (4/5).

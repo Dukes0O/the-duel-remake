@@ -64,6 +64,17 @@ from the pause, waits to be let go before it counts.
 - `{arcade: 'score', score}`, whenever the score changes. If the player leaves with Escape, the last score sent is the
   go's score.
 - `{arcade: 'over', score}`, once, when the go ends. The game sends nothing after it, and the cabinet closes the game.
+- A game for two players adds `second`, the second player's score, to `score` and `over` (only when two are playing).
+  After `over` the first player's row goes on the board at once, and the second player is asked for their initials on
+  a screen like the start screen's if their score earns a place; their row is added when they press fire (fire is
+  ignored for a second after the go ends, so a player still mashing it does not skip the screen). Escape on that screen
+  keeps their row as typed; Escape during the go puts it on as AAA; if the outing ends on that screen, only the first
+  player's row is kept.
+- `{arcade: 'continue', player}`, when a player who is out asks for another go (0 is the first player, 1 the second).
+  The cabinet takes the price again through the open land's own scrap effect, under the go's own id, and answers the
+  game with `{arcade: 'continued', player, ok}`: `ok` is true when the price was taken, false when the player has too
+  little scrap, when the go has had twenty continues already, or when the game is not playing (it always gets an answer). A continue is part
+  of its go: it stays spent when the outing ends, and Escape gives nothing back. The game may not send it before `ready`.
 
 A score is a whole number from 0 to 999,999. The cabinet sends the game `{arcade: 'pause'}` and `{arcade: 'resume'}`
 (the whole game paused, or the window lost) and `{arcade: 'muted', muted}`. While paused, a game's picture holds still
@@ -166,8 +177,8 @@ Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
 
-- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall is
-  being put back to those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+- **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
+  those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt

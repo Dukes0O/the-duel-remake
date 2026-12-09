@@ -2,7 +2,7 @@
 // pass-the-keyboard screen, the card after each go and the night's scoreboard.
 // They read the app's turnShowView() and state.bowlNight and never change race
 // state; buttons call the app's Turn Show methods. Every word is in bowl-lines.js.
-import {BIG_MO, BOWL_EVENT_NAMES, BOWL_RESULTS, BOWL_TURN_LINES as WORDS} from './bowl-lines.js';
+import {BIG_MO, BOWL_EVENT_NAMES, BOWL_INSANE_LINES, BOWL_RESULTS, BOWL_TURN_LINES as WORDS} from './bowl-lines.js';
 import {boardStandingLines} from './bowl-board-screen.js'; // SHOW-LEADERBOARD
 
 import {TURN_SHOW_RULES} from './bowl-turns.js';
@@ -59,7 +59,7 @@ export function createTurnScreens({app, escapeHTML, eventGuide}) {
       `<button type="button" class="choice${id === setup.level ? ' on' : ''}" data-action="show-turns-level" data-level="${id}" aria-pressed="${id === setup.level}">${label}</button>`).join('');
     const status = !enough ? WORDS.setupTooFew : !ready ? WORDS.setupNeedTwo
       : count >= TURN_SHOW_RULES.maxPlayers ? `${WORDS.setupCount(count)} ${WORDS.setupFull}` : WORDS.setupCount(count);
-    return `<section class="bowl-panel bowl-turns" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.setupTitle}</h2></header>${say(WORDS.setupIntro)}${say(WORDS.setupRules)}${say(WORDS.setupPurse)}${enough ? say(WORDS.setupPick) : ''}<div class="bowl-turns-players" role="group" aria-label="Players">${players}</div><p class="bowl-message" role="status">${escapeHTML(status)}</p><div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${nights}</ol><footer>${button(WORDS.backButton, 'show-turns-back')}</footer></section>`;
+    return `<section class="bowl-panel bowl-turns" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.setupTitle}</h2></header>${say(WORDS.setupIntro)}${say(WORDS.setupRules)}${say(WORDS.setupPurse)}${choices.insane ? say(BOWL_INSANE_LINES.turnNote) : ''}${enough ? say(WORDS.setupPick) : ''}<div class="bowl-turns-players" role="group" aria-label="Players">${players}</div><p class="bowl-message" role="status">${escapeHTML(status)}</p><div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${nights}</ol><footer>${button(WORDS.backButton, 'show-turns-back')}</footer></section>`;
   }
 
   function handoff(view) {
@@ -78,8 +78,14 @@ export function createTurnScreens({app, escapeHTML, eventGuide}) {
     }
     if (go.event === 'sideBySide') lines.push(WORDS.goRace(name, go.won, BOWL_RIVALS[go.rival]?.name)); // BOWL-RIVALS: the rival by name
     if (go.event === 'lastTruckRolling') lines.push(WORDS.goKnockouts(name, go));
-    for (const best of settled.bests || []) lines.push(WORDS.goBest(name, eventName(best)));
-    lines.push(...boardStandingLines(app.showBoard, name, settled.bests));
+    // BOWL-TOW: the bonus goes to the driver whose go this was.
+    if (go.towBonus) {
+      lines.push(WORDS.goTowBonus(name, BOWL_RIVALS[go.towBonus.rival]?.name, go.towBonus.scrap));
+      if (app.towBonusPending?.(go.playerId)) lines.push(WORDS.towBonusUnsaved(go.towBonus.scrap));
+    }
+    const wild = view.show.insane === true;
+    for (const best of settled.bests || []) lines.push((wild ? WORDS.goBestInsane : WORDS.goBest)(name, eventName(best)));
+    lines.push(...boardStandingLines(app.showBoard, name, settled.bests, {insane: wild}));
     if (settled.wonNight) lines.push(WORDS.goNightWon(name, view.show.night));
     if (settled.purse > 0) lines.push(WORDS.goPurse(name, settled.purse));
     else if (settled.alreadyPaid) lines.push(WORDS.goPurseAlready(name));

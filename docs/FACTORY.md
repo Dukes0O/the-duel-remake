@@ -48,7 +48,7 @@ never build at the same time; the board shows the second as waiting.
 | `replay-fixtures` | `tools/replays/recorded-inputs.json`, `expected-fingerprints.json`, the hash in `salt-flats-controls.json` | FAC-04 (one case file per course) |
 | `world-signatures` | baseline map in `tools/test-world-composition.mjs` | FAC-04 (one file per course) |
 | `busy-game-files` | `src/game.js`, `src/main.js`, `src/render3d.js`, `src/app.js` | stays; one owner at a time |
-| `save-shape` | save schema, migrations, `tools/fixtures/saves/` | stays; save checker required |
+| `save-shape` | a change to what is already saved: renaming, moving or removing a saved field, a save's version number, a migration, `tools/fixtures/saves/` | stays; save checker required. A card that only adds new fields, each read with a default when an older save lacks it, takes no lock (Kyle, 9 December 2026); its independent review checks that an older save still loads |
 | `career-storage` | `src/career-budget.js`, `src/career-backup.js`, `src/career-copy.js`, `src/career-recovery.js`, `src/career-save-signal.js`, `src/show-board.js`, `src/show-board-client.js`, `tools/career-copy-plugin.mjs`, `tools/show-board-plugin.mjs` | stays; independent review required |
 | `audio-mix` | `src/audio-output.js` mastering | stays |
 | `sound-bank` | `src/sound-bank.js` cue registry | stays; one card adding cues at a time |
@@ -165,7 +165,9 @@ flowchart LR
 
 - The packet answers every open question first: numbers, CPU behaviour, what
   the switch changes, sound cues and loudness, which locks it needs.
-- A feature that needs `busy-game-files` or `save-shape` holds that lock.
+- A feature that needs `busy-game-files` or `save-shape` holds that lock. Adding a new saved field with a default is not a
+  `save-shape` change; if a card finds while building that it must change or migrate an existing field, it takes the lock
+  then.
 
 ### World line (The Deep is the first)
 

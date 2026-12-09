@@ -128,14 +128,36 @@ export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, 
 
 // Choose alley waypoints only. The existing foot mover owns every actual step.
 // Cache a route on the actor so a moving player does not rebuild it each frame.
+// `options.budget`: the most collision samples one call may spend on a new route. A search across the whole town takes half
+// a second, and a raider arriving would stand the game still for that long (DAY-4-RAID-STALLS), so a live game works a
+// route out over a few steps. Until it is done the man keeps to his old route, or waits where he is if he has none (a route
+// is only good from the place it was worked out from, so he must not walk off). A search under way is finished, never
+// dropped for a goal that has moved (a man chasing a moving target would never get a route); the next call then notices
+// the goal has moved and starts another. Counting samples, not time, keeps every run the same as the last. Without a
+// budget the route is worked out at once.
 export function brandAshAim(actor, goal, entries, grid, options) {
   let kept = actor.brandAlley;
+  const {budget, ...searchOptions} = options ?? {};
   if (!kept || Math.hypot(kept.goal.x - goal.x, kept.goal.z - goal.z) > BRAND_RULE.alleyRepathMetres) {
-    const search = alleyRouteSearch(actor, goal, entries, options);
-    let result = search.next();
-    while (!result.done) result = search.next(grid?.walking ?? grid);
-    kept = result.value;
-    actor.brandAlley = kept;
+    const walking = grid?.walking ?? grid;
+    if (budget === undefined) {
+      const search = alleyRouteSearch(actor, goal, entries, searchOptions);
+      let result = search.next();
+      while (!result.done) result = search.next(walking);
+      kept = result.value;
+      actor.brandAlley = kept;
+    } else {
+      let working = actor.brandSearch;
+      if (!working) {
+        const run = alleyRouteSearch({x: actor.x, y: actor.y, z: actor.z}, goal, entries, searchOptions);
+        working = actor.brandSearch = {goal: {...goal}, run, result: run.next()};
+      }
+      for (let spent = 0; spent < budget && !working.result.done; spent++) working.result = working.run.next(walking);
+      if (working.result.done) {
+        kept = actor.brandAlley = working.result.value;
+        actor.brandSearch = null;
+      } else if (!kept) return actor;
+    }
   }
   while (kept.route.length > 1 && Math.hypot(actor.x - kept.route[0].x, actor.z - kept.route[0].z) < BRAND_RULE.alleyReachMetres)
     kept.route.shift();
@@ -143,20 +165,24 @@ export function brandAshAim(actor, goal, entries, grid, options) {
 }
 
 // Recovery reuses the checked hearth approach and clear points beside a post.
+// When every one of those is taken, by men standing round the hearth or the lamp, he gets up at the first of them, wider
+// rings coming before that. This used to throw, and the throw stopped the game's frame loop for good (DAY-4-RAID-STALLS).
+const RECOVERY_WIDER_RINGS = Object.freeze([1.5, 2.5, 3.5]);
 export function brandRecoveryPose(step, place, grid = SOLID_GRID) {
   const at = place.position ?? place;
   const hearth = place.id === step.hearth.id;
-  const candidates = hearth ? [step.hearthFront.position] :
-    Array.from({length: BRAND_RULE.recoveryDirections}, (_, index) => {
-      const angle = index * Math.PI * 2 / BRAND_RULE.recoveryDirections;
-      return {x: at.x + Math.sin(angle) * BRAND_RULE.recoveryLampMetres,
-        z: at.z + Math.cos(angle) * BRAND_RULE.recoveryLampMetres};
-    });
+  const ring = (centre, metres) => Array.from({length: BRAND_RULE.recoveryDirections}, (_, index) => {
+    const angle = index * Math.PI * 2 / BRAND_RULE.recoveryDirections;
+    return {x: centre.x + Math.sin(angle) * metres, z: centre.z + Math.cos(angle) * metres};
+  });
+  const candidates = hearth ? [step.hearthFront.position, ...RECOVERY_WIDER_RINGS.flatMap(metres => ring(step.hearthFront.position, metres))]
+    : [...ring(at, BRAND_RULE.recoveryLampMetres), ...RECOVERY_WIDER_RINGS.flatMap(metres => ring(at, BRAND_RULE.recoveryLampMetres + metres))];
+  const pose = point => ({...point, y: scablandsSurfaceHeightAt(point.x, point.z), yaw: Math.atan2(at.x - point.x, at.z - point.z)});
   for (const point of candidates) {
-    const y = scablandsSurfaceHeightAt(point.x, point.z);
+    const found = pose(point);
     if ([SOLID_GRID, grid.walking ?? grid].some(solids => pushOutOfSolids(point.x, point.z,
-      BRAND_RULE.recoveryClearanceMetres, solids, y).hit)) continue;
-    return {...point, y, yaw: Math.atan2(at.x - point.x, at.z - point.z)};
+      BRAND_RULE.recoveryClearanceMetres, solids, found.y).hit)) continue;
+    return found;
   }
-  throw new Error('Light the Town needs a clear place to get up.');
+  return pose(candidates[0]);
 }

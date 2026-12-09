@@ -6,9 +6,10 @@ import {stepFootTransition} from '../onfoot-transition.js';
 import {strikeFighterFromVehicles} from '../onfoot-race.js';
 import {stepCombat} from '../combat.js';
 import {arenaActor, arenaParticipant} from '../combat-teams.js';
-import {containInArena, floorLimit, worldPose} from './arena-floor.js';
+import {containInArena, floorLimit, liesInStands, worldPose} from './arena-floor.js';
 import {pilotStep} from './arena-pilot.js';
 import {stepShowWeaponMotion} from '../bowl/bowl-weapons.js';
+import {climbGoal} from '../bowl/bowl-crowd-ramp.js';
 import {stepKnock, stepWreckSlide} from '../vehicle-knock.js';
 import {thinkBrain, STYLE_ORDER, ARENA_FEEL} from './arena-brains.js';
 import {spawnSlots} from './venues.js';
@@ -429,8 +430,10 @@ export function stepArenaEvent(duel, dt) {
     const goal = arena.mode === 'world-job' ? worldJobPilotGoal(duel, actor, dt) : null;
     const bowlDrive = actor.bowlFightDrive && duel.course.def.bowl &&
       duel.featureFlags?.enabled('titan-bowl') === true;
-    const pilotGoal = bowlDrive ? bowlFightPilotGoal(duel, actor, participant, goal, dt)
+    const chosen = bowlDrive ? bowlFightPilotGoal(duel, actor, participant, goal, dt)
       : goal || thinkBrain(duel, participant, actor, dt);
+    // BOWL-TOW (insane mode): a rival that is following the driver steers for the crowd ramp.
+    const pilotGoal = bowlDrive ? climbGoal(duel, actor, chosen) : chosen;
     if (warlordFight(duel, actor)?.motion?.(duel, actor, dt) === true) {
       containInArena(duel, actor, dt);
       continue;
@@ -449,7 +452,7 @@ export function stepArenaEvent(duel, dt) {
   const limit = floorLimit(duel);
   for (const actor of [state, ...state.opponents]) {
     if (!actor.combatWrecking) containInArena(duel, actor, 0);
-    else if (Math.abs(actor.lateral) > limit) actor.lateral = Math.sign(actor.lateral) * limit;
+    else if (Math.abs(actor.lateral) > limit && !liesInStands(duel, actor)) actor.lateral = Math.sign(actor.lateral) * limit;
   }
   duel._crushProps(state);
   for (const actor of state.opponents) duel._crushProps(actor);
