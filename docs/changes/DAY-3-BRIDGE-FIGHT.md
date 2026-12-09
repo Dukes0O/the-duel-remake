@@ -49,11 +49,11 @@ integration's trimming and both sides' new lines were kept):
   `tools/test-scablands-map.mjs`.
 - The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build`, after
   the merge.
-- `tools/test-run-gas-medium.mjs` is a night suite (about an hour). Before the merge it was stopped by the session's
-  half-hour limit after seven of its cases, every one 10 of 10 brought home: the fighting driver on the long road
-  (Watching, Raiding, Hunting, War party) and on the boneyard road (Watching, Raiding, Hunting). Only riders marked
-  `turnsOnCar`, which only Day 3's roads make, take the new paths, so the gas run's riders behave as before. A full run
-  on this card's commit was still going at the hand-back; the night check runs it.
+- `tools/test-run-gas-medium.mjs`, a night suite, run in full on this card's commit (0bf382382, 80 minutes): all 16
+  cases brought Bess home 10 of 10. The fighting driver and the driver who never fights, on the long road and the
+  boneyard road, against Watching, Raiding, Hunting and War party; Bess's lowest health on arrival was 1 (the long road
+  against a War party, for both drivers). Only riders marked `turnsOnCar`, which only Day 3's roads make, take the new
+  paths, so the gas run's riders behave as before.
 - Driven headless through the real App with a simple autopilot (follow Bess, ram riders, burn the banks with the
   flamethrower, press R when the line offers it), toll refused: on Easy, fighting the riders on the approach and on the
   deck, Bess reached the far bank both times and every rider ended 68 to 88 m out of the road; on Medium from a car at
