@@ -600,12 +600,23 @@ tasks:
     locks: []
     details: "docs/board/cards/FAR-RAIN.md"
 
+  - id: FAR-RAIN-LAPTOP-LOOK
+    title: "Rain on the laptop: frame time, colours and the first minute"
+    owner: "claude"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: ["FAR-RAIN"]
+    locks: []
+    details: "docs/board/cards/FAR-RAIN-LAPTOP-LOOK.md"
+
   - id: FAR-REGION
     title: "The Far Side: a new region through the tunnel"
-    owner: "claude"
+    owner: "claude-cloud"
     lane: "SIM"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line The Far Side, on branch cloud/FAR-REGION"
     needs: ["MACHINE-BORER"]
     locks: []
     details: "docs/board/cards/FAR-REGION.md"
@@ -739,11 +750,12 @@ tasks:
   # Left over from WALL-KEPT-LOOK (closed 8 December 2026).
   - id: WALL-DRESS-LOOK
     title: "Ratchet: the work jacket and the hung tag drawn on him"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-DRESS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -751,11 +763,12 @@ tasks:
 
   - id: WALL-ASKS-LOOK
     title: "Ratchet: Spanner drawn as herself, Dunk's chair with a back and a standing lamp, Sump seated in a pen with wire"
-    owner: "claude"
+    owner: "claude-cloud"
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Ratchet looks, on branch cloud/WALL-ASKS-LOOK"
     needs: []
     locks: ["wall-town-look"]
     flag: "under-the-wall"
@@ -1068,7 +1081,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-CARRY-VALVE-LAMP"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
@@ -1081,7 +1095,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/CREW-BOOT-SOLES"
     needs: []
     locks: ["crew-rig"]
     details: "docs/board/cards/CREW-BOOT-SOLES.md"
@@ -1094,7 +1109,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/NIGHT-2-OUTLINES-RECUT"
     needs: []
     locks: []
     details: "docs/board/cards/NIGHT-2-OUTLINES-RECUT.md"
@@ -1107,7 +1123,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-MOTION-HOME-SHEET"
     needs: []
     locks: []
     details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
@@ -1373,7 +1390,8 @@ tasks:
     cloud: "yes"
     lane: "DESIGN"
     size: "S"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (cloud), since 8 December 2026, line Show Night challenge, on branch cloud/SHOW-NIGHT-CHALLENGE"
     needs: []
     locks: []
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE.md"
