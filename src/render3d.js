@@ -736,6 +736,7 @@ export function attachRenderer(host, app) {
   let homeLift = 0; // HOME-GROUND-1: how far the camera has risen over the player's ground, drawing only
   const bowlCamera = createBowlCamera(); let bowlFrame = 0; // BOWL-CAMERA: the show camera's own memory of the truck's path (drawing only)
   const sightCamera = createSightCamera(); // BOWL-MISSILE
+  let sightRun = null; // the fight the sight's camera belongs to
   let lastPresentationSeconds = 0, lastSaltHeatEnabled = false;
   function frame(now = performance.now(),measure=false,presentation={}) {
     if(disposed)return;
@@ -1226,6 +1227,7 @@ export function attachRenderer(host, app) {
     const dust = dustGround === 'burn' ? 0x898681 : (DUST_GROUNDS[dustGround] ?? DUST_GROUNDS.flats).dust;
     drawRoadDirt(player, openLand?.world?.open.car.dirt ?? 0, dust);
     // BOWL-MISSILE: the sight takes the camera from wherever it stands and hands it back the same way, never cutting.
+    if(menu||st.bowlMissile!==sightRun){sightRun=st.bowlMissile;sightCamera.share=0;}
     const sightShot=!menu&&!st.bowlNight?.replay&&(st.bowlMissile||sightCamera.share)?stepSightCamera(sightCamera,
       {x:player.position.x,y:player.position.y,z:player.position.z,heading:pp.heading+(st.headingError||0)},st.bowlMissile,st.paused?0:dt):null;
     if(sightShot){

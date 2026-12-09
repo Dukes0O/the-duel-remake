@@ -63,6 +63,7 @@ export function stepReplayHold(duel, night, dt) {
   if (!skipped && replay.elapsed + 1e-8 < replay.length) return;
   night.replay = null;
   night.event.replayEndedAt = night.clock;
+  if (duel.state.bowlMissile) duel.state.bowlMissile.burst = null; // shown; the picture must not set it off again
   duel.emit({bowlReplay: {phase: 'end', skipped}, bowlReplayCue: REPLAY_CUES.end});
 }
 
@@ -131,6 +132,8 @@ export function replayCameraPose(cam, replay, missile) {
       y: Math.max(REPLAY_RULES.floor, spot.y - way.y * REPLAY_RULES.behind + REPLAY_RULES.up)};
   }
   cam.last = missile ? {...missile} : cam.last;
+  // The replay opens a moment before the launch: until the missile has been seen, the camera waits behind the tube.
+  if (!cam.last) return {position: cam.position, target: from, chasing: false};
   if (!chasing) cam.stopped = true;
   // Still now, it turns only: towards the middle of the missile and its target.
   return {position: cam.position, target: chasing ? at : lerp(at, to, .5), chasing};
