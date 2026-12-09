@@ -160,6 +160,41 @@ function play(run, seconds, {skips = () => 0, each = () => {}} = {}) {
   equal(replayCameraPose(cam, replay, null).position, still[0].position, 'still after the blast');
   const short = replayCameraPose({}, {...replay, hitAt: .5}, {x: 0, y: 3, z: 5});
   ok(!short.chasing && Math.abs(short.position.x) > 10, 'a short flight is watched from the side');
+  // As a replay really opens: a few frames with the missile not yet out, then the chase.
+  const waiting = {}, before = [null, null, null].map(() => replayCameraPose(waiting, replay, null));
+  ok(before.every(pose => !pose.chasing && pose.target === replay.from), 'it waits behind the tube');
+  const out = [1, 5, 10, 20].map(z => replayCameraPose(waiting, replay, {x: 0, y: 3, z}));
+  ok(out.every(pose => pose.chasing) && out.at(-1).position.z > 14, 'and then follows the missile');
+}
+
+// A replay in a real fight follows its missile.
+{
+  const run = fight(), view = createBowlReplayView();
+  const night = run.state.bowlNight;
+  const mesh = () => ({position: {toArray: () => [0, 0, 0], fromArray() {}}, quaternion: {toArray: () => [0, 0, 0, 1], fromArray() {}}});
+  const trucks = [run.state, ...run.state.opponents].map(mesh);
+  let chased = 0, replayed = false, flight = 0;
+  play(run, 60, {each: r => {
+    const drawn = view.update(r.state, trucks);
+    if (drawn?.pose.chasing) chased++;
+    replayed ||= !!night.replay;
+    if (night.replay) flight = night.replay.hitAt - night.replay.launchAt;
+    if (replayed && !night.replay) r.state.status = 'stopped';
+  }});
+  ok(replayed && (flight < REPLAY_RULES.shortFlight ? chased === 0 : chased > 20),
+    `a ${flight.toFixed(2)} s shot, chased for ${chased} frames`);
+  equal(run.state.bowlMissile.burst, null, 'and the blast it showed does not go off again');
+}
+
+// A restart in the middle of a replay leaves it behind.
+{
+  const run = fight();
+  const night = run.state.bowlNight;
+  play(run, 60, {each: r => { if (night.replay) r.state.status = 'stopped'; }});
+  ok(night.replay, 'a replay is running');
+  run.state.status = 'racing';
+  ok(run.duel.retryBowlEvent() !== false, 'restart');
+  equal(night.replay, null, 'no replay in the new event');
 }
 
 // The store keeps the last six seconds and reads between its frames.
