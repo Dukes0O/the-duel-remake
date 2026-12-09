@@ -1,7 +1,8 @@
-// Junk Giant's look sheet, round 4 (docs/board/cards/ARCADE-JUNK-GIANT.md, "The look"): eight pictures drawn by the
-// game's own 3D scene (arcade/games/junk-giant/scene.js) and words (hud.js), at 1920 by 1080, from real goes of its own
-// rules played by the scripted players: a city in play with both monsters, a building coming down, Big Henny's peck and a
-// bite, a helicopter, the day's count, a monster out with its continue, and a close view of each monster. Usage:
+// Junk Giant's look sheet, round 5 (docs/board/cards/ARCADE-JUNK-GIANT.md, "The look" and "Round 5"): twelve pictures
+// drawn by the game's own 3D scene (arcade/games/junk-giant/scene.js) and words (hud.js), at 1920 by 1080, from real
+// goes of its own rules played by the scripted players: a city in play with both monsters, a building coming down, Big
+// Henny's peck and a bite, a helicopter, the day's count, a monster out with its continue, a close view of each monster,
+// and the Junk Giant at the play camera standing on the street, climbing, punching and hit. Usage:
 //   node tools/junk-giant-look.mjs [output.jpg]
 // It serves the repository on a private port (The Duel's models from public/assets, as the game's server serves them),
 // draws in the pre-installed Chromium and writes the sheet (default .evidence/junk-giant-look/sheet.jpg), each picture at
@@ -59,7 +60,7 @@ function moment(seed, until, {second = true, limit = 60 * 300, prepare = null} =
 const peck = R.HENNY.peckShow;
 // The two monsters at least this far apart, so neither hides the other.
 const apart = (go, far) => Math.abs(go.monsters[0].x - go.monsters[1].x) > far;
-const SHOTS = [
+const ALL_SHOTS = [
   ['A city in play, both monsters', () => moment(11, go => go.phase === 'play' && go.seconds > 16 && go.monsters.every(m => m.state === 'walk') && go.monsters.some(m => m.h > 40) && Math.abs(go.monsters[0].x - go.monsters[1].x) < 140, {limit: 60 * 400})],
   ['A building coming down', () => moment(12, go => go.towers.some(t => t.state === 'down') && go.towers.some(t => t.state === 'standing') && go.monsters.every(m => m.state === 'walk'), {limit: 60 * 400})],
   ['Big Henny eats: the peck', () => moment(2, go => go.monsters[1].state === 'walk' && go.monsters[1].heldFor > .4 && go.monsters[1].peck > peck * .2 && apart(go, 50))],
@@ -68,8 +69,17 @@ const SHOTS = [
   ['Out of health: the continue', () => moment(8, go => go.monsters[0].state === 'out' && go.monsters[0].ask < 7.5, {second: false, prepare: go => { go.monsters[0].health = 3; }})],
   ['The Junk Giant close: a punch through a window', () => moment(11, (go, events) => go.monsters[0].punch > .08 && go.monsters[0].h > 30 && events.some(e => e.type === 'smash' || e.type === 'hole'), {second: false}), 0],
   ['Big Henny close: the dart of her peck', () => moment(2, go => go.monsters[1].state === 'walk' && go.monsters[1].h > 20 && go.monsters[1].peck > peck * .42 && go.monsters[1].peck < peck * .58 && apart(go, 60)), 1],
+  // Round 5: the Junk Giant at the play camera.
+  ['The Junk Giant on the street', () => moment(11, go => go.phase === 'play' && go.seconds > 3 && go.monsters[0].state === 'walk' && go.monsters[0].h === 0 && go.monsters[0].on === null && go.monsters[0].punch <= 0, {second: false})],
+  ['The Junk Giant climbing', () => moment(11, go => go.monsters[0].state === 'walk' && go.monsters[0].on !== null && go.monsters[0].h > 35 && go.monsters[0].punch <= 0, {second: false})],
+  ['The Junk Giant punching', () => moment(12, (go, events) => go.monsters[0].punch > .08 && go.monsters[0].h > 20 && events.some(e => e.type === 'smash' || e.type === 'hole'), {second: false})],
+  ['The Junk Giant hit', () => moment(5, go => go.monsters[0].state === 'walk' && go.monsters[0].hurt > .12 && Math.floor(go.seconds * 16) % 2 === 0, {second: false, limit: 60 * 600})],
 ];
-const COLS = 2, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.5')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
+// Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
+// LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
+const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
+const SHOTS = ALL_SHOTS.filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;
 sheet.height = Math.ceil(SHOTS.length / COLS) * (h + bar + gap) + gap;
@@ -103,7 +113,10 @@ for (const [i, [name, make, close]] of SHOTS.entries()) {
   out.fillStyle = '#f2e6c8'; out.font = Math.round(26 * SCALE + 8) + 'px sans-serif';
   out.fillText((i + 1) + '  ' + name, x, y + bar - 10);
 }
-window.__done = {sheet: sheet.toDataURL('image/jpeg', ${JSON.stringify(process.env.SHEET_QUALITY ?? '0.8')} * 1), frames, failures, costs};
+// The sheet at the best quality that keeps it within the 500 KB a round sheet may be (tools/test-review-evidence.mjs).
+let quality = ${JSON.stringify(process.env.SHEET_QUALITY ?? '0.85')} * 1, data = sheet.toDataURL('image/jpeg', quality);
+while (data.length * .75 > 490000 && quality > .3) { quality -= .03; data = sheet.toDataURL('image/jpeg', quality); }
+window.__done = {sheet: data, quality, frames, failures, costs};
 </script>`;
 
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json'};
@@ -131,7 +144,7 @@ try {
   writeFileSync(output, jpeg(done.sheet));
   done.frames.forEach((frame, i) => { if (frame) writeFileSync(join(dirname(output), `frame-${i + 1}.jpg`), jpeg(frame)); });
   writeFileSync(join(dirname(output), 'costs.json'), JSON.stringify(done.costs, null, 2) + '\n');
-  console.log(`Sheet: ${output}`);
+  console.log(`Sheet: ${output} (quality ${done.quality.toFixed(2)})`);
   for (const cost of done.costs) console.log(`  ${cost.name} (day ${cost.day}, ${cost.place}): ${cost.calls} draw calls, ${cost.triangles} triangles, ${cost.ms} ms`);
   for (const failure of done.failures) console.error('  missing: ' + failure);
   if (problems.length) console.error(problems.join('\n'));

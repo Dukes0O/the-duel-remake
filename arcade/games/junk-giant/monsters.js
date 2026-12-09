@@ -11,7 +11,7 @@
 // turns it to face along the street.
 import * as THREE from 'three';
 import {HENNY, MONSTER} from './rules.js';
-import {featherTexture, scrapTexture} from './textures.js';
+import {featherTexture, scrapTexture, sparkTexture} from './textures.js';
 
 const ease = t => t * t * (3 - 2 * t);
 const clamp01 = t => Math.max(0, Math.min(1, t));
@@ -73,11 +73,26 @@ function townMaterials(assets) {
     iron: pick('iron-dark', 0x34302c), plank: pick('weathered-plank', 0x8a7258)};
 }
 
-// Flash white when struck and blink while struck-proof, as an arcade monster does.
+// Blink red when struck and while struck-proof, as an arcade monster does: a short red blink, with the monster's own
+// colours showing between blinks (round 5: a whole-body pale wash made the Giant look like a wooden doll).
+// The blink tints each part's own colour red (its texture still shows through, as a light would not let it), with a
+// little red glow so it shows in shadow too.
 function flashing(materials) {
+  const base = materials.map(material => material.color.clone());
   for (const material of materials) material.emissive ??= new THREE.Color(0);
-  return amount => { for (const material of materials) material.emissive.setRGB(amount, amount * .55, amount * .4); };
+  return amount => materials.forEach((material, i) => {
+    material.color.setRGB(base[i].r * (1 + amount * 1.6), base[i].g * (1 - amount * .7), base[i].b * (1 - amount * .7));
+    material.emissive.setRGB(amount * .12, 0, 0);
+  });
 }
+// The blink for this frame: two or three red blinks for each hit (a hit hurts for 0.3 s), a dimmer one while
+// struck-proof.
+const blinkFor = (monster, clock) => monster.hurt > 0 ? (Math.floor(clock * 16) % 2 === 0 ? .45 : 0)
+  : monster.struckProof > 0 && Math.floor(clock * 14) % 2 === 0 ? .25 : 0;
+
+// How far the Giant turns from side-on towards the camera, in radians: on the street, and on a wall, where he faces the
+// camera at three quarters with his back to the building, so his eyes and his figure show from the play camera.
+export const GIANT_TURN = Object.freeze({street: .75, wall: 1.05});
 
 export function createGiant(assets) {
   const m = townMaterials(assets);
@@ -86,79 +101,79 @@ export function createGiant(assets) {
   const rubber = new THREE.MeshStandardMaterial({color: 0x26221f, roughness: .92});
   const ember = new THREE.MeshStandardMaterial({color: 0xffb050, emissive: 0xff7010, emissiveIntensity: 2.2});
   const root = new THREE.Group(), body = pivot(root, 0, 0, 0);
-  // Hips: a gear on the axle; the legs hang from it.
+  // Round 5: one upright figure of a few big pieces, its outline as clear as the hen's at the play camera: a bucket
+  // head with two glowing ember eyes, tyre shoulders set wider than the barrel chest, thick arms hanging at the sides to
+  // engine-block fists, and girder legs set apart. Nothing sticks out at an odd angle.
+  // Hips: a heavy gear on the axle; the legs hang from it, set apart.
   const hips = pivot(body, 0, 25, 0);
-  mesh(hips, new THREE.CylinderGeometry(7.8, 7.8, 3.8, 20), m.rust, 0, 0, 0);
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * Math.PI * 2;
-    mesh(hips, new THREE.BoxGeometry(1.6, 3.8, 1.4), m.rust, Math.cos(a) * 8.3, 0, Math.sin(a) * 8.3).rotation.y = -a;
+  mesh(hips, new THREE.CylinderGeometry(8.6, 8.6, 4.4, 20), m.rust, 0, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    mesh(hips, new THREE.BoxGeometry(2.6, 4.4, 2.2), m.rust, Math.cos(a) * 9.2, 0, Math.sin(a) * 9.2).rotation.y = -a;
   }
   const legs = [-1, 1].map(side => {
-    const hip = pivot(hips, side * 4.8, -1, 0);
-    girder(hip, 11.5, m.rust, 4.4, 3.8);
-    const knee = pivot(hip, 0, -11.5, 0);
+    const hip = pivot(hips, side * 6.4, -1.4, 0);
+    girder(hip, 10.6, m.rust, 5.4, 4.4);
+    const knee = pivot(hip, 0, -10.6, 0);
     // A hubcap for a knee.
-    const cap = mesh(knee, new THREE.CylinderGeometry(3, 3, 1, 16), m.tin, 0, 0, 2.4);
-    cap.rotation.x = Math.PI / 2;
-    mesh(knee, new THREE.CylinderGeometry(1, 1, .6, 8), m.iron, 0, 0, 3).rotation.x = Math.PI / 2;
-    girder(knee, 10.5, m.rust, 4, 3.4);
-    const ankle = pivot(knee, 0, -10.5, 0);
-    // A boot: half an oil drum, its lid a sole.
-    const boot = mesh(ankle, new THREE.CylinderGeometry(3.6, 4, 3.4, 14, 1, false, 0, Math.PI), m.oxide, 0, -1.4, 1.2);
-    boot.rotation.y = -Math.PI / 2;
-    mesh(ankle, new THREE.BoxGeometry(6, 1.3, 9.4), rubber, 0, -2.7, 1.6);
+    mesh(knee, new THREE.CylinderGeometry(3.4, 3.4, 1.2, 16), m.tin, 0, 0, 2.6).rotation.x = Math.PI / 2;
+    girder(knee, 9.6, m.rust, 5, 4);
+    const ankle = pivot(knee, 0, -9.6, 0);
+    // A boot: an oil drum cut down, its lid a sole.
+    mesh(ankle, new THREE.CylinderGeometry(4, 4.6, 3.4, 16), m.oxide, 0, -1, 1);
+    mesh(ankle, new THREE.BoxGeometry(7.6, 1.4, 10.4), rubber, 0, -2.4, 1.6);
     return {hip, knee, ankle};
   });
-  // The chest: an oil barrel, beaten and banded, a radiator grille on its front, a car door bolted to one side, a
-  // plank nailed across, and an exhaust stack up its back.
-  const chest = pivot(hips, 0, 2, 0);
-  mesh(chest, dent(new THREE.CylinderGeometry(9.6, 8.8, 17.5, 24, 4), 1.1, 11), m.oxide, 0, 9.7, 0);
-  for (const y of [1.4, 9.7, 17.6]) mesh(chest, new THREE.TorusGeometry(9.5, .6, 6, 28), m.rust, 0, y, 0).rotation.x = Math.PI / 2;
-  mesh(chest, new THREE.BoxGeometry(10, 7.6, 1.2), m.tin, 0, 10.2, 9.3);
-  for (let i = 0; i < 6; i++) mesh(chest, new THREE.BoxGeometry(8.6, .4, .6), m.iron, 0, 7.2 + i * 1.2, 10);
-  const door = mesh(chest, new THREE.BoxGeometry(.8, 10, 9), assets?.material('paint-blue')?.clone() ?? m.tin, -9.6, 9, 1);
-  door.rotation.z = .08;
-  const exhaust = mesh(chest, new THREE.CylinderGeometry(1.1, 1.3, 16, 10), m.rust, 4.4, 18, -8.8);
-  exhaust.rotation.x = -.12;
-  mesh(chest, new THREE.BoxGeometry(2.4, 15, .8), m.plank, 6.2, 9.5, 7).rotation.set(0, .75, -.3);
-  for (let i = 0; i < 10; i++) {
-    const a = i / 10 * Math.PI * 2;
-    mesh(chest, new THREE.SphereGeometry(.45, 6, 5), m.tin, Math.cos(a) * 9.6, 1.4, Math.sin(a) * 9.6);
-  }
-  // Shoulders: tyres with their hubcaps; arms: a pipe, a gear for an elbow, plated forearms, engine-block fists.
+  // The chest: an oil barrel, beaten and banded, a radiator grille on its front.
+  const chest = pivot(hips, 0, 2.2, 0);
+  mesh(chest, dent(new THREE.CylinderGeometry(10, 9.2, 18, 24, 4), 1, 11), m.oxide, 0, 9, 0);
+  for (const y of [.6, 9, 17.4]) mesh(chest, new THREE.TorusGeometry(9.9, .75, 6, 28), m.rust, 0, y, 0).rotation.x = Math.PI / 2;
+  mesh(chest, new THREE.BoxGeometry(11, 8.4, 1.4), m.tin, 0, 9.4, 9.6);
+  for (let i = 0; i < 4; i++) mesh(chest, new THREE.BoxGeometry(9.4, .8, .8), m.iron, 0, 6.6 + i * 1.9, 10.4);
+  // Shoulders: big tyres set wider than the chest; arms: a thick pipe, a gear for an elbow, a plated forearm and an
+  // engine block for a fist, hanging at the sides.
   const arms = [-1, 1].map(side => {
-    const shoulder = pivot(chest, side * 11.6, 15.4, 0);
-    const tyre = mesh(shoulder, new THREE.TorusGeometry(3.4, 1.9, 10, 18), rubber);
-    tyre.rotation.y = Math.PI / 2;
-    mesh(shoulder, new THREE.CylinderGeometry(2.2, 2.2, 1.2, 14), m.tin, side * .4, 0, 0).rotation.z = Math.PI / 2;
+    const shoulder = pivot(chest, side * 13.4, 15.8, 0);
+    mesh(shoulder, new THREE.TorusGeometry(4.4, 2.7, 10, 20), rubber).rotation.y = Math.PI / 2;
+    mesh(shoulder, new THREE.CylinderGeometry(3, 3, 1.6, 16), m.tin, side * .5, 0, 0).rotation.z = Math.PI / 2;
     const upper = pivot(shoulder, 0, 0, 0);
-    mesh(upper, new THREE.CylinderGeometry(2.3, 2.1, 10, 12), m.tin, 0, -5.4, 0);
+    mesh(upper, new THREE.CylinderGeometry(3.1, 2.8, 10, 12), m.tin, 0, -5.4, 0);
     const elbow = pivot(upper, 0, -10.6, 0);
-    mesh(elbow, new THREE.CylinderGeometry(2.8, 2.8, 3.8, 12), m.rust).rotation.z = Math.PI / 2;
-    for (let i = 0; i < 3; i++) mesh(elbow, new THREE.BoxGeometry(6 - i * .3, 3.4, 5.8 - i * .3), i % 2 ? m.tin : m.oxide, 0, -2.4 - i * 3.3, 0);
-    const fist = pivot(elbow, 0, -12.6, 0);
-    mesh(fist, new THREE.BoxGeometry(7.6, 7, 7.6), m.rust, 0, -2, .4);
-    for (let i = 0; i < 4; i++) mesh(fist, new THREE.CylinderGeometry(.95, .95, 1.6, 8), m.tin, -2.9 + i * 1.95, -5.2, 3.6).rotation.x = Math.PI / 2;
-    mesh(fist, new THREE.BoxGeometry(8, 1, 8), m.iron, 0, 1.2, .4);
+    mesh(elbow, new THREE.CylinderGeometry(3.4, 3.4, 4.6, 14), m.rust).rotation.z = Math.PI / 2;
+    mesh(elbow, new THREE.BoxGeometry(7.4, 9, 7), m.oxide, 0, -5.4, 0);
+    const fist = pivot(elbow, 0, -10.4, 0);
+    // The engine block: a big cast block, its cooling fins on top, four piston heads for knuckles.
+    mesh(fist, new THREE.BoxGeometry(10, 8.6, 9.4), m.iron, 0, -3, .4);
+    for (let i = 0; i < 3; i++) mesh(fist, new THREE.BoxGeometry(10.4, .9, 9.8), m.rust, 0, 1.6 - i * 1.5, .4);
+    for (let i = 0; i < 4; i++) mesh(fist, new THREE.CylinderGeometry(1.15, 1.15, 1.8, 10), m.tin, -3.6 + i * 2.4, -6.4, 4.4).rotation.x = Math.PI / 2;
     return {shoulder, upper, elbow, fist, side};
   });
-  // The neck: a coil spring; the head: an upturned bucket with ember eyes, a grille brow and a scoop for a jaw.
-  const neck = pivot(chest, 0, 18.5, .5);
-  for (let i = 0; i < 3; i++) mesh(neck, new THREE.TorusGeometry(2.6, .6, 6, 14), m.rust, 0, i * 1.1, 0).rotation.x = Math.PI / 2;
-  const head = pivot(neck, 0, 3.2, 0);
-  mesh(head, dent(new THREE.CylinderGeometry(5, 6.3, 9, 20, 2), .5, 5), m.tin, 0, 4.5, 0);
-  mesh(head, new THREE.CylinderGeometry(6.5, 6.5, .8, 20), m.rust, 0, .3, 0);
-  const handle = mesh(head, new THREE.TorusGeometry(5.4, .35, 5, 18, Math.PI), m.rust, 0, 8.6, 0);
-  handle.rotation.y = Math.PI / 2;
-  const eyes = [-2.1, 2.1].map(x => mesh(head, new THREE.BoxGeometry(2.8, 1.3, 1.2), ember, x, 5, 5.7));
-  mesh(head, new THREE.BoxGeometry(8, .7, 1), m.iron, 0, 6.3, 5.6).rotation.x = -.15;
-  const jaw = pivot(head, 0, .4, 1.5);
-  mesh(jaw, new THREE.CylinderGeometry(5.2, 4.8, 2.8, 14, 1, false, -Math.PI / 2, Math.PI), m.rust, 0, -1.3, 0);
-  for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.6, 1.6, 5), m.tin, -2.6 + i * 1.3, .3, 4.6);
+  // The neck: a collar; the head: an upturned bucket, wide at the rim, with two glowing ember eyes under an iron brow,
+  // and a scoop for a jaw.
+  const neck = pivot(chest, 0, 18.2, .5);
+  mesh(neck, new THREE.CylinderGeometry(4, 4.4, 2, 14), m.rust, 0, .6, 0);
+  const head = pivot(neck, 0, 1.8, 0);
+  mesh(head, dent(new THREE.CylinderGeometry(5.8, 7.2, 10, 20, 2), .5, 5), m.tin, 0, 5, 0);
+  mesh(head, new THREE.CylinderGeometry(7.5, 7.5, 1, 20), m.rust, 0, .4, 0);
+  mesh(head, new THREE.TorusGeometry(5.8, .45, 6, 18, Math.PI), m.rust, 0, 10, 0).rotation.y = Math.PI / 2;
+  const eyes = [-2.6, 2.6].map(x => mesh(head, new THREE.BoxGeometry(3.6, 2.2, 1.4), ember, x, 5.4, 6.4));
+  // A glow round each eye, always facing the camera, so the eyes show from the play camera.
+  const glow = new THREE.SpriteMaterial({map: sparkTexture(), color: 0xff8a30, blending: THREE.AdditiveBlending, depthWrite: false,
+    transparent: true, toneMapped: false});
+  for (const eye of eyes) {
+    const halo = new THREE.Sprite(glow);
+    halo.scale.setScalar(7.5);
+    halo.position.set(eye.position.x, eye.position.y, eye.position.z + 1.2);
+    head.add(halo);
+  }
+  mesh(head, new THREE.BoxGeometry(10, 1, 1.4), m.iron, 0, 7.4, 6.1);
+  const jaw = pivot(head, 0, .6, 1.6);
+  mesh(jaw, new THREE.CylinderGeometry(6, 5.6, 3.2, 16, 1, false, -Math.PI / 2, Math.PI), m.rust, 0, -1.4, 0);
+  for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.75, 1.8, 5), m.tin, -3 + i * 1.5, .4, 5.4);
   const flash = flashing(Object.values(m));
   const held = pivot(arms[1].fist, 0, -5, 4);
   return {
-    object: root, held, exhaust, legs, arms, head, jaw, eyes, ember,
+    object: root, held, legs, arms, head, jaw, eyes, ember,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
     pose(monster, clock, wall) {
       const walkPhase = monster.x * .16, moving = monster.moving ?? 0;
@@ -172,15 +187,16 @@ export function createGiant(assets) {
       chest.rotation.set(.04, 0, 0);
       head.rotation.set(0, Math.sin(clock * .7) * .15, 0);
       if (wall) {
-        // On a wall: arms up gripping in turn as it climbs, legs bent, leaning in.
+        // On a wall, his back to it: both arms raised out to the sides, gripping above in turn as he climbs, and his
+        // knees bent out, so his figure reads as a climber from the front.
         const climb = monster.h * .22;
-        arms[0].upper.rotation.set(-2.5 + Math.sin(climb) * .5, 0, -.2);
-        arms[1].upper.rotation.set(-2.5 - Math.sin(climb) * .5, 0, .2);
-        arms[0].elbow.rotation.x = -.6 - Math.cos(climb) * .3; arms[1].elbow.rotation.x = -.6 + Math.cos(climb) * .3;
-        legs[0].hip.rotation.x = -.7 + Math.sin(climb) * .3; legs[1].hip.rotation.x = -.7 - Math.sin(climb) * .3;
-        legs[0].knee.rotation.x = 1.2; legs[1].knee.rotation.x = 1.2;
-        chest.rotation.x = .18;
-      }
+        arms[0].upper.rotation.set(-.25, 0, -2.45 - Math.sin(climb) * .35);
+        arms[1].upper.rotation.set(-.25, 0, 2.45 - Math.sin(climb) * .35);
+        arms[0].elbow.rotation.x = -.5 - Math.max(0, Math.cos(climb)) * .5; arms[1].elbow.rotation.x = -.5 - Math.max(0, -Math.cos(climb)) * .5;
+        legs[0].hip.rotation.set(-.35 + Math.sin(climb) * .3, 0, -.25); legs[1].hip.rotation.set(-.35 - Math.sin(climb) * .3, 0, .25);
+        legs[0].knee.rotation.x = .9; legs[1].knee.rotation.x = .9;
+        chest.rotation.x = -.06;
+      } else for (const leg of legs) leg.hip.rotation.z = 0;
       if (monster.jump > 0 || monster.leaping) {
         legs[0].hip.rotation.x = legs[1].hip.rotation.x = -.9;
         legs[0].knee.rotation.x = legs[1].knee.rotation.x = 1.5;
@@ -188,9 +204,10 @@ export function createGiant(assets) {
       // The punch: the near arm drives straight out at the fist's height, the chest turns into it.
       if (monster.punch > 0) {
         const t = 1 - monster.punch / MONSTER.punchSeconds, out = t < .35 ? ease(t / .35) : 1 - ease((t - .35) / .65) * .6;
-        arms[1].upper.rotation.set(-1.55 * out + (wall ? -.3 : 0), 0, .1);
+        arms[1].upper.rotation.set(-1.55 * out, 0, .1);
         arms[1].elbow.rotation.x = -.6 * (1 - out);
-        chest.rotation.y = -.35 * out;
+        // The chest turns back from the camera into the punch, so the fist drives along the street at the window.
+        chest.rotation.y = (monster.facing ?? 1) * (wall ? GIANT_TURN.wall : GIANT_TURN.street) * out;
       }
       // Eating: the jaw drops and the free hand comes up.
       const eating = clamp01(monster.eat / .3);
@@ -199,10 +216,7 @@ export function createGiant(assets) {
       // Hurt: a stagger back and a flash; stunned: the head lolls.
       chest.rotation.x += monster.hurt > 0 ? -.25 : 0;
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 9) * .3;
-      const blink = monster.struckProof > 0 && Math.floor(clock * 14) % 2 === 0;
-      // A quick flicker, so the scrap still shows through while the guns keep him hurt.
-      const struck = monster.hurt > 0 && Math.floor(clock * 20) % 2 === 0;
-      flash(struck ? .2 : blink ? .1 : 0);
+      flash(blinkFor(monster, clock));
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
     },
   };
@@ -360,9 +374,7 @@ export function createHenny() {
       if (monster.eat > 0 || monster.heldFor > 0) beakLow.rotation.x = .5;
       if (monster.hurt > 0) torso.rotation.x -= .3;
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 10) * .35;
-      const blink = monster.struckProof > 0 && Math.floor(clock * 14) % 2 === 0;
-      const struck = monster.hurt > 0 && Math.floor(clock * 20) % 2 === 0;
-      flash(struck ? .2 : blink ? .1 : 0);
+      flash(blinkFor(monster, clock));
     },
   };
 }

@@ -1,7 +1,7 @@
 # ARCADE-JUNK-GIANT: Junk Giant, the arcade's second game
 
-Status: ready to merge once the laptop's headed run of the `arcade-games` scene passes (it cannot pass in this
-cloud container, which draws in software; every other check passes here)
+Status: round 5 built for the look judge; ready to merge once the laptop's headed run of the `arcade-games` scene passes
+(it cannot pass in this cloud container, which draws in software; every other check passes here)
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
@@ -10,6 +10,43 @@ Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-JUNK-GIANT`, from `or
 slices, each pushed with a look sheet, then a fourth round in live 3D after Kyle saw round 3. The design is on the card, `docs/board/cards/ARCADE-JUNK-GIANT.md` (the
 director's rewrite after Kyle's words, then my "Design details" and "Big Henny's moves, as built"); the questions and my
 picks are in `docs/board/questions/ARCADE-JUNK-GIANT.md`.
+
+## Round 5: the look judge's six fixes
+
+The look judge passed round 4's full-window 3D, the towers, the buildings' height, Big Henny and her peck and the crisp
+words, and sent six fixes; they are on the card ("Round 5: the look judge's list") with the design settled before
+building. The rules do not change.
+
+- **The Giant reads as a giant at the play camera** (`monsters.js`). He is rebuilt from fewer, bigger pieces, 75 meshes
+  against 100, in one clear outline: a bucket head with two ember eyes that glow (each has a light halo that always
+  faces the camera, so the eyes show from the play camera, and hides behind his head when he turns away), big tyre
+  shoulders set wider than the barrel chest, thick arms hanging at his sides to engine-block fists with fins and piston
+  knuckles, and girder legs set apart. The car door, the plank nailed across and the exhaust stack are gone; nothing
+  sticks out at an odd angle. He keeps the Town's rusted steel, tin, red oxide and iron, and stands 64 points tall as
+  before. He turns well towards the camera on the street, and on a wall he faces it at three quarters with his back to
+  the building, both arms raised out to the sides gripping above in turn as he climbs (`GIANT_TURN`); when he punches,
+  his chest turns back into the punch so the fist drives along the street at the window.
+- **The hit is a short red blink** for both monsters: two or three red blinks for each hit (a hit hurts for 0.3 s). A
+  blink tints each part's own colour red, so the rust, the tin and the feathers still show through it, and shows them
+  plainly between blinks; a dimmer blink while struck-proof. Round 4's pale glow over every part, which made the Giant
+  look like a wooden doll, is gone (a red glow, tried first, flattened him into a red shape the same way).
+- **The continue box never covers the day's count** (`hud.js`): while the count shows it sits below it. The rules
+  suite now draws the words on a stand-in canvas at four window sizes and checks both continue boxes clear of the
+  count and inside the window; round 4's words fail that check.
+- **People and the things in windows are big enough to aim at** (`scene.js`): people on the street are about a fifth
+  of the Giant's height (round 4: about a ninth); people in the windows are as big as a window lets them be, their
+  head and shoulders filling it from just behind the glass; the food and harmful things in windows are a quarter
+  larger. Every one has a light outline (each piece drawn again a little larger, back faces only, in one light colour;
+  a body's outline bends with its skeleton), so a player picks it out against the walls.
+- **The helicopter reads as an attacker**: drawn at 1.6 times round 4's size, a little longer than its hit box, and
+  turned three quarters to the camera so its cabin and rotor show, not a thin side view. It keeps its depth, so it
+  stays where its hit box is against the monsters' punches.
+- **The mesas and the ground have grain** (`textures.js`): layered rock with grain and cracks on the mesas, and dust,
+  pebbles and two worn tyre tracks running along the street on the dirt, drawn in code and tinted by each place's
+  colours.
+
+What each picture costs to draw is about round 4's: the same draw calls within a tenth (the Giant's fewer pieces offset
+the outlines) and up to a fifth more triangles.
 
 ## Round 4: live 3D at the window's full size (Kyle: "we're not playing a screen on a screen")
 
@@ -179,5 +216,7 @@ re-encoded at 477 KB and that suite passes on its own.
 - The laptop's headed run of the `arcade-games` scene (Junk Giant's frame rate on a real graphics card) before it merges.
 - Kyle's eyes on round 4 in motion on the laptop: the peck's timing, a building's sink, the shards and dust, and the
   frame time on the laptop's own graphics with Performance set (measured here only in software; see "Frame time").
-- The look sheet was 560 KB; current integration's `test-review-evidence` now holds every round sheet to 500 KB, so it is
-  re-encoded at 477 KB (a little softer in the windows). Round 5's sheet replaces it.
+- The round-4 sheet was 560 KB; current integration's `test-review-evidence` now holds every round sheet to 500 KB, so it
+  is re-encoded at 477 KB (a little softer in the windows). Round 5's sheet has twelve pictures three across at 0.4 of
+  full size within the 500 KB; each picture is also written at full size when the tool runs (sent with the hand back).
+- Round 5, Kyle's eyes in motion: the red blink's strength and speed, and the people's outlines against the walls.

@@ -231,3 +231,61 @@ export function scrapTexture() {
     for (let i = 0; i < 20; i++) { ctx.lineWidth = 1 + rand() * 2; ctx.beginPath(); const x = rand() * w; ctx.moveTo(x, 0); ctx.lineTo(x + (rand() - .5) * 20, h); ctx.stroke(); }
   }, {repeat: true});
 }
+
+// Round 5: rock for the far mesas, light so each place's colour tints it: layered bands of sandstone, grain and
+// cracks running down.
+export function rockTexture() {
+  return canvasTexture('rock', 256, 256, (ctx, w, h) => {
+    const rand = seeded(311);
+    ctx.fillStyle = '#d8d0c4';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h;) {
+      const band = 6 + rand() * 22, shade = 150 + rand() * 90 | 0;
+      ctx.fillStyle = `rgba(${shade},${shade - 8},${shade - 16},.55)`;
+      ctx.fillRect(0, y, w, band);
+      ctx.fillStyle = 'rgba(60,44,34,.25)';
+      ctx.fillRect(0, y + band - 1.5, w, 1.5);
+      y += band;
+    }
+    for (let i = 0; i < 2600; i++) {
+      const v = rand() > .5 ? 255 : 40;
+      ctx.fillStyle = `rgba(${v},${v - 10},${v - 20},${.05 + rand() * .12})`;
+      ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
+    }
+    ctx.strokeStyle = 'rgba(50,36,28,.3)';
+    for (let i = 0; i < 14; i++) {
+      ctx.lineWidth = .8 + rand() * 1.4;
+      let x = rand() * w, y = rand() * h * .3;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 6; k++) { x += (rand() - .5) * 10; y += 8 + rand() * 18; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+  }, {repeat: true});
+}
+
+// Round 5: the dirt beside the street, light so each place's colour tints it: dust, pebbles and two worn tyre tracks
+// running along the street, so the tracks join from one tile to the next.
+export function dirtTexture() {
+  return canvasTexture('dirt', 256, 256, (ctx, w, h) => {
+    const rand = seeded(97);
+    ctx.fillStyle = '#d4c8b4';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 160; i++) {
+      const r = 6 + rand() * 26, v = rand() > .5 ? 236 : 150;
+      ctx.fillStyle = `rgba(${v},${v - 8},${v - 20},.12)`;
+      ctx.beginPath(); ctx.ellipse(rand() * w, rand() * h, r * 1.8, r * .7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 1800; i++) {
+      const v = rand() > .6 ? 250 : 70;
+      ctx.fillStyle = `rgba(${v},${v - 6},${v - 18},${.08 + rand() * .2})`;
+      ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2.5, 1 + rand() * 2);
+    }
+    // Two tyre tracks, each a pair of ruts with tread marks across them.
+    for (const y0 of [70, 182]) for (const y of [y0, y0 + 26]) {
+      ctx.fillStyle = 'rgba(70,52,38,.22)';
+      ctx.fillRect(0, y, w, 9);
+      ctx.fillStyle = 'rgba(60,44,32,.18)';
+      for (let x = 0; x < w; x += 6) ctx.fillRect(x, y + 1, 2.5, 7);
+    }
+  }, {repeat: true});
+}

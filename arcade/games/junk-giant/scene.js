@@ -11,9 +11,9 @@ import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {createGiant, createHenny} from './monsters.js';
+import {GIANT_TURN, createGiant, createHenny} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
-import {skyTexture} from './textures.js';
+import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
 const METRE = 4;
 const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
@@ -30,6 +30,40 @@ const BONUS_SKY = {sky: ['#6a2a48', '#f08a3a', '#ffd070'], sun: 0xffc080, fog: 0
 const CAR_MODELS = ['cars', 'scarab', 'buggy', 'cars', 'scarab'];
 const WALKER_MODELS = ['jax', 'wren', 'nell', 'rook'];
 const FOLK_MODELS = {guard: 'rook', worker: 'wren', squatter: 'jax'};
+// Round 5: the people on the street are about a fifth of a monster's height, and the people in the windows are as big
+// as a window lets them be; every person and every thing in a window has a light outline, so a player picks it out
+// against the walls at the play camera.
+const SIZES = Object.freeze({walker: METRE * 1.7, inWindow: METRE * 1.3, thing: 1.3});
+const OUTLINE = Object.freeze({colour: 0xfff2d2, body: .07, thing: .32});
+// A light outline: each mesh drawn again a little larger, back faces only, in one light colour (a skinned body's
+// outline bends with its skeleton). One material for each thickness, so they share a shader.
+const outlineMaterials = new Map();
+function outlineMaterial(thickness) {
+  if (!outlineMaterials.has(thickness)) {
+    const material = new THREE.MeshBasicMaterial({color: OUTLINE.colour, side: THREE.BackSide, toneMapped: false});
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
+        `vec3 transformed = vec3(position) + normalize(normal) * ${thickness.toFixed(3)};`);
+    };
+    material.customProgramCacheKey = () => 'outline-' + thickness;
+    outlineMaterials.set(thickness, material);
+  }
+  return outlineMaterials.get(thickness);
+}
+function outlined(object, thickness) {
+  const meshes = [];
+  object.traverse(item => { if (item.isMesh && !item.userData.outline) meshes.push(item); });
+  for (const item of meshes) {
+    const material = outlineMaterial(thickness);
+    const hull = item.isSkinnedMesh ? new THREE.SkinnedMesh(item.geometry, material) : new THREE.Mesh(item.geometry, material);
+    if (item.isSkinnedMesh) hull.bind(item.skeleton, item.bindMatrix);
+    hull.position.copy(item.position); hull.quaternion.copy(item.quaternion); hull.scale.copy(item.scale);
+    hull.userData.outline = true;
+    hull.castShadow = false;
+    item.parent.add(hull);
+  }
+  return object;
+}
 
 export function createScene(win, doc) {
   const assets = createAssets();
@@ -70,7 +104,11 @@ export function createScene(win, doc) {
   {
     const rand = makeRng(41).float;
     for (let layer = 0; layer < 2; layer++) {
-      const material = new THREE.MeshStandardMaterial({color: layer ? 0x9a6a4a : 0x7a5a48, roughness: 1});
+      // Round 5: rock grain and layers on the mesas, one tile to every 160 points.
+      const rock = rockTexture().clone();
+      rock.repeat.set(1 / 160, 1 / 160);
+      rock.needsUpdate = true;
+      const material = new THREE.MeshStandardMaterial({color: layer ? 0xb07a56 : 0x8c6852, map: rock, roughness: 1});
       for (let x = -1800; x < 2200;) {
         const w = 160 + rand() * 420, h = 40 + rand() * (layer ? 120 : 220);
         const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w * .18, h * .9), new THREE.Vector2(w * .22, h),
@@ -85,7 +123,11 @@ export function createScene(win, doc) {
   scene.add(mesas);
 
   // The street: dirt, a pavement under the buildings, a cracked road with a worn line.
-  const groundMaterial = new THREE.MeshStandardMaterial({color: 0x8a6a48, roughness: 1});
+  // Round 5: dust, pebbles and tyre tracks on the dirt, one tile to every 120 points.
+  const dirt = dirtTexture().clone();
+  dirt.repeat.set(6000 / 120, 4000 / 120);
+  dirt.needsUpdate = true;
+  const groundMaterial = new THREE.MeshStandardMaterial({color: 0x8a6a48, map: dirt, roughness: 1});
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 4000), groundMaterial);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(FIELD.width / 2, 0, -1800);
@@ -254,10 +296,11 @@ export function createScene(win, doc) {
   }
 
   // A body from the crew with its own skeleton and clips, playing one clip.
-  function body(name, clip, speed = 1) {
+  function body(name, clip, speed = 1, outline = false) {
     const made = assets.body(name);
     if (!made) return null;
     made.object.scale.setScalar(METRE);
+    if (outline) outlined(made.object, OUTLINE.body);
     const mixer = new THREE.AnimationMixer(made.object);
     const play = name => {
       const found = made.clips.find(item => item.name === name) ?? made.clips[0];
@@ -297,13 +340,13 @@ export function createScene(win, doc) {
 
   function folkObject(folk) {
     if (folk.kind === 'person') {
-      const made = body(FOLK_MODELS[folk.type] ?? 'jax', folk.type === 'guard' ? 'aim' : folk.type === 'worker' ? 'idle' : 'haul', folk.type === 'guard' ? 1 : .8);
+      const made = body(FOLK_MODELS[folk.type] ?? 'jax', folk.type === 'guard' ? 'aim' : folk.type === 'worker' ? 'idle' : 'haul', folk.type === 'guard' ? 1 : .8, true);
       if (!made) return null;
-      made.object.scale.setScalar(METRE * .95);
+      made.object.scale.setScalar(SIZES.inWindow);
       return made;
     }
-    const object = thing(folk.type);
-    object.scale.setScalar(1.05);
+    const object = outlined(thing(folk.type), OUTLINE.thing);
+    object.scale.setScalar(SIZES.thing);
     return {object, mixer: null};
   }
 
@@ -326,7 +369,8 @@ export function createScene(win, doc) {
     const box = new THREE.Box3().setFromObject(frame), centre = box.getCenter(new THREE.Vector3());
     frame.position.set(-centre.x, -centre.y, -centre.z);
     group.add(frame);
-    group.scale.setScalar(METRE * .86);
+    // Round 5: drawn about as long as its hit box and a little more, so it reads as an attacker at a glance.
+    group.scale.setScalar(METRE * 1.4);
     return {object: group, main, tail};
   }
 
@@ -346,8 +390,8 @@ export function createScene(win, doc) {
     for (const name of [...new Set(CAR_MODELS), 'truck']) { const object = assets.part(name); if (object) warm.add(object); }
     const heli = heliObject();
     if (heli) warm.add(heli.object);
-    for (const name of WALKER_MODELS) { const made = body(name, 'idle'); if (made) warm.add(made.object); }
-    for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type));
+    for (const name of WALKER_MODELS) for (const outline of [false, true]) { const made = body(name, 'idle', 1, outline); if (made) warm.add(made.object); }
+    for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type), outlined(thing(type), OUTLINE.thing));
     scene.add(warm);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
     catch { /* a picture still comes without it; only the first sight of a thing is slower */ }
@@ -503,8 +547,11 @@ export function createScene(win, doc) {
       const fluttering = monster.index === 1 && tower && tower.state !== 'standing' && tower.state !== 'shaking';
       drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
       object.position.set(monster.x, monster.h + monster.jump, wall ? MONSTER_Z - 1 : MONSTER_Z);
-      // Side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
-      object.rotation.set(0, yawFor(monster.facing) - monster.facing * (wall ? -.25 : .38), 0);
+      // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
+      // The Giant (round 5): turned well towards the camera on the street, and on a wall facing it at three quarters,
+      // his back to the building, so his eyes and his figure read from the play camera.
+      const turn = monster.index === 0 ? (wall ? GIANT_TURN.wall : GIANT_TURN.street) : wall ? -.25 : .38;
+      object.rotation.set(0, yawFor(monster.facing) - monster.facing * turn, 0);
       let scale = 1;
       if (monster.state === 'shrink') {
         const t = Math.min(1, monster.seconds / HEALTH.shrink);
@@ -571,7 +618,11 @@ export function createScene(win, doc) {
       drawn.object.position.set(truck.x, firing ? .6 : 0, TRUCK_Z);
       drawn.object.rotation.set(firing ? -.03 * Math.sign(truck.vx || 1) : 0, truck.vx < 0 ? -Math.PI / 2 : Math.PI / 2, 0);
     }, drawn => { if (events.some(e => e.type === 'truckSmashed') && onStreet(drawn)) wreck(drawn, 'truck'); });
-    sync(world.walkers, go.walkers, walker => body(WALKER_MODELS[walker.model % WALKER_MODELS.length], 'sprint', 1.1), (drawn, walker) => {
+    sync(world.walkers, go.walkers, walker => {
+      const made = body(WALKER_MODELS[walker.model % WALKER_MODELS.length], 'sprint', 1.1, true);
+      made?.object.scale.setScalar(SIZES.walker);
+      return made;
+    }, (drawn, walker) => {
       drawn.object.position.set(walker.x, 0, WALKER_Z);
       drawn.object.rotation.y = yawFor(Math.sign(walker.vx));
       drawn.mixer.update(dt);
@@ -588,7 +639,7 @@ export function createScene(win, doc) {
     for (const tower of go.towers) for (const item of tower.folk) if (item) folk.push({...item, tower});
     sync(world.folk, folk, folkObject, (drawn, item) => {
       const x = item.x, floor = item.row * SQUARE;
-      drawn.object.position.set(x, floor + (item.kind === 'person' ? .9 : 2.4), item.kind === 'person' ? -3.2 : -1.2);
+      drawn.object.position.set(x, floor + (item.kind === 'person' ? -.6 : 2), item.kind === 'person' ? -2.2 : -1.2);
       drawn.object.rotation.y = item.kind === 'person' ? Math.sin(item.id * 1.7) * .5 : 0;
       drawn.mixer?.update(dt);
       const fuse = drawn.object.userData.fuse ?? drawn.object.userData.spark;
@@ -606,7 +657,7 @@ export function createScene(win, doc) {
       if (heli.state === 'spin') {
         object.rotation.set(.3, yawFor(heli.dir) + heli.seconds * 9, .4);
         if (dt > 0) effects.puff(heli.x, groundY(heli.y), HELI_Z, {count: 1, size: 7, life: 1.4, tint: 0x302828, alpha: .7, rise: 10});
-      } else object.rotation.set(0, yawFor(heli.dir), 0), object.rotateX(flying ? .18 : Math.sin(clock * 2) * .04);
+      } else object.rotation.set(0, yawFor(heli.dir) - heli.dir * .5, 0), object.rotateX(flying ? .18 : Math.sin(clock * 2) * .04);
       if (drawn.main) drawn.main.rotation.y = clock * 38;
       if (drawn.tail) drawn.tail.rotation.x = clock * 52;
       drawn.lastY = heli.y;

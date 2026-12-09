@@ -86,13 +86,15 @@ export function createHud(doc) {
       } else if (go.plan.bonus && go.phase === 'play') {
         text('EAT!  ' + Math.max(0, Math.ceil(go.timers.bonus)), cx, m + 110 * unit, 44, COLOURS.flame);
       }
+      // A continue's box: beside the middle in play, and below the day's count while the count shows, so it never
+      // covers the count.
       for (const monster of go.monsters) {
         if (monster.state !== 'out') continue;
-        const x = monster.index === 0 ? width * .25 : width * .75;
-        panel(x - 230 * unit, cy - 90 * unit, 460 * unit, 300 * unit);
-        text('CONTINUE?', x, cy - 40 * unit, 56, COLOURS.flame);
-        text(String(Math.max(0, Math.ceil(monster.ask))), x, cy + 60 * unit, 120, COLOURS.bone);
-        if (blink) text(monster.waiting ? 'PAYING...' : monster.index === 0 ? 'PRESS SPACE' : 'PRESS U', x, cy + 160 * unit, 32, COLOURS.steel);
+        const x = monster.index === 0 ? width * .25 : width * .75, y = go.phase === 'count' ? cy + 340 * unit : cy;
+        panel(x - 230 * unit, y - 90 * unit, 460 * unit, 300 * unit);
+        text('CONTINUE?', x, y - 40 * unit, 56, COLOURS.flame);
+        text(String(Math.max(0, Math.ceil(monster.ask))), x, y + 60 * unit, 120, COLOURS.bone);
+        if (blink) text(monster.waiting ? 'PAYING...' : monster.index === 0 ? 'PRESS SPACE' : 'PRESS U', x, y + 160 * unit, 32, COLOURS.steel);
       }
       if (go.over) {
         panel(cx - 420 * unit, cy - 100 * unit, 840 * unit, 230 * unit);
