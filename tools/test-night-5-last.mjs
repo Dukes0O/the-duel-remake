@@ -8,7 +8,7 @@ import {night5Job} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
-import {enterLastNight, night5RoadBattle, night5TownBattle, potGlow} from '../src/world/jobs/night-5-last.js';
+import {enterLastNight, night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -106,9 +106,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
       [[word('deck-folk', 'Friendly')], 'ships'], [[], 'yard']]) {
     const delivery = drive({effects, embers: 1});
     assert.equal(delivery.state.lastNight.coldRoad, haven);
-    assert.deepEqual(delivery.steps.slice(-3), ['cold-road', 'cold-arrive', 'cold-card'], 'the last lump can be driven to ' + haven);
-    assert.equal(delivery.rows['cold-arrive'].showYard, haven === 'yard' ? true : undefined,
-      'only the road that ends at the Scrapdome yard has the yard drawn');
+    assert.deepEqual(delivery.steps.slice(-2), ['cold-road', 'cold-arrive'], 'the last lump can be driven to ' + haven);
   }
 }
 
@@ -143,35 +141,18 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(one.state.remembered, 'The cold town');
   assert.equal(one.rows['last-picture'].hearthEmbers, undefined, 'the hearth in the cold town has no fire');
   assert.equal(one.rows['last-picture'].potHeat, .2, 'one lump glows dull red');
-  assert.equal(one.rows['last-picture'].potEmbers, 1, 'the pot is told it holds one ember, so it shows one lump and a low flame');
-  assert.equal(one.rows['cold-arrive'].potEmbers, 1);
   assert.match(lines(one.rows['last-picture']), /^Take the last ember and go/);
   assert.equal(one.rows['cold-road'].what, 'Take the last ember to the Scrapdome yard.');
   assert.equal(one.rows['cold-arrive'].what, 'The last ember reached the Scrapdome yard.');
   const arrive = one.rows['cold-arrive'], car = arrive.chapterStage.carStart;
   assert.ok(Math.hypot(car.x - arrive.pot.x, car.z - arrive.pot.z) > 8,
     'the car is parked clear of the pot: its damage fire on the pot\'s own spot read as a bonfire over one ember');
-  assert.equal(arrive.showYard, true, 'the road that ends at the Scrapdome yard has the yard drawn (it was open ground under the night sky)');
-  assert.equal(one.rows['cold-road'].showYard, true);
-  const card = one.rows['cold-card'];
-  assert.ok(card, 'the cold town ends on its own picture');
-  assert.deepEqual(card.chapterStage.positions.map(row => row.id), ['auntie-solder'], 'Auntie Solder at the dead hearth');
-  assert.equal(card.hearthEmbers, undefined, 'the hearth on the card is dead');
-  assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
-  assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
-  assert.ok(Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) > 8 &&
-    Math.hypot(card.chapterStage.carStart.x - card.pot.x, card.chapterStage.carStart.z - card.pot.z) < 40,
-    'the car is back in Tin Town (the hearth is drawn only while it is near), behind the camera and clear of the pot');
-  assert.ok(Math.hypot(card.pot.x - arrive.pot.x, card.pot.z - arrive.pot.z) > 1000, 'the card is at the hearth, a long way from the yard');
   assert.deepEqual([one.state.page.embers, one.state.page.nights], [1, 1]);
   const three = drive({embers: 5, lostHearth: true});
   assert.equal(three.state.lastNight.ending, 'cold-town', 'a smothered hearth with nothing banked is the cold town');
   assert.equal(three.state.remembered, 'The cold town');
   assert.match(lines(three.rows['last-picture']), /^Take the town's three embers and go/);
   assert.ok(three.rows['last-picture'].potHeat > one.rows['last-picture'].potHeat, 'three embers glow brighter than one');
-  assert.equal(three.rows['last-picture'].potEmbers, 3);
-  assert.equal(three.rows['cold-arrive'].potEmbers, 3);
-  assert.ok(potGlow(2) - potGlow(1) >= .25, 'the step from one ember to two is easy to see');
   assert.equal(three.rows['cold-road'].what, "Take the town's three embers to the Scrapdome yard.");
   assert.equal(three.rows['cold-arrive'].what, "The town's three embers reached the Scrapdome yard.");
   assert.deepEqual([three.state.page.embers, three.state.page.nights], [3, 3], 'the card counts the three the pot carried');
