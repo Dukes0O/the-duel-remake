@@ -22,6 +22,13 @@
 //
 // Round 4 (slice 4) is the Top Pond's bank: FAR_REGION_ONLY=top-pond,pond-from-track,pond-shore with FAR_REGION_BEFORE set to
 // a folder of the earlier pictures of those three views.
+//
+// Round 5 (slice 5) is the ground's cost: FAR_REGION_ONLY=out-of-the-tunnel,long-bottom,river-ford,top-pond, with
+// FAR_REGION_BEFORE set to the same views taken on slice 4's code, sets the 4 m meadow beside the 2 m one; pond-from-track and
+// pond-shore add the open meadow near at hand.
+//
+// Round 6 (slice 6) is the reeds' sway: FAR_REGION_ONLY=reeds,top-pond with FAR_REGION_BEFORE set to the same views taken on
+// slice 5's code sets the reeds bending in the rain beside the still ones. A still picture shows the lean, not the motion.
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -31,7 +38,7 @@ import {FAR_SIDE_REGION} from '../../src/world/far-side/far-side-region.js';
 
 const A = RAIN_LOOK.arrival;
 const RAIN_FULL = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
-const SHEET_ROUND = 4;
+const SHEET_ROUND = 6;
 
 // The valley's views: where the car stands in the Far Side's own frame, which way it faces (0 is south, +z) and the camera.
 export const VIEWS = Object.freeze([
@@ -44,6 +51,8 @@ export const VIEWS = Object.freeze([
   // Round 4: from the track's nearest point to the pond, 300 m off and 43 m below it, facing it; and close at its east shore.
   {name: 'pond-from-track', label: 'The Top Pond from the track’s nearest point', x: 78, z: -6, heading: -1.027, camera: 'chase'},
   {name: 'pond-shore', label: 'The Top Pond’s east shore, close', x: -142, z: 158, heading: -1.75, camera: 'chase'},
+  // Round 6: the biggest patch of reeds, 9 m off at the pond's south-west shore, from the driver's seat, in the rain.
+  {name: 'reeds', label: 'The reeds at the Top Pond’s south-west shore, driver’s seat', x: -202.2, z: 177.2, heading: 2.458, camera: 'hood'},
 ]);
 
 const evaluate = (context, expression) => { new Script(expression); return context.evaluate(expression); };
@@ -71,6 +80,28 @@ async function hold(context) {
 
 // How dark the veil over the mouth ahead is (1 at the join, 0 once cleared).
 const VEIL = `(() => { let v = 0; window.__render.scene.traverse(n => { if (/mouth veil$/.test(n.name) && n.visible) v = Math.max(v, n.material.opacity); }); return v; })()`;
+
+// Catches a moment as it passes. The fade after the join runs on the frame clock (at most .05 s a frame), so it takes
+// 1.5 s at the laptop's 60 frames a second and many seconds in a slow software renderer. Waiting for a stage from the
+// harness (a look every 250 ms, and the pictures before it) missed it on the laptop. This looks after every frame in
+// the page itself and pauses the race on the frame the stage is reached, so the veil holds still for its picture
+// whatever the frame rate: a paused race steps the fade by nothing. `window.__farCaught` is the moment's record.
+const CATCH = `window.__farCatch = (test) => {
+  const look = new Function('v', 's', 'return (' + test + ');');
+  window.__farCaught = null; window.__qaApp.duel.state.paused = false;
+  const frame = () => {
+    const s = window.__qaApp.duel.state, v = ${VEIL};
+    if (look(v, s)) { s.paused = true; window.__farCaught = {veil: v, join: s.farSideJoin?.count ?? 0}; return; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return true;
+};`;
+async function catchMoment(context, test, label) {
+  await evaluate(context, `window.__farCatch(${JSON.stringify(test)})`);
+  await context.waitFor('window.__farCaught !== null', label, 60000);
+  return evaluate(context, 'window.__farCaught');
+}
 
 async function picture(context, name, extra = {}) {
   const veil = await evaluate(context, VEIL);
@@ -109,6 +140,7 @@ export async function run(context) {
       return found['The Scablands'] === 'ready' && found['The Far Side'] === 'ready'; })()`, 'the Scablands and the Far Side art', 300000);
     report.job = await evaluate(context, 'window.__qaApp.duel.state.arena.worldJob.definition.id');
     await evaluate(context, PLACE);
+    await evaluate(context, CATCH);
     // Only the 3D view is in the pictures: the HUD and captions are hidden.
     await evaluate(context, `(() => { const style = document.createElement('style'); style.id = 'far-region-only-3d'; style.textContent = 'body *{visibility:hidden !important} canvas{visibility:visible !important}'; document.head.appendChild(style); return true; })()`);
     await evaluate(context, 'window.__rain?.stop()');
@@ -123,10 +155,11 @@ export async function run(context) {
       for (const moment of ['before', 'after']) {
         const startZ = join.scablands.join.z - (moment === 'before' ? 26 : 14);
         await evaluate(context, `window.__farPlace({x: ${join.scablands.mouth.x}, z: ${startZ}, heading: 0, speed: 40, floor: ${tubeFloor(startZ)}})`);
-        const target = moment === 'before' ? 'window.__qaApp.duel.course.worldAt(window.__qaApp.duel.state.s, window.__qaApp.duel.state.lateral).z > ' + (join.scablands.join.z - 4)
-          : '(window.__qaApp.duel.state.farSideJoin?.count ?? 0) > ' + await evaluate(context, 'window.__qaApp.duel.state.farSideJoin?.count ?? 0');
+        const target = moment === 'before' ? 'window.__qaApp.duel.course.worldAt(s.s, s.lateral).z > ' + (join.scablands.join.z - 4)
+          : '(s.farSideJoin?.count ?? 0) > ' + await evaluate(context, 'window.__qaApp.duel.state.farSideJoin?.count ?? 0');
         await evaluate(context, `window.__qaApp.duel.setInput({throttle: .4, brake: 0, steer: 0})`);
-        await context.waitFor(target, `the car ${moment} the join`, 60000);
+        // The race pauses on the frame the car reaches the moment, so the veil is still dark in the picture just after.
+        await catchMoment(context, target, `the car ${moment} the join`);
         await hold(context);
         await pause(900);
         report.pictures.push(await picture(context, `far-region-join-${moment}-${camera}`, {view: `join-${moment}`, camera,
@@ -134,11 +167,15 @@ export async function run(context) {
         await persist();
         // The far mouth's fade, from the driver's seat: part way through, and cleared.
         if (moment === 'after' && camera === 'hood') for (const [stage, until] of [['part way', 'v < .7 && v > .15'], ['cleared', 'v === 0']]) {
-          await context.waitFor(`(() => { const v = ${VEIL}; return ${until}; })()`, `the veil ${stage}`, 60000);
-          report.pictures.push(await picture(context, `far-region-fade-${stage.replace(' ', '-')}`, {view: `fade-${stage}`, camera,
-            label: `The far mouth after the join, ${stage}`}));
+          const caught = await catchMoment(context, until, `the veil ${stage}`);
+          const shot = await picture(context, `far-region-fade-${stage.replace(' ', '-')}`, {view: `fade-${stage}`, camera,
+            label: `The far mouth after the join, ${stage}`, caught: Math.round(caught.veil * 1000) / 1000});
+          // The paused race holds the veil: the picture shows the stage that was caught, not a later one.
+          if (Math.abs(shot.veil - caught.veil) > .006) throw Error(`The veil moved on after it was caught (${caught.veil} to ${shot.veil})`);
+          report.pictures.push(shot);
           await persist();
         }
+        await evaluate(context, 'window.__qaApp.duel.state.paused = false');
       }
     }
 
