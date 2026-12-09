@@ -357,7 +357,7 @@ export class Duel {
     const definition = laps === original.laps ? original : {...original, laps};
     this.course = new Course(definition, this.seed, {
       hiddenRoad: hiddenRoadInRace(this.featureFlags, s),
-      tunnelsEnabled: this.featureFlags.enabled('wasteland-town'),
+      tunnelsEnabled: this.featureFlags.enabled('the-dig'),
       muddyHollow: s.wastelandGateDiscovered === true,
       ...(this.deepProviders.length ? {deep:{providers:this.deepProviders,enabled:this.featureFlags.enabled('the-deep'),kit:this._deepKit,mode:s.mode,found:this._deepFound,qualifying:!!s.qualifying&&s.qualifying.phase!=='complete'}} : {}),
     });
@@ -642,7 +642,7 @@ export class Duel {
     s.stageIndex = Math.max(0, COURSE.findIndex(course => course.id === 'titan-arena'));
     const mesaGround = this.featureFlags.enabled('story-choices') && this.featureFlags.enabled('story-day-3') &&
       (job?.groundTunnels || job?.steps?.some(step => step.kind === 'mesa-bore'));
-    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('wasteland-town') || !!mesaGround,
+    this.course = new Course(venue, this.seed, {tunnelsEnabled: this.featureFlags.enabled('the-dig') || !!mesaGround,
       scablandsRealism: this.featureFlags.enabled('scablands-realism')});
     if (mesaGround && job.groundTunnels?.length) this.course.setGroundTunnels(job.groundTunnels);
     delete s.tyreSlipRules; delete s.tyreSlip; delete s.engineCurve;

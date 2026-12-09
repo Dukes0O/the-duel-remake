@@ -1,6 +1,7 @@
 // TOWN-VEHICLES: draws the player's work vehicle from its truck model in place of the garage car's body.
-// It reads state and never writes it. It draws only while `wasteland-town` is on and the World Job's player has a
-// work vehicle; otherwise it removes what it drew and leaves the garage car exactly as the renderer made it.
+// It reads state and never writes it. It draws only while the World Job's player has a
+// work vehicle and that vehicle's own switch is on (`wasteland-town` for a town job's truck, Home Ground's for its rig,
+// `people-harm` for the flatbed lent to an exiled player); otherwise it removes what it drew and leaves the garage car exactly as the renderer made it.
 // The truck takes the garage car's pose for the frame (position, heading, pitch, roll, bounce), so every pose rule
 // the renderer already has applies to it too.
 // TOWN-HAUL-JOB: on a haul, the pieces on the bed are drawn as a stack that grows as the gang loads and shrinks as
@@ -86,7 +87,9 @@ export function workVehicleToDraw(state, flags) {
   const townRide = worldJob?.vehicle?.id?.startsWith('ratchet-');
   if (townRide) return flags?.enabled?.('under-the-wall') === true && flags.enabled('home-ground') === true ? worldJob.vehicle : null;
   const chapterLoan = worldJob?.definition?.id === 'story-day-4' && flags?.enabled?.('story-day-4') === true;
-  if (flags?.enabled?.('wasteland-town') !== true && !homeMachine && !chapterLoan) return null;
+  // TOWN-SWITCH-SPLIT: the flatbed Tin Town lends an exiled player (takeCampFlatbed in world-job.js) follows the exile's switch.
+  const exileLoan = worldJob?.tinTownExileLoan === true && flags?.enabled?.('people-harm') === true;
+  if (flags?.enabled?.('wasteland-town') !== true && !homeMachine && !chapterLoan && !exileLoan) return null;
   return worldJob?.vehicle ?? null;
 }
 

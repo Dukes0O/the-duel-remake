@@ -923,7 +923,7 @@ export function attachRenderer(host, app) {
     const lightsNight = choices?.checkpointsEnabled && choices.partOfDay === 'dark' &&
       !!open.world.open.threads[LIGHTS_ID] && !open.world.open.threads[LIGHTS_ID].end;
     const dustNight = lightsWeather(open) ??
-      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('wasteland-town') ? dustNightOf(st) : null);
+      (!menu && (app._switches?.() ?? app.duel.featureFlags).enabled('deck-town') ? dustNightOf(st) : null);
     chapterNightShare = night2LightBlend(chapterNightShare, chapter?.night || raidNight || lightsNight || !!dustNight, st.paused ? 0 : dt);
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
         winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1) : Math.max(townEveningAmount(st), openEveningAmount(st)),

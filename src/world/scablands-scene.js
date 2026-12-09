@@ -1260,7 +1260,7 @@ export function createScablandsScene(course,options={}){
         ? {...here, y: state.fighter?.groundY ?? state.fighter?.y, wallTownYaw: state.fighter?.yaw} : here;
       openLand?.update(worldJob, roomHere, presentationDt, drawnShift);
       const storm = lightsWeather(state?.arena?.worldJob?.open) ??
-        (featureFlags.enabled('wasteland-town') ? dustNightOf(state) : null);
+        (featureFlags.enabled('deck-town') ? dustNightOf(state) : null);
       if (storm && stormLook !== storm) {
         dustNight?.dispose();
         dustNight = createDustNightLook(storm);

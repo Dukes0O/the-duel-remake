@@ -13,7 +13,7 @@ Design: [docs/WASTELAND_TOWN.md](../../WASTELAND_TOWN.md) and [docs/story/the-lo
 ## Codex decided (Claude to review)
 
 The eight presets use 250 scrap each, and the paint API will expose them only
-when `wastelandTownEnabled` is true for a discovered Wasteland career. The
+when `wastelandPaintsEnabled` is true for a discovered Wasteland career. The
 card names only `src/paint-presets.js`, but the current paint test hard-codes
 an 11-entry catalog and the garage click handler indexes that catalog for
 labels. Those callers need a deliberate follow-up before this feature is
