@@ -118,6 +118,9 @@ export const FEATURE_STATES = Object.freeze({
   // HOME-GROUND-1: the player's own ground beside Tin Town, fenced by hand in the open Scablands (docs/HOME_GROUND.md).
   'home-ground': 'dev',
   'under-the-wall': 'dev', // Ratchet's ground; also requires home-ground.
+  // ARCADE-CABINET-1: the cabinet in Odessa's forge shed and its game, Hold the Wall, paid in scrap. Needs story-choices
+  // for the sheds. Off in the game until Claude has played it.
+  'tin-town-arcade': 'dev',
 });
 export const EXPERIMENTAL_KEY = 'duel_experimental_v1';
 
