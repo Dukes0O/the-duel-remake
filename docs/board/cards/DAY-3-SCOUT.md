@@ -78,8 +78,8 @@ rides beside Bess on the well road; if he gets home, riders wait on the road hom
 ## Settled, 9 December 2026
 
 Taken by Claude in the cloud on `cloud/DAY-3-SCOUT`, with the director's leave for the Day 3 mends line ("build it after
-the other three; all nine picks stand"). The open questions and their picks are on
-`docs/board/questions/DAY-3-SCOUT.md`.
+the other three; all nine picks stand"). Its six picks were asked in `docs/board/questions/DAY-3-SCOUT.md` and stand
+(Claude's answers are below).
 
 1. **The roads.** The well road ends 720 m along Bess's road from where she starts, 36 m from the well. The road home is
    the last 700 m of the east road when the scout got home and the last 450 m when he was stopped. The plate runs in a
@@ -130,3 +130,17 @@ bend cost nothing to a car that rams them as they come and most of her tank to o
 sure six units sit between the two, as the design meant. The chase's cost on Easy is higher than on Medium in this run
 because the autopilot's way back to Bess took longer; one seed and one driver each, so these are a guide for the hand
 drive, not a balance.
+
+## Claude answers, 9 December 2026
+
+The director's answer to the line's six questions: all six picks stand. The questions file is removed.
+
+1. **The flight.** A scout hit by the car takes `raider-flight`'s far flight, and Moss's line is said over its caption.
+2. **The hit.** One rule with two ways in: the job's own 3 m check, and a meeting the car's sweep found, with the
+   sweep's closing speed from before the knock. Either way the car's own part of the closing is 1 m/s or more.
+3. **The turn.** He is away once Bess is 60 m from the turn.
+4. **A wreck on the well road** goes to the tow at dawn, and Bess comes home empty, banked as DAY-3-BRIDGE-FIGHT banks
+   a wreck.
+5. **The plate** is 622 m, ends 60 m short of the road's end, and has six evenly spaced bumps.
+6. **The riders.** The second rider starts 165 m out on Bess's other side from the scout, and the bend's riders are one
+   `day3Riders` raid at 300 m along the road home.

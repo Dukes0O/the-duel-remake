@@ -6,8 +6,8 @@ Day 3's two empty stretches, shorter and each with a choice. On the well road an
 her gas: the player chases him or stays with her. If he gets home, Moss calls before the road home, and the player
 keeps to the road against the riders at the bend or takes Bess over the plate for six units of gas for certain. The
 design is DAY-3-PACE's (`docs/story/day-3-pace.md`, "The answer"), with all nine of its picks; the build's own choices
-are settled on the card (`docs/board/cards/DAY-3-SCOUT.md`, "Settled, 9 December 2026"), with six picks on
-`docs/board/questions/DAY-3-SCOUT.md`, and the cost run's numbers are on the card. Day 3 stays behind `story-day-3`;
+are settled on the card (`docs/board/cards/DAY-3-SCOUT.md`, "Settled, 9 December 2026"); its six picks stand, with
+Claude's answers recorded on the card ("Claude answers, 9 December 2026"), and the cost run's numbers are on the card. Day 3 stays behind `story-day-3`;
 nothing is switched on for players. Nothing new is saved: whether the scout was stopped lives only in the day's own
 state, and `settleDay3` sees only the gas, as before.
 
