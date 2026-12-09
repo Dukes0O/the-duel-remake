@@ -368,7 +368,7 @@ These are settled. A card's own open question goes on the card in writing first.
   mission's effect on the town is a separate `missionResult`.
 - **The Ledger is double entry.** Every money move has two sides in named accounts, monthly and yearly, so it always balances, with
   loans, interest and what buildings are worth. A test proves it balances after 30 years.
-- **Links are read-only.** `src/town/town-links.js` reads warlords beaten, Everburn progress, rank, crew and owned cars from the profile
+- **Links are read-only.** The town reads warlords beaten, Everburn progress, rank, crew and owned cars from the profile
   as `water-save.js` does, and never writes.
 - **Jobs.** Town missions are job data on the existing engine and `world-job` mode. New step kinds, each its own file in
   `src/world/jobs/steps/`: `douse`, `haul` (load, carry with shed risk, unload), `tow`, `repair`, `fence`, `clear`, `hold`. A job may set

@@ -153,8 +153,21 @@ repeatable:
   point. On The Cutting it stands 25 m late, before turn-in. On Beaver
   Hairpin the board stays 25 m after cone 1, capped at turn-in. The 26 October
   keyboard fix starts after Beaver Kink; the brake cone is recomputed for
-  that straight approach. See `docs/changes/DRIVE-LESSON-FINISH.md` for the
-  measured keyboard tries.
+  that straight approach. The measured keyboard tries (DRIVE-LESSON-FINISH, 26 October: seed 1989, stock F42,
+  a scripted keyboard driver, not a child's play) before and after Beaver Hairpin's start moved to 75 m before it:
+
+  | Corner / setting | Instructor before → after | Right try before → after | Late try before → after | Challenge margin before → after |
+  | --- | --- | --- | --- | --- |
+  | The Cutting / Casual | 10.35 → 10.35 s | Pass, +0.11 → +0.11 s | Wall at 207.49 → 207.49 m; 9.47 m wide | 0.51 → 0.51 s, three wins |
+  | The Cutting / Pro | 10.14 → 10.14 s | Pass, +0.08 → +0.08 s | Wall at 207.37 → 207.37 m; 9.40 m wide | 0.27 → 0.27 s, three wins |
+  | Beaver / Casual | 16.87 → 10.42 s | Wall at 216.63 m before cone 1 → pass, four rules, +0.06 s | Same approach wall → off-road at 182.46 m, 11.99 m wide | Not reached → 0.49 s, three wins |
+  | Beaver / Pro | 16.50 → 10.17 s | Wall at 216.91 m before cone 1 → pass, four rules, +0.09 s | Same approach wall → off-road at 176.92 m, 15.45 m wide | Not reached → 0.23 s, three wins |
+
+  | Beaver setup | Gate s | Cone 1 s | First keyboard brake relative to cone 1, Casual / Pro |
+  | --- | --- | --- | --- |
+  | Before | 1498.173 | 1775.173 / 1774.173 | None: approach wall |
+  | 70 m trial | 1738.988 | 1774.988 / 1775.988 | +5.020 m (fail) / +4.675 m (pass) |
+  | Chosen 75 m | 1733.988 | 1773.988 / 1774.988 | +4.905 m / +4.582 m (both pass) |
 
 Cones are drawn only; they never touch race physics. A cone "counts" when
 the car's centre passes within 2.5 m of it; driving right over it (within
@@ -491,8 +504,19 @@ or damage.
 - **As built (DRIVE-LESSON-3):** the rules, instructor and tests are in `src/lessons/drive-lessons.js` and
   `tools/test-drive-lesson-3.mjs`. The run is Lesson 1's line from the new gate. Both stretches have a bend in
   the middle (Griffin Bend, Beaver Kink). The gear rule is measured at the apex cone (no higher than the
-  instructor) as well as at the exit cone (his gear or the next one up); see `docs/changes/DRIVE-LESSON-3.md`
-  for the proof numbers.
+  instructor) as well as at the exit cone (his gear or the next one up).
+- **The proof** (Casual and Pro, both rows, 60 frames a second; seconds against the instructor, DRIVE-LESSON-3):
+
+  | Driver | Panorama Casual | Panorama Pro | Tremblant Casual | Tremblant Pro |
+  | --- | --- | --- | --- | --- |
+  | Changes up at the green mark | +2.61 | +2.63 | +1.31 | +1.28 |
+  | One gear too high at the corner | +0.08 | +0.03 | +0.10 | +0.05 |
+  | Never changes down | +0.37 | +0.30 | +0.44 | +0.37 |
+  | Instructor's time | 28.72 | 28.16 | 20.86 | 20.30 |
+
+  The right try repeats the instructor within 0.05 s and passes every rule; a full-pace driver beats him three times;
+  the score repeats at 30, 60 and 144 frames a second. The lesson needs the engine curve: with the old pull, changing up
+  early is not slower.
 
 ### 12.4 Lesson 4, snow
 
@@ -886,6 +910,31 @@ screen shows the numbers. One intro per lesson, one start line per step, one
 line per kind of miss (late, early, too fast, slid, off the road), one pass
 line per lesson. The old lines that no longer play are removed with their
 files. Voice lines ship without Kyle listening first.
+
+| Id | Words |
+| --- | --- |
+| `drive.radio.v2.corner.intro` | Welcome to the track. Brake while the car is straight, then release the brake as you turn. |
+| `drive.radio.v2.line.intro` | Today we use the whole road. Start wide, touch the inside of each bend, then let the car run wide as you leave. |
+| `drive.radio.v2.gears.intro` | Today you change gear yourself. Change up at the lights and change down while you brake. |
+| `drive.radio.v2.snow.intro` | Snow gives your tyres less grip. Brake early and steer gently, and do your slowing before the ice. |
+| `drive.radio.v2.shared.watch` | Watch my line and where I brake. This run is just to show you how. |
+| `drive.radio.v2.corner.watch-late` | Watch what happens when I brake late. The tyres slide and the car runs wide. |
+| `drive.radio.v2.shared.follow` | Follow my car and use the guides. This is practice, so nothing is scored. |
+| `drive.radio.v2.shared.your-turn` | Your turn, with the guides on. Keep it clean, and hit every brake zone or beat my time. |
+| `drive.radio.v2.shared.beat` | Now beat me with a clean run. The painted line is gone, but the brake zones and targets stay. |
+| `drive.radio.v2.shared.late` | You braked late and left too little room to slow. Brake in the zone while the car is straight. |
+| `drive.radio.v2.shared.early` | You braked early. Wait for the brake zone so you keep your speed along the straight. |
+| `drive.radio.v2.shared.fast` | You carried too much speed into the corner. Slow while straight so the tyres have grip left to turn. |
+| `drive.radio.v2.shared.slid` | I heard the tyres slide. Sliding tyres grip less, so slow before turning and keep it smooth. |
+| `drive.radio.v2.shared.off` | You ran out of road. Slow before turning and keep the car on the road. |
+| `drive.radio.v2.shared.slow` | You slowed too much in the corner. Use the target on screen to keep the car moving smoothly. |
+| `drive.radio.v2.shared.lift` | This bend needs a lift of the accelerator. Leave the brakes alone and let the car settle. |
+| `drive.radio.v2.shared.pace` | That run still needs to be quicker. Keep it clean and use the whole road. |
+| `drive.radio.v2.shared.clean` | Clean on every corner. Same again, a little quicker. |
+| `drive.radio.v2.corner.pass` | Well driven. You kept it clean and beat me, and you have earned your braking reward. |
+| `drive.radio.v2.line.pass` | Well driven. You used the road and beat me, and you have earned your handling reward. |
+| `drive.radio.v2.gears.pass` | Well driven. You kept the engine pulling and beat me, and you have earned your engine reward. |
+| `drive.radio.v2.snow.pass` | Smooth and clean on snow, and quicker than me. Well driven, you have earned your tyre reward. |
 
 ### 14.12 Room to beat him (Claude, 27 October 2026, night)
 
