@@ -1025,6 +1025,16 @@ card.
 `loftSkin` lofts the body through stations along its length (each gives the sill, the widest point, the shoulder and the
 roof at that point), with smooth curves between them, real wheel wells cut by the arches and closed ends. Then:
 
+- Give the body its hard lines with `creases`, before any other detail. A soft curve through every point of every
+  section made the F1 swollen and pillowed for two rounds, with no waist crease, whatever the stations said. Name a
+  section point (`sill`, `waist`, `belt` or `top`) and give its sharpness along the car, from 0 (the old smooth curve)
+  to 1. At a crease the section turns a corner (the curve leaves the point straight for each neighbour) and the skin
+  keeps a separate normal on each side of the line, so a highlight breaks cleanly along it. Let a crease fade where the
+  photographs show the panel rolling over: the F1's sill is sharp all round and its waist fades out over the front
+  wing. The stations fix where the line runs; the crease fixes how the surface passes through it. A crease does not
+  thin a body: after round 3 the scorer still saw the F1's haunches swollen, because their fullness is in the
+  stations' widths, and still missed the shoulder line under the side windows, which is the beltline point, not the
+  waist. Read both from the photographs' front and rear views before setting the stations.
 - Draw glass, lamps, vents and grilles as `region`s: an outline in a side, top or front view cuts the skin's triangles
   cleanly along the outline, with an optional dark frame inset from its edge. Marking whole triangles instead gave
   staircase edges.
@@ -1037,7 +1047,10 @@ roof at that point), with smooth curves between them, real wheel wells cut by th
   back inside the band.
 - Draw a scoop or a recessed panel as a hole with its own floor behind it, meshed finer than the skin and curved
   smoothly (the F1's `scoopFloor`): a step under its top edge gives a crease a real shadow line, and the floor runs a
-  few millimetres under the skin at its other edges, so no crack shows.
+  few millimetres under the skin at its other edges, so no crack shows. The hole is cut in straight-edged convex
+  pieces, but the floor follows its crease lines with their corners rounded: where the floor's rows folded at a corner
+  of the outline, the scorer saw hard flat facets. Keep a recess only millimetres deep where a shut line crosses it,
+  or the line steps where it meets the recess and reads as a crack.
 - Place small parts from the skin, not from numbers: the F1's headlamps are found by a ray from ahead and set on the
   surface they hit, at its angle.
 - `roadWheel` builds a wheel from the real tyre size (section, aspect, rim): the rim fills the tyre to its bead, and a
@@ -1050,7 +1063,12 @@ real one runs along the door into a deep intake; flat lamp slits on top of the w
 teardrop pods in the wings' fronts; swollen flanks with dents in them, where the real car is taut and flat (still the
 F1's worst fault after round 1); the intake drawn at the wrong end of the door in round 1, because its place was read
 from one photograph. Read a part's place from two views before drawing it: the F1's side and rear three-quarter
-photographs both put the deep end of the door's scoop just behind the front wheel.
+photographs both put the deep end of the door's scoop just behind the front wheel. In round 3 the director read the
+same photograph as the opening sitting ahead of the rear wheel: the sheet showed the menu photograph mirrored. Measure a
+part's place on the photograph as taken, with its wheel centres as the scale (as a share of the wheelbase from the
+front wheel), and say which way the nose points. Measured so, the F1's door scoop also proved to be far longer than
+drawn: one sweep from the rear arch to a point behind the front wheel, with a V-shaped lower crease, where round 2 had
+drawn only its front half.
 
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 
