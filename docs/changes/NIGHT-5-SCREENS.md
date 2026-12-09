@@ -18,7 +18,7 @@ This card changes screens and one talk order. It changes no save, no pay and no 
 
 **Checks.** `test-night-5`, `test-combat-hud` (new pill test), `test-world-hud`, `test-screen-places` (a stale entry for the removed `.is-long-cold`
 rule is gone, no test weakened), `test-day-3-screens` (new Night 5 marker test), `test-night-1`, `test-story-replay-pick`, with integration merged in.
-The four guards, `test-browser-scenarios` and the build are recorded below. The scenario `story-night-5` was updated to read the new plate and chip.
+The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`), `test-browser-scenarios`, `test-night-5`, `test-repo-hygiene` (9 files, all pass, with `integration/wasteland` of 9 December merged in) and `npm run build` pass. The scenario `story-night-5` was updated to read the new plate and chip.
 
 **Look.** `docs/board/looks/night-5-screens/round-1.jpg` and `round-1-review.md`.
 
