@@ -965,7 +965,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: [PEOPLE-CARRY-VALVE-LAMP]
+    needs: []
     locks: []
     details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
 
