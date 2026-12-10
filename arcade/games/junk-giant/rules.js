@@ -6,8 +6,8 @@
 // A go is one plain object, changed in place by stepGo, which returns the events of that step. Its randomness comes from
 // the kit's seeded generator, so the same seed and the same inputs always play the same go.
 //
-// The mechanics follow the 1980s city-smashing machines: one or two monsters climb a building's face and punch it down
-// window by window; punching a person or a food in a window eats it and refills the health bar, punching a harm in a
+// The mechanics follow the 1980s city-smashing machines: one or two monsters climb a building's left or right edge (and
+// cross only on its roof) and punch it down window by window; punching a person or a food in a window eats it and refills the health bar, punching a harm in a
 // window hurts; guards, trucks and helicopters fire back; a day ends when every building is down; and a monster that is
 // out can be continued for another go's scrap. The names, the monsters, the places and the pictures are our own.
 import {makeRng} from '../../kit/seeded.js';
@@ -22,6 +22,8 @@ export const SQUARE = 10;
 export const STEP_SECONDS = 1 / 60;
 export const MOST_SCORE = 999999;
 export const BANNER_SECONDS = 2;
+// The first day's banner shows the keys, for up to this long (a punch starts the day sooner).
+export const FIRST_BANNER_SECONDS = 8;
 export const COUNT_SECONDS = 3;
 export const BONUS_SECONDS = 20;
 
@@ -34,7 +36,9 @@ export const PLACES = Object.freeze(['TIN TOWN', 'THE DEAD MALL', 'RATCHETS WALL
 export const HEALTH = Object.freeze({max: 100, drain: 1.0, struckProof: .5, stun: .4, wireStun: .7, shrink: 1.2});
 export const MONSTER = Object.freeze({halfWidth: 14, height: 56, speed: 44, climb: 48, slide: 170, reach: 20, fistY: 26,
   fistHalf: 7, punchGap: .26, punchSeconds: .18, hop: 30, hopSeconds: .55, leap: 70, leapFall: 200, startX: 24, left: 16,
-  right: 304, cling: 6, eat: .3, joinGap: 60, returnProof: 2});
+  right: 304, cling: 10, edge: 8, roofIn: 5, eat: .3, joinGap: 60, returnProof: 2});
+// ARCADE-JUNK-GIANT-CLIMB: a monster holds a building only beside its left or right edge, his middle `edge` points
+// outside it, and takes hold within `cling` of that spot; on the roof he walks between points `roofIn` in from its ends.
 // Big Henny pecks (a quicker punch with the beak), her hop is a flap of both wings that strikes both sides at a short reach, and
 // off a falling building she flutters down slowly where the Junk Giant slides.
 export const HENNY = Object.freeze({peckGap: .2, flapReach: 16, flutterSlide: 72, peckShow: .42, heldShow: .6});
@@ -103,7 +107,7 @@ function addScore(go, player, points) {
 
 function newMonster(index) {
   return {index, id: MONSTERS[index].id, state: index === 0 ? 'walk' : 'unjoined', x: MONSTER.startX, h: 0, jump: 0, air: 0,
-    leaping: 0, on: null, facing: 1, health: HEALTH.max, score: 0, struckProof: 0, punchGap: 0, punch: 0, stun: 0, eat: 0,
+    leaping: 0, on: null, edge: 0, roof: false, facing: 1, health: HEALTH.max, score: 0, struckProof: 0, punchGap: 0, punch: 0, stun: 0, eat: 0,
     hurt: 0, flap: 0, peck: 0, held: null, heldFor: 0, seconds: 0, ask: 0, waiting: false, jumped: false, continues: 0, eaten: 0};
 }
 
@@ -113,7 +117,7 @@ export function newGo(seed = 1) {
     phaseSeconds: BANNER_SECONDS, monsters: [newMonster(0), newMonster(1)], towers: [], cars: [], walkers: [], trucks: [],
     shots: [], helis: [], debris: [], timers: {}, tally: null,
     stats: {punches: 0, windows: 0, holes: 0, towers: 0, eaten: 0, food: 0, hits: 0, helis: 0, trucks: 0, cars: 0, days: 0,
-      continues: 0},
+      continues: 0, holds: 0},
   };
   startDay(go, 1, []);
   return go;
@@ -156,9 +160,11 @@ function startDay(go, day, events) {
     monster.air = 0;
     monster.leaping = 0;
     monster.on = null;
+    monster.edge = 0;
+    monster.roof = false;
   }
   go.phase = 'banner';
-  go.phaseSeconds = BANNER_SECONDS;
+  go.phaseSeconds = day === 1 ? FIRST_BANNER_SECONDS : BANNER_SECONDS;
   events.push({type: 'day', day, place: plan.place, bonus: plan.bonus});
 }
 
@@ -190,13 +196,26 @@ function appear(go) {
   }
 }
 
-// The tower a monster at x stands against, preferring the one its fist faces.
-export function towerAt(go, x, facing = 1) {
-  const against = go.towers.filter(tower => tower.state === 'standing' && x >= tower.left - MONSTER.cling && x <= towerRight(tower) + MONSTER.cling);
-  if (against.length < 2) return against[0] ?? null;
-  const point = x + facing * MONSTER.reach;
-  return against.find(tower => point >= tower.left && point < towerRight(tower)) ?? against[0];
+// A building's two holds: beside its left edge facing right into it, and beside its right edge facing left.
+export const holdsOf = tower => [{tower: tower.id, x: tower.left - MONSTER.edge, edge: -1, facing: 1},
+  {tower: tower.id, x: towerRight(tower) + MONSTER.edge, edge: 1, facing: -1}];
+// The hold a monster at x can take: the nearest within reach of a standing building's edge, the one he faces into first.
+export function holdAt(go, x, facing = 1) {
+  let best = null;
+  for (const tower of go.towers) {
+    if (tower.state !== 'standing') continue;
+    for (const hold of holdsOf(tower)) {
+      const gap = Math.abs(hold.x - x);
+      if (gap > MONSTER.cling) continue;
+      const rank = gap - (hold.facing === facing ? .5 : 0);
+      if (!best || rank < best.rank) best = {...hold, rank};
+    }
+  }
+  return best;
 }
+// Where a monster on a roof may stand, end to end.
+export const roofEnds = tower => [tower.left + MONSTER.roofIn, towerRight(tower) - MONSTER.roofIn];
+export const roofHeight = tower => tower.rows * SQUARE;
 
 function nearestMonster(go, x) {
   let best = null;
@@ -229,6 +248,8 @@ function shrink(go, monster, events) {
   monster.jump = 0;
   monster.leaping = 0;
   monster.on = null;
+  monster.edge = 0;
+  monster.roof = false;
   monster.h = 0;
   events.push({type: 'shrink', player: monster.index});
 }
@@ -456,9 +477,10 @@ function stepMonster(go, monster, input, dt, events) {
   }
   const hanging = monster.on === null ? null : go.towers[monster.on];
   if (hanging && hanging.state !== 'standing' && hanging.state !== 'shaking') {
-    // The building it hung on is falling: down the face to the street, unhurt.
+    // The building it hung on, or stood on, is falling: down with it to the street, unhurt.
+    monster.roof = false;
     monster.h = Math.max(0, monster.h - (monster.index === 1 ? HENNY.flutterSlide : MONSTER.slide) * dt);
-    if (monster.h === 0) monster.on = null;
+    if (monster.h === 0) { monster.on = null; monster.edge = 0; }
     return;
   }
   const jumpHeld = !!input.jump, jumpPressed = jumpHeld && !monster.jumped;
@@ -467,7 +489,7 @@ function stepMonster(go, monster, input, dt, events) {
     // Off a wall: away from it and down to the street.
     monster.x = clamp(monster.x + monster.leaping * MONSTER.leap * dt, MONSTER.left, MONSTER.right);
     monster.h = Math.max(0, monster.h - MONSTER.leapFall * dt);
-    if (monster.h === 0) { monster.leaping = 0; monster.on = null; }
+    if (monster.h === 0) { monster.leaping = 0; monster.on = null; monster.edge = 0; }
     return;
   }
   if (monster.air > 0) {
@@ -479,9 +501,12 @@ function stepMonster(go, monster, input, dt, events) {
   const move = clamp(Number(input.move) || 0, -1, 1), climb = clamp(Number(input.climb) || 0, -1, 1);
   if (jumpPressed) {
     if (monster.on !== null && monster.h > 0) {
+      // Off a wall or the roof: away from the building's middle.
       const tower = go.towers[monster.on];
       monster.leaping = monster.x < tower.left + tower.cols * SQUARE / 2 ? -1 : 1;
       monster.facing = -monster.leaping;
+      monster.roof = false;
+      monster.edge = 0;
       return;
     }
     if (monster.air === 0 && monster.h === 0) {
@@ -490,20 +515,54 @@ function stepMonster(go, monster, input, dt, events) {
       if (monster.index === 1) flap(go, monster, events);
     }
   }
-  if (Math.abs(move) > .2) {
-    monster.facing = Math.sign(move);
-    monster.x += Math.sign(move) * MONSTER.speed * dt;
+  const tower = monster.on === null ? null : go.towers[monster.on];
+  if (tower && monster.roof) {
+    // On the roof: he walks along it, and off an end (or down) he climbs over that end onto the hold below it.
+    const [low, high] = roofEnds(tower);
+    if (Math.abs(move) > .2) {
+      monster.facing = Math.sign(move);
+      monster.x += Math.sign(move) * MONSTER.speed * dt;
+    }
+    const over = monster.x < low ? -1 : monster.x > high ? 1 : climb < -.2 ? (monster.x < (low + high) / 2 ? -1 : 1) : 0;
+    if (over) {
+      const hold = holdsOf(tower)[over < 0 ? 0 : 1];
+      monster.roof = false;
+      monster.edge = hold.edge;
+      monster.x = hold.x;
+      monster.facing = hold.facing;
+      monster.h = reachHeight(tower);
+    } else monster.x = clamp(monster.x, low, high);
+  } else if (tower) {
+    // On a wall: left and right do nothing; up and down climb, and at the top up (or a move into the building) steps
+    // onto the roof.
+    const into = Math.abs(move) > .2 && Math.sign(move) === monster.facing;
+    if (monster.h >= reachHeight(tower) - 1e-9 && (climb > .2 || into)) {
+      monster.roof = true;
+      monster.edge = 0;
+      monster.h = roofHeight(tower);
+      monster.x = monster.facing > 0 ? roofEnds(tower)[0] : roofEnds(tower)[1];
+    } else if (climb !== 0) {
+      monster.h = clamp(monster.h + climb * MONSTER.climb * dt, 0, reachHeight(tower));
+      if (monster.h === 0) { monster.on = null; monster.edge = 0; }
+    }
+  } else {
+    if (Math.abs(move) > .2) {
+      monster.facing = Math.sign(move);
+      monster.x += Math.sign(move) * MONSTER.speed * dt;
+    }
+    monster.x = clamp(monster.x, MONSTER.left, MONSTER.right);
+    // Up takes hold of a building only beside one of its edges.
+    const hold = climb > .2 && monster.air === 0 ? holdAt(go, monster.x, monster.facing) : null;
+    if (hold) {
+      monster.on = hold.tower;
+      monster.edge = hold.edge;
+      monster.x = hold.x;
+      monster.facing = hold.facing;
+      monster.h = Math.min(reachHeight(go.towers[hold.tower]), climb * MONSTER.climb * dt);
+      go.stats.holds++;
+      events.push({type: 'hold', player: monster.index, tower: hold.tower, edge: hold.edge});
+    }
   }
-  if (climb > 0 && monster.on === null && monster.air === 0) monster.on = towerAt(go, monster.x, monster.facing)?.id ?? null;
-  if (monster.on !== null && climb !== 0) {
-    const tower = go.towers[monster.on];
-    monster.h = clamp(monster.h + climb * MONSTER.climb * dt, 0, reachHeight(tower));
-    if (monster.h === 0) monster.on = null;
-  }
-  if (monster.on !== null) {
-    const tower = go.towers[monster.on];
-    monster.x = clamp(monster.x, tower.left - MONSTER.cling, towerRight(tower) + MONSTER.cling);
-  } else monster.x = clamp(monster.x, MONSTER.left, MONSTER.right);
   if (input.punch && monster.punchGap <= 0) punch(go, monster, events);
 }
 
@@ -611,13 +670,9 @@ function punch(go, monster, events) {
       return;
     }
   }
-  const tower = towerAt(go, monster.x, monster.facing) ?? go.towers.find(item => item.state === 'standing' &&
-    fist.x >= item.left && fist.x < towerRight(item));
-  if (!tower || tower.state !== 'standing' || fist.x < tower.left || fist.x >= towerRight(tower)) return;
-  const row = Math.floor((monster.h + monster.jump + MONSTER.fistY) / SQUARE), col = Math.floor((fist.x - tower.left) / SQUARE);
-  if (row < 0 || row >= tower.rows || col < 0 || col >= tower.cols) return;
-  const index = windowIndex(tower, row, col);
-  if (tower.hp[index] <= 0) return;
+  const target = punchTarget(go, monster);
+  if (!target) return;
+  const {tower, row, col} = target, index = windowIndex(tower, row, col);
   const folk = tower.folk[index];
   tower.folk[index] = null;
   tower.hp[index]--;
@@ -642,6 +697,32 @@ function punch(go, monster, events) {
     tower.by = monster.index;
     events.push({type: 'towerShake', tower: tower.id});
   }
+}
+
+// The window a punch lands on, if any. From a hold: at the fist's row, the edge column's window, or once that is a hole
+// the next column in. From the roof: down into the column under the fist, its top row, or once that is a hole the row
+// under it. On the street: a ground-floor window in front of the fist.
+export function punchTarget(go, monster) {
+  const tower = monster.on === null ? null : go.towers[monster.on];
+  const standingAt = (row, col) => row >= 0 && row < tower.rows && col >= 0 && col < tower.cols && tower.hp[windowIndex(tower, row, col)] > 0;
+  if (tower && monster.h > 0) {
+    if (tower.state !== 'standing') return null;
+    if (monster.roof) {
+      const col = clamp(Math.floor((monster.x + monster.facing * SQUARE * .6 - tower.left) / SQUARE), 0, tower.cols - 1);
+      for (const row of [tower.rows - 1, tower.rows - 2]) if (standingAt(row, col)) return {tower, row, col};
+      return null;
+    }
+    const row = Math.floor((monster.h + monster.jump + MONSTER.fistY) / SQUARE);
+    const cols = monster.edge < 0 ? [0, 1] : [tower.cols - 1, tower.cols - 2];
+    for (const col of cols) if (standingAt(row, col)) return {tower, row, col};
+    return null;
+  }
+  const fist = fistOf(monster);
+  const street = go.towers.find(item => item.state === 'standing' && fist.x >= item.left && fist.x < towerRight(item));
+  if (!street) return null;
+  const row = Math.floor((monster.h + monster.jump + MONSTER.fistY) / SQUARE), col = Math.floor((fist.x - street.left) / SQUARE);
+  if (row < 0 || row >= street.rows || col < 0 || col >= street.cols || street.hp[windowIndex(street, row, col)] <= 0) return null;
+  return {tower: street, row, col};
 }
 
 // Big Henny's wings beat as she hops: everything within a short reach on both sides at once is struck, at street height.
@@ -715,6 +796,8 @@ export function answerContinue(go, player, ok, events = []) {
   monster.x = clamp(other ? other.x + (player === 0 ? -MONSTER.joinGap : MONSTER.joinGap) : MONSTER.startX, MONSTER.left, MONSTER.right);
   monster.h = 0;
   monster.on = null;
+  monster.edge = 0;
+  monster.roof = false;
   monster.stun = 0;
   monster.continues++;
   go.stats.continues++;
@@ -729,6 +812,8 @@ export function stepGo(go, inputs = [], dt = STEP_SECONDS) {
   go.seconds += dt;
   if (go.phase === 'banner') {
     go.phaseSeconds -= dt;
+    // The first day's banner, with the keys on it, ends at player 1's punch once it has shown for a moment.
+    if (go.day === 1 && inputs[0]?.punch && go.phaseSeconds < FIRST_BANNER_SECONDS - 1) go.phaseSeconds = 0;
     if (go.phaseSeconds <= 0) go.phase = 'play';
     for (const monster of go.monsters) if (monster.state === 'unjoined') stepMonster(go, monster, inputs[monster.index], dt, events);
     return events;

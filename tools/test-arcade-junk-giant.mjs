@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {
   BONUS_SECONDS, CONTINUE, FIELD, GAME_ID, HEAL, HEALTH, HENNY, HARM, MONSTER, PLACES, SCORE, SQUARE, STEP_SECONDS, TOWER,
-  answerContinue, askContinue, bodyOf, canContinue, dayPlan, fistOf, healthOf, newGo, reachHeight, standing, stepGo, towerAt,
+  answerContinue, askContinue, bodyOf, holdsOf, holdAt, punchTarget, roofEnds, roofHeight, FIRST_BANNER_SECONDS, canContinue, dayPlan, fistOf, healthOf, newGo, reachHeight, standing, stepGo,
   towerRight, windowCentre, windowIndex, alive,
 } from '../arcade/games/junk-giant/rules.js';
 import {createBot} from './junk-giant-bot.mjs';
@@ -27,7 +27,7 @@ const ahead = (go, inputs, seconds) => {
 // A go with nothing fighting back and nothing in the windows, past the banner, so a rule can be tried on its own.
 function quiet(seed = 5) {
   const go = newGo(seed);
-  ahead(go, [none, none], 2.1);
+  ahead(go, [none, none], FIRST_BANNER_SECONDS + .1);
   assert.equal(go.phase, 'play');
   for (const key of ['car', 'walker', 'appear', 'truck', 'heli']) go.timers[key] = 1e9;
   go.cars = [];
@@ -36,18 +36,22 @@ function quiet(seed = 5) {
   return go;
 }
 const drain = go => { for (const monster of go.monsters) monster.health = HEALTH.max; };
-// Stand a monster in front of window (row, col) of a tower, facing it, hung on the face when the row is above the street.
+// Put a monster where his punch reaches window (row, col) of a tower: on the street in front of it for a ground-floor
+// row, else on the hold at the edge nearer the window (ARCADE-JUNK-GIANT-CLIMB), at the row. From a hold the punch
+// lands on the edge column first, so a window one column in is reached once the edge window is a hole.
 function stand(go, tower, row, col, player = 0, facing = 1) {
   const monster = go.monsters[player];
-  const spot = windowCentre(tower, row, col);
-  let face = facing;
-  // A monster on a face cannot stand outside it: at a building's edge window it turns to the other side.
-  if (spot.x - face * MONSTER.reach < tower.left - MONSTER.cling || spot.x - face * MONSTER.reach > towerRight(tower) + MONSTER.cling) face = -face;
-  monster.facing = face;
-  monster.x = spot.x - face * MONSTER.reach;
-  monster.h = Math.max(0, row * SQUARE + 5 - MONSTER.fistY);
-  monster.on = monster.h > 0 ? tower.id : null;
+  const spot = windowCentre(tower, row, col), h = row * SQUARE + 5 - MONSTER.fistY;
   monster.struckProof = 0;
+  monster.roof = false;
+  if (h <= 0) {
+    let face = facing;
+    if (spot.x - face * MONSTER.reach < MONSTER.left || spot.x - face * MONSTER.reach > MONSTER.right) face = -face;
+    Object.assign(monster, {facing: face, x: spot.x - face * MONSTER.reach, h: 0, on: null, edge: 0});
+    return monster;
+  }
+  const hold = holdsOf(tower)[col < tower.cols / 2 ? 0 : 1];
+  Object.assign(monster, {facing: hold.facing, x: hold.x, h, on: tower.id, edge: hold.edge});
   return monster;
 }
 const punch = {...none, punch: true};
@@ -72,27 +76,55 @@ const punch = {...none, punch: true};
   check(dayPlan(40).guards <= 9 && dayPlan(40).rowsMost <= TOWER.mostRows, 'every number stops at a limit');
 }
 
-// 2. Walking and climbing: a monster climbs a building's face and cannot walk off it; jump is a hop on the street and a leap off a wall.
+// 2. Walking and climbing (ARCADE-JUNK-GIANT-CLIMB): a monster takes hold of a building only at its left or right edge,
+// climbs it straight up and down, cannot move sideways on the wall, crosses only on the roof and climbs down the other
+// edge; jump is a hop on the street and a leap off a wall or a roof.
 {
   const go = quiet(), monster = go.monsters[0], tower = go.towers[0];
-  monster.x = tower.left - 20;
+  const [left, right] = holdsOf(tower);
+  equal([left.x, left.facing, right.x, right.facing], [tower.left - MONSTER.edge, 1, towerRight(tower) + MONSTER.edge, -1],
+    'a building has a hold beside each edge, each facing into it');
+  monster.x = tower.left - 30;
   ahead(go, [{...none, climb: 1}, none], 1);
   equal([monster.on, monster.h], [null, 0], 'away from a building, up does nothing');
-  monster.x = tower.left + 20;
+  monster.x = tower.left + tower.cols * SQUARE / 2;
   ahead(go, [{...none, climb: 1}, none], 1);
-  equal(monster.on, tower.id, 'against a building, up climbs it');
-  near(monster.h, MONSTER.climb, 1, 'at the climbing speed');
+  equal([monster.on, monster.h], [null, 0], 'in front of a building\'s middle, up takes no hold: there is no climbing the face');
+  monster.x = left.x + MONSTER.cling - 1;
+  monster.facing = -1;
+  ahead(go, [{...none, climb: 1}, none], 1);
+  equal([monster.on, monster.edge, monster.x, monster.facing], [tower.id, -1, left.x, 1], 'near the left edge, up takes the hold, facing into the building');
+  near(monster.h, MONSTER.climb, 1, 'and climbs at the climbing speed');
+  check(go.stats.holds === 1, 'a hold is counted (the first-seconds hint reads it)');
+  const x = monster.x, h = monster.h;
+  ahead(go, [{...none, move: 1}, none], 2);
+  ahead(go, [{...none, move: -1}, none], 2);
+  equal([monster.x, monster.h, monster.facing, monster.on], [x, h, 1, tower.id], 'on the wall, left and right do nothing: no sideways move, no turning');
+  ahead(go, [{...none, climb: 1}, none], (reachHeight(tower) - monster.h) / MONSTER.climb - .05);
+  check(!monster.roof && monster.h < reachHeight(tower) && monster.h > reachHeight(tower) - 4, 'it climbs straight up the wall');
+  monster.h = reachHeight(tower);
+  ahead(go, [none, none], 1);
+  equal([monster.roof, monster.h, monster.x], [false, reachHeight(tower), left.x], 'at the top of the wall, with nothing pressed, it hangs there');
+  ahead(go, [{...none, climb: 1}, none], .05);
+  equal([monster.roof, monster.h, monster.x], [true, roofHeight(tower), roofEnds(tower)[0]], 'up at the top steps onto the roof, at its left end');
+  ahead(go, [{...none, move: 1}, none], .2);
+  check(monster.roof && monster.x > roofEnds(tower)[0] && monster.facing === 1, 'on the roof it walks across');
   ahead(go, [{...none, move: 1}, none], 3);
-  check(monster.x <= towerRight(tower) + MONSTER.cling + 1e-9, 'on the face it cannot walk off it');
-  ahead(go, [{...none, climb: 1}, none], 8);
-  near(monster.h, reachHeight(tower), 1e-6, 'it stops at the top');
+  equal([monster.roof, monster.edge, monster.x, monster.facing], [false, 1, right.x, -1], 'off the roof\'s far end it climbs over onto the right edge\'s hold, facing in');
+  near(monster.h, reachHeight(tower), 1e-6, 'at the top of that wall');
   ahead(go, [{...none, climb: -1}, none], 8);
-  equal([monster.on, monster.h], [null, 0], 'down brings it back to the street');
-  ahead(go, [{...none, move: -1}, none], 4);
-  check(monster.x < towerRight(tower) - 10, 'and at the street it walks away again');
-  monster.x = 200;
-  monster.h = 0;
-  monster.on = null;
+  equal([monster.on, monster.h, monster.edge], [null, 0, 0], 'down the right edge to the street');
+  ahead(go, [{...none, move: 1}, none], .5);
+  check(monster.x > right.x, 'and at the street it walks away again');
+  // Down on the roof climbs over the nearer end; a move into the building at the top also steps onto the roof.
+  Object.assign(monster, {x: right.x, facing: -1, h: reachHeight(tower), on: tower.id, edge: 1, roof: false});
+  ahead(go, [{...none, move: -1}, none], .05);
+  check(monster.roof && monster.x <= roofEnds(tower)[1] && monster.x > roofEnds(tower)[1] - 3,
+    'a move into the building at the top of the wall steps onto the roof at its right end');
+  ahead(go, [{...none, climb: -1}, none], .05);
+  equal([monster.roof, monster.edge, monster.x], [false, 1, right.x], 'down on the roof climbs over the nearer end');
+  // Jumps.
+  Object.assign(monster, {x: 200, h: 0, on: null, edge: 0, roof: false});
   ahead(go, [{...none, jump: true}, none], .25);
   check(monster.jump > 20 && monster.air > 0, 'a jump on the street is a hop');
   ahead(go, [none, none], .6);
@@ -102,18 +134,31 @@ const punch = {...none, punch: true};
   const held = go.monsters[0].air;
   ahead(go, [{...none, jump: true}, none], .05);
   check(held > 0, 'holding jump does not hop again until it is pressed again');
-  const wall = go.towers[1];
+  const wall = go.towers[1], hold = holdsOf(wall)[0];
   ahead(go, [none, none], .6);
-  monster.x = wall.left + 20;
+  monster.x = hold.x;
   ahead(go, [{...none, climb: 1}, none], 2);
-  const before = monster.x;
   ahead(go, [{...none, jump: true}, none], .1);
   ahead(go, [none, none], 1);
   equal([monster.on, monster.h], [null, 0], 'a jump on a wall is a leap off it to the street');
-  check(Math.abs(monster.x - before) > 10, 'away from the wall');
+  check(monster.x < hold.x - 10, 'away from the building');
+  Object.assign(monster, {x: roofEnds(wall)[1], h: roofHeight(wall), on: wall.id, edge: 0, roof: true, facing: 1});
+  ahead(go, [none, none], .02);
+  ahead(go, [{...none, jump: true}, none], .1);
+  ahead(go, [none, none], 1);
+  equal([monster.on, monster.h, monster.roof], [null, 0, false], 'a jump on a roof is a leap off it');
+  check(monster.x > towerRight(wall), 'off the nearer end');
   const edge = quiet(); edge.monsters[0].x = 4;
   ahead(edge, [{...none, move: -1}, none], 1);
   check(edge.monsters[0].x >= MONSTER.left, 'the street ends at the screen\'s edge');
+  // Two buildings close together: the hold he faces into is the one he takes.
+  const pair = quiet(), giant = pair.monsters[0], [a, b] = pair.towers;
+  const between = (towerRight(a) + b.left) / 2;
+  const both = holdAt(pair, between, 1), back = holdAt(pair, between, -1);
+  check(!both || Math.abs(both.x - between) <= MONSTER.cling, 'a hold is taken only within reach of it');
+  if (b.left - towerRight(a) <= 2 * MONSTER.edge + 2 * MONSTER.cling - 2 && both && back)
+    check(both.facing === 1 && back.facing === -1, 'between two near buildings, the one he faces is the one he takes');
+  void giant;
 }
 
 // 3. A punch lands on the window in front of the fist; glass takes two punches, steel three, and a hole stays a hole.
@@ -157,11 +202,12 @@ const punch = {...none, punch: true};
 // 4. A building with two fifths of its windows holed shakes, then falls, and a monster on its face slides down unhurt.
 {
   const go = quiet(), tower = go.towers[0];
-  const monster = stand(go, tower, 5, 1);
+  const monster = stand(go, tower, 5, 0);
   drain(go);
-  for (let i = 0; i < tower.need - 1; i++) { tower.hp[i] = 0; tower.holes++; }
+  const last = windowIndex(tower, 5, 0);
+  for (let i = 0; tower.holes < tower.need - 1; i++) if (i !== last) { tower.hp[i] = 0; tower.holes++; }
   check(tower.state === 'standing', 'one window short, it stands');
-  tower.hp[windowIndex(tower, 5, 1)] = 1;
+  tower.hp[last] = 1;
   const events = ahead(go, [punch, none], .1);
   check(tower.state === 'shaking' && events.some(e => e.type === 'towerShake'), 'the last hole starts it shaking');
   check(tower.need === Math.ceil(TOWER.fallShare * tower.cols * tower.rows), 'two fifths of its windows');
@@ -173,7 +219,7 @@ const punch = {...none, punch: true};
   equal([tower.state, monster.on, monster.h], ['down', null, 0], 'a monster hanging on it is down at the street, and no worse for it');
   check(monster.health >= health - HEALTH.drain * 1.2 - 1e-9, 'unhurt');
   equal(go.stats.towers, 1, 'one building down');
-  check(!standing(go).includes(tower) && towerAt(go, tower.left + 20) === null, 'and it can no longer be climbed');
+  check(!standing(go).includes(tower) && holdAt(go, holdsOf(tower)[0].x, 1)?.tower !== tower.id, 'and it can no longer be climbed');
 }
 
 // 5. Eating heals: a person or food in a window is eaten by the punch, harm hurts, and nothing heals past a full bar.
@@ -183,8 +229,8 @@ const punch = {...none, punch: true};
     ['beans', HEAL.beans, SCORE.food], ['pie', HEAL.pie, SCORE.food], ['ham', HEAL.ham, SCORE.food]];
   let col = 0;
   for (const [type, healed, points] of cases) {
-    const monster = stand(go, tower, 3, col % tower.cols);
-    const index = windowIndex(tower, 3, col % tower.cols);
+    const monster = stand(go, tower, 2, col % tower.cols);
+    const index = windowIndex(tower, 2, col % tower.cols);
     tower.folk[index] = {type, kind: type === 'pie' || type === 'ham' || type === 'beans' ? 'food' : 'person', seconds: 0, cooldown: 99, x: 0, y: 0};
     tower.hp[index] = 2;
     monster.health = 40;
@@ -204,10 +250,10 @@ const punch = {...none, punch: true};
   check(monster.health <= HEALTH.max, 'a full bar stays full');
   ahead(go, [none, none], .3);
   for (const [type, harm, stun] of [['wire', HARM.wire, HEALTH.wireStun], ['dynamite', HARM.dynamite, HEALTH.stun], ['cactus', HARM.cactus, HEALTH.stun]]) {
-    const hurt = stand(go, tower, 4, 1);
+    const hurt = stand(go, tower, 4, 0);
     hurt.health = 80;
     hurt.stun = 0;
-    const index = windowIndex(tower, 4, 1);
+    const index = windowIndex(tower, 4, 0);
     tower.hp[index] = 2;
     tower.folk[index] = {type, kind: 'harm', seconds: 0, cooldown: 99, x: 0, y: 0};
     const events = ahead(go, [punch, none], .02);
@@ -596,6 +642,68 @@ function GUARDRANGE() { return 130; }
     check(count && boxes.length === 2 && boxes.every(box => !overlaps(box, count) && box.y + box.h <= h),
       `at ${w} by ${h}, both continue boxes sit clear of the day's count, inside the window`);
   }
+}
+
+// 14. ARCADE-JUNK-GIANT-CLIMB: what the fist reaches from a hold, from the roof and from the street; the first day's
+// banner teaches the keys and a punch skips it; and a building comes down in reasonable time.
+{
+  const go = quiet(), tower = go.towers[0], monster = go.monsters[0];
+  const at = () => { const aim = punchTarget(go, monster); return aim && [aim.tower.id, aim.row, aim.col]; };
+  stand(go, tower, 6, 0);
+  equal([monster.edge, monster.facing, at()], [-1, 1, [tower.id, 6, 0]], 'from the left hold the fist reaches the edge column, facing in');
+  tower.hp[windowIndex(tower, 6, 0)] = 0;
+  equal(at(), [tower.id, 6, 1], 'and once that is a hole, the next column in');
+  tower.hp[windowIndex(tower, 6, 1)] = 0;
+  equal(at(), null, 'but no further');
+  stand(go, tower, 6, tower.cols - 1);
+  equal([monster.edge, monster.facing, at()], [1, -1, [tower.id, 6, tower.cols - 1]], 'from the right hold, the right edge column, facing in');
+  Object.assign(monster, {on: tower.id, roof: true, edge: 0, h: roofHeight(tower), x: tower.left + 15, facing: 1});
+  const col = Math.floor((monster.x + SQUARE * .6 - tower.left) / SQUARE);
+  equal(at(), [tower.id, tower.rows - 1, col], 'on the roof he punches down into the top row, in front of him');
+  tower.hp[windowIndex(tower, tower.rows - 1, col)] = 0;
+  equal(at(), [tower.id, tower.rows - 2, col], 'and through a hole there into the row below');
+  monster.facing = -1;
+  check(at()[2] < col, 'turned the other way, the column behind');
+  Object.assign(monster, {on: null, roof: false, h: 0, x: tower.left + 5 - MONSTER.reach, facing: 1});
+  equal(at(), [tower.id, Math.floor(MONSTER.fistY / SQUARE), 0], 'on the street, the window in front of the fist');
+  // The first day's banner is longer and a punch (after its first second) skips it; later days keep theirs.
+  const fresh = newGo(5);
+  check(fresh.phase === 'banner' && fresh.phaseSeconds === FIRST_BANNER_SECONDS, 'the first day opens on its longer banner');
+  ahead(fresh, [punch, none], .5);
+  check(fresh.phase === 'banner', 'a punch in its first second does not skip it');
+  ahead(fresh, [none, none], .6);
+  ahead(fresh, [punch, none], .05);
+  ahead(fresh, [none, none], .05);
+  check(fresh.phase === 'play', 'a punch after that does');
+  check(fresh.stats.holds === 0, 'no hold taken yet: the first hint is still to show');
+}
+
+// 15. ARCADE-JUNK-GIANT-CLIMB: Kyle's play-tester saw no building fall in seven minutes. The scripted player, its
+// health kept up so only the time is measured, brings the first building down on day 1 well inside 90 seconds, and
+// the later days' longer, guarded buildings take longer but still fall.
+{
+  const times = {};
+  for (const day of [1, 3, 6]) {
+    const firsts = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const go = newGo(seed * 7919), bot = createBot();
+      if (day > 1) { go.phase = 'count'; go.phaseSeconds = 0; go.day = day - 1; stepGo(go, [none, none]); }
+      let seconds = 0, first = null;
+      while (seconds < 300 && first === null && !go.over) {
+        const events = stepGo(go, [bot(go), none]);
+        if (go.phase === 'play') seconds += STEP_SECONDS;
+        if (go.monsters[0].health < 30) go.monsters[0].health = HEALTH.max;
+        if (events.some(e => e.type === 'towerShake')) first = seconds;
+      }
+      firsts.push(first ?? Infinity);
+    }
+    firsts.sort((a, b) => a - b);
+    times[day] = firsts[firsts.length >> 1];
+    check(firsts.every(Number.isFinite), `on day ${day} a building comes down in every go (${firsts.length} goes)`);
+  }
+  check(times[1] < 90, `day 1: the first building falls inside 90 seconds (median ${times[1].toFixed(0)} s)`);
+  check(times[6] < 120 && times[6] >= times[1], `day 6: later and still inside two minutes (median ${times[6].toFixed(0)} s)`);
+  console.log(`  first building down, median of 20 goes: day 1 ${times[1].toFixed(0)} s, day 3 ${times[3].toFixed(0)} s, day 6 ${times[6].toFixed(0)} s`);
 }
 
 console.log(`Junk Giant rules: ${checks} checks passed.`);
