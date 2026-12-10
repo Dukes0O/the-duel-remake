@@ -66,8 +66,9 @@ lines) was replaced when Kyle reshaped the card the same day. Nothing of it was 
 - By hand on the laptop: a Director command from this `lane/` branch was refused; a hand drive's `start` without a booking was refused with
   the request command; with an approved booking `--as` it started, printed `difficulty: hard` at every step, set it back after the page
   was changed to easy, followed the Chrome, and `stop` gave the turn back.
-- The lane tier, `test-repo-hygiene` and the build: results below.
+- The four guards (`src/test.js`, `test-replays`, `test-combat-replays`, `test-world-composition`), `test-repo-hygiene`, `test-full-check`, `test-test-runner` and `npm run build` pass on the final code (e255f04da, with current `integration/wasteland` merged in).
 - **Still owed (the card's last line):** one real afternoon with two lines and Tamsin using it; the note for that afternoon says whether
   anyone waited wrongly. Not done.
-
-(results of the lane tier and the build are added below)
+- **One failure, seen and not mine:** `tools/test-combat-balance.mjs` failed (34 of 34 checks) in the lane tier and again when run beside
+  other suites at `--jobs 3`, and passed (34 of 34) when run alone, twice, once through `run-tests`. This branch changes nothing it
+  reads, and the failures are an import that did not complete under load. A card for the flake is the Director's to decide.
