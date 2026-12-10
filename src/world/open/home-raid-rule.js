@@ -15,7 +15,7 @@ import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
 import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, HOME_SNEAK, homeTowerHeight,
   HOME_RAID_WAVES as W, HOME_KEEPER_WORDS} from './content/home-ground.js';
 import {createHoldout, stepHoldout, holdoutDraw} from './holdout-rule.js';
-import {stepKeepers, noteSaw, blindOf} from './home-keepers-rule.js';
+import {stepKeepers, noteSaw, blindOf, homeDefencePoints, defenceRiders} from './home-keepers-rule.js';
 import {HOLDOUT, HOLDOUT_CUES, HOLDOUT_GROUPS, HOLDOUT_RIDERS} from './content/holdouts.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
@@ -51,6 +51,13 @@ export function raidSideName(home, seed) {
   return HOME_SIDES[rng.int(0, 3)];
 }
 
+// RADIO-RAID-MATCHES-DEFENCE: how many riders the standing defence adds to a real raid at this word (Hetty's call names it).
+export function raidBiggerBy(home, difficulty, word) {
+  if (!word || raidWord(word) === 'Watching') return 0;
+  const rows = defenceRiders(homeDefencePoints(home));
+  return rows.first.length + rows.later.length;
+}
+
 export function startHomeRaid(home, seed, test, difficulty = 'medium', word = null) {
   const rng = makeRng(seed ^ Math.imul(home.raids.won + home.raids.lost + home.raids.sittings + 1, 0x1b873593));
   const b = homeBounds(home), side = rng.int(0, 3), h = side === 0 || side === 2;
@@ -62,6 +69,9 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium', word = nu
   const kinds = test ? ['bike'] : ['bike', 'bike', 'buggy'];
   if (!test && home.rats?.raids > 0) kinds.push('bike');
   if (!test && vaneRaidExtra(home)) kinds.push('bike');
+  // RADIO-RAID-MATCHES-DEFENCE: the defence standing now sizes the war party (a real raid with the word above Watching only).
+  const defence = !test && word && raidWord(word) !== 'Watching' ? defenceRiders(homeDefencePoints(home)) : null;
+  if (defence) kinds.push(...defence.first);
   const id = `home-raid/${home.raids.sittings}/${home.raids.won + home.raids.lost}/${test ? 'test' : 'real'}`;
   const riders = kinds.map((kind, index) => {
     const offset = test ? 0 : index === 0 ? -3.5 : index === 1 ? 3.5 : index >= 3 ? 7.5 + (index - 3) * 4 : 0;
@@ -76,6 +86,7 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium', word = nu
   // Watching on Easy or Medium carries nothing new either, so it is the raid as built, field for field.
   const waves = test || !word ? 1 : raidWaveCount(word, difficulty);
   if (waves > 1) raid.waves = waves;
+  if (defence && (defence.first.length || defence.later.length)) raid.defence = defence;
   if (!test && word && raidWord(word) !== 'Watching') raid.word = raidWord(word);
   return raid;
 }
@@ -445,9 +456,9 @@ export function homeApproaches(home, raid, seed) {
 }
 
 // Wave k after the first brings the Road Rats' row k for the difficulty (rows from 0), so War party ends on the last push.
-export function homeRaidRows(waves, difficulty) {
+export function homeRaidRows(waves, difficulty, added = []) {
   const table = HOLDOUT_GROUPS['road-rats'].waves[holdoutLevel(difficulty)];
-  return Array.from({length: Math.max(0, waves - 1)}, (_, n) => table[Math.min(n + 2, table.length - 1)]);
+  return Array.from({length: Math.max(0, waves - 1)}, (_, n) => [...table[Math.min(n + 2, table.length - 1)], ...added]);
 }
 
 export function homeHoldoutPlace(home, raid, seed, difficulty) {
@@ -460,7 +471,7 @@ export function homeHoldoutPlace(home, raid, seed, difficulty) {
 function startRaidWaves(home, raid, view, seed, events) {
   const level = holdoutLevel(view.difficulty);
   let holdout = createHoldout({seed, group: 'road-rats', difficulty: level, id: raid.id + '/w',
-    place: homeHoldoutPlace(home, raid, seed, level), waves: homeRaidRows(raid.waves, level),
+    place: homeHoldoutPlace(home, raid, seed, level), waves: homeRaidRows(raid.waves, level, raid.defence?.later),
     firstHorn: HOLDOUT.breathSeconds});
   // RADIO-HOME-KEEPERS: with Lug moved in to Home Ground, the Rats' last wave is led by their leader and not by Lug.
   if (view.homeRadio && hasHomeFolk(home, 'lug')) holdout = {...holdout, riders: holdout.riders.map(rider =>

@@ -11,10 +11,10 @@ import {cpus} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {probeHome, keeperHome, KEEPER_FOLK, playHomeRaid, measureHome} from './holdout-home-player.mjs';
 import {keeperPosts, stepKeepers, newKeepers, noteSaw, afterRaidLine, carryAt, carryOver, keeperFigures, blindOf, sideOf,
-  KEEPER_CUES} from '../src/world/open/home-keepers-rule.js';
-import {startHomeRaid, stepHomeRaid, raidSideName, openHomeSitting, fireHomeTower} from '../src/world/open/home-raid-rule.js';
+  KEEPER_CUES, homeDefencePoints, defenceRiders} from '../src/world/open/home-keepers-rule.js';
+import {startHomeRaid, stepHomeRaid, raidSideName, openHomeSitting, fireHomeTower, homeRaidRows, raidBiggerBy} from '../src/world/open/home-raid-rule.js';
 import {HOME_KEEPERS as K, HOME_CROSSBOW} from '../src/world/open/content/home-folk.js';
-import {HOME_KEEPER_WORDS as WORDS, HOME_CUES, HOME_TANK} from '../src/world/open/content/home-ground.js';
+import {HOME_KEEPER_WORDS as WORDS, HOME_CUES, HOME_TANK, HOME_RAID_DEFENCE as DEFENCE} from '../src/world/open/content/home-ground.js';
 import {keepersLookRows} from '../src/world/open/looks/home-keepers-look.js';
 import {HOME_SIDES} from '../src/world/open/content/home-bounds.js';
 import {buildInLand, groundPoint, groundCentre, pieceInLand, gateOf} from '../src/world/open/home-rule.js';
@@ -382,14 +382,60 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
   ok(/createKeepersLook/.test(source('world/open/looks/home-ground-look.js')), 'Home Ground\'s look carries it');
 }
 
+// ---- RADIO-RAID-MATCHES-DEFENCE: the war party grows with the defence standing ---------------------------------------------------------
+{
+  const worth = DEFENCE.worth.posts;
+  same(homeDefencePoints(probe), 0, 'a bare ground has no defence points');
+  same(homeDefencePoints(keeperHome(probe, {folk: ['hetty'], second: false})), 0, 'Hetty\'s mast is a call and holds nothing, so she is worth none');
+  same(homeDefencePoints(full), ['finch', 'rook', 'wren', 'slack', 'mr-penny', 'growers', 'dace', 'lug'].reduce((sum, id) => sum + worth[id], 0),
+    'every keeper at post is worth the table\'s points, one for each');
+  same(homeDefencePoints(keeperHome(probe, {second: false})), homeDefencePoints(full) - worth.rook - worth.wren,
+    'a keeper whose post stands empty (no second tower) is worth nothing');
+  same(homeDefencePoints(keeperHome(probe, {folk: ['slack'], second: false, gate: false})), 0, 'Slack with no gate to hold is worth nothing');
+  same(homeDefencePoints(keeperHome(probe, {braced: true, folk: ['hetty'], second: false})), DEFENCE.worth.bracedFence, 'a whole braced fence is worth its row in the table');
+  const half = {...probe, pieces: probe.pieces.map((piece, n) => piece.kind === 'panel' && n % 2 ? {...piece, level: 2} : piece)};
+  const share = half.pieces.filter(piece => piece.kind === 'panel' && piece.level === 2).length / half.pieces.filter(piece => piece.kind === 'panel').length;
+  ok(Math.abs(homeDefencePoints(half) - DEFENCE.worth.bracedFence * share) < 1e-9, 'a part-braced fence is worth that share');
+  same(homeDefencePoints({...probe, builds: probe.builds.map(row => row.kind === 'tower' ? {...row, level: 2} : row)}), DEFENCE.worth.bracedTower,
+    'a braced tower is worth its row in the table');
+  // The riders the points add: cumulative, in the table's order, none for no points.
+  same(defenceRiders(0), {first: [], later: []}, 'no points add no riders');
+  const tiers = DEFENCE.tiers;
+  ok(tiers.every((tier, n) => n === 0 || tier.at > tiers[n - 1].at), 'the tiers rise');
+  for (const [n, tier] of tiers.entries()) {
+    same(defenceRiders(tier.at), {first: tiers.slice(0, n + 1).flatMap(row => row.first), later: tiers.slice(0, n + 1).flatMap(row => row.later)},
+      `points ${tier.at} bring tiers 1 to ${n + 1}`);
+    same(defenceRiders(tier.at - .5).later, tiers.slice(0, n).flatMap(row => row.later), `half a point short of ${tier.at} brings only the tiers below`);
+  }
+  ok(tiers.some(tier => tier.later.includes('ram-truck')), 'past a point a heavier vehicle joins the waves');
+  ok(homeDefencePoints(full) >= tiers.at(-1).at, 'every keeper at post reaches the last tier');
+  // The raid reads it once, at its start. Only a real raid with the word above Watching grows.
+  const sittings = {...full, raids: {...full.raids, sittings: 5}}, bare = {...probe, raids: {...probe.raids, sittings: 5}};
+  for (const difficulty of ['easy', 'medium', 'hard']) {
+    const asBuilt = startHomeRaid(bare, 7, false, difficulty, 'War party'), grown = startHomeRaid(sittings, 7, false, difficulty, 'War party');
+    same(asBuilt.defence, undefined, `${difficulty}: a bare ground's raid carries no defence`);
+    same(grown.riders.length, asBuilt.riders.length + defenceRiders(homeDefencePoints(sittings)).first.length, `${difficulty}: wave 1 gains the first riders`);
+    same(grown.defence, defenceRiders(homeDefencePoints(sittings)), `${difficulty}: the raid keeps the riders for its later waves`);
+    same(startHomeRaid(sittings, 7, false, difficulty, null).riders.length, asBuilt.riders.length, `${difficulty}: with the switch off (no word) the raid is as built`);
+    same(startHomeRaid(sittings, 7, false, difficulty, 'Watching').defence, undefined, `${difficulty}: Watching is the raid as built`);
+    same(startHomeRaid(sittings, 7, true, difficulty, 'War party').riders.length, 1, `${difficulty}: the lesson raid is one bike`);
+    ok(raidBiggerBy(sittings, difficulty, 'War party') > 0 && raidBiggerBy(bare, difficulty, 'War party') === 0 &&
+      raidBiggerBy(sittings, difficulty, null) === 0 && raidBiggerBy(sittings, difficulty, 'Watching') === 0, `${difficulty}: Hetty's call names a bigger party only when it is`);
+    const added = grown.defence.later;
+    homeRaidRows(4, difficulty, added).forEach((row, n) => same(row, [...homeRaidRows(4, difficulty)[n], ...added], `${difficulty}: each later wave is its row and the added riders`));
+  }
+  same(homeRaidRows(3, 'easy'), homeRaidRows(3, 'easy', []), 'no added riders leave the Road Rats\' rows as they are');
+  ok(/raidBiggerBy\(record, view\.difficulty, ratsWord\)/.test(source('world/open/parts/home.js')) && /bringing more/.test(WORDS.mastBigger), 'her call adds the line when the party is bigger');
+}
+
 // ---- Sounds and words -----------------------------------------------------------------------------------------------------------------
 {
   same(Object.keys(RADIO_HOME_KEEPERS_SOUNDS).sort(), Object.values(KEEPER_CUES).sort(), 'the sound table names exactly the keepers\' cues');
   for (const [id, [from]] of Object.entries(RADIO_HOME_KEEPERS_SOUNDS)) ok(SOUND_BANK[from], `${id} is an alias of ${from}, which the game has`);
   same(RADIO_SOUNDS.RADIO_HOME_KEEPERS_SOUNDS, RADIO_HOME_KEEPERS_SOUNDS, 'the radio\'s index carries the table');
   ok(!/radio\.keepers/.test(source('sound-bank.js')), 'src/sound-bank.js is not touched');
-  const all = [WORDS.winded, WORDS.carried, WORDS.board, WORDS.mast, WORDS.warPartyNoLug, WORDS.leader, ...Object.values(WORDS.after)];
-  for (const line of all) ok(!/—|load-bearing|\bquiet|\bsilent|\bthey\b(?! ')|\bthem\b|\btheir\b/i.test(line.replace(/the Rats|Rats/g, '')) || /Rats|riders|they'll|They'll/.test(line),
+  const all = [WORDS.winded, WORDS.carried, WORDS.board, WORDS.mast, WORDS.mastBigger, WORDS.warPartyNoLug, WORDS.leader, ...Object.values(WORDS.after)];
+  for (const line of all) ok(!/—|load-bearing|\bquiet|\bsilent|\bthey\b(?! ')|\bthem\b|\btheir\b/i.test(line.replace(/the Rats|Rats/g, '')) || /Rats|riders|they'll|They'll|They've|They're/.test(line),
     'the keepers\' words keep the writing rules');
   for (const line of Object.values(WORDS.after).concat([WORDS.winded, WORDS.carried])) ok((line.match(/[.!?](?=\s|$)/g) ?? []).length <= 2, 'a line is a sentence or two, said plainly');
 }
@@ -397,14 +443,19 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
 // ---- The measurement ----------------------------------------------------------------------------------------------------------------------
 if (!process.argv.includes('--no-measure')) {
   const player = fileURLToPath(new URL('./holdout-home-keepers-measure.mjs', import.meta.url));
-  // The card's 55 to 70 band is for a bare ground, where it holds. With every keeper at post the steady player wins more
-  // (Finch's tower as built is already past 70), so that figure is recorded and the check is that the keepers help him.
-  // RADIO-RAID-MATCHES-DEFENCE grows the raid with the standing defence, and then this check goes back to asserting the band
-  // with every keeper at post (docs/board/questions/RADIO-HOME-KEEPERS.md, 13).
-  const settings = [{mode: 'player', args: [], low: 1, high: 100, say: 'the steady player with every keeper at post wins some of 100 at Easy and War party (recorded)'},
-    {mode: 'player', args: ['hetty', 'no-second'], low: 55, high: 70, say: 'the steady player on a bare ground wins 55 to 70 of 100 at Easy and War party'},
+  // RADIO-RAID-MATCHES-DEFENCE (docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md): the war party grows with the defence standing, so
+  // Easy at War party is won 55 to 70 of 100 on a bare ground and 55 to 75 with every keeper at post, and the keepers alone with
+  // the fence braced win a third or more, as the card says. Every other size and difficulty is measured on the first 30
+  // seeds, bare and with every keeper at post, and the keepers never do worse.
+  const sizes = ['easy', 'medium', 'hard'].flatMap(difficulty => ['Raiding', 'Hunting', 'War party']
+    .filter(word => !(difficulty === 'easy' && word === 'War party')).map(word => ({difficulty, word})));
+  const settings = [{mode: 'player', args: [], low: 55, high: 75, say: 'the steady player with every keeper at post wins 55 to 75 of 100 at Easy and War party'},
+    {mode: 'player', args: ['bare'], low: 55, high: 70, say: 'the steady player on a bare ground wins 55 to 70 of 100 at Easy and War party'},
     {mode: 'alone-braced', args: [], low: 33, high: 100, say: 'the keepers alone, with the fence braced, win at least a third of 100 at Easy and War party'},
-    {mode: 'alone', args: [], low: 1, high: 100, say: 'the keepers alone win some of 100 where a bare ground wins none'}];
+    {mode: 'alone', args: [], low: 1, high: 100, say: 'the keepers alone win some of 100 where a bare ground wins none'},
+    ...sizes.flatMap(({difficulty, word}) => [false, true].map(bare => ({mode: 'player', args: [...(bare ? ['bare'] : []),
+      'seeds=30', 'difficulty=' + difficulty, 'word=' + word.replace(' ', '_')], low: 0, high: 100,
+      say: `${word} ${difficulty}: the steady player on a ${bare ? 'bare ground' : 'ground with every keeper'} (recorded)`})))];
   const results = new Array(settings.length);
   let next = 0;
   await Promise.all(Array.from({length: Math.min(settings.length, Math.max(1, cpus().length))}, async () => {
@@ -414,7 +465,9 @@ if (!process.argv.includes('--no-measure')) {
     }
   }));
   settings.forEach((setting, index) => { console.log(setting.mode + (setting.args.length ? ' (' + setting.args.join(', ') + ')' : '') + ': ' + results[index].line); ok(results[index].wins >= setting.low && results[index].wins <= setting.high, setting.say); });
-  ok(results[0].wins > results[1].wins, 'the steady player does better with every keeper at post than on a bare ground');
+  ok(results[0].wins > results[1].wins, 'the steady player does better with every keeper at post than on a bare ground at Easy and War party');
+  sizes.forEach(({difficulty, word}, n) => ok(results[4 + n * 2 + 1].wins >= results[4 + n * 2].wins,
+    `${word} ${difficulty}: the steady player does no worse with every keeper at post than on a bare ground (${results[4 + n * 2 + 1].wins} of 30 with, ${results[4 + n * 2].wins} without)`));
   const bare = measureHome('War party', 'easy', 20, {home: probe, keepers: true, alone: true}).wins;
   same(bare, 0, 'a bare ground left to itself wins none of twenty');
   same(measureHome('War party', 'easy', 12, {home: keeperHome(), keepers: true, alone: true}).wins,
