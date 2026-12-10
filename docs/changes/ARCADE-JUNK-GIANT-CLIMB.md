@@ -102,7 +102,47 @@ Alongside it:
 - The tool now stops at once if its page fails to load, instead of waiting half an hour.
 - `LOOK_TRACE=1` prints the page's progress.
 
+## Frame time (the Director's addition)
+
+At the arcade merge Junk Giant once ran at 51.9 frames a second against the `arcade-games` floor of 55, while the
+laptop was busy. Measured alone, it ran at 55.0 to 56.3. Two causes, and what changed:
+
+- **The guard stepped in too late.** The scene lowers its resolution when frames come slowly, but "slowly" meant over
+  19 ms a frame (under about 52 a second), so between 52 and 55 it did nothing. It now steps in over 17.4 ms (under
+  about 57.5 a second), so under load it lowers the resolution before the floor rather than after. It climbs back
+  once frames come at the screen's rate again (under 16.8 ms), but not within eight seconds of a step down. The old
+  climb-back test (under 15 ms) could never pass on a 60 Hz screen, so a drop used to last the whole go.
+- **The shadow pass was drawn every frame.** It draws every shadow caster a second time: about 200 meshes and
+  150,000 triangles, a second set of draw calls for the script to hand over. It is now drawn every other frame; the
+  buildings stand still, and a mover's shadow a sixtieth of a second behind does not show. It is also redrawn at once
+  after any gap, such as a look-sheet picture or a tab shown again. The people and things in the windows, behind
+  glass, no longer cast shadows.
+
+Measured with the new `tools/junk-giant-frame-cost.mjs`: day 1, scripted players, 1280 by 800 at one pixel a point,
+150 timed frames after 90 to warm up, each timed to the end of its drawing. This container draws in software
+(SwiftShader), so the milliseconds are about twenty times the laptop's, and only the proportions carry over:
+
+| | Whole frame (mean) | Script's own work handing it over (mean, p95) |
+| --- | --- | --- |
+| Before | 365 to 380 ms | 5.0 ms, 8.6 ms |
+| After | 349 to 373 ms | 4.5 ms, 11.0 ms |
+| Shadows off altogether (for scale) | 225 to 235 ms (33 to 40% less) | 3.9 ms, 7.8 ms |
+
+The HUD costs 0.2 to 0.3 ms. Plain PCF shadows in place of soft PCF save nothing. Taking the shadow lookups off the
+far backdrop saves nothing. In software, the shadows' cost is almost all shading pixels, which only the guard's lower
+resolution reduces; the halved shadow pass shows here as about 4%, inside the noise. On the laptop's graphics card,
+drawing the casters again is a larger share, but I cannot measure that here. So the headroom this change certainly
+buys is the guard's: at 57 frames a second it starts to buy time back. The frame rate itself is the laptop's to
+measure:
+
+```bash
+node tools/browser-harness.mjs scenario arcade-games --headed
+```
+
+It should be run twice: alone, and with other work running as it was at the merge.
+
 ## What is left
 
 - A hand drive at the laptop: Kyle or Gratian climbs, crosses and brings a building down on day 1.
-- The headed `arcade-games` scene runs on the laptop at the merge.
+- The headed `arcade-games` scene runs on the laptop at the merge, alone and under load. Its frame rate goes in this
+  note.

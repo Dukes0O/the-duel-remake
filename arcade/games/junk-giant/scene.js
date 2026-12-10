@@ -73,6 +73,10 @@ export function createScene(win, doc) {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // ARCADE-JUNK-GIANT-CLIMB (frame time): the shadows are drawn every other frame. The buildings stand still and a
+  // mover's shadow a sixtieth of a second behind it does not show; the shadow pass was a third of a frame.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   // The street hides whatever sinks below it: a falling building goes down into its own dust.
   renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), .4)];
   renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
@@ -194,9 +198,12 @@ export function createScene(win, doc) {
 
   // Holding the frame time: if frames come slower than the screen wants for a second and a half, the picture is drawn
   // at a lower resolution (down to two thirds of a point a pixel); when they come quickly again it climbs back. If they
-  // are still slow at the lowest resolution, the shadows (the costliest pass) are drawn at half the detail and every
-  // other frame, for the rest of the go. Neither change builds a shader again, so neither holds a frame.
-  const pace = {sum: 0, count: 0, since: 0, last: null, lightShadows: false, frame: 0};
+  // are still slow at the lowest resolution, the shadows (the costliest pass) are drawn at half the detail for the rest
+  // of the go. Neither change builds a shader again, so neither holds a frame.
+  // ARCADE-JUNK-GIANT-CLIMB: slow means under about 57 frames a second (it was under 52), so with other work running on
+  // the laptop the game steps down before it falls below the arcade's floor of 55, not after.
+  const SLOW = 17.4;
+  const pace = {sum: 0, count: 0, since: 0, last: null, lightShadows: false, frame: 0, dropped: -1e9};
   function holdFrameTime(now) {
     if (pace.last != null) {
       const ms = now - pace.last;
@@ -208,16 +215,17 @@ export function createScene(win, doc) {
     const mean = pace.sum / pace.count;
     pace.sum = pace.count = 0;
     pace.since = now;
-    if (mean > 19 && ratio > .67) { ratio = Math.max(.67, ratio * .85); fit(); }
-    else if (mean > 19 && !pace.lightShadows) {
+    if (mean > SLOW && ratio > .67) { ratio = Math.max(.67, ratio * .85); pace.dropped = now; fit(); }
+    else if (mean > SLOW && !pace.lightShadows) {
       pace.lightShadows = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
-      renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
     }
-    else if (mean < 15 && ratio < most) { ratio = Math.min(most, ratio * 1.1); fit(); }
+    // Back up once frames come at the screen's own rate again (a 60 Hz screen never gives better than 16.7 ms), but not
+    // within eight seconds of a step down, so a busy moment does not set it see-sawing.
+    else if (mean < SLOW - .6 && ratio < most && now - pace.dropped > 8000) { ratio = Math.min(most, ratio * 1.1); fit(); }
   }
 
   function setPlace(place, bonus, playing) {
@@ -348,14 +356,17 @@ export function createScene(win, doc) {
     return group;
   }
 
+  // People and things in the windows stand behind glass inside a building: their shadows never show, so they cast none.
+  const noShadow = object => { object.traverse(item => { item.castShadow = false; }); return object; };
   function folkObject(folk) {
     if (folk.kind === 'person') {
       const made = body(FOLK_MODELS[folk.type] ?? 'jax', folk.type === 'guard' ? 'aim' : folk.type === 'worker' ? 'idle' : 'haul', folk.type === 'guard' ? 1 : .8, true);
       if (!made) return null;
       made.object.scale.setScalar(SIZES.inWindow);
+      noShadow(made.object);
       return made;
     }
-    const object = outlined(thing(folk.type), OUTLINE.thing);
+    const object = noShadow(outlined(thing(folk.type), OUTLINE.thing));
     object.scale.setScalar(SIZES.thing);
     return {object, mixer: null};
   }
@@ -710,13 +721,16 @@ export function createScene(win, doc) {
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
 
     effects.update(clock);
-    if (pace.lightShadows && pace.frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    // Every other frame, and at once after a gap (a look sheet's picture, a tab shown again).
+    if (pace.frame++ % 2 === 0 || !(dt > 0 && dt < .05)) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
 
   return {
     renderer,
     camera,
+    // The three.js scene, for the look and frame-cost tools.
+    scene,
     assets,
     // Loads what the first day needs: the page waits for it before it tells the cabinet it is ready.
     // `opening` is the go the page will open with, if it knows it, so its first day is ready too.
