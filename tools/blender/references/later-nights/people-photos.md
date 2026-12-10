@@ -25,3 +25,9 @@ One set: five calls, first take of each. Compared all five: same face, hat, frin
 Very old, thin and upright. Prompt: narrow lined face, grey eyes, silver hair in a small bun, faded taupe lightweight threadbare coat, grey scarf wound twice with two front tails, dark narrow skirt and worn low brown lace-up boots. Chalk dust on her left forearm sleeve only. Her chalk stick is built later; hands stay empty.
 
 One set: five calls, first take of each. Compared face and profile, bun, scarf wraps, coat/skirt lengths, boots and left-sleeve chalk across the set. All agree; both sleeve silhouettes are clear in the profile and the rear keeps the chalk on her left. Body views use the same adult registration.
+
+## Old Smoke
+
+Old, heavy and broad. Prompt: broad lined face, grey stubble and hair, soot-black wide-brim felt hat, long charcoal coat stiff with soot to the ankle hem, grimy waistcoat, dark trousers and heavy boots. Keep the face shaded in the bodies; use soft fill under the brim in the head studies so the eyes, nose, mouth and chin can be carved. Empty bare hands.
+
+One set: seven calls. Front took two tries to open the curled hands; rear took two to show the backs of the hands. Left body and both heads took one each. Compared all five accepted views: hat crown and broad brim, grey hair/stubble, face, heavy belly, coat width and ankle length, waistcoat and boots agree. The head studies show the whole hat and a readable face; all body heights and soles share adult registration.

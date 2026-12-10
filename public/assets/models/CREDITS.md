@@ -232,3 +232,5 @@ Clinker's boy: five fictional studio views generated with Codex built-in image g
 Bo: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
 
 Miss Quill: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
+
+Old Smoke: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.

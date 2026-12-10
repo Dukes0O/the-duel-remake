@@ -4060,6 +4060,36 @@
           "sha256": "3a0abdf0e22de9f02391289ae17c7d10c91fca132998498e51a8e290ff0bc02f"
         }
       ]
+    },
+    {
+      "id": "old-smoke-later-nights",
+      "character": "Old Smoke",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-front.jpg",
+          "sha256": "f47824c8b0e37187bd2e2fec703621cca0fa6a2dd4f4e2a27c1372f71b3fc22b"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-left.jpg",
+          "sha256": "9e95e034df8b14bd845dd15acd75c9e342a2e0bc41fcef0cc31ecef9ea8e0d1c"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-rear.jpg",
+          "sha256": "399c41aa778ddc3ad61521f132e84a7a7ab03e85e2128af329fd03bc41d4d008"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-head-front.jpg",
+          "sha256": "e8973c4ebe52b36d58d390dc68351126c6283c07b49ba376c9f485c6d6ce9b63"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-head-left.jpg",
+          "sha256": "b59e2bb4a661946200f68e96e56538ff09f46f7bfa921e14de21815ebf0bd2ac"
+        }
+      ]
     }
   ]
 }
