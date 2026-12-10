@@ -9,3 +9,8 @@ Switch and scope: use the existing arcade-preview dev switch, since games cannot
 cabinet remains preview-only. Options were a new cabinet message/switch or the existing gate. Pick: the existing
 gate; no cabinet, feature-flag or saved-progress changes are needed. Files: Raider Run's rules, scene, HUD,
 sounds, its rules suite and simulation driver, plus this card and its change note.
+
+Collection after the first rules run: an idle car caught drifting crates and cleared stage 1, breaking the existing
+under-three-minute idle contract. Options: weaken that assertion, reduce all upgrades, or require steering over
+the crate. Pick: steering (nonzero car velocity) at collection. The card explicitly asks for driving over pickups;
+no idle reward is needed. Keep the assertion and the satisfying weapon strength.

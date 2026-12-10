@@ -33,7 +33,8 @@ On stages 1 and 2 every fourth destroyed enemy drops a crate; on stages 3 and 4 
 in every scripted truck group always drops one, without doubling a rhythm drop. Both difficulties use this rhythm.
 The cycle restarts each stage, drops use no extra random draws, and bosses keep their existing rewards.
 Crates drift at 18 points per second, stay inside the car's reachable width, and collect within 15 points by driving
-over them (no magnet). A capped kind advances the next unfinished kind instead; at all caps it celebrates FULL POWER.
+over them while steering (no magnet or idle collection). A capped kind advances the next unfinished kind instead;
+at all caps it celebrates FULL POWER.
 
 Levels belong to the collecting car, nearest wins (first car breaks an exact tie), and persist between stages of
 this go. A late join starts at zero. Raider Run has health and a wreck, not spare lives: a wreck removes exactly
