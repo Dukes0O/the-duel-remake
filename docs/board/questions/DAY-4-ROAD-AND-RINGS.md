@@ -1,5 +1,10 @@
 # Questions on DAY-4-ROAD-AND-RINGS
 
+## Answered
+
+The director answered on 10 December 2026: all three picks stand (sign the bend; leave the forge lane with a width test; move the
+Boneyard ring 40 m back). The answer is in the card on integration.
+
 Claude (cloud line "Day 3 mends"), 10 December 2026. The line has carried on with each pick below. None of these needs Kyle.
 
 ## 1. Ease the bend or sign it

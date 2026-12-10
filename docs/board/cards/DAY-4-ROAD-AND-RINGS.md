@@ -29,3 +29,10 @@ Built on `cloud/DAY-4-ROAD-AND-RINGS`; the change note is `docs/changes/DAY-4-RO
    loaded flatbed drives it without stopping. Nothing moved; the laptop is asked for the spot if it wedges again.
 3. **Mended.** The Boneyard ring stood 3.6 m from a wreck; it stands 36.5 m from every wreck now, and the truck drove home from it
    without reverse.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-ROAD-AND-RINGS.md` on `cloud/DAY-4-ROAD-AND-RINGS`)
+
+All three picks stand. The bend is signed (a named marker and one radio word, 450 m short, above 70 km/h), with no roads
+redrawn. The forge lane is left as it is, with its width held in a test; the laptop's Day 4 drive tries the flatbed again,
+and if it wedges, it reports the exact spot for a round 2. The Boneyard ring moves 40 m back along the road, clear of every
+wreck.
