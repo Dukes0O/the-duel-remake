@@ -218,13 +218,28 @@ running on the laptop. `hand-drive.mjs raid` no longer started the raid: the job
   `renderer.render` itself taking 125 to 290 ms at 79 to 87 s and 145 to 153 s; at 49 s and 73 s nothing in the game or the
   render call was over 40 ms. The same times came up with the town switch off, so it is not that. Not measured on a quiet laptop.
 
-### Night 5
+### Night 5 (played the same day, once a way was found to move talks on)
 
-Only the start was seen: Cinder at the hearth, the walk to the gate and Clinker's boy. The EMBERS tile now sits clear of the logo
-and shrinks to "EMBERS 2" in a talk (NIGHT-5-SCREENS). The hand drive could not go on: the tool cannot move a talk on. An Enter
-pressed through the tool landed on the pause screen's buttons and once started the job again. The bridge road, the East Road's
-lines and the cold ending were not played, so none of NIGHT-5-ROADS, NIGHT-5-COLD-ENDING or NIGHT-5-ENDING-PAGES has been seen by
-hand yet.
+**How.** `hand-drive.mjs` with `hidden-road`, `story-choices`, `story-night-5`, `story-day-4`, `crew-gear`, `ash-vehicles`. The tool
+could not move a talk on (an Enter through it landed on the pause screen and once restarted the job), so a talk was moved on by an
+Enter key event sent to the page, and a choice by clicking its button, in an eval that lets the game run. On-foot "reach" steps were
+done by placing the fighter on the marker. The bridge road was driven (a steering loop reading the route's points), after a first
+pass that missed one point; the East Road was driven only as far as the falling-behind test; the cold road's last markers were
+driven. The branch: the peace talks to the parley, "Get off my road", "Stand on the East Road", the last night's town raid, the
+cold road, the cold-town ending.
+
+**Seen and good**
+- The EMBERS tile clears the logo and shrinks to "EMBERS 2" in a talk; at the ending it is gone and nothing covers the page.
+- The bridge road is about 1.4 km, 35 s at speed. Clinker's pot-light shows as a warm point on the horizon from far off, so the
+  road has a goal. Clinker's scene on the bridge, lit by the pot, is among the best in the game.
+- East Road: the caption says "Follow Big Bess. Ram the glowing door, or shoot it while it glows." Driving 330 m ahead of her, the
+  subtitle "Moss: Bess is falling behind, so get back to her before the furnace finds her." comes up and the marker moves to her.
+- The cold-town ending reads "What people remember: You have 1 ember and 0 gas in store. That is enough for 1 night." under "The
+  cold town", with a low fire in the hearth and the town standing round it. The 30 embers beside a bonfire are gone.
+
+**Not played:** the ambush riders and the riders-on-Bess lines, breaking the furnace door, the "his fire" choice, the whole cold
+road at speed, the buggies (none met), the other endings, the ending pages' names, and Medium. The last night's town raid was left
+to run to dawn without a hand on it.
 
 ### Faults for cards
 
@@ -232,5 +247,6 @@ hand yet.
 | --- | --- |
 | DAY-4-RAID-RENDER-BURSTS | The 100 to 290 ms frames inside the raid, with `renderer.render` the slow call; measure on a quiet laptop with a GPU profile and find what is drawn at those moments |
 | HAND-DRIVE-TALKS | A way to move a story talk on and to answer its choices from the tool, so a chapter can be played past its talks; Enter on the pause screen can start the job again |
-| NIGHT-5-SCREENS (small) | On foot, the EMBERS tile covers the line "THE LONG COLD, STEP 3" above "THE SCABLANDS" at the top left |
+| NIGHT-5-SCREENS (small) | On foot and in the car the EMBERS tile covers the line "THE LONG COLD, STEP n" above "THE SCABLANDS" (seen at steps 3, 7 and 25); the step number is the job's internal count and means nothing to a player |
+| NIGHT-5-BRIDGE-WEDGE | A car that misses one bridge-road marker gets no cue, can overshoot the end at 190 km/h and wedge in the girder trusses (0 to 4 km/h); reverse, boost and R did not free it, and the step cannot finish until the missed marker is driven back to |
 

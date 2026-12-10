@@ -26,6 +26,10 @@
 // default, 9333, belongs to whoever started first). Never save a source file the page loads while a drive is running: the
 // page reloads and the drive is lost (MACHINE-ROADS, 19 November 2026). For the same reason never serve a drive from the
 // integration folder: another session's merge there saves source files (Night 1, 2 December 2026). Use your own worktree.
+// A story talk (9 December 2026): a key through the tool can land on the pause screen and start the job again. Move a talk on
+// from an eval instead: unpause (`state.paused` then `app.togglePause()`), wait 700 ms, send `window.dispatchEvent(new
+// KeyboardEvent('keydown', {code: 'Enter', key: 'Enter', bubbles: true}))` and the matching keyup, once a second; a choice is the
+// button in `.story-options` (click it). The game keeps running while the eval waits.
 // Learnt on Night 1: a talk's buttons do not take a key or a click while the tool's pause is on, so answer with an eval
 // that unpauses (app.togglePause()) and clicks the button from a setTimeout of half a second; a road car reaches 190 km/h
 // in two seconds and turns about 110 degrees a second at walking pace, so steer with taps of 50 to 300 ms and print the
