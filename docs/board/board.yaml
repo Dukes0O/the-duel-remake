@@ -1025,6 +1025,18 @@ tasks:
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
+  - id: ARMOR-KIT-COUNTDOWN-LOAD
+    title: "A fight's kits load during the countdown, so no car runs bare after the start"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "RENDER"
+    size: "S"
+    status: "ready"
+    needs: [ARMOR-KIT-NO-BOXES]
+    locks: []
+    details: "docs/board/cards/ARMOR-KIT-COUNTDOWN-LOAD.md"
+
   - id: ARMOR-KIT-NO-BOXES
     title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
     owner: "codex"
