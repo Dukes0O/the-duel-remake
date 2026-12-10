@@ -37,3 +37,4 @@ money.
 - 2026-12-10 05:42 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 27 published (ARCADE-HOLD-WALL-START closed). Held: ARCADE-RAIDER-RUN round 3 (arcade-games failed 2 of 3 on the merged tree: paused picture, Junk Giant 54.4 fps).
 - 2026-12-10 08:00 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 29 published (NIGHT-5-LAST-NIGHT-MENDS closed). Held: ARCADE-RAIDER-RUN and ARCADE-RAIDER-RUN-SANDBAGS for ARCADE-PAUSE-AND-HEADROOM.
 - 2026-12-10 08:33 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 31 published (DAY-4-RAID-RENDER-BURSTS closed). Held: ARCADE-RAIDER-RUN and ARCADE-RAIDER-RUN-SANDBAGS for ARCADE-PAUSE-AND-HEADROOM.
+- 2026-12-10 08:38 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 32 published (HAND-DRIVE-WALK-ROUTE closed; FIRST-CUT-PLAY stays open). Held: ARCADE-RAIDER-RUN and ARCADE-RAIDER-RUN-SANDBAGS for ARCADE-PAUSE-AND-HEADROOM.
