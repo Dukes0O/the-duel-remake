@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createTown} from '../src/town/town-state.js';
-import {townJobDefinition, TOWN_HAUL_CHAPTER} from '../src/world/jobs/town-jobs.js';
 import {Duel} from '../src/game.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_PATHS} from '../src/world/jobs/gas-run.js';
 import {MULE_TWO_PLACES} from '../src/world/open/content/home-mule-jobs.js';
 import {savedRoamPoint} from '../src/world/open/save-point-places.js';
@@ -105,8 +103,5 @@ test('the saved roadside connects in both directions to all three wrecks and aut
   }
   const hose = escort.hoseFrom;
   assert.ok(reached.some(p=>canUseFrom(p,hose,2,grid)),'there is an exposed approach to the plane end of the hose');
-  const town = createTown(29,'Boneyard walking');
-  town.story = {completed:{[TOWN_HAUL_CHAPTER]:true}};
-  connected(townJobDefinition(town,'town-salvage-run').steps[0].pile.position,'repeat salvage pile');
   connected(yard,'Boneyard supply ground');
 });

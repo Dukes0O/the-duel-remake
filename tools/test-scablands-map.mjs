@@ -18,7 +18,7 @@ import {smallView, wholeView, toScreen, toLand, arrowTurn, edgeMarker, sourceRec
 import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, sightOutline, holderOf, pathLength, nearestOnLine, sliceLine, groundAlong} from '../src/world/scablands-ways.js';
 import {worldHudModel, worldMapCar, worldMapFrame, worldMapWays, waysMarkup} from '../src/world/world-hud.js';
 import {worldJobMapData} from '../src/route-map.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {createJob} from '../src/world/jobs/job-engine.js';
 
 let checks = 0;

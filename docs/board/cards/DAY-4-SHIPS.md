@@ -34,3 +34,20 @@ screen. `tools/test-day-4.mjs`, the suites naming `day-4-outing`, `story-day-4` 
 1. Besides the line about the fire lasting about five minutes, slow the pot's fade on Easy so a steady driver averaging 65 km/h arrives with some ember left. Medium and Hard stay as built.
 2. Bring the car home with the cut, rather than hiding the pill. The pill's own rule (shown only within about 300 m of the car) belongs to NIGHT-5-SCREENS; this card only brings the car home with the cut.
 3. Show the ships at the arrival, and let Imre say one full sentence of thanks before the cut.
+
+## Settled, 9 December 2026
+
+Built on `cloud/DAY-4-SHIPS`; the change note is `docs/changes/DAY-4-SHIPS.md`, the picks and one finding are in
+`docs/board/questions/DAY-4-SHIPS.md`.
+
+1. **Mended.** The line says the fire lasts about five minutes (about ten on Easy, where the cold goes at half pace; a
+   clean 65 km/h Easy drive arrives with 17 ember and both lumps alight). The card's 7.2 km was the straight-line
+   distance: the road is 9.3 km, so Medium and Hard need a steady 111 km/h, left as built by the director's pick.
+2. **Mended.** The road ends at Day 3's bend, 15 m clear of every hull, with the three ships standing in view (they stand
+   on Day 4 now). Imre says one sentence of thanks on the radio, then the cut. The ships were about 15 m from where the
+   road used to end, not 150 m; they were not drawn on Day 4.
+3. **Mended.** The cut brings the car to the gate with the player; the pill's code is untouched.
+4. **Answered, nothing changed.** The riders do come: in the real-physics run the car is rammed at 36 percent of the road
+   at 65 and at 140 km/h, because the autopilot drives straight through them. The boxed-in branch is played by an App test
+   (`tools/test-day-4.mjs`), through the hand-down and the cut.
+

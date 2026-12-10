@@ -4,7 +4,7 @@ import {Duel} from '../src/game.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
 import {createJobSolidGrid, createSolidGrid} from '../src/world/scablands-solids.js';
 
@@ -15,7 +15,7 @@ const isCar = row => row.id.startsWith('brazier-');
 const around = spot => [spot.x-8,spot.z-8,spot.x+8,spot.z+8,0];
 
 function outing(on) {
-  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':on}});
+  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true,'story-choices':on}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
     cpuDifficulty:'medium',opponents:[],job:{...definition,seed:19}}));

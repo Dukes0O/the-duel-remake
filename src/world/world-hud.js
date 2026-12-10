@@ -105,7 +105,14 @@ const readBorerKeyNames = cacheControlWords(options => {
   return Object.values(keys).every(Boolean) ? keys : null;
 });
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText, borerKeys = null} = {}, places = SCABLANDS_PLACES) {
+// DAY-4-SCREENS: the crane's lines name the car's interact, steer-right and throttle from the player's own bindings.
+const readCraneKeyNames = cacheControlWords(options => {
+  const name = action => helpBindingName('car', [action], {...options, form: 'prose'});
+  const keys = {hook: name('interact'), swing: name('steerRight'), lift: name('throttle')};
+  return Object.values(keys).every(Boolean) ? keys : null;
+});
+
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText, borerKeys = null, craneKeys = null} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -133,7 +140,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       line = step.embers > 0 ? `Embers baked: ${stepState.baked ?? 0} of ${step.embers}` : '';
       break;
     case 'day-4-crane':
-      line = day4CraneLine(stepState);
+      line = day4CraneLine(stepState, craneKeys);
       break;
     case 'haul':
       // TOWN-HAUL-JOB: to the pile until the truck sets off loaded, then to the drop.
@@ -244,8 +251,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
   const borerKeys = step?.kind === 'mesa-bore' ? readBorerKeyNames(controlOptions) : null;
+  const craneKeys = step?.kind === 'day-4-crane' ? readCraneKeyNames(controlOptions) : null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render, borerKeys}, places);
+    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render, borerKeys, craneKeys}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
   if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached &&
       ['escort', 'day-3-road', 'day-4-ships', 'day-4-girders'].includes(step?.kind))
@@ -788,7 +796,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   }
   const root = doc.createElement('section'); root.className = 'world-hud'; root.hidden = true;
   root.setAttribute('aria-label', 'Scablands job guidance');
-  root.innerHTML = `<div class="world-hud-line" role="status"><span></span><span class="world-hud-dawn-line" hidden></span></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-ember world-hud-dawn" hidden><b>DAWN</b><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
+  root.innerHTML = `<div class="world-hud-line" role="status"><span></span><span class="world-hud-dawn-line" hidden></span></div><div class="world-hud-tile" role="status" hidden><span class="world-hud-tile-count"><small>EMBERS</small><strong></strong></span><span class="world-hud-tile-heat"></span></div><div class="world-hud-prompt" role="status"></div><div class="world-hud-progress" hidden></div><div class="world-hud-truck" hidden><span></span><progress></progress></div><div class="world-hud-ember" hidden><b>EMBER</b><span class="world-hud-ember-dots" hidden></span><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-ember world-hud-dawn" hidden><b>DAWN</b><span class="world-hud-ember-bar"><i></i></span><em></em></div><div class="world-hud-brazier-arrow" role="status" hidden><i>▲</i><span></span></div><div class="world-hud-compass" aria-label="Direction to goal"><b>N</b><i></i></div>
     <section class="world-hud-minimap" aria-label="Map of the land round your car"><canvas class="world-hud-minimap-canvas" width="${SMALL_MAP.width}" height="${SMALL_MAP.height}" role="img" aria-label="Map of the land round your car"></canvas></section>
     <button class="world-hud-map-button" type="button" aria-expanded="false">M · MAP</button>
     <section class="world-hud-map" role="dialog" aria-label="Scablands map" hidden><header><b>THE SCABLANDS</b><span class="world-hud-map-sub">The whole land, north at the top. The game stands still while this is open.</span><button type="button" data-world-map-close>CLOSE</button></header>
@@ -857,6 +865,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const seenMeter = seenGauge.querySelector('progress');
   const line = root.querySelector('.world-hud-line'), compass = root.querySelector('.world-hud-compass i');
   const [topLine, dawnLine] = line.children;
+  const tile = root.querySelector('.world-hud-tile'), [tileCount, tileHeat] = [tile.querySelector('strong'), tile.querySelector('.world-hud-tile-heat')];
   const dawnGauge = root.querySelector('.world-hud-dawn');
   const dawnBar = dawnGauge.querySelector('i'), dawnNote = dawnGauge.querySelector('em');
   const prompt = root.querySelector('.world-hud-prompt'), progress = root.querySelector('.world-hud-progress');
@@ -986,13 +995,20 @@ export function createWorldHud({host, app = null, picture = null}) {
       const chapterStep = chapterJob?.steps[chapterJob.stepIndex];
       const top = model.line;
       topLine.textContent = top;
-      const dawnText = model.longCold ? [model.longCold.count, model.longCold.heat].join('\n')
-        : [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
-      line.classList.toggle('is-long-cold', model.longCold !== null);
-      line.classList.toggle('is-long-cold-hearth', model.longCold !== null && chapterStep?.id === 'hearth');
+      // NIGHT-5-SCREENS: The Long Cold's embers are one small plate under the game's logo (`.world-hud-tile`), on every screen of
+      // the night, and never a second and third line of the top caption (which grew into the rear-view mirror).
+      const dawnText = [model.raidCount, model.dawnLine].filter(Boolean).join(' · ');
+      host.classList?.toggle('in-long-cold', model.longCold !== null);
+      tile.hidden = model.longCold === null;
+      tile.classList.toggle('is-hearth', model.longCold !== null && chapterStep?.id === 'hearth');
+      if (model.longCold) {
+        const count = model.longCold.count.replace(/^EMBERS\s*/, '');
+        if (tileCount.textContent !== count) tileCount.textContent = count;
+        if (tileHeat.textContent !== model.longCold.heat) tileHeat.textContent = model.longCold.heat;
+      }
       if (dawnLine.textContent !== dawnText) dawnLine.textContent = dawnText;
       dawnLine.hidden = !dawnText;
-      line.hidden = !top && !model.longCold;
+      line.hidden = !top;
       const nextPocket = model.pocket.map(row => row.id).join('|');
       pocket.hidden = !nextPocket;
       root.classList.toggle('has-mission-pocket', !!nextPocket);
@@ -1183,7 +1199,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     dispose() {
       if (disposed) return;
       if (captionPlace) captionPlace = moveMapCaption(caption, map, captionPlace);
-      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); caption?.classList.remove('bridge-line'); host.classList?.remove('world-minimap-on'); root.remove();
+      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); caption?.classList.remove('bridge-line'); host.classList?.remove('world-minimap-on'); host.classList?.remove('in-long-cold'); root.remove();
     },
   };
 }

@@ -84,8 +84,7 @@ replaced or explicitly dropped; being idle is not permission to remove one.
 6. Hand the exact source, green lane/build evidence and review to the Integrator.
    An independent clean lane can merge after another lane without syncing
    or rerunning solely because integration advanced.
-7. Merge immediately. A clean merge does not rerun the lane tier. A conflict
-   returns to the builder for resolution, one fresh targeted lane/build and review.
+7. Merge immediately, as `docs/HOW_WE_WORK.md` section 4 describes.
    Commit board/inbox/STATUS at once and add one run-log sentence per merge.
 
 Record design, test or behavior changes, verdicts and Removed in the change
@@ -196,33 +195,10 @@ two faults a player would have met were found by hand. Rules are proved by
 checks that step the rules without driving. A way nobody has driven is driven
 by hand before it is shown.
 
-### Integrator command
+### Merging
 
-Run tools/integrate-lane.mjs from the factory checkout with explicit
---integration ROOT --lane ROOT --card ID --evidence JSON. The JSON packet has:
-
-- schema: 1, card and the exact clean lane commit;
-- lane: that commit, the targeted command as an argument array, and the original
-  --json runner result (complete green lane, jobs at most four);
-- build: that commit, command [“npm”, “run”, “build”], exitCode 0, durationMs
-  and a nonempty log path under the lane's .evidence/;
-- review: that commit, reviewer name and passed: true.
-
-Optional --metadata JSON is a map of new file contents for board.yaml,
-playtest-inbox.md and STATUS.md only. The caller owns those decisions.
-After FAC-06, closing a card removes its open entry and adds its ID to completed;
-supply that board change in the same metadata map. The script refreshes STATUS,
-adds one sentence from the actual gate/build/review and commits metadata at once.
-It never runs a gate, build, browser check, release or push. A failure after the
-source merge requires repairing its pending metadata before the next merge.
-
-Cleanup is opt-in: --recycle-owned RECEIPT --run-id ID --run-started-at ISO.
-The receipt supplies newlyCreated: true, exact lane and branch, matching runId
-and createdAt within this run. It is the caller's proof of ownership, not an
-inferred age test. Only a clean fully merged codex lane can be recycled.
-The integration-only node_modules junction is detached first. Recycle Bin has
-no permanent-delete fallback. A dry-run prune must name only this missing
-registration; otherwise stop. Retained or unrelated lanes stay.
+The merge follows `docs/HOW_WE_WORK.md` section 4, and a finished lane is removed as section 8 and
+`docs/OPERATIONS.md` describe. No script merges a lane.
 
 ### Janitor sweep
 
@@ -287,7 +263,7 @@ Integrator. Do not add daytime full-check work.
 Integrator: validate exact clean lane evidence, same repository and one review;
 merge promptly. A clean union keeps its existing green evidence. Send a conflict
 back for one fresh lane/build after its fix. Commit one run-log sentence and
-shared metadata immediately. Recycle only caller-proven newly created clean lanes.
+shared metadata immediately. Remove a finished lane as HOW_WE_WORK section 8 and OPERATIONS describe.
 
 Full check: Claude's, not Codex's (Kyle, 18 November 2026, to save Codex's allowance). The Windows task runs
 `node tools/full-check.mjs --idle-awake --no-push` once a day; Claude reads the report, names the first merge after the

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {forgeHoldView, townEndingMiddle, townEndingView, townThiefStand, townEveningAmount, TOWN_ENDING_VIEW} from '../src/world-job-camera.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {brandThiefPose, BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {raiseCameraOutOfSolids} from '../src/camera-clearance.js';
-import {FORGE, forgePlan} from '../src/world/forge-look.js';
+import {FORGE, createForge, forgePlan} from '../src/world/forge-look.js';
 import {LAND} from '../src/world/scablands-names.js';
 
 const plan = forgePlan(), ground = (x, z) => x * .01 + z * .02;
@@ -91,4 +91,24 @@ console.log('Forge hold camera geometry and solid clearance passed.');
   assert.equal(townEveningAmount(state({brand: true}, {dusk: .4, townEnding: true, endingElapsed: 2.5})), 1);
   assert.equal(townEveningAmount(state({brand: true}, {dusk: 3})), 1);
   console.log('The evening belongs to Light the Town alone.');
+}
+// NIGHT-5-COLD-ENDING (kept from test-everburn-job4, removed with the Everburn jobs): the ending pictures name the hearth's embers
+// (share = embers / 4). Two embers must light the forge's named flames (the middle tongue is renamed for the Hot Delivery), one ember
+// does not, and a dead hearth is drawn as a grate of ash that a fire in the hearth covers.
+{
+  const forgeView = createForge({heightAt: () => 0});
+  const namedFlames = () => forgeView.group.getObjectsByProperty('name', 'Forge flame').filter(flame => flame.visible && flame !== forgeView.flame).length;
+  forgeView.gas(1 / 4); forgeView.animate(0);
+  assert.equal(namedFlames(), 0, 'one ember lights only the middle tongue (forge.flame)');
+  forgeView.gas(2 / 4); forgeView.animate(0);
+  assert.ok(namedFlames() >= 1, "two embers light the forge's named flames");
+  forgeView.gas(null); forgeView.ash(true); forgeView.animate(0);
+  assert.equal(forgeView.group.getObjectByName('Cold ash on the hearth').visible, true, 'a dead hearth is drawn as a grate of ash');
+  forgeView.gas(1 / 4); forgeView.animate(0);
+  assert.equal(forgeView.group.getObjectByName('Cold ash on the hearth').visible, false, 'a fire in the hearth covers the ash');
+  forgeView.ash(false);
+  forgeView.gas(null); forgeView.animate(0);
+  assert.equal(forgeView.flame.visible, false, 'Gas fire does not remain in another job.');
+  forgeView.dispose();
+  console.log("The forge view's named flames and cold ash passed.");
 }

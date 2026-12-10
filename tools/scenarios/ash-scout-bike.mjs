@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {call,cut,raise,turn,nightLedger,startNight5} from '../nights-things-stand.mjs';
-import {EVERBURN_JOBS} from '../../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 import {summarizeNightFrames} from './frame-pacing.mjs';
 
 const scout=EVERBURN_JOBS.flatMap(j=>j.steps).find(s=>s.scout).scout;

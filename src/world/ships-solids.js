@@ -3,8 +3,10 @@ import {featureFlags} from '../feature-flags.js';
 
 let outlines, loading;
 // DAY-3-LOOKS: Day 3 stands the three ships on its ships way with story-day-3 on, so their collision data loads then too.
+// DAY-4-SHIPS: Day 4's ships outing ends beside them, so story-day-4 loads it as well.
 export function prepareShipsSolids(flags = featureFlags) {
-  if (flags.enabled('deck-town') !== true && flags.enabled('story-day-3') !== true) return Promise.resolve(false);
+  if (flags.enabled('deck-town') !== true && flags.enabled('story-day-3') !== true &&
+      flags.enabled('story-day-4') !== true) return Promise.resolve(false);
   return loading ??= import('./ships-outlines.js').then(module => {
     outlines = module.SHIPS_OUTLINES;
     return true;

@@ -1,5 +1,13 @@
 # ARCADE-RAIDER-RUN: questions, with my pick
 
+## Answered
+
+The director answered on 9 December 2026 (`docs/board/cards/ARCADE-RAIDER-RUN.md`, "Director's answers"): the
+cabinet places, the stand-ins, the bikes and the price stand as picked. One change to the second car: its score that
+earns a board place goes on under the second driver's own initials (the launcher asks for them); the stars and what
+they buy stay with the first player's record, the profile playing. The price takes scrap, so the card has one
+independent review of it before it merges.
+
 Asked by Claude (cloud arcade line), 9 December 2026. I carry on with each pick.
 
 **Where does the cabinet stand?** Only two Tin Town buildings can be entered, the forge shed and Bess's wash shed, and the

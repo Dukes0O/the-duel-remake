@@ -24,7 +24,7 @@ import {MARKET_FIGURES} from '../../src/world/open/content/market-day-places.js'
 import {SAWPIT_PEOPLE} from '../../src/world/open/content/home-timber.js';
 import {RAIDOUT_FRIENDS} from '../../src/world/open/content/home-raidout.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../../src/world/open/content/people-town.js';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 const phases = [0, .25, .5, .75, 1];
 const crew = new Set([...Object.keys(CREW), VESPER.id]);
@@ -773,7 +773,7 @@ export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
   async function startScene(belt) {
     const beltFlag = belt ? ',belt' : '';
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
     await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
     await call(yard.prepare);
     await context.waitFor(script(yard.yard),'yard',60000);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {armorPresentation, combatSlotHidden, combatHudEnabled, combatHudVisible, damageZoneFromChange,
-  fallbackOpponentPosition, footCarDirection, footAmmoPresentation,
+  carPillShown, CAR_PILL_METRES, fallbackOpponentPosition, footCarDirection, footAmmoPresentation,
   footActionPresentation, footLampProgress, footBrandDirection, opponentTag, wreckTagGone} from '../src/combat-hud.js';
 
 test('lamp bar reads the rule count, and the lamp row names its circle and precise distance', () => {
@@ -217,4 +217,13 @@ test('an incoming RPG keeps its ammo count and waits to show reload or aim cues'
   assert.deepEqual(footActionPresentation(state), {text: '', locked: false});
   state.stageTimeSec = 1.26;
   assert.deepEqual(footActionPresentation(state), {text: 'RELOADING 0.9s', locked: false});
+});
+
+test('the "YOUR CAR" pill shows only within about 300 m of the car, in every chapter', () => {
+  assert.equal(CAR_PILL_METRES, 300);
+  for (const near of [0, 10, 73, 299, 300]) assert.equal(carPillShown(near), true, near + ' m is near enough to act on');
+  for (const far of [301, 800, 2776]) assert.equal(carPillShown(far), false, far + ' m is a number nobody can act on');
+  const course = {groundAt: (s, lateral) => ({x: lateral, z: s})};
+  assert.equal(carPillShown(footCarDirection(course, {s: 2776, lateral: 0, fighter: {x: 0, z: 0, yaw: 0}}).distance), false, "Night 5's hearth is 2.7 km from the car");
+  assert.equal(carPillShown(footCarDirection(course, {s: 100, lateral: 0, fighter: {x: 0, z: 90, yaw: 0}}).distance), true);
 });

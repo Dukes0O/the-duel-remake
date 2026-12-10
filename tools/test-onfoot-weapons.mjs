@@ -3,7 +3,7 @@ import {stunActor} from './taser-contact-fixture.mjs';
 import test from 'node:test';
 import {LegacyRoadsideDuel, PRE_RELEASE_FLAGS} from './legacy-roadside-duel.mjs';
 import {Duel} from '../src/game.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {night1Job, enterNight1} from '../src/world/jobs/night-1.js';
 import {applyBrandRequest, applyOpenFootMissionRequest, stepWorldJob} from '../src/arena/modes/world-job.js';
 import {sampleWorld} from '../src/world/open/samples.js';
@@ -256,7 +256,7 @@ test('the first lamp man falls on the spot and leaves his pool even if a car cro
 });
 
 test('the playable Light the Town belt drops two Ash Men through the town fight', () => {
-  const duel=new Duel({seed:1989,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':true,belt:true}});
+  const duel=new Duel({seed:1989,featureFlags:{'hidden-road':true,'scablands-runs':true,'story-choices':true,belt:true}});
   const s=duel.state;s.wastelandGateDiscovered=true;
   const job=EVERBURN_JOBS.find(item=>item.id==='everburn-get-out-and-walk');
   assert(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:1989,opponents:[],cpuDifficulty:'easy',job}));

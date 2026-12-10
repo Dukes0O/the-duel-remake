@@ -11,7 +11,7 @@ const home = (dig, town) => yardHomeScreen({
 for (const [dig, town] of [[false, false], [true, false], [false, true], [true, true]]) {
   const html = home(dig, town);
   assert.equal(html.includes('data-action="yard-the-dig"'), dig);
-  assert.equal(html.includes('data-action="yard-the-town"'), town);
+  assert.equal(html.includes('data-action="yard-the-town"'), false, 'the town screen has no yard button');
   assert.equal(html.includes(DIG_MACHINE_HELP), dig);
   assert.equal(html.includes(digMachineNames(dig)), dig);
   assert.equal(html.includes('FLAMETHROWER'), false);

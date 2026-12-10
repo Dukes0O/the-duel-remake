@@ -130,7 +130,7 @@ export function createBowlTowView(course, {photo}) {
       point.set(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - 4 * sag * u * (1 - u), from.z + (to.z - from.z) * u);
       if (index && index < CABLE_STEPS) point.y = Math.max(point.y, clearOf(course, point, state.s));
     });
-    rope.lay(points, .09, sag === 0);
+    rope.lay(points, .11, sag === 0);
     hook.position.set(to.x, to.y, to.z);
   }};
 }

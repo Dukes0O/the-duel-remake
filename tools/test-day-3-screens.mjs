@@ -99,6 +99,9 @@ test('every dawn page has the panel, and the ending lines say whether the bridge
   assert.doesNotMatch(dawn, /night-one-dawn/);
   assert.match(night2DawnMarkup({remembered: 'x', page: {...page, night: 1}}, escapeHTML), /story-dawn story-dawn-page night-one-dawn/);
   assert.doesNotMatch(night2DawnMarkup({remembered: 'x'}, escapeHTML), /story-dawn-page/, 'a dawn note without a page stays bare');
+  // NIGHT-5-SCREENS: the Long Cold's dawn page pins the ending's name above the picture.
+  assert.match(night2DawnMarkup({remembered: 'x', page, night: 5}, escapeHTML), /story-dawn story-dawn-page night-five-dawn/);
+  assert.doesNotMatch(night2DawnMarkup({remembered: 'x', page, night: 4}, escapeHTML), /night-five-dawn/, 'other nights keep the note in the stack');
   const css = readFileSync(new URL('../src/story/talk-view.css', import.meta.url), 'utf8');
   assert.match(css, /\.story-dawn-page \.story-ledger, \.yard-home-panel\.story-replay\.story-tin-ledger \{/);
   assert.match(css, /body:has\(\.story-dawn-page\) \.story-talk \{ display: none \}/);

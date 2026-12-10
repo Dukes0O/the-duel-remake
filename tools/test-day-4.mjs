@@ -10,7 +10,11 @@ import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
-import {day4CraneStep, day4GirdersStep, day4ShipsStep, GIRDER_KG, stepDay4Crane, stepDay4Girders, stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import {day4CraneStep, day4GirdersStep, day4ShipsPot, day4ShipsStep, day4ShipsWhat, DAY_4_SHIPS_POT, GIRDER_KG, stepDay4Crane, stepDay4Girders,
+  stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
+import {worldJobPosition} from '../src/arena/modes/world-job.js';
+import {prepareShipsSolids, shipsHullSolids} from '../src/world/ships-solids.js';
+import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import * as THREE from 'three';
 import {createBrandAuntie} from '../src/world/brand-auntie.js';
 import {craneTowerPlace, forgePlan} from '../src/world/forge-look.js';
@@ -23,6 +27,8 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 import {reserveOuting} from '../src/world/open/day-rule.js';
 import {keepRoutine, routineFor} from '../src/world/open/routine-run-rule.js';
+import {day4CraneLine} from '../src/world/jobs/day-4-outing.js';
+import {worldHudModel} from '../src/world/world-hud.js';
 
 const world = (seed = 37, embers = 9) => newWorld({seed, night: 4, embers});
 const fact = (data, ...effects) => ({...data, ledger: applyChoice(data.ledger, {id: 'test/' + data.ledger.history.length, effects}).ledger});
@@ -149,6 +155,91 @@ test('the ships road uses the two-ember pot and a real group of riders can box i
   const wreck = stepDay4Ships(step, {}, {...view, combatWrecking: true}, 1);
   assert.equal(wreck.events[0].type, 'day4Ships');
   assert.equal(wreck.events[0].wrecked, true);
+});
+
+// DAY-4-SHIPS: drive the ships road at a steady speed through the step's own rule and say how the pot arrives.
+function driveShips(difficulty, kmh, ledger = world().ledger) {
+  const step = {...day4ShipsStep(ledger), ...day4ShipsPot(difficulty)};
+  const points = step.path.map(row => row.position), dt = .25;
+  let state = {}, at = {...points[0]}, index = 0, seconds = 0;
+  for (; seconds < 4000; seconds += dt) {
+    for (let move = kmh / 3.6 * dt; move > 0 && index < points.length - 1;) {
+      const to = points[index + 1], gap = Math.hypot(to.x - at.x, to.z - at.z);
+      if (gap <= move) { at = {...to}; move -= gap; index++; } else {
+        at = {x: at.x + (to.x - at.x) * move / gap, y: at.y, z: at.z + (to.z - at.z) * move / gap};
+        move = 0;
+      }
+    }
+    const result = stepDay4Ships(step, state, {carPosition: at, speedKmh: index >= points.length - 1 ? 0 : kmh, difficulty,
+      actors: [], safeKmh: Infinity}, dt);
+    state = result.state;
+    if (result.goto) return {...result, seconds: seconds + dt, pot: state.pot};
+  }
+  throw new Error('The ships road never ended');
+}
+
+test('the ships step says the fire lasts about five minutes, and Easy slows the fade so 65 km/h arrives with ember left', () => {
+  assert.match(day4ShipsWhat('medium'), /^Take the pot to the ships\. Its fire lasts about five minutes\.$/);
+  assert.equal(day4ShipsWhat('hard'), day4ShipsWhat('medium'));
+  assert.match(day4ShipsWhat('easy'), /about ten minutes/);
+  assert.equal(day4ShipsStep(world().ledger).what, day4ShipsWhat('medium'), 'the built step is the Medium one');
+  assert.deepEqual(day4ShipsPot('medium'), {what: day4ShipsWhat('medium'), coldFactor: 1});
+  assert.deepEqual(day4ShipsPot('hard'), day4ShipsPot('medium'));
+  assert.equal(day4ShipsPot('easy').coldFactor, DAY_4_SHIPS_POT.easyColdFactor);
+
+  const easy = driveShips('easy', DAY_4_SHIPS_POT.steadyKmh);
+  assert(easy.seconds > 300, 'a 65 km/h drive outlasts the five minutes Medium allows (' + easy.seconds + ' s)');
+  assert.equal(easy.goto, 'ships-thanks');
+  assert.equal(easy.events[0].delivered, true);
+  assert.equal(easy.pot.lumps, 2, 'both lumps are alight at the ships');
+  assert(easy.pot.ember > 5, 'some ember is left on Easy (' + easy.pot.ember + ')');
+  for (const difficulty of ['medium', 'hard']) {
+    const same = driveShips(difficulty, DAY_4_SHIPS_POT.steadyKmh);
+    assert.equal(same.goto, 'kiln-count', difficulty + ' is as built: the same drive loses a lump');
+    assert.equal(same.events[0].delivered, false);
+    assert.equal(same.pot.lumps, 1);
+  }
+});
+
+test('Imre thanks the player in one full sentence at the ships, and only for a delivered pot', () => {
+  const delivered = driveShips('easy', 120);
+  assert.equal(delivered.goto, 'ships-thanks');
+  const job = day4Job(37, {world: world()});
+  const steps = job.steps, at = id => steps.findIndex(step => step.id === id);
+  assert.equal(steps[at('ships-drive')].then, 'kiln-count');
+  const thanks = steps[at('ships-thanks')];
+  assert.equal(thanks.kind, 'talk');
+  assert.equal(thanks.then, 'kiln-count');
+  assert.equal(thanks.scene.lines.length, 1, 'one line');
+  const [line] = thanks.scene.lines;
+  assert.equal(line.speaker, 'captain-imre');
+  assert.equal(line.radio, true);
+  assert.match(line.words, /^[A-Z][^.!?]*\.$/, 'one sentence that ends once');
+  assert(!/[\u2014\u2013]|--/.test(line.words), 'no dashes');
+  assert(/thank|embers|galley|ink/.test(line.words));
+  assert(thanks.sceneCamera?.fov, 'the thanks looks at the ships');
+  const lost = driveShips('medium', 65);
+  assert.equal(lost.goto, 'kiln-count', 'a pot that is not whole gets no thanks');
+});
+
+test('the ships road ends 14 m or more clear of every hull, so the ships stand in view', async () => {
+  assert.equal(await prepareShipsSolids({enabled: id => id === 'story-day-4'}), true, 'story-day-4 loads the ships\' collision data');
+  const boxes = shipsHullSolids().filter(row => row.base + row.height > .3)
+    .map(row => [row.x - row.halfX, row.z - row.halfZ, row.x + row.halfX, row.z + row.halfZ]);
+  const points = day4ShipsStep(world().ledger).path.map(row => row.position);
+  let best = Infinity;
+  for (let i = 0; i < points.length - 1; i++) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z)));
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps, x = points[i].x + (points[i + 1].x - points[i].x) * t, z = points[i].z + (points[i + 1].z - points[i].z) * t;
+      for (const [a, b, c, d] of boxes) {
+        if (Math.abs(x - (a + c) / 2) > 150 || Math.abs(z - (b + d) / 2) > 150) continue;
+        best = Math.min(best, Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d)));
+      }
+    }
+  }
+  assert(best >= 14, 'the ships road passes ' + best.toFixed(1) + ' m from a hull');
+  assert(best < 40, 'and ends by the ships');
 });
 
 test('a girder can fall, be picked up at its resting place, and be raised only with the crane', () => {
@@ -405,6 +496,104 @@ function payRaid({app, job, step, tick, speak, choose}, beforeFinish = () => {})
   tick(22);
 }
 
+// DAY-4-SHIPS: through the App, take the embers to the ships, put the car at the road's end, and walk the arrival.
+async function shipsArrival(difficulty) {
+  await prepareShipsSolids({enabled: id => id === 'story-day-4'});
+  let seen;
+  withApp(rig => {
+    const {app, job, step, tick, speak, choose} = rig;
+    app.duel.state.cpuDifficulty = difficulty;
+    assert.equal(step().id, 'gate');
+    tick();
+    speak();
+    choose('Not this week');
+    choose("I'm sorry, Miss Quill");
+    speak();
+    choose('Keep Bess');
+    choose('Keep the wood');
+    choose('Take the embers to the ships');
+    tick();
+    assert.equal(step().id, 'ships-drive');
+    const drive = step();
+    const state = app.duel.state, end = drive.path.at(-1).position;
+    const front = {what: drive.what, coldFactor: drive.coldFactor, kind: drive.kind};
+    assert.equal(state.arena.worldJob.day3Ships?.solidsReady, true, 'Day 4 stands the ships with their solids');
+    // Put the car on each waypoint of the road in turn, then at rest 30 m short of its end, inside the ring.
+    const place = spot => {
+      const near = app.duel.course.nearest(spot.x, spot.z, state.s);
+      Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
+      // A jump of 100 m is no drive: keep the pot whole, so this test follows the step and not the cooling.
+      if (job().job.stepState.pot) job().job.stepState.pot = {...job().job.stepState.pot, lumps: 2, ember: 80};
+      tick(.1);
+    };
+    for (const row of drive.path.slice(0, -1)) place(row.position);
+    place({x: end.x + 30, z: end.z});
+    for (let i = 0; i < 6 && step().id === 'ships-drive'; i++) tick(.25);
+    seen = {front, afterDrive: step().id, ships: job().chapter.shipsDelivered};
+    if (step().id === 'ships-thanks') {
+      speak();
+      assert.equal(step().id, 'kiln-count', 'the thanks ends in the cut to the kiln');
+      tick(.25);
+      const car = worldJobPosition(app.duel, state), home = NIGHT_2_SITES.car;
+      seen.carFromHome = Math.hypot(car.x - home.x, car.z - home.z);
+      seen.onFoot = state.onFoot || !!state.fighter;
+    }
+  });
+  return seen;
+}
+
+test('at the ships the fire is said, the ships stand, Imre thanks the player, and the cut brings the car home', async () => {
+  const medium = await shipsArrival('medium');
+  assert.match(medium.front.what, /about five minutes/);
+  assert.equal(medium.front.coldFactor, 1);
+  const easy = await shipsArrival('easy');
+  assert.match(easy.front.what, /about ten minutes/);
+  assert.equal(easy.front.coldFactor, DAY_4_SHIPS_POT.easyColdFactor);
+  assert.equal(easy.afterDrive, 'ships-thanks', 'the arrival is a moment of its own');
+  assert(easy.ships, 'the pot is kept');
+  assert(easy.onFoot, 'the player is on foot at the kiln');
+  assert(easy.carFromHome < 25, 'the car stands by the gate at Tin Town, not at the ships (' + easy.carFromHome + ' m)');
+});
+
+test('boxed in on the ships road, handing the pot down also brings the car home with the cut', async () => {
+  await prepareShipsSolids({enabled: id => id === 'story-day-4'});
+  withApp(rig => {
+    const {app, job, step, tick, speak, choose} = rig;
+    app.duel.state.cpuDifficulty = 'medium';
+    tick();
+    speak();
+    choose('Not this week');
+    choose("I'm sorry, Miss Quill");
+    speak();
+    choose('Keep Bess');
+    choose('Keep the wood');
+    choose('Take the embers to the ships');
+    tick();
+    assert.equal(step().id, 'ships-drive');
+    const state = app.duel.state, spot = step().path[3].position;
+    const near = app.duel.course.nearest(spot.x, spot.z, state.s);
+    Object.assign(state, {s: near.s, prevS: near.s, lateral: near.lateral, prevLateral: near.lateral, speedMph: 0});
+    // The riders close on the car as raiders do; hold the two at its side each step, as a real pair does when it has boxed a car in.
+    for (let i = 0; i < 30 && step().id === 'ships-drive'; i++) {
+      const me = worldJobPosition(app.duel, state);
+      job().actors.filter(actor => actor.id.startsWith('day-4-ships-rider-')).forEach((rider, side) => {
+        rider.position = {...me, x: me.x + (side ? 7 : -7)};
+      });
+      tick(.25);
+    }
+    assert.equal(step().id, 'ships-surround', 'two riders at the car, the car at rest: boxed in');
+    speak();
+    choose('Hand the pot down');
+    for (let i = 0; i < 6 && step().id !== 'kiln-count'; i++) tick(.25);
+    assert.equal(step().id, 'kiln-count');
+    tick(.25);
+    const car = worldJobPosition(app.duel, state), home = NIGHT_2_SITES.car;
+    assert(Math.hypot(car.x - home.x, car.z - home.z) < 25, 'the car is at the gate, not on the ships road');
+    assert.equal(job().chapter.outingDone, true, 'the outing is settled');
+    assert.equal(job().chapter.shipsDelivered, false, 'a pot handed down is not delivered');
+  });
+});
+
 test('the App opens Day 4, asks the queue and banks the raid only once', () => {
   withApp(rig => {
     const {app, job} = rig;
@@ -491,4 +680,73 @@ test('a legitimate same-career change during Day 4 remains on disk when the old 
     assert.equal(app.duel.state.arena.result.night2Replay, undefined);
     assert.match(app.duel.state.arena.result.night2SaveIssue, /saved day has changed/);
   });
+});
+
+// DAY-4-SCREENS: where a point of the ground stands in a scene camera's picture, as percentages across and down.
+const seen = (view, x, y, z) => {
+  const camera = new THREE.PerspectiveCamera(view.fov, 16 / 9, .5, 2000);
+  camera.position.set(view.position.x, view.position.y, view.position.z);
+  camera.lookAt(view.target.x, view.target.y, view.target.z);
+  camera.updateMatrixWorld();
+  const point = new THREE.Vector3(x, y, z).project(camera);
+  return {across: (point.x + 1) * 50, down: (1 - point.y) * 50, ahead: point.z < 1};
+};
+
+test('the crane lines name the player\u2019s keys and say what each does and how long it takes', () => {
+  const keys = {hook: 'F', swing: '\u2192', lift: '\u2191 / W'};
+  const hook = day4CraneLine({}, keys), swing = day4CraneLine({hooked: true, slew: .3}, keys), lift = day4CraneLine({hooked: true, slew: 1, lift: .2}, keys);
+  assert.equal(hook, 'Press F to hook the tower frame.');
+  assert.match(swing, /^Hold \u2192 to swing the frame to the right, over its footings\. The swing takes about three seconds/);
+  assert.match(swing, /stays where it stops/, 'the swing is described');
+  assert.match(lift, /^Hold \u2191 \/ W to raise the frame\. It takes about four seconds, and then it has to stand for three\.$/);
+  assert.equal(day4CraneLine({hooked: true, slew: 1, lift: 1}, keys), '');
+  assert(!/accelerator|Interact|Steer right/.test(lift + hook), 'the key, not the control\u2019s name');
+  // Without names, the lines name the controls and no key at all.
+  for (const state of [{}, {hooked: true, slew: .3}, {hooked: true, slew: 1, lift: .2}])
+    assert(!/\b[A-Z]\b|arrow|\u2192|\u2191/.test(day4CraneLine(state)), 'the fallback names no key: ' + day4CraneLine(state));
+  // The hud reads the names from the car's own bindings.
+  const model = state => worldHudModel({worldJob: {job: {steps: [day4CraneStep()], stepIndex: 0, stepState: state}}, controlOptions: {}}).line;
+  assert.equal(model({}), 'Press F to hook the tower frame.');
+  assert.match(model({hooked: true, slew: .2}), /^Hold \u2192 to swing/);
+  assert.match(model({hooked: true, slew: 1, lift: .1}), /^Hold \u2191 \/ W to raise the frame/);
+});
+
+test('the raised tower stands under the crane\u2019s hook in the middle of the picture, and the watchers stand apart', () => {
+  const step = day4CraneStep(), view = step.sceneCamera, plan = forgePlan(), tower = craneTowerPlace(plan, 1);
+  const foot = seen(view, tower.x, 0, tower.z), top = seen(view, tower.x, 9, tower.z), mast = seen(view, plan.tower.x, 0, plan.tower.z);
+  assert(foot.ahead && top.ahead && mast.ahead);
+  assert(foot.across >= 40 && foot.across <= 52, 'the tower stands in the middle of the picture (' + foot.across.toFixed(0) + '%)');
+  assert(Math.abs(foot.across - top.across) < 3, 'its top is over its foot');
+  assert(mast.across - foot.across >= 12 && mast.across - foot.across <= 25, 'the crane\u2019s mast stands to its right, the hook between');
+  const people = step.chapterStage.positions.map(person => ({id: person.id, ...seen(view, person.position.x, 1.2, person.position.z)}))
+    .sort((a, b) => a.across - b.across);
+  assert.equal(people.length, 3);
+  for (let i = 1; i < people.length; i++) assert(people[i].across - people[i - 1].across >= 4,
+    `${people[i - 1].id} and ${people[i].id} overlap (${people[i - 1].across.toFixed(1)}% and ${people[i].across.toFixed(1)}%)`);
+  for (const person of people) {
+    assert(person.ahead && person.across > mast.across && person.across < 92 && person.down > 55 && person.down < 85,
+      `${person.id} shows plainly (${person.across.toFixed(0)}%, ${person.down.toFixed(0)}%)`);
+  }
+  // The arm sweeps the sector round its mast from bearing -60 to -106 degrees as it lifts the frame, 11 m out: the watchers
+  // stand beside it, not in it (the ground rows of DAY-4-HAUL-AND-TOWER keep the finished tower's legs clear as well).
+  for (const person of step.chapterStage.positions) {
+    const dx = person.position.x - plan.tower.x, dz = person.position.z - plan.tower.z, bearing = Math.atan2(dx, dz) * 180 / Math.PI;
+    assert(Math.hypot(dx, dz) > 12 || bearing > -50 || bearing < -116, person.id + ' stands in the crane\u2019s sweep');
+  }
+});
+
+test('the hearth\u2019s camera keeps the two who speak in the left third, clear of the rule\u2019s choices', () => {
+  const job = day4Job(37, {world: world()}), steps = ['rule', 'rule-reply', 'raid-intro'].map(id => job.steps.find(step => step.id === id));
+  const stage = steps[0].chapterStage, view = steps[0].sceneCamera;
+  assert(view?.fov, 'the rule has a camera');
+  for (const step of steps) assert.deepEqual(step.sceneCamera, view, step.id + ' looks the same way');
+  assert.deepEqual(['auntie-solder', 'cinder'], stage.positions.map(person => person.id).sort());
+  for (const person of stage.positions) {
+    const head = seen(view, person.position.x, 1.75, person.position.z), feet = seen(view, person.position.x, 0, person.position.z);
+    // The choices begin a third of the way across (src/story/talk-view.css, `left: calc(100% / 3 + 12px)`).
+    for (const at of [head, feet]) assert(at.ahead && at.across >= 6 && at.across <= 31 && at.down >= 25 && at.down <= 85,
+      `${person.id} is in the left third (${at.across.toFixed(0)}% across, ${at.down.toFixed(0)}% down)`);
+  }
+  const [auntie, cinder] = ['auntie-solder', 'cinder'].map(id => stage.positions.find(person => person.id === id));
+  assert(Math.hypot(auntie.position.x - cinder.position.x, auntie.position.z - cinder.position.z) >= 1.5, 'the two do not stand in each other');
 });

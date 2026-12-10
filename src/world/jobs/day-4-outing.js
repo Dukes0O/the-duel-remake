@@ -3,7 +3,7 @@ import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-ways.js';
 import {night2Point} from './night-2-sites.js';
-import {freshNight1Pot, NIGHT_1_BREAKOUT, stepNight1Drive} from './night-1-rule.js';
+import {freshNight1Pot, NIGHT_1_BREAKOUT, NIGHT_1_POT_RULE, stepNight1Drive} from './night-1-rule.js';
 import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
 import {escortCarStart} from './steps/escort.js';
 import {day4RoadFriend} from './day-4-rule.js';
@@ -23,6 +23,21 @@ export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-bridge-rise': locate('tower-bridge-rise', 'The rise above the bridge', LAND.at('girder-bridge', -65, 65)),
 });
 
+// DAY-4-SHIPS: the pot's fire on the ships road. A lump lasts 100 / (cold per second x 6 lumps) = 300 s, about five minutes,
+// and the outing is kept only while both lumps are alight. On Easy the cold goes at `easyColdFactor` of that, so a steady
+// 65 km/h over the road (9.3 km, 514 s) arrives with ember left. Medium and Hard stay as built.
+export const DAY_4_SHIPS_POT = Object.freeze({easyColdFactor: .5, steadyKmh: 65});
+export const day4ShipsFireSeconds = difficulty =>
+  100 / (NIGHT_1_POT_RULE.coldPerSecond * 6 * (difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1));
+const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const day4ShipsWhat = difficulty =>
+  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(day4ShipsFireSeconds(difficulty) / 60)]} minutes.`;
+// What the job sets on the drive when it starts: the line that says how long the fire lasts, and the cold's pace.
+export const day4ShipsPot = difficulty => ({what: day4ShipsWhat(difficulty),
+  coldFactor: difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1});
+
+// Where the road ends: Day 3's bend by the ships, 15 m clear of every hull, so that the ships stand in view.
+const shipsBend = LAND.at('ships-in-sand', -60, 70);
 const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], light: 'day', resetActors: true});
 const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
   locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
@@ -33,6 +48,7 @@ export function day4ShipsStep(ledger) {
   const salt = ROAD_NET.road('salt-road').points;
   const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
   const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
+  points[points.length - 1] = {...points.at(-1), x: shipsBend.x, z: shipsBend.z};
   const path = pathRows(points, 'Ships road', 110);
   const start = escortCarStart(path, -4, 2);
   const feud = Math.max(0, ['Watching', 'Raiding', 'Hunting', 'War party'].indexOf(ledger.feud));
@@ -54,7 +70,7 @@ export function day4ShipsStep(ledger) {
   const stage = driveStage(start, null);
   if (roadFriend) stage.positions.push(roadFriend);
   return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
-    what: 'Take the pot to the ships.', potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
+    ...day4ShipsPot('medium'), potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
     waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
 }
 
@@ -78,7 +94,8 @@ export function stepDay4Ships(step, state, view, dt) {
       events: [{type: 'day4Boxed', helper, state: {...next, boxedAt}}]};
   }
   if (!drive.complete) return {...drive, state: next};
-  return {...drive, state: next, goto: 'kiln-count', events: [{type: 'day4Ships', delivered: next.pot.lumps === 2}]};
+  const delivered = next.pot.lumps === 2;
+  return {...drive, state: next, goto: delivered ? 'ships-thanks' : 'kiln-count', events: [{type: 'day4Ships', delivered}]};
 }
 
 export function day4GirdersStep() {
@@ -167,32 +184,46 @@ export function stepDay4Girders(step, state, view, dt) {
 }
 
 const TOWER_HOLD_SECONDS = 3;
+export const DAY_4_CRANE_CAMERA = Object.freeze({position: Object.freeze({x: 6001, y: 8.5, z: 16}),
+  target: Object.freeze({x: 6015.7, y: 4.6, z: 1.7}), fov: 54});
 
 export function day4CraneStep() {
   const footing = night2Point(6014, .9);
+  // DAY-4-SCREENS: the three watchers stand in a row across the view, 3.4 to 3.8 m apart, south of the sector the crane's arm
+  // sweeps (8 m from its mast, between bearings -43 and +8 degrees; the frame lies in the sector from -60 to -106), so that
+  // each shows plainly and none stands in the frame's way. The camera looks between the standing tower and the crane's
+  // mast, so the tower stands under the hook at the middle of the picture, not at its left edge.
   const witnesses = [
-    ['cinder', night2Point(6019.2, 8.6)], ['odessa', night2Point(6020.5, 8.5)], ['moss', night2Point(6021.7, 7.9)],
+    ['cinder', night2Point(6017.9, 9.6)], ['odessa', night2Point(6021, 11.1)], ['moss', night2Point(6024.7, 11.8)],
   ].map(([id, position]) => ({id, position, yaw: Math.atan2(footing.x - position.x, footing.z - position.z)}));
   // The tower goes up where Tin Town's standing folk keep their row, so they are away from the yard while it is raised
   // (`townFolkAway`, read by src/world/brand-auntie.js); the three named watchers stand clear (DAY-4-HAUL-AND-TOWER).
   return {id: 'raise-tower', kind: 'day-4-crane', then: 'kiln-count', stationary: true, townFolkAway: true,
     what: 'Work the forge crane to raise the tower.', craneControls: true,
     chapterStage: {...driveStage({...forge, heading: 0}, null), positions: witnesses},
-    sceneCamera: {position: {x: 6001, y: 8.5, z: 16}, target: {x: 6018, y: 4.6, z: 4.5}, fov: 54}};
+    sceneCamera: DAY_4_CRANE_CAMERA};
 }
 
-export function day4CraneLine(state) {
-  if (!state.hooked) return 'Use Interact to hook the tower frame.';
-  if ((state.slew ?? 0) < 1) return 'Steer right to swing the frame over its footings.';
-  return state.lift === 1 ? '' : 'Hold the accelerator to raise the frame.';
+// DAY-4-SCREENS: the crane's three lines name the keys from the player's own bindings (`keys`, read by the hud as the car's
+// interact, steer-right and throttle, so a pad's button or a wheel's pedal is named when that is what is plugged in) and say
+// what each does and how long it takes: the swing takes 2.6 s of steering right and stays where it stops, the lift 4.2 s
+// of throttle, and the frame must then stand for three seconds. With no names to give, the lines name the controls and no key.
+export const DAY_4_CRANE_SWING_SECONDS = 2.6, DAY_4_CRANE_LIFT_SECONDS = 4.2;
+export function day4CraneLine(state, keys = null) {
+  if (!state.hooked) return keys ? `Press ${keys.hook} to hook the tower frame.` : 'Use your car\u2019s interact control to hook the tower frame.';
+  if ((state.slew ?? 0) < 1) return (keys ? `Hold ${keys.swing} to swing the frame to the right, over its footings. `
+    : 'Steer right to swing the frame to the right, over its footings. ') +
+    'The swing takes about three seconds, and the frame stays where it stops.';
+  return state.lift === 1 ? '' : (keys ? `Hold ${keys.lift} to raise the frame. ` : 'Hold the accelerator to raise the frame. ') +
+    'It takes about four seconds, and then it has to stand for three.';
 }
 
 export function stepDay4Crane(step, state, view, dt) {
   const hooked = state.hooked || view.interact === true;
   const {steer = 0, throttle = 0} = view.controls ?? {};
-  const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / 2.6) : 0;
+  const slew = hooked ? Math.min(1, (state.slew ?? 0) + Math.max(0, steer) * dt / DAY_4_CRANE_SWING_SECONDS) : 0;
   const before = state.lift ?? 0;
-  const raisePerSecond = Math.max(0, throttle) / 4.2;
+  const raisePerSecond = Math.max(0, throttle) / DAY_4_CRANE_LIFT_SECONDS;
   const lift = slew >= 1 ? Math.min(1, before + raisePerSecond * dt) : 0;
   const stood = lift === 1 && before < 1;
   // Only time spent fully upright counts toward the camera hold.

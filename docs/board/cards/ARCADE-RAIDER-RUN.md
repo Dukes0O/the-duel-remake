@@ -175,3 +175,17 @@ is ignored and nothing is written. The independent review reads this part with m
 **Where the cabinet stands.** The forge shed's east strip is the only floor left; the two cabinets already there leave
 no room for a third. My pick (see the questions file): the three stand there together, Hold the Wall moved 15 cm south
 along the east wall, Junk Giant 25 cm north of the door side, and Raider Run facing east between them.
+
+## Director's answers, 9 December 2026 (to `docs/board/questions/ARCADE-RAIDER-RUN.md` on `cloud/ARCADE-RAIDER-RUN`)
+
+1. **Where the cabinet stands:** as picked. Move Hold the Wall 15 cm south along the east wall, put Junk Giant at
+   (2.05, -0.25) facing north and Raider Run at (1.45, 0.55) facing east, and update the suites that pin them. Each
+   cabinet keeps its F-reach. A third enterable building is not needed now.
+2. **Stand-ins:** as picked. The rig is the Longhaul towing the convoy tanker, the gunship is the Kestrel in the guards'
+   paint, and Ratchet's gate is drawn in code from the wall's planks.
+3. **Bikes:** as picked, a code shape in the raiders' red, as in Hold the Wall.
+4. **The second car:** the stars and anything bought with them go to the saved profile that is playing, as picked. The
+   score board is separate: each car's score that earns a place is entered under its own driver's initials, so the
+   second driver is asked for initials when their score places.
+5. **The price:** 10 scrap a go, no continue, and the stars are free to keep, as picked. This takes scrap, so the card
+   needs one independent review of that change before it merges.

@@ -19,7 +19,7 @@ import {NIGHT_2_SITES, night2Point} from '../../../src/world/jobs/night-2-sites.
 import {createStoryPeople, walkerGroupAt} from '../../../src/world/jobs/story-people.js';
 import {newWorld} from '../../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../../src/world/open/open-land.js';
-import {pageFunctions as yard} from '../everburn-job2.mjs';
+import {pageFunctions as yard} from '../../yard-page.mjs';
 
 // His body photographs: the soles' row, the rows drawn and each view's centre column; then the part of each head
 // photograph drawn beside the talk rows.
@@ -312,7 +312,7 @@ export async function mossStand(context) {
   const talkPose = talkSource.match(/export function talkCameraPose\([\s\S]*?\n}\n/)?.[0].replace(/^export /, '');
   if (!talkPose) throw Error('talkCameraPose not found in src/story/talk-view.js');
   await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);

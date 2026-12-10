@@ -5,7 +5,7 @@ import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {night1Job} from '../src/world/jobs/night-1.js';
 import {createJobSolidGrid, createSolidGrid} from '../src/world/scablands-solids.js';
 
@@ -17,7 +17,7 @@ const isCar = ids => row => ids.includes(row.id);
 const ids = barriers.map(row => row.id);
 
 function everburn(on) {
-  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':on}});
+  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true,'story-choices':on}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
     cpuDifficulty:'medium',opponents:[],job:{...definition,seed:19}}));

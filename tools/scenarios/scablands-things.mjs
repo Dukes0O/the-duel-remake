@@ -7,8 +7,9 @@ import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {GROUND_AREAS, RIVER_LAND} from '../../src/world/scablands-regions.js';
 import {pointAlong} from '../../src/world/scablands-road-geometry.js';
 import {clearedFixedThings, smallThingsInCell, THINGS_CELL} from '../../src/world/scablands-things.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../fixtures/everburn-parts.mjs';
 import {gasRunJob, GAS_RUN_ROADS, fieldBattleJob} from '../../src/world/jobs/gas-run.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
 
 // Pick actual cleared objects for the same seed and job starts used by the scene.
 export function views(seed) {
@@ -86,7 +87,7 @@ const setQuality = (context, quality) => context.evaluate(`(() => { const select
   select.value = ${JSON.stringify(quality)}; select.dispatchEvent(new Event('change', {bubbles: true})); return true; })()`);
 
 async function enterJob(context, flags) {
-  await context.navigate(`/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards${flags}&harness=scablands-things`);
+  await context.navigate(`/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards${flags}&harness=scablands-things`);
   await context.waitFor('(() => window.__qaApp?.duel.state.status==="menu" && !!window.__render)()', 'memory-only menu', 90000);
   await context.evaluate(`(() => {
     const a = window.__qaApp;
@@ -97,12 +98,7 @@ async function enterJob(context, flags) {
   await setQuality(context, 'performance');
   await click(context, '#wasteland-visit');
   await context.waitFor('(() => window.__qaApp?.isYardHomeActive?.())()', 'Scablands yard', 90000);
-  await click(context, '[data-action="yard-cards"]');
-  await context.waitFor('(() => document.querySelector(".ember-wall"))()', 'Hollis note on the Story Wall', 30000);
-  // The second pass finds the note already read: the memory-only save lasts as long as the tab.
-  if (!await context.evaluate('(() => window.__qaApp.profile.story?.ember?.read===true)()')) await click(context, '[data-ember-step="read"]');
-  await context.waitFor('(() => window.__qaApp.profile.story?.ember?.read===true)()', 'Hollis note read');
-  await click(context, '[data-ember-step="hot-delivery"]');
+  await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
   await context.waitFor('(() => window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady)()', 'Hot Delivery racing', 120000);
   await context.waitFor(`(() => {let root = null; window.__render.scene.traverse(n => {if (n.name === 'The Scablands') root = n;});
     return root?.userData.assetStatus === 'ready';})()`, 'the Scablands art', 120000);

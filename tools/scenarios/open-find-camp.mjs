@@ -125,7 +125,7 @@ export function pageSource(name, ...args) {
 export async function run(context) {
   const evaluate = (name, ...args) => context.evaluate(pageSource(name, ...args));
   const wait = (name, label, ms = 30000) => context.waitFor(pageSource(name), label, ms);
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards,crew-gear&harness=open-find-camp');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards,crew-gear&harness=open-find-camp');
   await wait('ready', 'the memory-only menu', 90000);
   await evaluate('enterYard', job);
   await wait('yard', 'the Wasteland yard', 90000);

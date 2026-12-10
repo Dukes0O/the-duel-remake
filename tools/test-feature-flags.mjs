@@ -20,10 +20,10 @@ check(FEATURE_STATES['career-backup'] === 'dev' && !Object.hasOwn(FEATURE_STATES
   && FEATURE_STATES.arsenal === 'on' && FEATURE_STATES['salt-flats'] === 'on'
   && FEATURE_STATES['bounty-hunt'] === 'on' && FEATURE_STATES['crew-gear'] === 'on'
   && ['fight-voices', 'arsenal-wave3', 'convoy-raid', 'tollkeeper', 'cpu-crews', 'ambush-alley', 'gunn', 'blackiron',
-    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 90 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
+    'warlord-cards', 'raider-flight'].every(name => FEATURE_STATES[name] === 'on') && FEATURE_STATES['seeker-rockets'] === 'on' && Object.keys(FEATURE_STATES).length === 89 + new Set(CIRCUIT_MANIFESTS.map(manifest => manifest.flag)).size
     && FEATURE_STATES['gear-find'] === 'on'
     && FEATURE_STATES['titan-bowl'] === 'on'
-    && ['fight-hit-feel', 'raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-everburn', 'story-choices', 'story-day-3', 'story-day-4', 'story-night-5', 'mission-board', 'save-points', 'people-harm', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-paints', 'wasteland-cars', 'ash-vehicles', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'wildlife-plenty', 'far-rain', 'far-jobs', 'far-side-open', 'bowl-rex-3', 'bowl-insane', 'home-ground', 'iron-line', 'deck-town', 'tin-town-arcade', 'arcade-preview', 'scablands-radio'].every(name => FEATURE_STATES[name] === 'dev')
+    && ['fight-hit-feel', 'raider-flight-seen', 'arena-tricks', 'snow-world', 'rival-voices', 'engine-curve', 'tyre-slip', 'story-choices', 'story-day-3', 'story-day-4', 'story-night-5', 'mission-board', 'save-points', 'people-harm', 'road-riders', 'scablands-runs', 'scablands-realism', 'wasteland-town', 'wasteland-paints', 'wasteland-cars', 'ash-vehicles', 'water-cannon', 'the-dig', 'deep-vasca', 'wildlife-hits', 'wildlife-plenty', 'far-rain', 'far-jobs', 'far-side-open', 'bowl-rex-3', 'bowl-insane', 'home-ground', 'iron-line', 'deck-town', 'tin-town-arcade', 'arcade-preview', 'scablands-radio'].every(name => FEATURE_STATES[name] === 'dev')
     && ['wildlife', 'heli-skins'].every(name => FEATURE_STATES[name] === 'on')
     && ['lap-choice', 'snowmen', 'the-deep', 'cpu-racecraft', 'lab', 'lab-tuning', 'lab-2', 'rescue', 'heli-logbook', 'heli-skiing', 'driving-lessons', 'pilot-map', 'nissan-skyline', 'kogane-invitation', 'lab-classroom', 'water-road', 'warlord-nine', 'earned-cars'].every(name => FEATURE_STATES[name] === 'on')
     && FEATURE_STATES['grand-prix-career'] === 'on' && FEATURE_STATES['grand-prix'] === 'on' && FEATURE_STATES.yeti === 'on'
@@ -74,8 +74,8 @@ check(createFeatureFlags({storage: null, qa: true, search: '?flags=heli-real-mod
 check(!productionFlags.enabled('road-riders'), 'ordinary production keeps road riders off');
 check(!createFeatureFlags({storage: null, qa: false, search: '?flags=road-riders'}).enabled('road-riders'),
   'a production URL keeps road riders off');
-check(!createFeatureFlags({storage: null, qa: true, search: '?flags=story-everburn'}).enabled('road-riders'),
-  'opting into the Everburn alone keeps the old riders');
+check(!createFeatureFlags({storage: null, qa: true, search: '?flags=story-choices'}).enabled('road-riders'),
+  'opting into the story alone keeps the old riders');
 check(createFeatureFlags({storage: null, qa: true, search: '?flags=road-riders'}).enabled('road-riders'),
   'an explicit QA request enables road riders');
 // Wasteland switches were released on 9 October 2026, seekers on 10 October,
