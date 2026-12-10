@@ -10,7 +10,9 @@ import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime,
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
 const MIN = 60000;
-const at = (hour, minute = 0) => new Date(2026, 11, 10, hour, minute, 0).getTime();   // local time on 10 December 2026
+// The tool's HH:MM is the laptop's clock, whose offset the test fixes (on 10 December 2026 Node's own zone was an hour behind Windows').
+process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
+const at = (hour, minute = 0) => Date.UTC(2026, 11, 10, hour + 7, minute);   // the laptop's clock on 10 December 2026
 let now = at(10);
 const live = new Set();
 const file = join(dir, 'schedule.json');
@@ -30,6 +32,10 @@ try {
   assert.equal(parseTime('09:00', at(10)), at(9) + 24 * 60 * MIN, 'a time already past is the next day');
   assert.equal(parseTime('09:58', at(10)), at(9, 58), 'five minutes of grace');
   assert.throws(() => parseTime('25:00', now), /not a time/);
+  assert.equal(parseTime('2026-12-11T14:30', now), at(14, 30) + 24 * 60 * MIN, 'a dated time is the laptop clock too');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-480';
+  assert.equal(parseTime('14:30', at(10)), at(14, 30) + 60 * MIN, 'the same words are an hour later in a zone an hour behind');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
 
   // An ordinary turn of 20 minutes or less is granted at once; three at a time, then a fourth waits.
   reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
@@ -197,6 +203,11 @@ try {
   assert.match(await boss('open', '1'), /no closed window 1/);
   await assert.rejects(boss('close', '09:00', '09:30'), /needs <from> <to> <reason>/);
   await assert.rejects(boss('approve', '99', '10:00'), /no request 99/);
+  // shift moves windows and approved bookings, for entries made with a wrong clock.
+  await boss('close', '12:00', '13:00', 'a call'); const sRow = await request('s', 'job', 10, world()); await boss('approve', String(sRow.n), '14:00');
+  assert.equal(await boss('shift', '-60'), 'shifted 1 closed window(s) and 1 booking(s) by -60 minutes');
+  assert.equal(readState(file).closed.at(-1).from, at(11)); assert.equal(readState(file).requests.find(row => row.n === sRow.n).at, at(13));
+  await assert.rejects(boss('shift', '0'), /whole number of minutes/);
 
   // describe shows the requests; the sweep and the lock themselves.
   await request('r', 'job', 15, {...world(), browser: true, before: '18:00'});

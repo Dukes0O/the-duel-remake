@@ -16,7 +16,7 @@
 //   node tools/laptop-turn.mjs release <who>
 //   node tools/laptop-turn.mjs status                                      turns, running count, next closed windows, open requests
 //   The Director only (needs --director and a folder that is not a lane: not under .lanes, not on a lane/, codex/ or cloud/ branch): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> |
-//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>
+//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes> | shift <minutes>
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
 // %LOCALAPPDATA%\duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
@@ -38,7 +38,24 @@ export const scheduleFile = () => process.env.LAPTOP_TURN_FILE
   || join(process.env.LOCALAPPDATA || join(process.env.HOME || '.', '.local'), 'duel-laptop', 'schedule.json');
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-const clock = at => new Date(at).toTimeString().slice(0, 5);
+// The laptop's own clock is Windows', and its zone is not always the one Node's tables give (on 10 December 2026 Windows read 11:26 while
+// Node read 10:26). Every HH:MM in this tool is the laptop's clock: the offset is asked of Windows once (LAPTOP_TURN_UTC_OFFSET_MIN
+// overrides it, for the test; off Windows Node's own is used).
+let offsetMinutes = null;
+export function utcOffsetMinutes(at = Date.now()) {
+  if (process.env.LAPTOP_TURN_UTC_OFFSET_MIN !== undefined) return Number(process.env.LAPTOP_TURN_UTC_OFFSET_MIN);
+  if (offsetMinutes === null) {
+    offsetMinutes = -new Date(at).getTimezoneOffset();
+    if (process.platform === 'win32') {
+      try { offsetMinutes = Number(execFileSync('powershell', ['-NoProfile', '-Command', '[int][System.TimeZoneInfo]::Local.GetUtcOffset([datetime]::Now).TotalMinutes'], {encoding: 'utf8', windowsHide: true}).trim()); } catch { /* Node's own */ }
+    }
+  }
+  return offsetMinutes;
+}
+const clock = at => {
+  const local = new Date(at + utcOffsetMinutes(at) * 60000);
+  return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
+};
 
 // ---- the file --------------------------------------------------------------------------------------------------------------------
 const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], requests: [], next: 1});
@@ -76,13 +93,16 @@ export async function withLock(action, {file = scheduleFile(), sleepFn = sleep} 
 export const processAlive = pid => { try { process.kill(pid, 0); return true; } catch (cause) { return cause.code === 'EPERM'; } };
 
 // ---- times -----------------------------------------------------------------------------------------------------------------------
-// "14:30" is the next 14:30 at or after five minutes ago; "2026-12-11T14:30" is exact.
+// "14:30" is the next 14:30 on the laptop's clock at or after five minutes ago; "2026-12-11T14:30" is that day and time on it.
 export function parseTime(text, now) {
-  if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text ?? '')) { const at = Date.parse(text); if (!Number.isNaN(at)) return at; }
+  const offset = utcOffsetMinutes(now) * MIN;
+  const dated = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(text ?? '');
+  if (dated) return Date.UTC(Number(dated[1]), Number(dated[2]) - 1, Number(dated[3]), Number(dated[4]), Number(dated[5])) - offset;
   const match = /^(\d{1,2}):(\d\d)$/.exec(text ?? '');
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) throw Error(`"${text}" is not a time (HH:MM, or 2026-12-11T14:30).`);
-  const day = new Date(now); day.setHours(Number(match[1]), Number(match[2]), 0, 0);
-  return day.getTime() >= now - 5 * MIN ? day.getTime() : day.getTime() + 24 * 60 * MIN;
+  const local = new Date(now + offset);
+  const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), Number(match[1]), Number(match[2])) - offset;
+  return day >= now - 5 * MIN ? day : day + 24 * 60 * MIN;
 }
 
 // ---- the rules (pure, so the test can drive them) ---------------------------------------------------------------------------------
@@ -313,6 +333,14 @@ export async function director(command, args, {file = scheduleFile(), now = () =
       const row = {n: state.next++, who, job, minutes: Number(stated), alone: flags.includes('--alone'), browser: flags.includes('--browser'), status: 'approved', filed: at, at: parseTime(time, at), assigned: true};
       state.requests.push(row);
       said = `assigned ${row.n}: ${who}, ${job}, ${clock(row.at)} for ${row.minutes} min`;
+    } else if (command === 'shift') {
+      // For entries made with a wrong clock: moves every closed window and every approved booking by <minutes> (-60 for an hour earlier).
+      const value = Number(args[0]);
+      if (!Number.isInteger(value) || value === 0) throw Error('shift needs a whole number of minutes, such as -60.');
+      for (const window of state.closed) { window.from += value * MIN; window.to += value * MIN; }
+      const moved = state.requests.filter(row => row.status === 'approved');
+      for (const row of moved) row.at += value * MIN;
+      said = `shifted ${state.closed.length} closed window(s) and ${moved.length} booking(s) by ${value} minutes`;
     } else if (command === 'standing') {
       const value = Number(args[0]);
       if (!(value >= 0)) throw Error('standing needs a number of minutes, 0 or more.');
@@ -324,7 +352,7 @@ export async function director(command, args, {file = scheduleFile(), now = () =
 }
 
 // ---- the command line ------------------------------------------------------------------------------------------------------------
-const DIRECTOR = ['close', 'open', 'approve', 'refuse', 'assign', 'standing'];
+const DIRECTOR = ['close', 'open', 'approve', 'refuse', 'assign', 'standing', 'shift'];
 
 async function cli(argv) {
   const flags = [], words = [], values = {};
@@ -351,7 +379,7 @@ async function cli(argv) {
     if (command === 'status') { console.log(describe(await status())); return 0; }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
-    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');
+    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes> | shift <minutes>');
   return 2;
 }
 
