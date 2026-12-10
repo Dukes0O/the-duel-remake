@@ -10,7 +10,9 @@ import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime,
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
 const MIN = 60000;
-const at = (hour, minute = 0) => new Date(2026, 11, 10, hour, minute, 0).getTime();   // local time on 10 December 2026
+// The tool's HH:MM is the laptop's clock, whose offset the test fixes (on 10 December 2026 Node's own zone was an hour behind Windows').
+process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
+const at = (hour, minute = 0) => Date.UTC(2026, 11, 10, hour + 7, minute);   // the laptop's clock on 10 December 2026
 let now = at(10);
 const live = new Set();
 const file = join(dir, 'schedule.json');
@@ -30,6 +32,10 @@ try {
   assert.equal(parseTime('09:00', at(10)), at(9) + 24 * 60 * MIN, 'a time already past is the next day');
   assert.equal(parseTime('09:58', at(10)), at(9, 58), 'five minutes of grace');
   assert.throws(() => parseTime('25:00', now), /not a time/);
+  assert.equal(parseTime('2026-12-11T14:30', now), at(14, 30) + 24 * 60 * MIN, 'a dated time is the laptop clock too');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-480';
+  assert.equal(parseTime('14:30', at(10)), at(14, 30) + 60 * MIN, 'the same words are an hour later in a zone an hour behind');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
 
   // An ordinary turn of 20 minutes or less is granted at once; three at a time, then a fourth waits.
   reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));

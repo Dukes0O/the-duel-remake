@@ -38,7 +38,24 @@ export const scheduleFile = () => process.env.LAPTOP_TURN_FILE
   || join(process.env.LOCALAPPDATA || join(process.env.HOME || '.', '.local'), 'duel-laptop', 'schedule.json');
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-const clock = at => new Date(at).toTimeString().slice(0, 5);
+// The laptop's own clock is Windows', and its zone is not always the one Node's tables give (on 10 December 2026 Windows read 11:26 while
+// Node read 10:26). Every HH:MM in this tool is the laptop's clock: the offset is asked of Windows once (LAPTOP_TURN_UTC_OFFSET_MIN
+// overrides it, for the test; off Windows Node's own is used).
+let offsetMinutes = null;
+export function utcOffsetMinutes(at = Date.now()) {
+  if (process.env.LAPTOP_TURN_UTC_OFFSET_MIN !== undefined) return Number(process.env.LAPTOP_TURN_UTC_OFFSET_MIN);
+  if (offsetMinutes === null) {
+    offsetMinutes = -new Date(at).getTimezoneOffset();
+    if (process.platform === 'win32') {
+      try { offsetMinutes = Number(execFileSync('powershell', ['-NoProfile', '-Command', '[int][System.TimeZoneInfo]::Local.GetUtcOffset([datetime]::Now).TotalMinutes'], {encoding: 'utf8', windowsHide: true}).trim()); } catch { /* Node's own */ }
+    }
+  }
+  return offsetMinutes;
+}
+const clock = at => {
+  const local = new Date(at + utcOffsetMinutes(at) * 60000);
+  return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
+};
 
 // ---- the file --------------------------------------------------------------------------------------------------------------------
 const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], requests: [], next: 1});
@@ -76,13 +93,16 @@ export async function withLock(action, {file = scheduleFile(), sleepFn = sleep} 
 export const processAlive = pid => { try { process.kill(pid, 0); return true; } catch (cause) { return cause.code === 'EPERM'; } };
 
 // ---- times -----------------------------------------------------------------------------------------------------------------------
-// "14:30" is the next 14:30 at or after five minutes ago; "2026-12-11T14:30" is exact.
+// "14:30" is the next 14:30 on the laptop's clock at or after five minutes ago; "2026-12-11T14:30" is that day and time on it.
 export function parseTime(text, now) {
-  if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text ?? '')) { const at = Date.parse(text); if (!Number.isNaN(at)) return at; }
+  const offset = utcOffsetMinutes(now) * MIN;
+  const dated = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(text ?? '');
+  if (dated) return Date.UTC(Number(dated[1]), Number(dated[2]) - 1, Number(dated[3]), Number(dated[4]), Number(dated[5])) - offset;
   const match = /^(\d{1,2}):(\d\d)$/.exec(text ?? '');
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) throw Error(`"${text}" is not a time (HH:MM, or 2026-12-11T14:30).`);
-  const day = new Date(now); day.setHours(Number(match[1]), Number(match[2]), 0, 0);
-  return day.getTime() >= now - 5 * MIN ? day.getTime() : day.getTime() + 24 * 60 * MIN;
+  const local = new Date(now + offset);
+  const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), Number(match[1]), Number(match[2])) - offset;
+  return day >= now - 5 * MIN ? day : day + 24 * 60 * MIN;
 }
 
 // ---- the rules (pure, so the test can drive them) ---------------------------------------------------------------------------------
