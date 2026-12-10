@@ -26,3 +26,8 @@ paying for boxes the player never collected. A picked-up box set down again stil
 On-foot use: the second short F must still trade the parked car's load. Pick: keep that tap for trading both on
 foot and in the car; while reading on foot, hold F briefly to ask about an errand. A stopped pump with parts uses
 the existing ten-second wrench hold instead. The prompt names the extra hold, so no hidden key is needed.
+
+Mall Road: none of the seven current boards stands physically on that road. Options: leave this story condition
+with no effect, add an eighth place, or name the boards supplied from that road. Pick: the Diner, Tin Town and the
+Glasshouse depend on its supplies; put that link in their content rows. A newer opening suspends the dusk rise for
+the storyline's existing seven nights. This is an explicit interpretation of "places on the Mall Road" for review.
