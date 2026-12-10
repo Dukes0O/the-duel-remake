@@ -2492,6 +2492,7 @@ function playChapterCues(duel, events, position) {
   for (const event of events) {
     if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped'].includes(event.type))
       duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
+    if (event.type === 'day4GirderDropped' && event.text) duel._storyCallout(event.text, 5, true);
   }
 }
 

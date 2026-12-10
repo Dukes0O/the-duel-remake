@@ -267,7 +267,7 @@ test('the ships road ends 14 m or more clear of every hull, so the ships stand i
     }
   }
   assert(best >= 14, 'the ships road passes ' + best.toFixed(1) + ' m from a hull');
-  assert(best < 40, 'and ends by the ships');
+  assert(best < 60, 'and ends by the ships (DAY-4-ARRIVAL-AND-GATE: the road stops 38 m short of the bend, so the ring is 43 m from the Good Hope, not 15 m)');
 });
 
 test('a girder can fall, be picked up at its resting place, and be raised only with the crane', () => {
@@ -855,3 +855,54 @@ test('the hud shows the pot\u2019s heat and its lumps on the ships road, so a lu
   assert.deepEqual(model.ember, {value: 31, max: 100, out: false, rate: 0, jolts: 1, lumps: 2, relights: 0});
 });
 
+
+// DAY-4-ARRIVAL-AND-GATE: the ships' ring stands well clear of every hull.
+import {SHIPS_RING_BACK} from '../src/world/jobs/day-4-outing.js';
+
+test('the ships ring is 30 m clear of every hull beyond its edge, so pulling up in it never meets a hull', async () => {
+  await prepareShipsSolids({enabled: id => id === 'story-day-4'});
+  const step = day4ShipsStep(world().ledger), ring = step.destination.position;
+  const hulls = shipsHullSolids().filter(row => row.base + row.height > .3);
+  const nearest = Math.min(...hulls.map(solid => Math.hypot(Math.max(Math.abs(ring.x - solid.x) - solid.halfX, 0), Math.max(Math.abs(ring.z - solid.z) - solid.halfZ, 0))));
+  assert(SHIPS_RING_BACK >= 30);
+  assert(nearest >= 12 + 30, `the nearest hull is ${nearest.toFixed(1)} m from the ring's centre; a car pulling up at 56 km/h needs 30 m beyond the ring's edge`);
+});
+
+// DAY-4-ARRIVAL-AND-GATE: a girder comes off only for a real jolt or a run above the ground's safe speed, and the screen says which.
+import {GIRDER_KNOCKED_TEXT, GIRDER_SHAKEN_TEXT} from '../src/world/jobs/day-4-outing.js';
+
+test('plates at 38 to 55 km/h shake no girder loose, a flat-out run does, and the screen names the cause', () => {
+  const step = day4GirdersStep(), start = {x: 5487, y: 0, z: 1015};
+  const run = (kmh, metres, extra = {}) => {
+    let state = {loaded: 4, picked: 4}, events = [];
+    for (let m = 0; m < metres; m += kmh / 3.6 * .05) {
+      const result = stepDay4Girders(step, state, {carPosition: start, speedKmh: kmh, difficulty: 'medium', actors: [], hitKmh: 0,
+        groundRegion: 'scab-plates', roughness: .55, safeKmh: 50, ...extra}, .05);
+      state = result.state;
+      events.push(...result.events.filter(event => event.type === 'day4GirderDropped'));
+    }
+    return {state, events};
+  };
+  for (const kmh of [38, 45, 50, 55]) assert.equal(run(kmh, 2000).events.length, 0, kmh + ' km/h on plates, two kilometres of it, loses nothing');
+  const flat = run(140, 2000);
+  assert(flat.events.length > 0, 'a flat-out run over plates shakes a girder loose');
+  assert.equal(flat.events[0].text, GIRDER_SHAKEN_TEXT);
+  const knock = run(45, 1, {hitKmh: 60, severeHit: true});
+  assert.equal(knock.events[0].text, GIRDER_KNOCKED_TEXT, 'a hard knock says so');
+  for (const text of [GIRDER_KNOCKED_TEXT, GIRDER_SHAKEN_TEXT]) assert.doesNotMatch(text, /—/);
+  assert.match(GIRDER_SHAKEN_TEXT, /rough ground/);
+});
+
+import {GATE_PASS_METRES} from '../src/world/jobs/day-4-outing.js';
+
+test('on the way home the marker keeps the flatbed on the gate line until its tail is clear of the gate posts', () => {
+  const step = day4GirdersStep(), gate = {x: 5975, z: 62}, TAIL = 3.25, POST = 1.05;
+  const marker = z => stepDay4Girders(step, {loaded: 4, picked: 4, index: step.path.length - 1}, {carPosition: {x: 5975, y: 0, z}, speedKmh: 20}, .1)
+    .requests.find(request => request.type === 'marker').place;
+  let flip = null;
+  for (let z = 90; z >= 20; z -= .25) if (marker(z).id === step.drop.id) { flip = z; break; }
+  assert(flip !== null, 'the yard is shown once the truck is well in');
+  assert(flip + TAIL + POST < gate.z, `the marker turns to the yard at z ${flip}, with the truck's tail at ${(flip + TAIL).toFixed(1)}: the gate posts stand at ${gate.z}`);
+  assert.equal(GATE_PASS_METRES, 10);
+  assert.equal(marker(gate.z).id, step.path[0].id, 'at the gate line the marker still shows the way straight through');
+});
