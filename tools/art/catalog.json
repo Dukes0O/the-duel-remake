@@ -4300,6 +4300,36 @@
           "sha256": "f672d3f4bec5f2d12000c77a771cad1add10f5d83af4218e762d69d78ecffad2"
         }
       ]
+    },
+    {
+      "id": "nan-tallow-borrowers",
+      "character": "Nan Tallow",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-front.jpg",
+          "sha256": "fd910fd472d28c8500bbe61584bc871689ce9d8a72e0560c49193f6a4602bee5"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-left.jpg",
+          "sha256": "3919f6421035c724c5e17ba57539c63eee054dde26a2cc7c216727a717d4f6b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-rear.jpg",
+          "sha256": "cf6839fa1a2c5174f4dec76dfc289854ac7ea8e4d1b1e6865969793654e6bab2"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-head-front.jpg",
+          "sha256": "1e5319f13c8c07bac38e852794dc6090350f2e02c3f70131196a2684d6eb06dd"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-head-left.jpg",
+          "sha256": "6d69372f5275e32908849ecc67dab54083a1123e6a42e2d66a40b49003dd61a7"
+        }
+      ]
     }
   ]
 }

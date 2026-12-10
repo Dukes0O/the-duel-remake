@@ -18,3 +18,5 @@ Status: ready to merge
 - Part 3 in progress: Lug, five views accepted on first takes; catalog hashes, credits and photo notes added.
 
 - Part 3 in progress: Mrs Vane, five views accepted on first takes; catalog hashes, credits and photo notes added.
+
+- Part 3 in progress: Nan Tallow, five views accepted in seven calls; catalog hashes, credits and photo notes added.

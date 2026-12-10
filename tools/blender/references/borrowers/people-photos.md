@@ -53,3 +53,9 @@ Five calls, first take of each. Compared five views: same face, goggles and stra
 Prompt: Tall slim composed mature woman of indeterminate age, long face, cool grey eyes, grey hair in a neat low roll, clean long white four-button coat with notched lapels and welt pockets, white inner neck cloth, white gloves, pale grey trousers, pale low ankle boots. Hands empty.
 
 Five calls, first take of each. Compared all five: same face, swept hair and low roll, collar and lapels, four buttons, fitted waist, mid-calf hem, gloves and boot shapes. Rear coat remains plain; side sleeves separate from torso. Clean white is the card's explicit exception to general grit. All body views use rows 72–1,463 and the common adult canvas.
+
+## Nan Tallow
+
+Prompt: Stout woman about sixty, round lined face, brown eyes, grey hair under brown knitted cap with small low knot; short brown waxed cape over olive-brown quilted knee coat with tallow drips down front, fingerless wool mittens, dark trousers and worn brown lace boots. Candle satchel at her left hip with strap from right shoulder; hands empty.
+
+Seven calls; rear and head-left each took two tries. Compared all five: face, cap, hair, cape collar and hem, quilted sleeves, front tallow, mittens and boots agree. Satchel stays left and clear of sleeves. Rear retake removed duplicated front buckle; head-left retake removed invented near-shoulder strap. Front, left and head-front first take; rear and head-left two tries each: seven calls total. All body views use rows 72–1,463 and the common adult canvas.

@@ -252,3 +252,5 @@ Pim: five fictional studio views generated with Codex built-in image generation 
 - Lug: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/lug-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
 
 - Mrs Vane: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/mrs-vane-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Nan Tallow: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/nan-tallow-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
