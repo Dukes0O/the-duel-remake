@@ -938,6 +938,18 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
+  - id: ARCADE-JUNK-GIANT-FACE-WALL
+    title: "Junk Giant faces the wall when he climbs: right fist in on the left edge, left fist on the right edge (Kyle)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [ARCADE-JUNK-GIANT-CLIMB]
+    locks: [arcade-junk-giant]
+    details: "docs/board/cards/ARCADE-JUNK-GIANT-FACE-WALL.md"
+
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
     title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
     owner: "claude-cloud"
@@ -946,7 +958,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [ARCADE-JUNK-GIANT-CLIMB]
+    needs: [ARCADE-JUNK-GIANT-FACE-WALL]
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
 
