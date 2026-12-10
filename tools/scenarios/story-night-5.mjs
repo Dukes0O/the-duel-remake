@@ -262,7 +262,7 @@ export async function run(context) {
       assert.equal(gate.nameplate, "Clinker's boy");
       assert.equal(gate.nameCase, 'none');
       assert.match(gate.stock, /embers\s*2/i, 'the gate shows its embers chip');
-      assert.ok(gate.stockAt[1] >= gate.logoBottom + 4, 'the chip stands under the logo, not on it: ' + gate.stockAt);
+      assert.ok(gate.stockAt[1] >= gate.logoBottom + 4, 'the chip stands under the logo, not on it: ' + gate.stockAt + ' logo bottom ' + gate.logoBottom);
       assert.equal(gate.tileShown, false, 'the plate gives way to the chip: one embers tile, not two');
       proofs.gate = gate;
       await context.screenshot('two-boys-at-the-gate');
