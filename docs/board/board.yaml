@@ -908,6 +908,18 @@ tasks:
 
   # Five Cold Nights, Day 3 to Night 5 (Kyle, 5 December 2026: "we need the game nights built"). Three lines of work,
   # one continuing Codex session each: the days, the last night, people and things. docs/story/five-cold-nights.md, section 17.
+  - id: PEOPLE-REBUILD-OWN-BODIES
+    title: "Brian and the town view's crowd: jointed bodies, or a written reason each stays a fixed figure"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
+
   - id: PEOPLE-REBUILD-LATER-NIGHTS
     title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
     owner: "claude"
@@ -981,7 +993,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line FIRST-CUT-PLAY, on branch lane/HAND-DRIVE-WALK-ROUTE"
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
@@ -993,7 +1006,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-4-POT-FAIR"
     needs: []
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-POT-FAIR.md"
