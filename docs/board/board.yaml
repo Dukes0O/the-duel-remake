@@ -987,19 +987,6 @@ tasks:
     locks: [story-night-5, job-solids]
     details: "docs/board/cards/SOLID-BY-DEFAULT.md"
 
-  - id: LAPTOP-TURNS
-    title: "One command for a heavy-job turn on the laptop: wait, book, alone, release; and the hand-drive tool sets and shows the difficulty"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOL"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LAPTOP-TURNS.md"
-
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
