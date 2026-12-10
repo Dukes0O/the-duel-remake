@@ -1387,19 +1387,6 @@ tasks:
     flag: "story-night-5"
     details: "docs/board/cards/NIGHT-5-ENDING-PAGES.md"
 
-  - id: DAY-3-SCOUT
-    title: "Day 3's empty roads get shorter and an Ash scout decides the road home"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-3-SCOUT"
-    needs: []
-    locks: [story-day-3]
-    flag: "story-day-3"
-    details: "docs/board/cards/DAY-3-SCOUT.md"
-
   # Left by RATCHET-WALKS-OUTLINES, 9 December 2026: the people still stopped on the game's outlines. Line Ground and walks.
   - id: RATCHET-WALKS-BODY
     title: "Ratchet's people step as the body their routes are planned for, and find a way out of the bar seats and stalls"

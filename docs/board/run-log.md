@@ -1,6 +1,5 @@
 # Wasteland run log
 
-- 2026-12-01 10:25 merge QA-NIGHT-1-DEC (Codex Sol): the frame report check reads each scenario's own measures; the browser pool's size is QA-NIGHT-POOL (Claude, a night at a time)
 - 2026-12-01 20:00 merge STORY-PROSE-1 (Claude's prose session, Kyle approved): Nights 1 and 2 in plain prose; all 158 lines read afterwards and one more fixed
 - 2026-12-02 board: audit of 2 December (Claude and Codex agreed) carded for Codex's cloud as SHIPS-OUTLINES-PACK, APP-SPLIT-BOWL, APP-SPLIT-LESSONS and APP-PROFILE-STORE; janitor: 25 merged branches deleted on GitHub (2 left) and 101 on the laptop, 8 finished lane folders removed (8.2 GB)
 - 2026-12-02 11:34 merge SHIPS-OUTLINES-PACK (Codex Sol, cloud): Deck Town collision file 1,581,618 to 889,648 bytes, all 26,574 boxes identical; behind deck-town
@@ -398,3 +397,4 @@
 - 9 December 2026, 20:00: ARMOR-KIT-NO-BOXES, TOWN-SCREEN-REMOVE and RUNNER-RETIRE-OLD closed (batch 15), BOWL-SHOW-3-FINISH merged (card stays open for the eight-truck frame time at the frame check): fitted kits only, no box stand-ins (look judge 5/5; kits arrive 0.5 to 0.7 s late, card ARMOR-KIT-COUNTDOWN-LOAD); the stand-alone town screen removed with every save reader kept (independent review recorded); the old merge tier and integrate-lane.mjs retired. Mend: Tin Town's walking outlines recut after the forge's cold ash grate (test-walk-solids had failed on integration since NIGHT-5-COLD-ENDING round 4).
 - 9 December 2026, 20:30: FACTORY-STATUS-FEED closed (batch 15): both halves are in, the Command Center half's Desk panel is live.
 - 9 December 2026, 21:00: NIGHT-5-BUGGY-LOOK and PEOPLE-CARRY-VALVE-LAMP closed, NIGHT-5-ROADS round 2 merged (batch 16): the parked buggy tilts with the verge (wheels 4/5, driver 4/5); the brass valve is carried in both hands; the pot-light twice the size with a slow flicker (1,300 m 4/5, arrival cut 4/5). NIGHT-5-ROADS stays open for the Director's hand drive of the East Road; wanted: a small card for Clinker's draped sack blanket and his face or hands in the arrival cut.
+- 9 December 2026, 21:30: DAY-3-SCOUT closed (batch 17; merged earlier at c0a02fde0, its board entry still said building). DAY-4-SHIPS and DAY-4-SCREENS merged; both cards stay open for the first-cut play line's hand drive of Day 4.
