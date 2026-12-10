@@ -217,6 +217,10 @@ Four Walker bodies, including Hesp, and four alternate heads add 28 original Cod
 
 Wim, Rell, Dace, Moss and the four walker bodies (`walker-1.glb` to `walker-4.glb`) in `wasteland/people/` use the female or male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). Their photographed heads, hair, clothes, coats, satchel, gauntlets and packs are original geometry, carved and painted from the Night 2 source photographs above. The builders are `tools/blender/people-wim.py`, `people-rell.py`, `people-dace.py`, `people-moss.py` and `people-walker.py`, on `people-story.py` and `people-head.py`. Rell’s salt rake and Dace’s lantern are built in code by the game. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
 
+Clinker’s boy (`wasteland/people/clinkers-boy.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the male Quaternius **Universal Base Characters, Standard** hands and joint placement as a starting point (CC0 1.0). His head, hair, jacket, trousers and boots are original geometry, carved and painted from his original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026). The builder is `tools/blender/people-clinkers-boy.py`, on `people-story.py` and `people-head.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Bo (`wasteland/people/bo.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the same male base hands and joint placement (CC0 1.0). His head, knitted hat, coat, trousers, boots and the mittens on their strings are original geometry, carved and painted from his original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026). The builder is `tools/blender/people-bo.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
 ## Trial people (PEOPLE-TRIAL)
 
 The eight player models in `wasteland/first-person/hands/` are cut from the Quaternius Universal Base Characters Standard bodies (CC0 1.0). Rook, Jax, Dune and Tusk use the male figure. Cinder, Nell, Odessa and Wren use the female figure. Each keeps the crew member’s two wrists, thirty finger joints, two mounts and eight movements. The game’s crew photographs supply the exposed skin, glove wear and garment details. The sampled crew-body colours and source regions are in `tools/blender/people-arm-colours.json`. Rebuild a pair in Blender with `tools/blender/people-arms.py -- --root . --person <crew>`.
@@ -224,3 +228,13 @@ The eight player models in `wasteland/first-person/hands/` are cut from the Quat
 ## Crew on jointed base bodies
 
 The nine fighters use female or male hands from Quaternius's **Universal Base Characters, Standard**, released under CC0 1.0. Their clothes, hard fittings, hair and carved heads are original geometry measured from the front, profile and rear photographs on the two Wasteland crew sheets, or from Vesper's five individual fictional studio photographs. Each model embeds one colour atlas and one surface atlas and uses the crew's twelve original movements. The fitting recipe is `tools/blender/people-crew.py`. [Photograph credits](../../../tools/blender/references/shared/CREDITS.md) · [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Later nights source photographs
+
+Clinker's boy: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/later-nights/people-photos.md). These are modelling references, not runtime assets.
+
+Bo: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
+
+Miss Quill: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
+
+Old Smoke: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.

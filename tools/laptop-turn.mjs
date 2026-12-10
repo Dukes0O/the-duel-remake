@@ -23,7 +23,7 @@
 // Nothing here reads another process's command line, so it works in a Codex lane: it counts the turns in the file only. A turn whose
 // owner's process has gone, or that is held past its stated minutes plus 15, is freed with a note.
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
+import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -38,22 +38,49 @@ export const scheduleFile = () => process.env.LAPTOP_TURN_FILE
   || join(process.env.LOCALAPPDATA || join(process.env.HOME || '.', '.local'), 'duel-laptop', 'schedule.json');
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-const clock = at => new Date(at).toTimeString().slice(0, 5);
+// The laptop's own clock is Windows', and its zone is not always the one Node's tables give (on 10 December 2026 Windows read 11:26 while
+// Node read 10:26). Every HH:MM in this tool is the laptop's clock: the offset is asked of Windows once (LAPTOP_TURN_UTC_OFFSET_MIN
+// overrides it, for the test; off Windows Node's own is used).
+let offsetMinutes = null;
+export function utcOffsetMinutes(at = Date.now()) {
+  if (process.env.LAPTOP_TURN_UTC_OFFSET_MIN !== undefined) return Number(process.env.LAPTOP_TURN_UTC_OFFSET_MIN);
+  if (offsetMinutes === null) {
+    offsetMinutes = -new Date(at).getTimezoneOffset();
+    if (process.platform === 'win32') {
+      try { offsetMinutes = Number(execFileSync('powershell', ['-NoProfile', '-Command', '[int][System.TimeZoneInfo]::Local.GetUtcOffset([datetime]::Now).TotalMinutes'], {encoding: 'utf8', windowsHide: true}).trim()); } catch { /* Node's own */ }
+    }
+  }
+  return offsetMinutes;
+}
+const clock = at => {
+  const local = new Date(at + utcOffsetMinutes(at) * 60000);
+  return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
+};
 
 // ---- the file --------------------------------------------------------------------------------------------------------------------
 const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], requests: [], next: 1});
 
+// Only a file that is not there is a new, empty schedule. A file that cannot be read or parsed (caught mid-change, or damaged) is read again,
+// then from the copy kept at the last write, and if that fails too the tool stops: an unreadable file must never be written over as empty.
 export function readState(file = scheduleFile()) {
-  try {
-    const state = JSON.parse(readFileSync(file, 'utf8'));
-    return {...fresh(), ...state};
-  } catch { return fresh(); }
+  const attempt = path => JSON.parse(readFileSync(path, 'utf8'));
+  let failure = null;
+  for (let tries = 0; tries < 4; tries++) {
+    try { return {...fresh(), ...attempt(file)}; } catch (cause) {
+      if (cause.code === 'ENOENT') return fresh();
+      failure = cause;
+      const until = Date.now() + 50; while (Date.now() < until) { /* a short pause */ }
+    }
+  }
+  try { return {...fresh(), ...attempt(file + '.bak')}; } catch { /* no usable copy */ }
+  throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
 function writeState(state, file) {
   mkdirSync(dirname(file), {recursive: true});
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
+  try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
   renameSync(temporary, file);
 }
 
@@ -76,13 +103,16 @@ export async function withLock(action, {file = scheduleFile(), sleepFn = sleep} 
 export const processAlive = pid => { try { process.kill(pid, 0); return true; } catch (cause) { return cause.code === 'EPERM'; } };
 
 // ---- times -----------------------------------------------------------------------------------------------------------------------
-// "14:30" is the next 14:30 at or after five minutes ago; "2026-12-11T14:30" is exact.
+// "14:30" is the next 14:30 on the laptop's clock at or after five minutes ago; "2026-12-11T14:30" is that day and time on it.
 export function parseTime(text, now) {
-  if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(text ?? '')) { const at = Date.parse(text); if (!Number.isNaN(at)) return at; }
+  const offset = utcOffsetMinutes(now) * MIN;
+  const dated = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(text ?? '');
+  if (dated) return Date.UTC(Number(dated[1]), Number(dated[2]) - 1, Number(dated[3]), Number(dated[4]), Number(dated[5])) - offset;
   const match = /^(\d{1,2}):(\d\d)$/.exec(text ?? '');
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) throw Error(`"${text}" is not a time (HH:MM, or 2026-12-11T14:30).`);
-  const day = new Date(now); day.setHours(Number(match[1]), Number(match[2]), 0, 0);
-  return day.getTime() >= now - 5 * MIN ? day.getTime() : day.getTime() + 24 * 60 * MIN;
+  const local = new Date(now + offset);
+  const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), Number(match[1]), Number(match[2])) - offset;
+  return day >= now - 5 * MIN ? day : day + 24 * 60 * MIN;
 }
 
 // ---- the rules (pure, so the test can drive them) ---------------------------------------------------------------------------------
@@ -154,7 +184,7 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
 // ---- the commands ----------------------------------------------------------------------------------------------------------------
 export async function takeTurn(who, {minutes = DEFAULT_STANDING_MIN, browser = false, alone = false, booking = null, pid = process.pid,
   exempt = process.env.LAPTOP_TURN_EXEMPT === '1', file = scheduleFile(), now = () => Date.now(), alive = processAlive, sleepFn = sleep,
-  log = console.log, pollMs = 5000, maxWaitMs = Infinity} = {}) {
+  log = console.error, pollMs = 5000, maxWaitMs = Infinity} = {}) {
   // A tool started by one that already holds a turn does not wait for a second one.
   const parent = Number(process.env.LAPTOP_TURN_HELD);
   if (parent && alive(parent)) return {inherited: parent};
@@ -339,7 +369,7 @@ async function cli(argv) {
     if (command === 'wait' && rest[0]) {
       const booking = values.booking !== undefined ? Number(values.booking) : null;
       // This command ends at once, so no process holds the turn: it is kept until released, or freed when its minutes plus 15 pass.
-      const result = await takeTurn(rest[0], {minutes: Number(rest[1]), browser: flags.includes('--browser'), alone: flags.includes('--alone'), booking, pid: null});
+      const result = await takeTurn(rest[0], {minutes: Number(rest[1]), browser: flags.includes('--browser'), alone: flags.includes('--alone'), booking, pid: null, log: console.log});
       return result.turn || result.inherited ? 0 : 1;
     }
     if (command === 'request' && rest.length >= 3) {
@@ -348,7 +378,13 @@ async function cli(argv) {
       return 0;
     }
     if (command === 'release' && rest[0]) { const result = await release(rest[0]); console.log(result.released ? `released: ${rest[0]}` : `${rest[0]} held nothing`); return 0; }
-    if (command === 'status') { console.log(describe(await status())); return 0; }
+    if (command === 'status') {
+      console.log(describe(await status()));
+      // Which file this read, so two lines that see different schedules can tell at once.
+      let written = 'not there yet'; try { written = clock(statSync(scheduleFile()).mtimeMs); } catch { /* none */ }
+      console.log('schedule file: ' + scheduleFile() + ' (written ' + written + (process.env.LAPTOP_TURN_FILE ? ', set by LAPTOP_TURN_FILE' : '') + ')');
+      return 0;
+    }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
     'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');

@@ -196,7 +196,7 @@ const approvedBorrowers = {
   'road-rat-lamp': 'lug ratchet-lamp-guard ratchet-stores-guard', // WALL-PEOPLE-POSTS, Claude 8 December 2026
   'road-rat-lookout': 'chain dunk lug parrot',
   sump: 'gasket',
-  'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
+  'tin-child': 'slack sprat', // NIGHT-5-GATE, Claude 5 December 2026; Clinker's boy has his own body since PEOPLE-REBUILD-LATER-NIGHTS
   'tin-cook': 'ma-clutch wick',
   'walker-1-old': 'captain-imre fathom pim',
   'walker-2-old': 'magpie mr-pell sumps-rider the-tollkeeper', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
@@ -205,7 +205,7 @@ const approvedBorrowers = {
   'walker-6-old': 'gasket miss-quill',
   'walker-7-old': 'pim tally', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-8-old': 'mr-penny old-tam',
-  'wim-old': 'bo jinx',
+  'wim-old': 'jinx', // Bo has his own body since PEOPLE-REBUILD-LATER-NIGHTS
 };
 const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {
