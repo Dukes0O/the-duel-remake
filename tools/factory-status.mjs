@@ -55,7 +55,7 @@ export async function collectStatus({ root, bulletinFile, integration, now: nowT
   integration ||= ['refs/remotes/origin/integration/wasteland', 'refs/heads/integration/wasteland', 'HEAD']
     .find(ref => git(['rev-parse', '--verify', '-q', ref]) !== null);
   const boardText = read('docs/board/board.yaml');
-  const cards = parseBoard(boardText);
+  const cards = parseBoard(boardText, {completedText: existsSync(join(root, 'docs/board/completed.txt')) ? read('docs/board/completed.txt') : ''});
   const flags = new Map(), models = new Map();
   { let id = null;
     for (const line of boardText.split(/\r?\n/)) {
