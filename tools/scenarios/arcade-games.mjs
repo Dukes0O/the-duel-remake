@@ -92,8 +92,19 @@ export async function run(context) {
     // Starts: `ready` within five seconds of Space, with no click.
     const opened = Date.now();
     await tap('Space');
-    await wait(() => window.__arcadeCabinet.said.some(item => item.arcade === 'ready') &&
-      window.__arcadeCabinet.phase() === 'play', game.id + ' says ready', 5000);
+    try {
+      await wait(() => window.__arcadeCabinet.said.some(item => item.arcade === 'ready') &&
+        window.__arcadeCabinet.phase() === 'play', game.id + ' says ready', 5000);
+    } catch (error) {
+      // Say where the go stood, so a slow start can be told from a Space that never arrived.
+      const stood = await read(() => {
+        const record = window.__arcadeCabinet, frame = record.frame();
+        return {phase: record.phase(), frame: frame ? {src: frame.getAttribute('src'), state: frame.contentDocument?.readyState,
+          frames: frame.contentWindow.__arcadeCheck?.frames.length} : null, said: record.said.map(item => item.arcade),
+          focused: document.hasFocus(), visible: document.visibilityState};
+      });
+      throw Error(error.message + ' ' + JSON.stringify(stood));
+    }
     row.readySeconds = (Date.now() - opened) / 1000;
     const address = await read(() => window.__arcadeCabinet.frame().getAttribute('src'));
     if (address !== '/' + gamePage(game.id) + '?initials=TST&high=' + game.best + '&seed=7&muted=1')
