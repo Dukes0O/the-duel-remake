@@ -3970,6 +3970,126 @@
           "sha256": "b5c739c2d04f8d0f7fb6d206572a661e3fa1cdf5fd971fcb7df0c979e07e27b9"
         }
       ]
+    },
+    {
+      "id": "clinkers-boy-later-nights",
+      "character": "Clinker's boy",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-front.jpg",
+          "sha256": "56701fd162bc8309e6f282d9644c2836372d6b4b4f03847f1898112c52df6f94"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-left.jpg",
+          "sha256": "f163833616e070446d9f7339d9ff3897743dc4e24ab93ef481062b4a918bed81"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-rear.jpg",
+          "sha256": "2ff4e768705ded3ea2dcd37b2fcad10542704b0a5260aa62b4b6274fbe2d7aa6"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-head-front.jpg",
+          "sha256": "abc0cd0bdee3cd23cf0d0edfcbf23e83aae5dbd9296cfabcc088c2ecd2954c18"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-head-left.jpg",
+          "sha256": "4b38542fa815817675dbe240dcd353feb3fa75557e76e76af98f46c13d4dc8bb"
+        }
+      ]
+    },
+    {
+      "id": "bo-later-nights",
+      "character": "Bo",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/bo-front.jpg",
+          "sha256": "201609c867ff24e368a47ca96d6c36bcc1320e68a47795a5dc70d19a693cda82"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-left.jpg",
+          "sha256": "e4c018f4e01235580a533b4aa671f5afd9db6b737355c412b882082ff79e37b8"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-rear.jpg",
+          "sha256": "ebc37304960d70089965cd4d0ef174306c6d5b1c2efb0187bc48939f27a6aa0b"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-head-front.jpg",
+          "sha256": "aeca373f2f175cc7af45d8cdd0fd60b48eec9cae2d80b13e9903c5911a96f907"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-head-left.jpg",
+          "sha256": "bd36c9b8a89e550d220391ef88829e45ff3394eeadc56848eed35e97c04e23e4"
+        }
+      ]
+    },
+    {
+      "id": "miss-quill-later-nights",
+      "character": "Miss Quill",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-front.jpg",
+          "sha256": "8fc6e6874afe99f469380beda049427f745f9b36cb55a6b977b8da5f7165af1a"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-left.jpg",
+          "sha256": "267ee7f0217fd28c68e07b3eea3b3f0ff2317242b5c2df7985e63e7de79158ab"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-rear.jpg",
+          "sha256": "64f4fc72eb5055c9d6081187fdf6d3a86f77204d8715a1e7f44b0e31bcb398ba"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-head-front.jpg",
+          "sha256": "0b10649ed82cab58332171152d6b49bb0d2dfe492046fc589ca3582f63858293"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-head-left.jpg",
+          "sha256": "3a0abdf0e22de9f02391289ae17c7d10c91fca132998498e51a8e290ff0bc02f"
+        }
+      ]
+    },
+    {
+      "id": "old-smoke-later-nights",
+      "character": "Old Smoke",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-front.jpg",
+          "sha256": "f47824c8b0e37187bd2e2fec703621cca0fa6a2dd4f4e2a27c1372f71b3fc22b"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-left.jpg",
+          "sha256": "9e95e034df8b14bd845dd15acd75c9e342a2e0bc41fcef0cc31ecef9ea8e0d1c"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-rear.jpg",
+          "sha256": "399c41aa778ddc3ad61521f132e84a7a7ab03e85e2128af329fd03bc41d4d008"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-head-front.jpg",
+          "sha256": "e8973c4ebe52b36d58d390dc68351126c6283c07b49ba376c9f485c6d6ce9b63"
+        },
+        {
+          "path": "tools/blender/references/later-nights/old-smoke-head-left.jpg",
+          "sha256": "b59e2bb4a661946200f68e96e56538ff09f46f7bfa921e14de21815ebf0bd2ac"
+        }
+      ]
     }
   ]
 }
