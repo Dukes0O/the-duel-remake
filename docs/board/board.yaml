@@ -1394,7 +1394,8 @@ tasks:
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-LAST-NIGHT-MENDS"
     lane: "SIM"
     size: "M"
     needs: []
