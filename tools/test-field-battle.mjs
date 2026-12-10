@@ -21,7 +21,8 @@ import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {finishArenaEvent} from '../src/arena/arena-event.js';
 import {arenaResultsScreen} from '../src/screen-arena.js';
-import {EMBER_JOBS, markEmberJob, markEmberRead, emberFeud, emberRuns, emberFurnaceDead, emberOf, emberBattleOpen} from '../src/story/ember-save.js';
+import {withEmberJobs} from './fixtures/ember-marks.mjs';
+import {EMBER_JOBS, emberFeud, emberRuns, emberFurnaceDead, emberOf, emberBattleOpen} from '../src/story/ember-save.js';
 import {EMBER_BATTLE_RESULTS} from '../src/story/ember-road.js';
 import {EMBER_CAPTIONS} from '../src/story/ember-lines.js';
 
@@ -572,8 +573,7 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     // Both Everburn switches are on in the game since 13 November 2026, so a switch not in `on` is asked to be off.
     app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
     let profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
-    profile = markEmberRead(profile).profile;
-    for (const id of EMBER_JOBS.slice(0, jobs)) profile = markEmberJob(profile, id).profile;
+    profile = withEmberJobs(profile, jobs);
     if (Object.keys(extra).length) profile = {...profile, story: {...profile.story, ember: {...profile.story.ember, ...extra}}};
     app.profile = profile; app.cpuDifficulty = difficulty;
     assert.equal(app._saveProfile(), true); checks++;

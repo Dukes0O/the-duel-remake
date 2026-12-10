@@ -16,7 +16,9 @@ const locate = (id, name, at, radius = 12) => ({id, name, position: night2Point(
 const town = LAND.at('tin-town');
 const forge = night2Point(6013, 10);
 const store = locate('day-4-girder-yard', 'Forge yard', night2Point(6017, 18));
-const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 34, 22));
+// DAY-4-ROAD-AND-RINGS: the loading ring stood 3.6 m from the plane wreck on the road's far side, so a truck that stopped in it faced the
+// wreck and had to find reverse. It stands 40 m back along the road now (36 m from every wreck), on open ground the truck turns in.
+const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 48, -16));
 export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-west-fence': locate('tower-west-fence', 'The open west fence', night2Point(5939, 21)),
   'tower-wash': locate('tower-wash', 'The Wash', LAND.at('the-wash', 35, 30)),
@@ -53,6 +55,22 @@ const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], li
 const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
   locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
 
+// DAY-4-ROAD-AND-RINGS: where the ridge spur meets the salt road the way turns back on itself (about 140 degrees in 40 m), and
+// a fast car runs wide onto the salt pan. The road is the open world's and stays as drawn; the bend is signed instead: its path
+// row is named, and Imre says a word on the radio once, 450 m short of it, to a car going faster than 70 km/h.
+export const DAY_4_SHIPS_BEND = Object.freeze({warnMetres: 450, minKmh: 70, name: 'Sharp bend',
+  text: 'Imre on the radio: There is a sharp bend ahead. Slow down before you take it.'});
+export function sharpestBend(points) {
+  let best = null;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    let turn = Math.abs(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z));
+    if (turn > Math.PI) turn = 2 * Math.PI - turn;
+    if (!best || turn > best.turn) best = {x: b.x, z: b.z, turn};
+  }
+  return best;
+}
+
 export function day4ShipsStep(ledger) {
   const ridge = [...ROAD_NET.road('ridge-road').points].reverse();
   const spur = [...ROAD_NET.road('ridge-spur').points].reverse();
@@ -60,7 +78,10 @@ export function day4ShipsStep(ledger) {
   const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
   const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
   points[points.length - 1] = {...points.at(-1), x: shipsBend.x, z: shipsBend.z};
-  const path = pathRows(points, 'Ships road', 110);
+  const corner = sharpestBend(points);
+  const bend = {position: night2Point(corner.x, corner.z), ...DAY_4_SHIPS_BEND};
+  const path = pathRows(points, 'Ships road', 110).map(row =>
+    closeEnough(row.position, {position: bend.position}, 90) ? {...row, name: DAY_4_SHIPS_BEND.name} : row);
   const start = escortCarStart(path, -4, 2);
   const feud = Math.max(0, ['Watching', 'Raiding', 'Hunting', 'War party'].indexOf(ledger.feud));
   const groups = feud < 2 ? 1 : 2;
@@ -81,11 +102,20 @@ export function day4ShipsStep(ledger) {
   const stage = driveStage(start, null);
   if (roadFriend) stage.positions.push(roadFriend);
   return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
-    ...day4ShipsPot('medium'), potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
+    ...day4ShipsPot('medium'), bend, potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
     waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
 }
 
 export function stepDay4Ships(step, state, view, dt) {
+  const result = stepDay4ShipsRule(step, state, view, dt);
+  const bend = step.bend;
+  if (!bend || state.bendWarned || !view.carPosition || result.complete) return result;
+  if (!closeEnough(view.carPosition, bend, bend.warnMetres) || Math.abs(view.speedKmh ?? 0) < bend.minKmh) return result;
+  return {...result, state: {...result.state, bendWarned: true},
+    events: [...(result.events ?? []), {type: 'day4Bend', text: bend.text, cue: 'arena.tell'}]};
+}
+
+function stepDay4ShipsRule(step, state, view, dt) {
   const raid = (view.actors ?? []).filter(actor => actor.id.startsWith('day-4-ships-rider-') && actor.health > 0 &&
     closeEnough(view.carPosition, actor, 22));
   const boxed = (state.boxed ?? 0) + (raid.length >= 2 && Math.abs(view.speedKmh ?? 0) < 8 ? dt : -(state.boxed ?? 0));

@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {createProfile, loadPlayers, normalizeProfile, savePlayers} from '../src/progression.js';
-import {getProfileWeapons} from '../src/weapon-upgrades.js';
-import {emberOf, markEmberRead, markEmberJob, markEmberEnd, emberFeud, emberRuns, emberFeudWord, applyArrivedRun, applyBattleEnding, emberFurnaceDead} from '../src/story/ember-save.js';
+import {withEmberRead as markEmberRead, withEmberJob as markEmberJob, withEmberEnd as markEmberEnd} from './fixtures/ember-marks.mjs';
+import {emberOf, emberFeud, emberRuns, emberFeudWord, applyArrivedRun, applyBattleEnding, emberFurnaceDead} from '../src/story/ember-save.js';
 import {normalizeWorld, rememberWorldFound, worldOf} from '../src/world/world-save.js';
+import {getProfileWeapons} from '../src/weapon-upgrades.js';
+import {availableCrew} from '../src/crew.js';
 
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
@@ -43,31 +45,8 @@ ok(ended.changed && !markEmberEnd(ended.profile).changed, 'the ending mark is sa
 same(emberOf({...read.profile, story: {version: 2, ember: {read: true, jobs: ['future']}}}), {},
   'a newer story is not shown by this build');
 
-// A lent weapon belongs to the current job only. It never changes the profile.
-const beforeLoan = JSON.stringify(read.profile);
-const loaned = markEmberJob(read.profile, 'hot-delivery');
-same(JSON.stringify(read.profile), beforeLoan, 'finishing a job with a loaned flamethrower does not mutate the given profile');
-ok(!getProfileWeapons(read.profile).unlocked.includes('flamethrower'), 'the loan is not an earned unlock');
-ok(loaned.changed, 'finishing job 1 records the story mark');
-
-// Job 3 earns the flamethrower through the saved weapon list; job 6 earns Cinder through crew ownership.
-let career = read.profile;
-for (const id of ['hot-delivery', 'get-out-and-walk', 'run-him-down']) career = markEmberJob(career, id).profile;
-ok(getProfileWeapons(career).unlocked.includes('flamethrower'), 'job 3 unlocks the flamethrower through profile weapons');
-const afterFlamer = career;
-career = markEmberJob(career, 'run-him-down').profile;
-same(career, afterFlamer, 'earning the flamethrower twice changes nothing');
-for (const id of ['slow-ride', 'key-under-the-mall', 'the-everburn']) career = markEmberJob(career, id).profile;
-ok(career.wasteland.crew.unlocked.includes('cinder'), 'job 6 adds Cinder to the existing crew unlock list');
-const afterCinder = career;
-career = markEmberJob(career, 'the-everburn').profile;
-same(career, afterCinder, 'earning Cinder twice changes nothing');
-{
-  const future = {...read.profile, wasteland: {...read.profile.wasteland, version: 2}};
-  const result = markEmberJob(future, 'run-him-down');
-  ok(!result.ok && !result.changed, 'a future Wasteland career refuses an older reward write');
-  same(result.profile.wasteland.version, 2, 'the future career version is preserved');
-}
+// Job rewards (the flamethrower after job 3, Cinder after job 6) were granted only when the game wrote a job mark. Nothing writes one
+// now (EVERBURN-REMOVE-LEFTOVERS), so those writes and their checks are gone; the saved marks and what reads them stay below.
 
 // RUN-GAS: the feud and the run count. Missing or damaged values read as Raiding and 0; older saves read exactly as before.
 {
@@ -109,7 +88,9 @@ same(career, afterCinder, 'earning Cinder twice changes nothing');
   same(afterRun.story.ember.read, allJobs.story.ember.read, 'a run leaves the note as it was');
   same(JSON.stringify(allJobs), before, 'applying a run does not change the profile it was given');
   const partial = applyArrivedRun(read.profile, 'boneyard');
-  ok(!partial.ok && !partial.changed && partial.profile === read.profile, 'a run cannot arrive before job 6 is won');
+  // GAS-RUN-OFFER: whether a run may start is decided by the offer (gasRunAvailable, tools/test-gas-run-offer.mjs), not by the writer, so a
+  // save with no job marked counts an arrived run the same way (a new save reaches the run with Night 2 banked).
+  ok(partial.ok && partial.changed && emberRuns(partial.profile) === 1 && !has(emberOf(partial.profile), 'jobs'), 'an arrived run counts for a save with no job marked, and writes no job mark');
   ok(!applyArrivedRun(allJobs, 'sideways').ok, 'an unknown road is refused');
   const ahead = {...allJobs, story: {version: 2, ember: {feud: 3}}};
   ok(!applyArrivedRun(ahead, 'boneyard').ok, 'a save from a newer build is not written');
@@ -148,7 +129,7 @@ same(career, afterCinder, 'earning Cinder twice changes nothing');
   ok(!has(emberOf(arrived.profile), 'furnaceDead'), 'and writes no furnaceDead');
   // What it refuses.
   ok(!applyBattleEnding(warParty(), 'sideways').ok, 'an unknown ending is refused');
-  ok(!applyBattleEnding(allJobs, 'won').ok && !applyBattleEnding(read.profile, 'won').ok, 'no battle without War party, and none before job 6 is won');
+  ok(!applyBattleEnding(allJobs, 'won').ok && !applyBattleEnding(read.profile, 'won').ok, 'no battle without War party, with the six jobs marked or not');
   ok(!applyBattleEnding(warParty({feud: 3}), 'won').ok, 'no battle at Hunting');
   ok(!applyBattleEnding(warParty({furnaceDead: true}), 'won').ok && !applyBattleEnding(warParty({furnaceDead: true}), 'arrived').ok, 'no battle once the furnace is dead');
   const ahead = {...allJobs, story: {version: 2, ember: {feud: 4}}};
@@ -186,4 +167,15 @@ same(normalizeWorld({found: ['tin-town', 'tin-town', 3, 'future-place']}).found,
   }
 }
 
+
+// EVERBURN-REMOVE-LEFTOVERS (the Director's condition on the removed reward checks): no code grants the flamethrower or
+// Cinder as a job reward any more, but an old save that holds them still has both after it is loaded and normalised.
+{
+  const base = createProfile();
+  const old = {...base, wasteland: {...(base.wasteland ?? {}), version: 1, crew: {unlocked: ['rook', 'cinder'], selected: 'rook'},
+    weapons: {version: 1, unlocked: ['flamethrower'], levels: {}}}};
+  const loadedOld = normalizeProfile(JSON.parse(JSON.stringify(old)));
+  ok(getProfileWeapons(loadedOld).unlocked.includes('flamethrower'), 'an old save holding the flamethrower still has it after loading');
+  ok(availableCrew(loadedOld).some(member => member.id === 'cinder'), 'an old save holding Cinder in its unlocked crew still has Cinder after loading');
+}
 console.log(`test-ember-save: ${checks} checks passed`);

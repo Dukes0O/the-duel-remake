@@ -960,32 +960,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
 
-  - id: EVERBURN-REMOVE-LEFTOVERS
-    title: "After the Everburn's removal: checks again for the lamp, brand, bellows and gas-load rules, its dead branches gone, its test-only save marks gone"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/EVERBURN-REMOVE-LEFTOVERS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/EVERBURN-REMOVE-LEFTOVERS.md"
-
-  - id: GAS-RUN-OFFER
-    title: "The gas run is offered to a new save: a moment it reaches by playing replaces the Everburn's sixth job"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/GAS-RUN-OFFER"
-    needs: []
-    locks: []
-    details: "docs/board/cards/GAS-RUN-OFFER.md"
-
   - id: HAND-DRIVE-WALK-ROUTE
     title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
     owner: "claude"
@@ -998,30 +972,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
-
-  - id: DAY-4-ROAD-AND-RINGS
-    title: "Day 4's ground: the unsigned bend eased or signed, a clear lane to the forge ring, the loading ring clear of the wreck"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-ROAD-AND-RINGS.md"
-
-  - id: DAY-4-LIGHT-AND-STEP
-    title: "Day 4: the rule scene lit for the same evening as the raid, and no step number on any story heading"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-LIGHT-AND-STEP.md"
 
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
