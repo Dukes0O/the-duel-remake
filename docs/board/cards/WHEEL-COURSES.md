@@ -85,10 +85,11 @@ racing line treats the joined turns as one corner, with one apex in the tightest
 every existing road builds byte for byte the same (checked by building every scripted road and its racing line with the
 old and the new script and comparing). Downs Straight into Dew Pond is the long straight and the hard braking point,
 from top speed to 92 km/h at the bottom of a dip you feel compress. The Brow and Mast Rise are the crests, 1.2 m each:
-high enough that a fast car goes light and hops for about half a second (the game lifts a car off The Brow above about
-215 km/h and off Mast Rise above about 220 km/h; the test driver's Stuttgart hops 0.53 s and 39 m over The Brow, the
-fastest car in the game 0.6 s), both on straight road with run-off, so the car always lands straight. A child's pace
-never leaves the ground. The Hedgerows are the rhythm: four even sweeps at one speed, the thing a player learns lap
+high enough that a fast car goes light and floats clear of the road for about half a second (the game lifts a car off
+The Brow above about 215 km/h and off Mast Rise above about 220 km/h; the test driver's Stuttgart at Pro is in the air
+0.53 s and 39 m over The Brow and 0.46 m high, the fastest car in the game 0.6 s; a Falcone at the casual pace comes to
+The Brow at 230 to 245 km/h and rises only 0.15 to 0.3 m, see "Claude answers, 10 December 2026"), both on straight
+road with run-off, so the car always lands straight. A child's pace never leaves the ground. The Hedgerows are the rhythm: four even sweeps at one speed, the thing a player learns lap
 after lap. Fast and slow alternate: no two slow corners come one after the other.
 
 **What makes it different from the fifteen.** It is the only course built around corners that change radius, and it is
@@ -137,6 +138,56 @@ start, The Brow, the Dew Pond braking point and Beacon (the fastest corner), by 
 proportion guide beside the zoomed crop of a clump, labelled "drawn guide, not a photograph". No photograph-style
 reference will come from the laptop. The guide is enough to judge the crown's shape, and the director checks the trees
 by eye on the hand drive.
+
+## Claude answers, 10 December 2026
+
+The play-tester drove Skylark Downs by hand on the laptop (Falcone, Grand Prix of 8, Medium, casual, three first laps,
+2:09 and 1:53.8; the note is `docs/changes/PLAY-TEST-OWED.md` on `lane/PLAY-TEST-OWED`). It read as clean and handsome,
+and two things were sent here to answer.
+
+**1. The Brow lifted the car 0.15 m, not a hop.** The game agrees with the play-tester. I drove the same road with the
+line driver (headless, the real Duel rules) and measured each flight over The Brow. A Falcone at the casual pace comes to
+The Brow at 230 to 244 km/h on every lap and is off the road for 27 to 32 m, 0.42 to 0.47 s, rising 0.15 to 0.28 m. At
+the Pro pace it is 252 km/h, 36 m, 0.51 s, 0.38 m. The Stuttgart at Pro, whose 39 m and 0.53 s the card quoted, rises
+0.46 m. So the time the card gave, about half a second, holds, and the car does go light above 215 km/h. What the card
+got wrong is the word "hop": at the speeds a casual Falcone reaches, a 1.2 m crest floats the car clear and sets it down
+again, and the lift is a hand's width at most. Mast Rise is the same, 23 to 31 m and 0.09 to 0.25 m, as the play-tester
+saw. Nothing is broken. The card's sentence now says what the game does.
+
+Whether the crest should lift more is a feel choice, and one number decides it. I tried The Brow at 1.4 m and 1.8 m on a
+copy of the course (not kept). At 1.4 m a casual Falcone rises 0.40 m at 229 km/h and 0.59 m at 243 km/h (35 to 39 m,
+about 0.55 s), and a child's pace (189 km/h) still stays on the ground. At 1.8 m it rises 1.1 to 1.4 m over 45 to 51 m,
+but a child's pace then leaves the ground too, which this card rules out. I left the road at 1.2 m: a change re-opens
+every check that reads The Brow (the sight lines into Dew Pond, the laps, the field races, the course test's Pro bound of
+0.6 s and 0.8 m for the Stuttgart, the sheets), and Kyle has not driven it yet. If Kyle wants a livelier Brow after his
+own drive, the next card is one line, `crest: 1.4` on Downs Straight, with those checks.
+
+**2. The stop 100 m after The Brow (170 to 3 km/h in about a second, once, no crash counted).** I could not reproduce
+it, and I cannot clear it from the road alone. What I checked:
+
+The road has nothing there to stop a car. Between s 2132 and 2332 the nearest solid to the centre line is a drystone
+wall at 25 m, a tree at 38 m and a rock at 41 m. The point of the stop (s 2232, 5.5 m left of centre) is 19.5 m from the
+nearest of them, on a 16 m road, on the main surface. The only lap gate near it is at s 2397.
+
+The size of the drop says what kind of event it was. A full brake takes 75 km/h off a Falcone every second, so brakes
+alone need 2.2 s to take 170 km/h down to 3. A crash does it in 0.9 s: the game cuts the speed to 0.3 of what it was at
+the impact and lets it decay at a rate of 3.2 a second, so 170 becomes 51 and then 3 km/h in 0.89 s, after which it puts
+the car back on the road at the crash site at 19 km/h and the car picks up again. That matches "3 km/h, then picked up
+again". A rival touch is the other thing I looked at: in a Grand Prix a contact counts as a crash when it changes the player's
+own speed by 22 mph (35 km/h) or more, and a lighter one is a scrape that takes less than that off, never a stop.
+
+I held the player at 5.5 m left, the centre and 5.5 m right at 170 km/h from s 2100 to 2450 in the real eight-car field,
+on Medium and on Hard, 78 seeded races in all. In none did the car lose speed suddenly, crash, scrape or reset. Held at
+137 km/h so that rivals pass, six more races showed no sudden loss there either.
+
+So two readings fit the play-tester's sample and one more number tells them apart. If the log has a sample between the
+170 and the 3, a brake held down reads about 130 km/h half a second after the first sample, and a crash reads about
+10 km/h. A crash needs a cause, most likely a rival touching the car, which I have not seen happen there; a held brake needs none, only a log gap longer than the half second
+the play-tester assumed. The next hand drive can settle it by recording, with each speed sample, `state.stageCrashes`,
+`state.lastCrashReason`, `state.impactTimer`, the brake key and any car within 20 m, and by noting whether the IMPACT
+callout showed (in a Grand Prix a crash costs time to recover, not a penalty, and the screen shows only that callout and
+"RECOVERED AT CRASH SITE"). This does not hold the merge: no check fails, nothing in the road explains it, and the
+repeat drive is the card that is left.
 
 ## Checks
 
