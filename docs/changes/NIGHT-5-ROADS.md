@@ -47,6 +47,8 @@ Clinker and the pot are plain. Done in `src/world/scablands-scene.js` and `src/w
 - The pictures are on `docs/board/looks/night-5-roads/round-2.jpg` with `round-2-review.md`. Clinker and the pot stand on the girder bridge's deck about 31 m along the East Road from the bridge's centre
   mark (the pot 5.5 m and Clinker 6.3 m off the road's line). At 20 m from the car they are small; the arrival cut shows them plain.
 
+Round 2 checks: the four guards, `test-night-5`, `test-scablands-scene`, `test-ember-pot`, `test-browser-scenarios` and `test-repo-hygiene` (12 of 12 files) and `npm run build` pass.
+
 Round 2 merges `integration/wasteland` of 10 December (one conflict in the scene's lamp code, kept both the colour and reach and the flicker).
 
 ## Changed assertion: review (rule 18)
