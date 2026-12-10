@@ -132,7 +132,7 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
     // and the land of the stage chosen in the garage before the others.
     if (painting) {
       const start = performance.now();
-      painting = !ground.work(go.phase === 'play' ? 1 : 5, go.garage ? STAGES[go.garage.stage - 1]?.ground : null);
+      painting = !ground.work(go.phase === 'play' ? 1 : 3, go.garage ? STAGES[go.garage.stage - 1]?.ground : null);
       longest = Math.max(longest, performance.now() - start);
     }
     ground.scroll(metres);

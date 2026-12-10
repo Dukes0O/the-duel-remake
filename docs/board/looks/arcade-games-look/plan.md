@@ -4,8 +4,12 @@ Card: `docs/board/cards/ARCADE-GAMES-LOOK.md`. Written 10 December 2026 by the A
 
 Kyle asked on 10 December for real effort on the two arcade games themselves, graphics included. This page says what
 each game's picture lacks today, what the new look is, and what it costs, with test pictures of every part. Both games
-were locked by other builders when the plan was made, so **no game file is changed yet**. Each look is built in its
-game once the Director says that game's lock is free.
+were locked by other builders when the plan was made, so the plan's pictures came from test pages that change no game
+file.
+
+**Raider Run's look is built in the game** (10 December 2026), on top of Codex's power-ups, loadout and two-player
+round. Its before-and-after sheets are `look-3.jpg` and `look-4.jpg`. Junk Giant's look is built once the Director
+says that game's lock is free; until then no Junk Giant file is changed.
 
 The play does not change: every rule, number, hit box, save and word on the screen stays as it is. The card changes
 only what the player sees.
@@ -14,14 +18,17 @@ only what the player sees.
 
 - `look-1.jpg`: seven moments of Raider Run. Left, the game as it draws today. Right, the plan's look.
 - `look-2.jpg`: seven moments of Junk Giant, the same way.
+- `look-3.jpg` and `look-4.jpg`: ten moments of Raider Run with its look built, five to a sheet. Left, the game as
+  it was before the look (commit `aeeb06318`, Codex's two-player round). Right, the game on this branch.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
 moment of the same go.
 
-The pictures come from test pages under `tools/arcade-look/`. A test page loads the game's own scene and rules without
-changing them, and lays the new look over the scene from outside. To draw them again (a browser job, so each run takes
-a laptop turn by itself, about one minute):
+The pictures come from pages under `tools/arcade-look/`. Junk Giant's page loads the game's own scene and rules
+without changing them, and lays the new look over the scene from outside. Raider Run's page stands two copies of the
+game side by side: the game's files as they were at the older commit, read from git, and the game as it is in this
+folder. To draw them again (a browser job, so each run takes a laptop turn by itself, about two minutes):
 
 ```
 node tools/arcade-look/trial.mjs raider
@@ -30,8 +37,9 @@ node tools/arcade-look/trial.mjs giant
 
 Full-size pictures and the cost of each land in `.evidence/arcade-games-look/`, which git ignores.
 
-When a game's look is built, its code moves from `tools/arcade-look/` into that game's folder, and what is left of the
-test pages is deleted.
+When a game's look is built, its code moves from `tools/arcade-look/` into that game's folder. Raider Run's is now in
+`arcade/games/raider-run/` (`look.js`, `ground.js`, `look-fx.js`). `tools/arcade-look/` keeps the picture
+runner, Raider Run's before-and-after page and Junk Giant's test pages.
 
 ## Raider Run
 
@@ -77,28 +85,41 @@ on a star pickup. The bosses throw a large shadow, which sets the gunship above 
 its embers thick, and both competed with shots. The cracks are now a deep red and the embers few. The build keeps this
 rule and its checks look for it on every land.
 
-### Not in the pictures yet
+### Drawn in the build (in `look-3.jpg` and `look-4.jpg`, not in `look-1.jpg`)
 
-- **Crates and pickups.** They arrive with Codex's cards (RAIDER-RUN-POWER-UPS, RAIDER-RUN-LOADOUT, RAIDER-RUN-TWO-
-  PLAYER), which are not merged. Today's builds draw them as dark boxes with a label. The plan: a strapped wooden crate
-  that breaks into planks, and each pickup as its own lit shape with a coloured glow that matches its label, drawn
-  after those cards merge.
-- **The fan.** The same tracer look, spread; it is drawn once the fan is in the game on this branch.
-- **The salt plates** are still a little too even. The build varies their size and breaks some of them up.
+- **Crates and pickups.** A pickup is a strapped wooden crate with its sign stencilled on every face in its own
+  colour. Codex's label now stands behind the crate, so the crate shows. A crate has a soft shadow and a pool of its
+  colour on the ground. A crate that is taken bursts into planks and sparks of its colour, and a ring marks the place
+  where one drops.
+- **The fan and the speed pickup.** The fan's shots are the same tracers, spread. A car with the speed pickup trails
+  pale streaks from its back wheels, longer at each level.
+- **The salt plates** now differ: some have a strong raised edge and some hardly any, and about one in three is
+  shattered by finer cracks.
+- **The garage** shows the car alone on its land, with none of the stage's shots or smoke left in the picture.
+
+Removed from the game's scene, because the look draws them now: the flat ground, bank, road and pattern sheets, the
+blast and smoke pictures (The Duel's flipbooks), and the capsule shapes of the players' and the raiders' shots. The
+rockets' bodies, the stars, the cards, the rocks, the wrecks and every model stay.
 
 ### What it costs
 
-Measured on the laptop's graphics card in the seven pictures:
+Measured on the laptop's graphics card in the ten pictures, while other sessions' jobs were running:
 
-| | Today | With the look |
+| | Before | With the look |
 |---|---|---|
-| Draw calls a picture | 44 to 82 | 50 to 90 (4 to 8 more) |
+| Draw calls a picture | 33 to 98 | 30 to 106 (4 to 8 more in play, 3 fewer in the garage) |
 | Triangles a picture | 27,000 to 63,000 | 35,000 to 69,000 |
-| The look's own work each frame | | 0.3 to 0.9 ms |
+| The scene's own work each frame, middle value | 0.8 to 1.8 ms | 1.4 to 2.5 ms |
+| The game ready to play after it opens | about 1 second | about 2.6 seconds |
 
 Every kind of sprite is one draw call however many are on the screen. The game's floor is 55 frames a second with the
-game's own work under 8 ms in 95 of 100 frames (`docs/ARCADE.md`). Frame time itself is measured in the build, in the
-real game, through `arcade-games`; these counts say only that the look adds little.
+game's own work under 8 ms in 95 of 100 frames (`docs/ARCADE.md`); the browser check `arcade-games` decides that.
+
+**Painting the lands.** A land takes about two seconds to paint. The first stage's land is painted before a go opens.
+The other three are painted a little in each frame: 3 ms a frame while a menu, a banner or the garage is up, 1 ms a
+frame in play, the land of the stage chosen in the garage first. All three are done within the first stage. One case
+is left: a player with every stage open who rides straight out to a late stage within a few seconds of the garage
+opening waits up to two seconds at that stage's banner, once, while its land is finished.
 
 ## Junk Giant
 
@@ -163,7 +184,8 @@ floor is at risk.
 
 ## The order of work once a lock is free
 
-For each game, when the Director says its lock is free:
+Raider Run is done through step 4, and step 5 is with the look judge and the Integrator. For each game, when the
+Director says its lock is free:
 
 1. Merge current `integration/wasteland` into `lane/ARCADE-GAMES-LOOK`, so the look is built on what the other
    builders finished (the crates and pickups in Raider Run; the wall pose, the climb and the roof blow in Junk Giant).

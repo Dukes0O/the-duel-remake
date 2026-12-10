@@ -23,6 +23,14 @@ and the build; picture runs and `arcade-games` through `node tools/laptop-turn.m
 ## Where it stands (10 December 2026)
 
 The look plan is written: `docs/board/looks/arcade-games-look/plan.md`, with a before-and-after test sheet for each
-game beside it (`look-1.jpg` Raider Run, `look-2.jpg` Junk Giant). The test pages are in `tools/arcade-look/`; they
-load each game's scene and rules unchanged and lay the new look over the scene from outside. No game file is changed.
-Each game's look is built once the Director says its lock is free; the plan's last section gives the order of work.
+game beside it (`look-1.jpg` Raider Run, `look-2.jpg` Junk Giant).
+
+**Raider Run's look is built in the game**, on top of Codex's two-player round (`aeeb06318`): the painted lands and
+their banks, the light, the shots, the blasts and wrecks, the crates and pickups. Its code is `look.js`, `ground.js`
+and `look-fx.js` in `arcade/games/raider-run/`, called from `scene.js`; `rules.js` is not touched. The
+before-and-after sheets from the play camera are `look-3.jpg` and `look-4.jpg`, for the look judge. The change
+note is `docs/changes/ARCADE-GAMES-LOOK.md`.
+
+**Junk Giant's look is not built.** Its game files are unchanged; its test pages are in `tools/arcade-look/`. It is
+built once the Director says its lock is free; the plan's last section gives the order of work. The card stays open
+until then.

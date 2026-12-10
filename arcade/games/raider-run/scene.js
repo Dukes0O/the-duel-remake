@@ -703,6 +703,9 @@ export function createScene(win, doc) {
     } else if (mean < 15 && ratio < most) { ratio = Math.min(most, ratio * 1.1); fit(); }
   }
 
+  // Where a boss's shot-away parts are, for the look: the same few places used again each frame.
+  const smokeSpots = Array.from({length: 12}, () => new THREE.Vector3()), smoking = [];
+
   // ----- a stage's land.
   let land = null;
   function setLand(name) {
@@ -837,7 +840,7 @@ export function createScene(win, doc) {
     for (const [id, item] of drawn.enemies) if (!seen.has(id)) { scene.remove(item.object); drawn.enemies.delete(id); }
 
     // The boss.
-    const smoking = [];
+    smoking.length = 0;
     if (go.boss && (drawn.bossKind !== go.boss.kind || !drawn.boss)) {
       if (drawn.boss) scene.remove(drawn.boss);
       drawn.boss = bossObject(go.boss.kind);
@@ -856,7 +859,7 @@ export function createScene(win, doc) {
           const object = drawn.boss.userData.parts.get(part.id), dead = drawn.boss.userData.dead;
           if (!part.alive && !dead.has(part.id)) { dead.add(part.id); object.visible = false; }
           // Where a part was shot away, the look keeps it burning.
-          if (!part.alive && smoking.length < 12) smoking.push(drawn.boss.localToWorld(spot.copy(object.position)).clone());
+          if (!part.alive && smoking.length < smokeSpots.length) smoking.push(drawn.boss.localToWorld(smokeSpots[smoking.length].copy(object.position)));
           lit(drawn.boss.userData.materials.get(part.id), part.hit > 0 ? .7 : 0);
         }
         // A boss shot down goes up in its blasts, and is gone.
