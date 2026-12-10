@@ -54,6 +54,12 @@ named by this card. Stop that lane process and leave it to the night under the s
 termination returned zero, so the outer runner printed PASS; that is not a completed test and is counted as deferred.
 The other fourteen suites in its batch passed. Include this suite in the Director's classification follow-up.
 
+The first lane run also measured Night 2 at 391 seconds and `radio-holdout-home` at 398 seconds. Both completed
+then. The late-fix selector picked them again. Pick: stop only this lane's active Night 2 rerun and defer both
+latest-code reruns to the night, under the same long-suite rule. Keep their earlier passes distinct from this
+deferral. The mandatory replay guard still runs despite its duration. Add both broad drives to the classification
+follow-up; no game assertion or runner policy changes here.
+
 ## Merge review: saves and pay
 
 | File | Functions or data changed |
