@@ -650,7 +650,10 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
             # The bottom of the coat rolls forward over a bent knee. The shin
             # supplies that rotation; a hem bound only to a thigh stops above
             # the knee as a horizontal roof with the dark underside facing out.
-            at_hem = smooth(person.z(376), person.z(429), z)
+            # `drape_rows`: where the roll begins and where it is whole, as rows of the front photograph (Clinker's are
+            # the default); a person on other photographs names his own.
+            first, whole = spec.get('drape_rows', (376, 429))
+            at_hem = smooth(person.z(first), person.z(whole), z)
             for leg, share in (('L',left),('R',1-left)):
                 carried = follow * share * at_hem * spec['knee_drape']
                 weights['thigh.' + leg] -= carried

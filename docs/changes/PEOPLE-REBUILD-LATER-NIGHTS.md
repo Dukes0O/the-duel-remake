@@ -1,11 +1,12 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 3 (Miss Quill); parts 1 and 2 (Clinker's boy, Bo) are with the integrator. The card stays
-open.
+Status: ready to merge, part 3b (Miss Quill's walk, round 2); parts 1 to 3 (Clinker's boy, Bo, Miss Quill) are with the
+integrator. The card stays open.
 
-Where I am (10 December 2026, 12:50): Clinker's boy, Bo and Miss Quill are built, checked and on the lane. Next on the
-card: Old Smoke on foot (Argus: dirt on his hands; his photographs' 1,391 px include his hat), then the line of four
-families, then Clinker sitting. Nothing is half-built; no build or check is running.
+Where I am (10 December 2026, afternoon): Clinker's boy, Bo and Miss Quill are on the lane, and Miss Quill's walk is in
+round 2. Old Smoke's builder (`tools/blender/people-old-smoke.py`) is written but not yet built or wired into the game.
+Then the line of four families (the first is the cream sweeper with Moss's broom and bucket in Day 4's queue), then
+Clinker sitting.
 
 ## Clinker's boy
 
@@ -100,8 +101,16 @@ families, then Clinker sitting. Nothing is half-built; no build or check is runn
 - **Camera stand**: `tools/scenarios/people-stand/miss-quill.mjs` (`PEOPLE_STAND=miss-quill`), Bo's stand framed for a
   grown woman, with the talk-distance head crops and, as Argus asked, her side head photograph beside the side crops.
 - **Sheet**: `docs/board/looks/people-later-nights-miss-quill/round-1.jpg`, with the builder's note `round-1-review.md`.
+- **Round 2, her walk** (Argus: walk 2/5, the skirt and the back of the coat swung as flat boards): no back slit, the
+  back of the skirt shared between both thighs and following them a third of the way, the front carried partly by the
+  leading thigh and below the knee by the shins (Clinker's drape). `people-story.py` now takes `drape_rows`, the rows
+  of that drape, for people on other photographs; Clinker keeps his. Sheet `round-2.jpg`, with walk frames from behind
+  and two of her stepping aside as the driving camera sees her, and the note `round-2-review.md`.
 
 ## Checks (Miss Quill, on this lane)
+
+- Round 2, with integration merged at 4a49642a5: the same 43 suites, sheet checks included, pass; `npm run build`: pass;
+  her camera stand (round 2 sheet) passes. No assertion changed in round 2.
 
 - The same 43 suites as Bo's, through `run-tests` under a booked turn: pass. `npm run build`: pass. Scenes
   `people-stand` (Miss Quill) and `story-day-4`: pass.
