@@ -17,3 +17,22 @@ Three places where Day 4's ground fights the player:
 Keep the walking outlines current: recut them for any place whose drawn shapes move, and run test-walk-solids. Done
 when the change note shows a scripted drive of each place that goes through without stopping, and the story-day-4
 scenes, test-walk-solids, the four guards and the build pass. The laptop drives them afterwards.
+
+## Settled, 10 December 2026
+
+Built on `cloud/DAY-4-ROAD-AND-RINGS`; the change note is `docs/changes/DAY-4-ROAD-AND-RINGS.md`, the picks are in
+`docs/board/questions/DAY-4-ROAD-AND-RINGS.md`.
+
+1. **Mended by signing.** The hairpin (about 140 degrees where the spur meets the salt road) is named on the marker and Imre
+   says one word on the radio, once, to a car above 70 km/h within 450 m of it. A 150 km/h drive hears it once; a 50 km/h one never.
+2. **Not reproduced, held by a test.** The lane to the forge ring is 5.1 m wide at its narrowest (1.9 flatbed widths) and the
+   loaded flatbed drives it without stopping. Nothing moved; the laptop is asked for the spot if it wedges again.
+3. **Mended.** The Boneyard ring stood 3.6 m from a wreck; it stands 36.5 m from every wreck now, and the truck drove home from it
+   without reverse.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-ROAD-AND-RINGS.md` on `cloud/DAY-4-ROAD-AND-RINGS`)
+
+All three picks stand. The bend is signed (a named marker and one radio word, 450 m short, above 70 km/h), with no roads
+redrawn. The forge lane is left as it is, with its width held in a test; the laptop's Day 4 drive tries the flatbed again,
+and if it wedges, it reports the exact spot for a round 2. The Boneyard ring moves 40 m back along the road, clear of every
+wreck.
