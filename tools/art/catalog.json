@@ -4150,6 +4150,36 @@
           "sha256": "6438f2d8b47c457f6d8fd5a748ed3007a367d367bb69d12d3e4b5073f793edab"
         }
       ]
+    },
+    {
+      "id": "gasket-borrowers",
+      "character": "Gasket",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/gasket-front.jpg",
+          "sha256": "e68782f94a190ee031a78dd5e1a9c3834454ba4bca6d255632ab9137ea99e5e4"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-left.jpg",
+          "sha256": "a36c58e2614832cec1fd3f0b433b699165693ab171dd4fde3cc1b83372aa3fed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-rear.jpg",
+          "sha256": "bf2672fc0db9c2568cf7ba046e718b2cc3a0d658bd6666b88eaf8f0c7727b97a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-head-front.jpg",
+          "sha256": "927b67e8c466bddf375455d47ebff7cc44f4115f440f38f49e22e915384426b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-head-left.jpg",
+          "sha256": "f2ed0e0aa9415fc04e83c32da6f06d96b3b4c1de15923bab4dd19ca7229ecdfc"
+        }
+      ]
     }
   ]
 }

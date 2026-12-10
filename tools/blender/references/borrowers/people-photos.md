@@ -19,3 +19,9 @@ Five calls, first take of each. Compared the five views: face, beard, cap, scarf
 Prompt: about seventy, thin and neat, narrow clean-shaven lined face, tired brown eyes, sparse short grey hair; plain peaked cap, faded charcoal watchman's four-pocket jacket with epaulettes and a cloth shield badge on his left breast, pale grey shirt, thin dark tie, patched dark trousers, polished worn black lace-up shoes. Keys hang from his right hip. His torch is built later; hands stay empty.
 
 Six calls: left body took two tries to remove invented patches on the near left thigh and lower pocket; other views took one each. Compared face, cap, badge side, keys side, jacket and shoe shapes across all five. Rear left-thigh repair is a separate rear surface; the front right-thigh repair stays on the right. All body heights and baselines match.
+
+## Gasket
+
+Prompt: woman about forty, sturdy with strong forearms, broad sun-weathered face, brown eyes, short dark hair under a faded brown bandanna tied at the nape; grey sleeveless vest, oil-black coveralls peeled down and sleeves tied at the front waist, brown tool belt with an open double pouch on her left and a flap pouch on her right, cuffed trousers and heavy lace-up boots. Her spanner is built later; hands stay empty.
+
+Five calls, first take each. Compared all views: face, hair, bandanna, vest, waist knot, pouch sides, cuffs and boots agree. Both arms clear in profile; rear hands face correctly. Bodies share adult height and baseline.
