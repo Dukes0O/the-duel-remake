@@ -987,6 +987,43 @@ tasks:
     locks: [story-night-5, job-solids]
     details: "docs/board/cards/SOLID-BY-DEFAULT.md"
 
+  - id: RAIDER-RUN-POWER-UPS
+    title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-POWER-UPS"
+    needs: []
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-POWER-UPS.md"
+
+  - id: RAIDER-RUN-LOADOUT
+    title: "Raider Run: the garage equips a main gun, a special and a defence bought with stars"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [RAIDER-RUN-POWER-UPS]
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-LOADOUT.md"
+
+  - id: RAIDER-RUN-TWO-PLAYER
+    title: "Raider Run: a plain two-player round, keyboard and joystick, each with their own lives, stars and loadout"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "M"
+    status: "ready"
+    needs: [RAIDER-RUN-LOADOUT]
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER.md"
+
   - id: LAPTOP-TURNS
     title: "One command for a heavy-job turn on the laptop: wait, book, alone, release; and the hand-drive tool sets and shows the difficulty"
     owner: "claude"
