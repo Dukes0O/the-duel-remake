@@ -600,4 +600,171 @@ app.advance(5);
 equal(app.duel.state.arena.worldJob.open.parts.trade.yolk, null, 'the next outing starts with a clean car');
 app.leaveWorldJob();
 
+// RADIO-WANTS: prices, observations and paid cargo use only plain worlds and memory storage.
+import {TRADE_PLACES, TRADE_STORY, SET_PRICES, tradePosition} from '../src/world/open/content/trade-places.js';
+import {priceAtStep, tradeWeather, tradeBoard, tradeRecordAfter, readableTrade, emptyTrade, tradeDeal,
+  tradeErrand, errandTerms, tradeObservation, knownTradeGoods, wellStopped} from '../src/world/open/trade-rule.js';
+import {applyEffects} from '../src/world/open/open-effects.js';
+import {savedOpenRecord, withReturnedTradeScrap} from '../src/world/open/open-save.js';
+import {errandScene} from '../src/world/open/content/talk-trade.js';
+import {validateTalkScene} from '../src/story/talk.js';
+{
+const calm = {dry: [], wells: [], runouts: []};
+const allFound = (seed = 19, night = 10) => {
+  const w = newWorld({seed, night, scrap: 500}); w.open.found = ['glasshouse', 'radio-hill', 'bus-ring'];
+  w.ledger.marks.push('glasshouse/pump-mended'); return w;
+};
+let dealNumber = 0;
+const change = (w, effects) => applyEffects(w, {id: 'trade/test/' + (++dealNumber), effects}).world;
+for (const [good, prices] of Object.entries({eggs: [12,18,24,30,36], water: [8,12,16,20,24], fuel: [13,19,25,31,38], parts: [10,15,20,25,30]}))
+  for (let step = -2; step <= 2; step++) equal(priceAtStep(good, step), prices[step + 2], good + ' quarter-step rounding');
+equal(TRADE_PLACES.length, 7, 'seven boards');
+for (const place of TRADE_PLACES) check(!place.buys.some(r => r.good === place.sells.good), 'no good bought and sold at ' + place.id);
+equal(tradeBoard(newWorld(), 'diner').buys[0].price, 36, 'first morning eggs at Dot are 36');
+equal(tradeWeather(allFound(5)), tradeWeather(allFound(5)), 'draws repeat by seed');
+check(JSON.stringify(tradeWeather(allFound(5))) !== JSON.stringify(tradeWeather(allFound(6))), 'two lands have different draws');
+for (let n = 1; n <= 40; n++) for (const p of TRADE_PLACES) {
+  const w = allFound(31, n);
+  w.open.trade = emptyTrade(); w.open.trade.delivered[p.id] = Object.fromEntries(Object.keys(SET_PRICES).map(g => [g, [n,n,n]]));
+  const board = tradeBoard(w, p.id);
+  for (const row of [...board.buys, board.sells]) check(row.step >= -2 && row.step <= 2 && row.price === priceAtStep(row.good, row.step), 'all mixed causes stay bounded');
+}
+let w = allFound();
+const baseBoard = tradeBoard(w, 'diner', {weather: calm});
+const dryBoard = tradeBoard(w, 'diner', {weather: {...calm, dry: [9]}});
+equal(dryBoard.buys.map(r => r.step), [1,0,1], 'a dry spell changes only water');
+const wellBoard = tradeBoard(w, 'diner', {weather: {...calm, wells: [{place: 'diner', night: 9}]}});
+equal(wellBoard.buys.map(r => r.step), [2,0,2], 'a stopped well changes eggs and water');
+for (let n = 1; n <= 3; n++) w = change(w, [{type: 'trade', action: 'delivered', place: 'diner', good: 'eggs'}]);
+equal(tradeBoard(w, 'diner', {weather: calm}).buys[0].step, -1, 'three loads give two glut steps');
+w.ledger.night = 11; equal(tradeBoard(w, 'diner', {weather: calm}).buys[0].step, -1, 'glut lasts through the next night');
+w.ledger.night = 12; equal(tradeBoard(w, 'diner', {weather: calm}).buys[0].step, 1, 'glut ends at two nights');
+// Each named draw expires at its exclusive boundary. Search for isolated draws rather than pinning a seed.
+for (const [kind, duration] of [['dry', 3], ['wells', 5], ['runouts', 2]]) {
+  let sample;
+  for (let seed = 1; seed < 200 && !sample; seed++) {
+    const world = allFound(seed, 8), rows = tradeWeather(world)[kind];
+    if (rows.length) sample = {world, start: kind === 'dry' ? rows.at(-1) : rows.at(-1).night};
+  }
+  check(!!sample, kind + ' draw is reachable');
+  sample.world.ledger.night = sample.start + duration;
+  check(!tradeWeather(sample.world)[kind].some(row => (typeof row === 'number' ? row : row.night) === sample.start), kind + ' expires on time');
+}
+for (const story of TRADE_STORY.filter(row => !row.castWell)) {
+  let world = allFound();
+  if (story.when.fact === 'not') continue;
+  const before = TRADE_PLACES.map(p => tradeBoard(world, p.id, {weather: calm, partOfDay: 'dusk'}));
+  if (story.when.not) { world.ledger.marks = []; }
+  else world = change(world, [{type: story.when.fact, id: story.when.id}]);
+  const after = TRADE_PLACES.map(p => tradeBoard(world, p.id, {weather: calm, partOfDay: 'dusk'}));
+  check(JSON.stringify(before) !== JSON.stringify(after), 'story fact changes its board: ' + story.reason);
+  for (let i = 0; i < TRADE_PLACES.length; i++) {
+    const p = TRADE_PLACES[i];
+    if (story.place && story.place !== p.id || story.west && tradePosition(p, world.open.landSeed).x >= tradePosition(TRADE_PLACES[1]).x)
+      equal(after[i], before[i], 'story leaves other places alone: ' + story.reason);
+  }
+}
+w = allFound();
+let cargo = [], serial = 0;
+const startingWallet = w.scrap;
+for (let i = 0; i < 2; i++) {
+  const deal = tradeDeal(w, 'tin-town', cargo, 'car', serial, {weather: calm});
+  w = change(w, deal.effects); cargo = deal.loads; serial = deal.serial;
+  const refunded = withReturnedTradeScrap(w, {on: true, loads: cargo, serial});
+  equal(refunded.scrap, startingWallet, 'Moss refunds actual drum cost');
+  equal(withReturnedTradeScrap(refunded, {on: true, loads: cargo, serial}), refunded, 'refund retry cannot pay twice');
+  w = refunded; cargo = [];
+}
+equal(tradeDeal(w, 'tin-town', [], 'car', serial, {weather: calm}).reason, 'Sold out till tomorrow', 'third purchase refused');
+// An actual trading loop runs out of stock before it can mint unbounded scrap.
+w = allFound(); let previousProfit = Infinity;
+for (let i = 0; i < 3; i++) {
+  const start = w.scrap, buy = tradeDeal(w, 'diner', [], 'car', i, {weather: calm});
+  if (i === 2) { check(!!buy.reason, 'loop stops within the banked night'); break; }
+  w = change(w, buy.effects);
+  const sell = tradeDeal(w, 'tin-town', buy.loads, 'car', buy.serial, {weather: calm});
+  w = change(w, sell.effects); const profit = w.scrap - start;
+  check(profit < previousProfit, 'each round of the loop earns less'); previousProfit = profit;
+}
+w = newWorld({scrap: 50});
+const offer = tradeErrand(w, 'diner'); validateTalkScene(errandScene(TRADE_PLACES[0], offer));
+w = change(w, [{type: 'promise', ...offer}]);
+w = change(w, [{type: 'trade', action: 'delivered', place: 'diner', good: 'eggs'}]);
+equal(errandTerms(w.ledger.obligations[0]).price, 36, 'errand keeps its asking price');
+const whole = [{id: 'test-eggs', good: 'eggs', eggs: 12, from: 'bought', riding: 'car', at: null}];
+const delivered = tradeDeal(w, 'diner', whole, 'car', 1, {weather: calm});
+equal(delivered.price, 36, 'promise pays fixed price after board falls');
+w = change(w, delivered.effects);
+equal(w.open.favours['tin-town'], 1, 'keeping errand owes a favour');
+equal(w.ledger.obligations.length, 0, 'promise settled');
+const paid = w.scrap; w = change(w, delivered.effects.filter(e => e.type === 'settle'));
+equal(w.scrap, paid, 'settling again never pays');
+w = change(w, [{type: 'word', person: 'tin-town', set: 'Cold'}]);
+equal(tradeDeal(w, 'diner', whole, 'car', 1).effects, [], 'Cold people cannot trade');
+w = allFound(); w = change(w, [{type: 'mark', id: 'radio/raid/diner/fuel/10'}]);
+equal(tradeBoard(w, 'diner', {weather: calm}).buys.map(r => r.step), [1,1,0], 'raid changes taken fuel only among diner buys');
+w.ledger.night = 13; equal(tradeBoard(w, 'diner', {weather: calm}), baseBoard, 'raid expires after three nights');
+w = allFound(); let repairSeed = 1;
+while (!tradeWeather(w).wells.some(r => r.place === 'diner')) { w = allFound(++repairSeed); }
+check(wellStopped(w, TRADE_PLACES[0]), 'well is stopped before mend');
+w = change(w, [{type: 'trade', action: 'mended', place: 'diner'}]);
+check(!wellStopped(w, TRADE_PLACES[0]), 'well prices fall immediately after mend');
+const observed = tradeBoard(w, 'diner', {weather: calm});
+w = change(w, tradeObservation(w, observed));
+equal(knownTradeGoods(w, 'diner'), ['eggs'], 'map learns dear eggs');
+w = change(w, [{type: 'trade', action: 'delivered', place: 'diner', good: 'eggs'}]);
+equal(knownTradeGoods(w, 'diner'), ['eggs'], 'map does not learn an unseen change');
+w = change(w, tradeObservation(w, tradeBoard(w, 'diner', {weather: calm})));
+equal(knownTradeGoods(w, 'diner'), [], 'seeing cheaper board clears map picture');
+w.ledger.night += 2; equal(knownTradeGoods(w, 'diner'), [], 'map expires after two nights');
+check(readableTrade(tradeRecordAfter(null, {action: 'seen', place: 'diner', night: 1})), 'new trade shape readable');
+check(!readableTrade({...emptyTrade(), seen: {diner: -1}}), 'negative night rejected');
+const profile = {wasteland: {scrap: 500}};
+const oldWorld = newWorld({scrap: 500});
+const oldSave = settleOpenWorld(profile, oldWorld);
+check(oldSave.ok && !Object.hasOwn(savedOpenRecord(oldSave.profile), 'trade'), 'old save stays unchanged');
+const newWorldTrade = change(oldWorld, [{type: 'trade', action: 'delivered', place: 'diner', good: 'eggs'}]);
+const saved = settleOpenWorld(profile, newWorldTrade);
+check(saved.ok, 'trade save accepted');
+equal(savedOpenRecord(saved.profile).trade, newWorldTrade.open.trade, 'trade history round trips');
+// Drive the actual part through reading, dealing, promising, breaking and wrench work.
+let openTrade = beginOpenLand({id: 'trade-check', steps: [{kind: 'roam'}], open: {world: allFound()}});
+const boardAt = tradePosition(TRADE_PLACES[0], 19);
+let tradeView = {openRoam: true, onFoot: false, carPosition: boardAt, speedKmh: 0, trade: {vehicle: 'car'}, interact: false};
+const stepTrade = (patch = {}, dt = .1) => {
+  tradeView = {...tradeView, ...patch};
+  const result = stepOpenLand(openTrade, tradeView, dt, [tradePart]);
+  openTrade = result.open; return result;
+};
+const tapBoard = () => { stepTrade({interact: true}); return stepTrade({interact: false}); };
+tapBoard(); equal(openTrade.world.scrap, 500, 'first F only reads board');
+tapBoard(); check(openTrade.parts.trade.loads.some(l => l.good === 'parts'), 'second F buys actual cargo');
+check(openTrade.world.scrap < 500, 'second F spends scrap through effects');
+stepTrade({carPosition: {x: boardAt.x + 40, z: boardAt.z}});
+equal(openTrade.parts.trade.boardOpen, null, 'walking away closes the board');
+w = newWorld({scrap: 100});
+const errand = tradeErrand(w, 'diner');
+w = change(w, [{type: 'promise', ...errand}, {type: 'word', person: 'tin-town', set: 'Friendly'}]);
+w.ledger.night = errand.due + 1;
+openTrade = beginOpenLand({id: 'broken-check', steps: [{kind: 'roam'}], open: {world: w}});
+tradeView = {openRoam: true, onFoot: false, carPosition: boardAt, speedKmh: 0, trade: {vehicle: 'car'}, interact: false};
+stepTrade(); equal(openTrade.world.ledger.words['tin-town'], 'Strangers', 'overdue errand costs one word to the face');
+stepTrade(); equal(openTrade.world.ledger.words['tin-town'], 'Strangers', 'broken promise costs only once');
+equal(openTrade.world.ledger.obligations.length, 0, 'broken promise settled');
+// Find a naturally stopped well, then hold the wrench with real parts aboard.
+w = allFound(repairSeed);
+openTrade = beginOpenLand({id: 'mend-check', steps: [{kind: 'roam'}], open: {world: w}});
+tradeView = {openRoam: true, onFoot: false, carPosition: boardAt, speedKmh: 0, trade: {vehicle: 'car'}, interact: false};
+stepTrade();
+openTrade.parts.trade = {...openTrade.parts.trade, loads: [{id: 'mend-box', good: 'parts', from: 'wreck', riding: 'car', at: null}]};
+const pumpAt = {...boardAt, x: boardAt.x + 2};
+stepTrade({onFoot: true, fighter: {position: pumpAt}, interact: true}, 9.9);
+check(wellStopped(openTrade.world, TRADE_PLACES[0]), 'under ten seconds does not mend');
+stepTrade({}, .1);
+check(!wellStopped(openTrade.world, TRADE_PLACES[0]), 'ten seconds mends the real well');
+equal(openTrade.world.scrap, w.scrap + 30, 'mending pays the spoken thirty');
+equal(openTrade.parts.trade.loads.length, 0, 'mending consumes one box');
+stepTrade({}, 11); equal(openTrade.world.scrap, w.scrap + 30, 'holding after repair never pays twice');
+// No existing assertion changed: new checks extend the original RADIO-GOODS suite.
+}
 console.log(`radio trade: ${checks} checks passed`);

@@ -1549,7 +1549,7 @@ function tradeViewOf(duel, worldJob, state, landedDrop) {
     timberEggs: home?.on ? timberEggs(home) : 0,
     homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
     hail: !!encounter && ['pass', 'trouble'].includes(encounter.phase), mission: !!worldJob.open.parts.missions?.active,
-    partsAboard: worldJob.open.parts.trade?.partsAboard === true};
+    partsAboard: worldJob.open.parts.trade?.partsAboard === true, daySeconds: worldJob.open.daySeconds};
 }
 
 function shoveCar(duel, shove) {
@@ -3384,7 +3384,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         homeMachineInput: worldJob.homeMachineInput ?? null} : {}),
       // RADIO-GOODS: the radio's loads, behind their own switch.
       ...(openRoam && checkpointsEnabled && duel.featureFlags?.enabled('scablands-radio') === true ?
-        {trade: tradeViewOf(duel, worldJob, state, landedDrop)} : {})}, dt);
+        {trade: {...tradeViewOf(duel, worldJob, state, landedDrop), talking: currentStep?.kind === 'talk'}} : {})}, dt);
     worldJob.homeMachineInput = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;
     worldJob.ashHit = false;

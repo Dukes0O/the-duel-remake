@@ -83,6 +83,7 @@ import {EXILE_CAMP, tinTownJobUsesGate} from './world/tin-town-exile-places.js';
 import {EXILE_REFUSAL, returningAfterAmends, tinTownGateShut} from './world/open/tin-town-exile.js';
 import {keepPeopleHarmAtStorySave, savedOpenRecord, settleOpenHearth, settleOpenSavePoint, settleOpenWorld} from './world/open/open-save.js';
 import {cabinetGoUp, withUnplayedScrap} from './world/open/parts/arcade.js';
+import {withReturnedTradeScrap} from './world/open/open-save.js';
 import {returnSneakSacks} from './world/open/home-sneak-rule.js';
 import {playJournalNote, playLedgerChoice} from './story/ledger-ui.js';
 import {savedLedger} from './story/ledger-save.js';
@@ -1597,7 +1598,7 @@ export class App {
     const {daySeconds} = job.open;
     // ARCADE-CABINET-MENDS: a save point never keeps a cabinet's go paid for and not started; "Restart from last save"
     // and a closed game come back to this save.
-    const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
+    const world = withReturnedTradeScrap(withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun), job.open.parts?.trade);
     const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
     const open = {...world.open, car: {...world.open.car, armour}};
     const kept = settleOpenSavePoint(source, {...world, open}, {pointId, daySeconds,
@@ -1654,7 +1655,7 @@ export class App {
       }
       const previous = this.profileSaved === false ? this.profile : owner.profile;
       // ARCADE-CABINET-MENDS: a cabinet's go paid for and never started gives its scrap back in what is saved.
-      const world = withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun);
+      const world = withReturnedTradeScrap(withUnplayedScrap(job.open.world, job.open.parts?.arcade, job.arcadeBegun), job.open.parts?.trade);
       const armour = job.tinTownExileLoan ? job.tinTownExileOwnArmour : state.armor;
       const open = {...world.open, car: {...world.open.car, armour}};
       const homeState = job.open.parts?.home;

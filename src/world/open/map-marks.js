@@ -10,6 +10,8 @@ import {TOLL_GATE, TOLL_ID} from './content/mall-road-toll-places.js';
 import {flagStory, FLAG_ID} from './content/somebody-elses-flag-places.js';
 
 import {beaconLampLit} from './content/the-beacon-places.js';
+import {knownTradeGoods} from './trade-rule.js';
+import {TRADE_PLACES, tradePosition} from './content/trade-places.js';
 
 export function openMapMarks(world, positionOf, {partOfDay, storyChoices, featureFlags, beaconTrial} = {}) {
   const sites = [], rumours = [];
@@ -29,7 +31,8 @@ export function openMapMarks(world, positionOf, {partOfDay, storyChoices, featur
         stageOf(world, site.id) === 'burned' || site.id === 'glasshouse' && stageOf(world, site.id) === 'empty'
           ? site.name + ' (burned)' : site.name;
       const beaconLit = storyChoices && site.id === 'bell-buoy' && (beaconTrial || beaconLampLit(world, partOfDay));
-      sites.push({id: site.id, name, x, z, ...(beaconLit && {beaconLit})});
+      const tradeGoods = featureFlags?.enabled?.('scablands-radio') ? knownTradeGoods(world, site.id) : [];
+      sites.push({id: site.id, name, x, z, ...(beaconLit && {beaconLit}), ...(tradeGoods.length ? {tradeGoods} : {})});
     } else {
       // Each axis is 70 or 135 metres off, so even the longest diagonal is within 200 m.
       const draw = key => namedThrow(world, mark + '/' + key, .5);
@@ -38,6 +41,11 @@ export function openMapMarks(world, positionOf, {partOfDay, storyChoices, featur
     }
   }
   const current = chapterForNight(world.ledger, featureFlags, storyChoices);
+  if (featureFlags?.enabled?.('scablands-radio')) for (const place of TRADE_PLACES.filter(p => !p.site)) {
+    const tradeGoods = knownTradeGoods(world, place.id);
+    if (!tradeGoods.length) continue;
+    sites.push({id: 'trade/' + place.id, name: place.name, ...tradePosition(place, world.open.landSeed), tradeGoods});
+  }
   const chapter = current && !current.finished ? current.chapter : null;
   const opening = chapter?.firstScene;
   if (opening?.mapMarker) {

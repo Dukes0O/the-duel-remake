@@ -91,12 +91,14 @@ export function landMarks({base, world, homeGround = false, serviceSheds, havens
   // A marked way names itself; a mark the register cannot name is not drawn, rather than labelled NULL (ROUTE-NAMES-NOT-NULL).
   const havenMarks = havens.filter(haven => !sites.some(site => site.id === haven.id)).map(haven =>
     ({...haven, name: haven.name ?? (haven.id === 'nobody' ? 'The Boneyard road' : nameOf(haven.id))})).filter(haven => haven.name);
-  const extraPlaces = [...sites, ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));
+  const fixedTradeId = id => id === 'trade/tin-town' ? 'tin-town' : id === 'trade/ships' ? 'ships-in-sand' : null;
+  const fixedTrade = new Map(sites.filter(site => fixedTradeId(site.id)).map(site => [fixedTradeId(site.id), site.tradeGoods]));
+  const extraPlaces = [...sites.filter(site => !fixedTradeId(site.id)), ...havenMarks].map(site => ({...site, label: site.name, flatRadius: 60, plan: []}));
   const services = serviceSheds ? SERVICE_LANDMARKS.filter(({person}) => world.ledger.encounters?.[person]) : [];
   const halt = homeGround && world.open.home?.mule?.opened != null ? IRON_LINE.find(p => p.id === 'rail-halt') : null;
   const places = fixed.places.map(place => halt && place.id === 'iron-line' ?
     {...place, id: 'rail-halt', name: 'Rail Halt', label: 'Rail Halt', ...halt.position} : place);
-  return {...fixed, places: [...places, ...extraPlaces], rumours, driven, services};
+  return {...fixed, places: [...places.map(place => fixedTrade.has(place.id) ? {...place, tradeGoods: fixedTrade.get(place.id)} : place), ...extraPlaces], rumours, driven, services};
 }
 
 function fixedLandMarks({land = LAND, places = SCABLANDS_PLACES, net = ROAD_NET, river = RIVER_LAND, solids = []} = {}) {
