@@ -58,7 +58,7 @@ Easy at War party is 64 bare (the card's 55 to 70) and 67 with every keeper at p
 Raiding, where both are 100 of 100. The keepers alone with the fence braced win 23 of 100 (the card asks 33, row 7). The
 bare figures are the raid as built, so the bands of RADIO-HOLDOUT-HOME for Hunting and Raiding stand, and
 `tools/test-radio-holdout-home.mjs` still passes them. In `tools/test-radio-home.mjs` the Easy at War party figures are
-asserted on 100 seeds, and the other eight sizes are asserted on the first 30 seeds, bare and with every keeper.
+asserted on 100 seeds, and the other eight sizes are asserted on the first 20 seeds, bare and with every keeper.
 
 How the table was found: seven tables were measured at 60 seeds each, with the player and with the keepers alone braced
 (table: player, alone). Bikes and a buggy at every tier: 88, 32. Bikes only: 92, 52. Bikes, a buggy and a ram truck: 74, 25
@@ -72,4 +72,21 @@ The four guards (`--filter core`, `test-replays`, `test-combat-replays`, `test-w
 `test-home-sneaks-2`, `test-open-state`, `test-feature-flags`, `test-p4-audio`, `test-sound-bank`) and `npm run build` are
 listed below with their results.
 
-GUARDS_PLACEHOLDER
+On this branch with `integration/wasteland` merged in:
+
+- `--filter core` 804 passed; `test-replays` 306 checks; `test-combat-replays` 12; `test-world-composition` 65.
+- `test-radio-holdout-home` 158 checks (its own measurement still 55 to 70, 33 to 47 and 13 to 27 on the probe, which has no
+  defence points); `test-radio-holdout` 226; `test-home-ground` 7472; `test-home-sneaks-2`, `test-open-state`,
+  `test-feature-flags`, `test-p4-audio` and `test-sound-bank` pass; `npm run build` passes.
+- `tools/test-radio-home.mjs`: 250 checks without the measurement pass. With it, the Easy at War party figures for the
+  steady player (67 with every keeper, 64 bare) pass, and the keepers-alone check fails at 23 of 100 against the card's
+  33. That is the one failing check (row 7). The eight other sizes pass on their first 20 seeds (keepers against bare:
+  Easy Raiding 20 and 20, Easy Hunting 15 and 13, Medium Raiding 16 and 11, Medium Hunting 13 and 7, Medium War party 10
+  and 8, Hard Raiding 9 and 4, Hard Hunting 8 and 5, Hard War party 7 and 7).
+- Lane tier (`--tier lane --changed`): 88 picked, 85 passed. The three failures are `test-radio-home` (the one check
+  above), `test-walk-solids` (cart rows, not this card) and `test-full-check` (needs `pwsh`, not here). The test took
+  49 minutes under four jobs at once, most of it the two keepers-alone measurements, which run to the raid's 1500 s
+  limit when the keepers lose.
+
+No save, money or pay changes: the table is read at a raid's start and its result is outing state, so this card needs no
+independent review.

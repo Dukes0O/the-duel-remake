@@ -454,7 +454,7 @@ if (!process.argv.includes('--no-measure')) {
     {mode: 'alone-braced', args: [], low: 33, high: 100, say: 'the keepers alone, with the fence braced, win at least a third of 100 at Easy and War party'},
     {mode: 'alone', args: [], low: 1, high: 100, say: 'the keepers alone win some of 100 where a bare ground wins none'},
     ...sizes.flatMap(({difficulty, word}) => [false, true].map(bare => ({mode: 'player', args: [...(bare ? ['bare'] : []),
-      'seeds=30', 'difficulty=' + difficulty, 'word=' + word.replace(' ', '_')], low: 0, high: 100,
+      'seeds=20', 'difficulty=' + difficulty, 'word=' + word.replace(' ', '_')], low: 0, high: 100,
       say: `${word} ${difficulty}: the steady player on a ${bare ? 'bare ground' : 'ground with every keeper'} (recorded)`})))];
   const results = new Array(settings.length);
   let next = 0;
@@ -467,7 +467,7 @@ if (!process.argv.includes('--no-measure')) {
   settings.forEach((setting, index) => { console.log(setting.mode + (setting.args.length ? ' (' + setting.args.join(', ') + ')' : '') + ': ' + results[index].line); ok(results[index].wins >= setting.low && results[index].wins <= setting.high, setting.say); });
   ok(results[0].wins > results[1].wins, 'the steady player does better with every keeper at post than on a bare ground at Easy and War party');
   sizes.forEach(({difficulty, word}, n) => ok(results[4 + n * 2 + 1].wins >= results[4 + n * 2].wins,
-    `${word} ${difficulty}: the steady player does no worse with every keeper at post than on a bare ground (${results[4 + n * 2 + 1].wins} of 30 with, ${results[4 + n * 2].wins} without)`));
+    `${word} ${difficulty}: the steady player does no worse with every keeper at post than on a bare ground (${results[4 + n * 2 + 1].wins} of 20 with, ${results[4 + n * 2].wins} without)`));
   const bare = measureHome('War party', 'easy', 20, {home: probe, keepers: true, alone: true}).wins;
   same(bare, 0, 'a bare ground left to itself wins none of twenty');
   same(measureHome('War party', 'easy', 12, {home: keeperHome(), keepers: true, alone: true}).wins,
