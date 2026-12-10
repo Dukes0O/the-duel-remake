@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {bot, crateHunter, humanly} from './raider-run-bot.mjs';
+import {ARCADE_GAMES} from '../arcade/registry.js';
+import {keepProgress, readProgress, plainProgress} from '../src/arcade/cabinet-rule.js';
 import * as R from '../arcade/games/raider-run/rules.js';
 import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECONDS, MEDAL_BITS, MEDAL_POINTS, MOST_LEVEL, RAM, RESCUE, SCROLL,
   SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo as poweredGo, newProgress, secondScore,
@@ -13,7 +15,7 @@ import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECON
 
 const CLEAR_SECONDS_FOR_TEST = R.CLEAR_SECONDS;
 // Keep the original game's balance assertions intact. Powered goes are tested below with the switch on.
-const newGo = (seed, progress) => poweredGo(seed, progress, {powerUps: false});
+const newGo = (seed, progress) => poweredGo(seed, progress, {powerUps: false, loadouts: false});
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
@@ -677,6 +679,103 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     logs.push(`${seed}:${levels} levels/${run.phase}`);
   }
   console.log('Powered Easy driver: ' + logs.join(', '));
+}
+
+// 20. Saved loadouts: old upgrades remain active; both drivers choose from shared purchases.
+{
+  const old = {stars: 713, up: {gun: 4, wings: 3, side: 2, rockets: 1, armour: 5, magnet: 2, special: 3, shield: 4},
+    medals: {'1-0': 31, '2-0': 16}, cards: {lucky: 4, thick: 2, bang: 1}};
+  const migrated = cleanProgress(old);
+  for (const key of Object.keys(old)) equal(migrated[key], old[key], `old ${key} loads unchanged`);
+  equal(migrated.equipment, {main0: 0, main1: 0, special0: 0, special1: 0, defence0: 0, defence1: 0}, 'old records get the original equipment');
+  const oldGo = poweredGo(91, old);
+  const base = weapons(old.up), current = R.carWeapons(oldGo, oldGo.cars[0]);
+  for (const key of Object.keys(base)) equal(current[key], base[key], `old ${key} effect remains unchanged`);
+  equal(cleanProgress({systems: {scatter: 99, block: -3}, equipment: {main0: 1, defence0: 3, special1: 1}}).equipment,
+    {main0: 1, main1: 0, special0: 0, special1: 0, defence0: 0, defence1: 0}, 'invalid or unowned choices fall back safely');
+  const go = poweredGo(91, {stars: 3000}); steps(go, 60);
+  check(go.phase === 'garage', 'every new go opens in the garage');
+  const empty = poweredGo(92); steps(empty, 60);
+  check(empty.phase === 'garage', 'even a player with zero stars can choose equipment');
+  const firstRow = 2 + UPGRADES.length;
+  go.garage.cursor = firstRow;
+  stepGo(go, [{right: true}]);
+  const bought = stepGo(go, [{buy: true}]);
+  equal([go.progress.stars, go.progress.systems.scatter, go.progress.equipment.main0], [2940, 1, 1], 'buying costs 60 once and equips the gun');
+  check(bought.some(e => e.type === 'buy') && bought.some(e => e.type === 'keep'), 'a purchase sounds and saves immediately');
+  stepGo(go, [{buy: true}]);
+  equal([go.progress.stars, go.progress.systems.scatter], [2860, 2], 'fire on equipped gear buys its next lasting level');
+  stepGo(go, [{left: true}]); stepGo(go, [{buy: true}]);
+  equal(go.progress.equipment.main0, 0, 'free original main gun can be equipped again');
+  stepGo(go, [{right: true}]);
+  const equip = stepGo(go, [{buy: true}]);
+  equal([go.progress.stars, go.progress.systems.scatter], [2860, 2], 'equipping owned gear costs nothing and keeps its levels');
+  check(equip.some(e => e.type === 'equip') && equip.some(e => e.type === 'keep'), 'equipping sounds and saves immediately');
+  stepGo(go, [{}, {join: true}]);
+  for (let i = 0; i < firstRow; i++) stepGo(go, [{}, {down: true}]);
+  stepGo(go, [{}, {right: true}]); stepGo(go, [{}, {buy: true}]);
+  equal([go.progress.equipment.main0, go.progress.equipment.main1, go.progress.stars], [1, 1, 2860], 'second driver equips shared owned gear for free');
+  stepGo(go, [{}, {left: true}]); stepGo(go, [{}, {buy: true}]);
+  equal([go.progress.equipment.main0, go.progress.equipment.main1], [1, 0], 'second driver changes only their own choice');
+  const poor = poweredGo(93); steps(poor, 60); poor.garage.cursor = firstRow;
+  stepGo(poor, [{right: true}]); const refused = stepGo(poor, [{buy: true}]);
+  check(refused.some(e => e.type === 'refused') && poor.progress.stars === 0 && poor.progress.systems.scatter === 0, 'unaffordable gear changes nothing');
+  for (const name of Object.keys(R.SYSTEMS)) {
+    const slot = R.SLOTS.find(s => R.EQUIPMENT[s].includes(name));
+    go.garage.cursor = firstRow + R.SLOTS.indexOf(slot);
+    go.garage.browsing[0][slot] = R.EQUIPMENT[slot].indexOf(name);
+    while (go.progress.systems[name] < MOST_LEVEL) { go.progress.stars = 9999; stepGo(go, [{buy: true}]); }
+    const before = JSON.stringify(go.progress); stepGo(go, [{buy: true}]);
+    equal(JSON.stringify(go.progress), before, `${name}: full gear cannot spend stars`);
+  }
+  go.garage.cursor = firstRow + 2; go.garage.browsing[0].defence = 1;
+  stepGo(go, [{buy: true}]);
+  const memory = new Map(), storage = {getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v)};
+  const game = ARCADE_GAMES.find(g => g.id === 'raider-run');
+  check(plainProgress(go.progress) !== null && JSON.stringify(go.progress).length < 1500, 'loadout fits the unchanged cabinet contract');
+  check(keepProgress(storage, game, 'TST', go.progress), 'cabinet keeps loadout in memory-only storage');
+  equal(cleanProgress(readProgress(storage, game, 'TST')), go.progress, 'cabinet round trip keeps stars, upgrades, levels and both choices');
+  const snapshot = bought.find(e => e.type === 'keep').progress;
+  equal(snapshot.systems.scatter, 1, 'a kept purchase snapshot never changes with later levels');
+  const restored = poweredGo(94, readProgress(storage, game, 'TST')); steps(restored, 60);
+  stepGo(restored, [{ride: true}, {join: true}]);
+  equal(restored.cars.map(c => c.maxHealth), [250, 150], 'each driver rides out with their saved defence');
+  const timed = poweredGo(95, go.progress); steps(timed, 60); steps(timed, 60 * 31);
+  check(timed.phase === 'banner' || timed.phase === 'play', 'loadout garage still rides out when left idle');
+
+  const equippedStage = (name, level) => {
+    const slot = R.SLOTS.find(s => R.EQUIPMENT[s].includes(name));
+    const p = newProgress(); p.systems[name] = level; p.equipment[slot + '0'] = R.EQUIPMENT[slot].indexOf(name);
+    const g = poweredGo(96, p); startStage(g, 1, 0); g.phase = 'play'; g.script = []; return g;
+  };
+  for (let level = 1; level <= MOST_LEVEL; level++) {
+    const scatter = equippedStage('scatter', level); stepGo(scatter);
+    equal(scatter.bullets.filter(b => b.kind === 'gun').length, 3, `scatter ${level}: two extra shots actually fire`);
+    near(scatter.bullets.find(b => b.vx < 0).dmg, .45 + .1 * level, `scatter ${level}: stronger extra shots`);
+    const plate = equippedStage('plate', level);
+    equal(plate.cars[0].maxHealth, CAR.health + 20 * level, `plate ${level}: more starting health`);
+    const pull = equippedStage('pull', level), c = pull.cars[0];
+    near(R.carWeapons(pull, c).magnet, STAR.magnet + 14 * level, `magnet ${level}: more reach`);
+    pull.stars.push({x: c.x + STAR.magnet + 14 * level - 1, y: c.y, vy: SCROLL});
+    steps(pull, 90);
+    equal(pull.progress.stars, 1, `magnet ${level}: draws in a distant star`);
+    const block = equippedStage('block', level), bc = block.cars[0];
+    for (let i = 0; i <= level; i++) {
+      bc.invulnerable = 0;
+      block.shots.push({x: bc.x, y: bc.y, vx: 0, vy: 0, dmg: SHOT_DAMAGE, radius: 3});
+      stepGo(block);
+      equal(bc.health, CAR.health - (i === level ? SHOT_DAMAGE : 0), `shield ${level}: hit ${i + 1} is handled`);
+    }
+    equal(bc.blocks, 0, `shield ${level}: charges run out`);
+    const breaker = equippedStage('breaker', level), target = enemy(breaker, 'truck', 50, 50, {hp: 1000});
+    breaker.stageTime = STAGES[0].seconds + 4; stepGo(breaker);
+    const part = breaker.boss.parts.find(p => p.order === 0), hp = part.hp;
+    breaker.shots.push({x: 1, y: 1, vx: 0, vy: 0, dmg: 8});
+    stepGo(breaker, [{special: true}]);
+    near(1000 - target.hp, SPECIAL.damage * .5 * (1 + .2 * level), `breaker ${level}: half raider damage with level boost`);
+    near(hp - part.hp, SPECIAL.bossDamage * 2 * (1 + .2 * level), `breaker ${level}: double boss damage with level boost`);
+    equal(breaker.shots.length, 0, `breaker ${level}: clears enemy shots`);
+  }
 }
 
 console.log(`Raider Run rules: ${checks} checks passed.`);

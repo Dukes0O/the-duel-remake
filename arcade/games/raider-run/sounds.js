@@ -27,6 +27,7 @@ export const SOUNDS = Object.freeze({
   'arcade.go': notes([784, 1046], .08),
   'arcade.clear': notes([523, 659, 784, 1046, 784, 1046, 1319], .09),
   'arcade.buy': notes([659, 988, 1319], .06),
+  'arcade.equip': notes([784, 1175], .07),
   'arcade.refused': [tone(160, 140, .14, 'square', .6)],
   'arcade.move': [tone(900, 900, .03, 'square', .4)],
   'arcade.ride': notes([330, 392, 523, 659], .07),
@@ -61,6 +62,8 @@ export function cueFor(event) {
     case 'go': return 'arcade.go';
     case 'stageClear': return 'arcade.clear';
     case 'buy': return 'arcade.buy';
+    case 'equip': return 'arcade.equip';
+    case 'move': return 'arcade.move';
     case 'refused': return 'arcade.refused';
     case 'ride': return 'arcade.ride';
     case 'join': return 'arcade.join';

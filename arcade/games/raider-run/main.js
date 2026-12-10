@@ -31,10 +31,11 @@ function inputsFor(go, held, pressed) {
   return KEYS.map((set, index) => {
     const input = {dx: (any(held, set.right) ? 1 : 0) - (any(held, set.left) ? 1 : 0), dy: (any(held, set.down) ? 1 : 0) - (any(held, set.up) ? 1 : 0),
       special: any(pressed, set.special)};
-    if (index === 0 && go.phase === 'garage') {
+    if (go.phase === 'garage') {
       const fire = any(pressed, set.special);
+      const cursor = index === 0 ? go.garage.cursor : go.garage.cursors[1];
       Object.assign(input, {special: false, up: any(pressed, set.up), down: any(pressed, set.down), left: any(pressed, set.left),
-        right: any(pressed, set.right), buy: fire && go.garage.cursor !== 0, ride: fire && go.garage.cursor === 0});
+        right: any(pressed, set.right), buy: fire && cursor !== 0, ride: index === 0 && fire && cursor === 0});
     }
     if (index === 1) input.join = Object.values(set).some(codes => any(pressed, codes));
     return input;
@@ -66,13 +67,13 @@ startGamePage({
     const go = state.go;
     if (!state.heard && go.phase === 'wait' && state.held < HOLD_SECONDS) { state.held += seconds; return state; }
     if (!go.over) {
-      const before = go.garage?.cursor;
+      const before = go.garage?.cursors.join(',');
       for (const event of stepGo(go, inputsFor(go, held, pressed), seconds)) {
         page.play(cueFor(event));
         if (event.type === 'keep' && state.heard) page.link.keep?.(event.progress);
         events.push(event);
       }
-      if (go.garage && before != null && go.garage.cursor !== before) page.play('arcade.move');
+      if (go.garage && before != null && go.garage.cursors.join(',') !== before) page.play('arcade.move');
       page.link.score(go.scores[0], secondScore(go));
       return state;
     }
