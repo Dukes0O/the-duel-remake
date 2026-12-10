@@ -7,7 +7,7 @@ import {fitAshFirepot} from './ash-firepot.js';
 import {createAshScoutBike} from './ash-scout-bike.js';
 import {HAULER_SOURCE, loadAshEmberHauler} from './ash-ember-hauler.js';
 import {prepareVehicleDamage} from './vehicles.js';
-import {isTownJobTruck, loadTownJobTruck} from './town/view/town-job-trucks.js';
+import {isTownJobTruck, loadTownJobTruck} from './vehicles/view/town-job-trucks.js';
 
 // The authored wheel centres, in metres, from the four Blender recipes. The
 // photo-car wheels have multiple material primitives under one named node.
@@ -33,7 +33,7 @@ export const wastelandModelUrl = id => id === 'ash-ember-hauler' ? HAULER_SOURCE
 
 export function loadWastelandVehicle(id, {loadAsset = defaultLoad} = {}) {
   if (id === 'ash-scout-bike') return Promise.resolve(createAshScoutBike);
-  // TOWN-JOBS-2-LOOK: the fuel bowser and the Rats' flatbed are the town's own trucks (src/town/view/town-job-trucks.js).
+  // TOWN-JOBS-2-LOOK: the fuel bowser and the Rats' flatbed are the town's own trucks (src/vehicles/view/town-job-trucks.js).
   if (isTownJobTruck(id)) {
     if (loadAsset !== defaultLoad) return loadTownJobTruck(id, {loadAsset});
     if (!pending.has(id)) pending.set(id, loadTownJobTruck(id).catch(error => {pending.delete(id); throw error;}));

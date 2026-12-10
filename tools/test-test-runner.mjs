@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
+import {readdirSync} from 'node:fs';
 import {EventEmitter} from 'node:events';
 import {join,relative,sep} from 'node:path';
-import {CORE_SUITE,LEGACY_SUITE_ORDER,PROJECT_ROOT,CAMPAIGN_SUITE,CAMPAIGN_SHARDS,INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS,LANE_GUARDS,SHARED_FILES,parseArguments,discoverSuites,selectSuites,selectPlan,localDependencies,suitesForChanges,wideSuitesForChanges,changedFiles,runSuites,runSuitesConcurrent,main} from './run-tests.mjs';
+import {CORE_SUITE,PROJECT_ROOT,CAMPAIGN_SUITE,CAMPAIGN_SHARDS,INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS,LANE_GUARDS,SHARED_FILES,parseArguments,discoverSuites,selectSuites,selectPlan,localDependencies,suitesForChanges,wideSuitesForChanges,changedFiles,runSuitesConcurrent,main} from './run-tests.mjs';
 
 let checks=0;const same=(actual,expected,label)=>{assert.deepEqual(actual,expected,label);checks++;},check=(value,label)=>{assert.ok(value,label);checks++;};
-same(LEGACY_SUITE_ORDER.length,80,'all 80 original package.json commands are retained');
-same(LEGACY_SUITE_ORDER[0],CORE_SUITE,'the core suite remains first');
-same(new Set(LEGACY_SUITE_ORDER).size,80,'legacy suite order contains no duplicates');
-same(createHash('sha256').update(LEGACY_SUITE_ORDER.join('\n')).digest('hex'),'948bc2c6bb4aa171d73d10af114b079e10c87885c93a2799bd08ab3ba010a40b','migration preserves the exact complete legacy order');
-check(Object.isFrozen(LEGACY_SUITE_ORDER),'discovery cannot mutate the historical order');
+const inventory=discoverSuites(),testFiles=readdirSync(join(PROJECT_ROOT,'tools')).filter(name=>/^test-.+\.mjs$/.test(name));
+same(inventory[0],CORE_SUITE,'the core suite runs first');
+same(inventory.length,testFiles.length+1,'every tools/test-*.mjs file is a suite, and nothing else but core');
+same(new Set(inventory).size,inventory.length,'the inventory holds no suite twice');
+same(inventory.slice(1),testFiles.map(name=>'tools/'+name).sort(),'after core the suites run in name order');
+check(inventory.every(suite=>suite===CORE_SUITE||/^tools\/test-.+\.mjs$/.test(suite)),'no other path joins the inventory');
 
 const defaults={list:false,help:false,filters:[],jobs:1,keepGoing:false,tier:null,changed:false,since:null,json:false,also:[]};
 same(parseArguments([]),defaults,'default runs all suites');
@@ -19,18 +20,22 @@ same(parseArguments(['--filter','  core  ','-h']),{...defaults,help:true,filters
 same(parseArguments(['--tier','full','--jobs=8','--keep-going','--json']),{...defaults,tier:'full',jobs:8,keepGoing:true,json:true},'new full-run options compose');
 same(parseArguments(['--tier=lane','--since=HEAD']),{...defaults,tier:'lane',since:'HEAD'},'since selects the supplied commit');
 same(parseArguments(['--tier=lane','--changed','--jobs','2']),{...defaults,tier:'lane',changed:true,jobs:2},'lane change selection and separate jobs argument compose');
-same(parseArguments(['--tier','wide','--since','abc123','--jobs','4']),{...defaults,tier:'wide',since:'abc123',jobs:4},'the partial night tier compares with a commit');
-for(const args of [['--tier','wide'],['--tier=merge','--since=HEAD'],['--since=HEAD']]){
-  assert.throws(()=>parseArguments(args),/requires/,'wide needs a commit and only lane or wide takes one');checks++;
+for(const retired of ['wide','merge']){
+  assert.throws(()=>parseArguments(['--tier',retired]),/--tier requires lane, full or night/,'the '+retired+' choice is gone');checks++;
+}
+for(const args of [['--tier','night'],['--tier=full','--since=HEAD'],['--since=HEAD']]){
+  assert.throws(()=>parseArguments(args),/requires/,'night needs a commit and only lane or night takes one');checks++;
 }
 for(const args of [['--filter'],['--filter='],['--filter',' '],['--filter','--list'],['--unknown'],['reverse'],['--jobs'],['--jobs=0'],['--jobs=33'],['--jobs=abc'],['--tier'],['--tier=wrong'],['--tier','full','--changed']]){
   assert.throws(()=>parseArguments(args),/requires|Unknown argument|cannot narrow/,'malformed CLI input is rejected');checks++;
 }
-same(selectSuites(LEGACY_SUITE_ORDER,['reverse']),['tools/test-reverse.mjs','tools/test-reverse-presentation.mjs'],'substring filtering preserves original relative order');
-same(selectSuites(LEGACY_SUITE_ORDER,['CORE','reverse']),[CORE_SUITE,'tools/test-reverse.mjs','tools/test-reverse-presentation.mjs'],'core remains first when selected with other suites');
-same(selectSuites(LEGACY_SUITE_ORDER,['jump-height','height']),['tools/test-jump-height.mjs','tools/test-jump-height-hud.mjs'],'overlapping filters never duplicate a suite');
-same(selectSuites(LEGACY_SUITE_ORDER,['no-such-suite']),[],'unmatched filters produce no accidental fallback to the full suite');
-const copy=selectSuites(LEGACY_SUITE_ORDER);check(copy!==LEGACY_SUITE_ORDER,'an unfiltered plan is an independent array');
+const sample=[CORE_SUITE,'tools/test-jump-height-hud.mjs','tools/test-jump-height.mjs','tools/test-reverse-presentation.mjs',
+  'tools/test-reverse.mjs','tools/test-speed-format.mjs'];
+same(selectSuites(sample,['reverse']),['tools/test-reverse-presentation.mjs','tools/test-reverse.mjs'],'substring filtering preserves the relative order');
+same(selectSuites(sample,['CORE','reverse']),[CORE_SUITE,'tools/test-reverse-presentation.mjs','tools/test-reverse.mjs'],'core remains first when selected with other suites');
+same(selectSuites(sample,['jump-height','height']),['tools/test-jump-height-hud.mjs','tools/test-jump-height.mjs'],'overlapping filters never duplicate a suite');
+same(selectSuites(sample,['no-such-suite']),[],'unmatched filters produce no accidental fallback to the full suite');
+const copy=selectSuites(sample);check(copy!==sample,'an unfiltered plan is an independent array');
 
 const entry=(name,file=true)=>({name,isFile:()=>file});
 {
@@ -38,63 +43,67 @@ const entry=(name,file=true)=>({name,isFile:()=>file});
   const plan=discoverSuites({projectRoot:root,hasFile:path=>(files.push(path),true),readDirectory:(path,options)=>{
     reads.push([path,options]);return [entry('test-z-new.mjs'),entry('test-a-new.mjs'),entry('test-reverse.mjs'),entry('test-z-new.mjs'),entry('test-folder.mjs',false),entry('helper.mjs'),entry('test-wrong.js')];
   }});
-  same(plan.slice(0,80),LEGACY_SUITE_ORDER,'discovery keeps every old suite in place');same(plan.slice(80),['tools/test-a-new.mjs','tools/test-z-new.mjs'],'only new regular test files are appended once in deterministic alphabetical order');
+  same(plan,[CORE_SUITE,'tools/test-a-new.mjs','tools/test-reverse.mjs','tools/test-z-new.mjs'],'core first, then each regular test file once in name order');
   same(reads,[[join(root,'tools'),{withFileTypes:true}]],'discovery stays in the project tools directory');
-  same(files.length,80,'every original suite is checked for accidental removal');
-  same(files[0],join(root,CORE_SUITE),'core file is validated too');
-  assert.throws(()=>discoverSuites({hasFile:path=>!path.endsWith('test-audio.mjs'),readDirectory:()=>[]}),/Required test suites are missing: tools\/test-audio.mjs/,'missing historical suites fail instead of silently dropping coverage');checks++;
+  same(files,[join(root,CORE_SUITE)],'only the core suite is required by name');
+  assert.throws(()=>discoverSuites({hasFile:()=>false,readDirectory:()=>[]}),/Required test suites are missing: src\/test.js/,'a missing core suite fails instead of dropping coverage');checks++;
 }
 
-function fakeRun(statuses){
-  const calls=[],messages=[],errors=[],env={DUEL_SKIP_CAMPAIGNS:'1',RUNNER_TEST:'kept'},cwd=join(PROJECT_ROOT,'a project with spaces');let tick=0;
-  const result=runSuites(['src/test.js','tools/test-one.mjs','tools/test-two.mjs'],{
-    cwd,execPath:'node executable with spaces',env,now:()=>{tick+=100;return tick;},log:value=>messages.push(value),error:value=>errors.push(value),
-    spawn:(...args)=>{calls.push(args);const next=statuses[calls.length-1];if(next instanceof Error)throw next;return next;},
-  });
-  return {result,calls,messages,errors,env,cwd};
-}
+// Each suite is its own Node process, started without a shell, and only a clean exit is a pass.
+const fakeChild=(code,signal=null,cause=null)=>{
+  const handle=new EventEmitter();handle.stdout=new EventEmitter();handle.stderr=new EventEmitter();
+  queueMicrotask(()=>cause?handle.emit('error',cause):handle.emit('close',code,signal));
+  return handle;
+};
+const taskFor=suite=>({suite,label:suite,args:[]});
 {
-  const {result,calls,messages,errors,env,cwd}=fakeRun([{status:0},{status:0},{status:0}]);
+  const calls=[],env={DUEL_SKIP_CAMPAIGNS:'1',RUNNER_TEST:'kept'},cwd=join(PROJECT_ROOT,'a project with spaces');let tick=0;
+  const tasks=['src/test.js','tools/test-one.mjs','tools/test-two.mjs'].map(taskFor);
+  const result=await runSuitesConcurrent(tasks,{cwd,execPath:'node executable with spaces',env,now:()=>{tick+=100;return tick;},
+    spawnChild:(...args)=>{calls.push(args);return fakeChild(0);}});
   same([result.exitCode,result.passed,result.failed,result.total],[0,3,null,3],'successful suites return a clean aggregate result');
   same(calls.length,3,'each suite gets its own process');
   for(const [index,[executable,args,options]]of calls.entries()){
     same(executable,'node executable with spaces','runner uses the supplied Node executable directly');
-    same(args,[join(cwd,['src/test.js','tools/test-one.mjs','tools/test-two.mjs'][index])],'script path is one argv item, even when the directory contains spaces');
-    same(options,{cwd,env,stdio:'inherit',shell:false,windowsHide:true},'cross-platform child execution uses no shell and inherits output and environment');
+    same(args,[join(cwd,tasks[index].suite)],'script path is one argv item, even when the directory contains spaces');
+    same([options.cwd,options.stdio,options.shell,options.windowsHide],[cwd,['ignore','pipe','pipe'],false,true],'children run without a shell and their output is captured');
     check(options.env===env,'DUEL_SKIP_CAMPAIGNS and all other environment variables are passed through unchanged');
   }
-  same(result.results.map(row=>row.durationMs),[100,100,100],'each suite reports its measured duration');same(result.durationMs,700,'summary reports total elapsed time');
-  check(messages.some(message=>message.includes('Passed 3/3 suites in 0.70s.')),'success summary gives counts and duration');same(errors,[],'successful run has no error output');
+  same(result.results.map(row=>row.durationMs),[100,100,100],'each suite reports its measured duration');same(result.durationMs,700,'the run reports total elapsed time');
+}
+for(const [start,code,label]of [
+  [()=>fakeChild(7),7,'a nonzero exit status is preserved'],
+  [()=>fakeChild(null,'SIGTERM'),1,'a signal is not a pass'],
+  [()=>fakeChild(null,null,Error('could not launch')),1,'a launch error is not a pass'],
+  [()=>{throw Error('spawn threw');},1,'a spawn that throws is not a pass'],
+  [()=>fakeChild(null),1,'a missing status is not a pass'],
+]){
+  let launched=0;
+  const result=await runSuitesConcurrent(['tools/test-one.mjs','tools/test-two.mjs'].map(taskFor),{now:()=>0,spawnChild:()=>{launched++;return start();}});
+  same([result.exitCode,result.passed,result.failed,result.notRun,launched],[code,0,'tools/test-one.mjs',1,1],label);
 }
 {
-  const {result,calls,errors}=fakeRun([{status:0},{status:7},{status:0}]);
-  same([result.exitCode,result.passed,result.failed],[7,1,'tools/test-one.mjs'],'nonzero child exit status is preserved');same(calls.length,2,'first failure prevents all later child launches');
-  check(errors.some(message=>message.includes('exit 7')),'failure identifies the child exit code');check(errors.some(message=>message.includes('1 passed, 1 failed, 1 not run')),'failure summary identifies unrun coverage');
-}
-for(const failed of [{status:null,signal:'SIGTERM'},{status:null,error:Error('could not launch')},Error('spawn threw'),{status:null}]){
-  const {result,calls,errors}=fakeRun([failed]);same(result.exitCode,1,'signal, missing status or spawn failure cannot be treated as success');same(calls.length,1,'launch failures also fail fast');check(errors.length===2,'failed launch emits its reason and a summary');
-}
-{
-  let launched=false;const result=runSuites([],{spawn:()=>{launched=true;},error:()=>{},now:()=>0});same(result.exitCode,2,'an empty run is a usage failure');check(!launched,'empty selection does not launch Node');
+  let launched=false;const result=await runSuitesConcurrent([],{spawnChild:()=>{launched=true;},now:()=>0});
+  same(result.exitCode,2,'an empty run is a usage failure');check(!launched,'empty selection does not launch Node');
 }
 
 async function fakeMain(args){
   const messages=[],errors=[],runs=[];let discoveries=0;
-  const code=await main(args,{discover:()=>{discoveries++;return [...LEGACY_SUITE_ORDER];},run:(plan)=>{runs.push(plan);return{exitCode:7,passed:0,failures:['mock'],notRun:0,durationMs:0};},getChanges:()=>[],log:value=>messages.push(value),error:value=>errors.push(value)});
+  const code=await main(args,{discover:()=>{discoveries++;return [...sample];},run:(plan)=>{runs.push(plan);return{exitCode:7,passed:0,failures:['mock'],notRun:0,durationMs:0};},getChanges:()=>[],log:value=>messages.push(value),error:value=>errors.push(value)});
   return {code,messages,errors,runs,discoveries};
 }
 {
-  const result=await fakeMain(['--list','--filter','reverse']);same(result.code,0,'list mode succeeds');same(result.messages,['tools/test-reverse.mjs','tools/test-reverse-presentation.mjs'],'list prints only selected paths in runnable order');same(result.runs,[],'list mode never executes tests');
-  const help=await fakeMain(['--help']);same([help.code,help.discoveries,help.runs.length],[0,0,0],'help needs neither filesystem discovery nor child processes');check(help.messages[0].includes('DUEL_SKIP_CAMPAIGNS'),'help documents inherited campaign behavior');
+  const result=await fakeMain(['--list','--filter','reverse']);same(result.code,0,'list mode succeeds');same(result.messages,['tools/test-reverse-presentation.mjs','tools/test-reverse.mjs'],'list prints only selected paths in runnable order');same(result.runs,[],'list mode never executes tests');
+  const help=await fakeMain(['--help']);same([help.code,help.discoveries,help.runs.length],[0,0,0],'help needs neither filesystem discovery nor child processes');check(help.messages[0].includes('--tier lane|full|night')&&!/\b(merge|wide)\b/.test(help.messages[0]),'help offers the three tiers and no retired one');
   const empty=await fakeMain(['--filter','missing']);same([empty.code,empty.runs.length],[2,0],'unmatched filter is visibly nonzero without executing the full chain');check(empty.errors[0].includes('No test suites match'),'unmatched filter explains the problem');
   const invalid=await fakeMain(['--oops']);same([invalid.code,invalid.discoveries,invalid.runs.length],[2,0,0],'bad arguments fail before discovery or process creation');
   const run=await fakeMain(['--filter','core']);same(run.code,7,'CLI returns the runner child failure');same(run.runs,[[{suite:CORE_SUITE,label:CORE_SUITE,args:[]}]],'focused core selection only runs core');
+  check(run.errors.some(line=>line.includes('0 passed, 1 failed, 0 not run')),'the summary counts what failed and what was not run');
 }
 
 // Real inventory and CLI checks remain read-only and never recurse into the
 // full suite. The new runner test must discover itself without a package edit.
-const actual=discoverSuites();same(actual.slice(0,80),LEGACY_SUITE_ORDER,'actual working-tree inventory retains the complete migration order');check(actual.includes('tools/test-test-runner.mjs'),'future-style suite discovery includes this new test automatically');
-same(new Set(actual).size,actual.length,'real discovery contains no duplicate suite paths');
+const actual=inventory;check(actual.includes('tools/test-test-runner.mjs'),'future-style suite discovery includes this new test automatically');
 const runner=join(PROJECT_ROOT,'tools','run-tests.mjs');
 for(const filter of [null,'reverse','core','no-such-runner-suite']){
   const args=[runner,'--list',...(filter?['--filter',filter]:[])];
@@ -107,7 +116,7 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
 
 // FAC-03: only proven native heavyweight suites leave daytime lane dispatch.
 {
-  const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs','tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
+  const heavy=['tools/test-run-gas-medium.mjs','tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
     'tools/test-audio-crash-peak.mjs','tools/test-convoy-tanker-art.mjs','tools/test-rustwall-p2-relief.mjs',
     'tools/test-rustwall-p2.mjs','tools/test-rustwall-atlas-isolation.mjs',
     // QA-TEST-AUDIT: slow suites with no real catch in 30 days.
@@ -128,28 +137,23 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
     'full/default plans remain byte-for-byte equal after daytime deferral');
   check(heavy.every(suite=>selectPlan(actual,{tier:'full'}).some(task=>task.suite===suite)),
     'the night full tier still runs every heavy suite');
-  // QA-NIGHT-SIZED: the partial night keeps the long suites a lane leaves to the night.
-  const wide=selectPlan(actual,{tier:'wide',affected:heavy});
-  check(heavy.every(suite=>wide.some(task=>task.suite===suite)),'the wide plan runs the long suites it picks');
-  check(wide.length<selectPlan(actual,{tier:'full'}).length,'the wide plan is smaller than the full tier');
-  check(LANE_GUARDS.every(suite=>wide.some(task=>task.suite===suite)),'the wide plan keeps the replay and world-signature guards');
-  check(selectPlan(actual,{tier:'wide',affected:[INSTRUCTOR_SUITE]}).filter(task=>task.suite===INSTRUCTOR_SUITE).length===INSTRUCTOR_SHARDS,
-    'the wide plan shards the instructor suite like the full tier');
-  const wideAll=new Set(selectPlan(actual,{tier:'wide',affected:actual}).map(task=>task.suite));
-  check(selectPlan(actual,{tier:'lane',affected:actual}).every(task=>wideAll.has(task.suite)),
-    'every suite a lane runs for the same pick is in the wide plan');
+  // QA-NIGHT-SIZED: the night keeps the long suites a lane leaves to it.
+  const night=selectPlan(actual,{tier:'night',affected:heavy});
+  check(heavy.every(suite=>night.some(task=>task.suite===suite)),'the night plan runs the long suites it picks');
+  check(night.length<selectPlan(actual,{tier:'full'}).length,'the night plan is smaller than the full tier');
+  check(selectPlan(actual,{tier:'night',affected:[INSTRUCTOR_SUITE]}).filter(task=>task.suite===INSTRUCTOR_SUITE).length===INSTRUCTOR_SHARDS,
+    'the night plan shards the instructor suite like the full tier');
   same(new Set(lane.map(task=>task.suite)).size,actual.length-heavy.length,
     'fully affected lane loses exactly the listed full-tier-only suites');
 }
 // QA-NIGHT-TIME-LIMIT part 2 (Kyle, 7 December 2026: the night tests the impact of what was built, not everything). The usual night
 // asks for the night tier: the lane's own pick of suites, the long suites that pick names, the smoke set and the replay guards.
-// Old rule: the partial night asked for the wide tier, which follows every import chain with no depth limit.
 same(parseArguments(['--tier','night','--since','abc123','--jobs','4']),{...defaults,tier:'night',since:'abc123',jobs:4},'the usual night tier compares with a commit');
 for(const args of [['--tier','night'],['--tier=night','--changed']]){
   assert.throws(()=>parseArguments(args),/requires|cannot narrow/,'the night tier needs a commit');checks++;
 }
 {
-  const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs'];
+  const heavy=['tools/test-run-gas-medium.mjs'];
   const night=selectPlan(actual,{tier:'night',affected:heavy});
   check(heavy.every(suite=>night.some(task=>task.suite===suite)),'the night plan runs the long suites that the pick names');
   check(LANE_GUARDS.every(suite=>night.some(task=>task.suite===suite)),'the night plan keeps the replay and world-signature guards');
@@ -166,15 +170,15 @@ for(const args of [['--tier','night'],['--tier=night','--changed']]){
   check(lanePick.filter(line=>line.startsWith('tools/')).every(line=>gas.includes(line)),'the night tier holds everything the lane runs for the same files');
   const flags=await picked('night',['src/feature-flags.js']);
   check(flags.includes('tools/test-feature-flags.mjs')&&flags.length<actual.length/4,'a change to the feature switches picks the suites that own it, not every suite: '+flags.length);
-  const wideFlags=await picked('wide',['src/game.js']),nightGame=await picked('night',['src/game.js']);
-  check(nightGame.length<=wideFlags.length,'a shared game file picks no more suites on the night tier than on the wide tier');
+  const wideGame=selectPlan(actual,{tier:'night',affected:wideSuitesForChanges(actual,['src/game.js'])}),nightGame=await picked('night',['src/game.js']);
+  check(nightGame.length<=wideGame.length,'a shared game file picks no more suites on the night tier than the wide pick holds');
 }
 // QA-NIGHT-CARRY-FAILURES: the night names the suites that failed the night before with --also, so that they run again.
 same(parseArguments(['--tier','night','--since','abc123','--also','tools/test-a.mjs','--also=tools/test-b.mjs']).also,
   ['tools/test-a.mjs','tools/test-b.mjs'],'--also is repeated, in both spellings');
-for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tools/test-a.mjs'],['--tier','merge','--also','tools/test-a.mjs'],
+for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tools/test-a.mjs'],
   ['--tier','night','--since','abc','--also'],['--tier','night','--since','abc','--also','--list']]){
-  assert.throws(()=>parseArguments(args),/requires/,'--also needs a suite and a lane, wide or night pick');checks++;
+  assert.throws(()=>parseArguments(args),/requires/,'--also needs a suite and a lane or night pick');checks++;
 }
 {
   const named='tools/test-full-check.mjs',long='tools/test-run-gas-medium.mjs';
@@ -194,7 +198,7 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
 }
 // QA-CHECKS-BY-CARD: explanations identify a changed file and survive JSON output.
 {
-  const suite='tools/test-everburn-easy.mjs',file='src/world/jobs/everburn.js';
+  const suite='tools/test-old-smoke.mjs',file='tools/fixtures/everburn-parts.mjs';
   const args=['--tier','lane','--list'];
   const dependencies={discover:()=>[CORE_SUITE,suite],getChanges:()=>[file],
     affected:(suites,paths)=>paths.includes(file)?suites.filter(name=>name===suite):[],
@@ -212,7 +216,7 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
 }
 // Missing presentation readers must not claim an unrelated asset selected a suite.
 {
-  const suite='tools/test-everburn-easy.mjs',asset='public/assets/textures/pine-bough.png',file='src/world/jobs/everburn.js';
+  const suite='tools/test-old-smoke.mjs',asset='public/assets/textures/pine-bough.png',file='tools/fixtures/everburn-parts.mjs';
   const messages=[];
   const plan=async paths=>{messages.length=0;return main(['--tier','lane','--list'],{
     discover:()=>[CORE_SUITE,suite],getChanges:()=>paths,log:message=>messages.push(message),error:()=>{}});};
@@ -221,19 +225,19 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
   same(await plan([asset]),0,'presentation fallback plan succeeds');
   check(messages.includes(`Left to the night: ${suite} (picked by the change as a whole)`),'fallback alone names the change as a whole');
 }
-// The real dependency graph defers both long drives for a file that both import. It was src/world/jobs/everburn.js until
+// The real dependency graph defers the gas run's long drive for the gas run's file. It was src/world/jobs/everburn.js until
 // 18 November 2026, when the gas run's Medium check lost its case for the old job 4 and with it that import.
 {
-  const file='src/world/jobs/gas-run.js', deferred=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs'];
+  const file='src/world/jobs/gas-run.js', deferred=['tools/test-run-gas-medium.mjs'];
   const impacted=suitesForChanges(actual,[file]);
-  check(deferred.every(suite=>impacted.includes(suite)),'the gas run alone picks both long drives');
+  check(deferred.every(suite=>impacted.includes(suite)),'the gas run alone picks the long drive');
   check(deferred.every(suite=>!selectPlan(actual,{tier:'lane',affected:impacted}).some(task=>task.suite===suite)),
-    'the gas run in a lane defers both long drives');
+    'the gas run in a lane defers the long drive');
   const messages=[];
   same(await main(['--list','--tier','lane','--changed'],{getChanges:()=>[file],log:message=>messages.push(message)}),0,
-    'Everburn lane plan succeeds');
+    'Gas run lane plan succeeds');
   check(deferred.every(suite=>messages.includes(`Left to the night: ${suite} (picked by ${file})`)),
-    'Everburn lane names both deferred drives and their cause');
+    'Gas run lane names the deferred drive and its cause');
 }
 // Instructor sampling uses the existing per-suite arguments, only in lane plans.
 {
@@ -245,19 +249,19 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
   // Shards together cover every car: each shard takes the runs whose index modulo the count is its own.
   const shards=Array.from({length:INSTRUCTOR_SHARDS},(_,index)=>({suite,
     label:suite+' ['+(index+1)+'/'+INSTRUCTOR_SHARDS+']',args:['--shard='+(index+1)+'/'+INSTRUCTOR_SHARDS]}));
-  for(const options of [{},{tier:'full'},{tier:'merge'},{filters:['lesson-instructor-any-car']}])
+  for(const options of [{},{tier:'full'},{filters:['lesson-instructor-any-car']}])
     same(selectPlan([suite],options),shards,
-      'full, merge, default and focused plans retain every instructor car across all shards');
+      'full, default and focused plans retain every instructor car across all shards');
 }
 // Titan delegates only a duplicate child that this final plan really owns.
 {
   const titan='tools/test-titan-climb.mjs',replay='tools/test-replays.mjs',other='tools/test-speed-format.mjs';
   const task=(suite,args=[])=>({suite,label:suite,args});
   const expected=[task(titan,['--replays-in-plan']),task(replay),task(other)];
-  for(const options of [{},{tier:'full'},{tier:'merge'},{tier:'lane',affected:[titan,other]},
+  for(const options of [{},{tier:'full'},{tier:'lane',affected:[titan,other]},
     {changed:true,affected:[titan,other]}])
     same(selectPlan([titan,replay,other],options),expected,
-      'only Titan delegates when the same final default/full/merge/lane plan runs the real replay guard');
+      'only Titan delegates when the same final default/full/lane plan runs the real replay guard');
   same(selectPlan([titan]),[task(titan)],'standalone Titan keeps its original nested replay');
   same(selectPlan([titan,replay,other],{filters:['titan-climb']}),[task(titan)],
     'filtering replay out restores the full standalone Titan contract');
@@ -275,9 +279,6 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
 
 // New runner choices keep the complete inventory but set clear gate boundaries.
 {
-  const merge=selectPlan(actual,{tier:'merge'});
-  check(!merge.some(task=>task.suite===CAMPAIGN_SUITE),'merge tier skips only the long campaign matrix');
-  same(new Set(merge.map(task=>task.suite)).size,actual.length-1,'merge tier retains every other suite once');
   const full=selectPlan(actual,{tier:'full'});
   same(full.filter(task=>task.suite===CAMPAIGN_SUITE).length,CAMPAIGN_SHARDS,'full tier assigns all campaign shards');
   same(full.filter(task=>task.suite===INSTRUCTOR_SUITE).length,INSTRUCTOR_SHARDS,'full tier assigns all instructor shards');
@@ -561,13 +562,14 @@ for(const replayFailure of [{code:7,signal:null},{code:null,signal:'SIGTERM'}]) 
     [0,suites.length,0,suites],'exclusive capture preserves every suite result and the original plan order');
 }
 {
-  const listed=spawnSync(process.execPath,[runner,'--tier','merge','--list','--json'],
+  const listed=spawnSync(process.execPath,[runner,'--tier','full','--list','--json'],
     {cwd:PROJECT_ROOT,encoding:'utf8',shell:false,windowsHide:true});
   same(listed.status,0,'JSON plan CLI succeeds');
   const plan=JSON.parse(listed.stdout);
-  check(plan.kind==='plan'&&plan.suites.length===actual.length-2+INSTRUCTOR_SHARDS&&!plan.suites.some(name=>name.includes('campaigns'))&&
-    Array.from({length:INSTRUCTOR_SHARDS},(_,index)=>INSTRUCTOR_SUITE+' ['+(index+1)+'/'+INSTRUCTOR_SHARDS+']').every(label=>plan.suites.includes(label)),
-    'JSON plan lists the merge suite set, instructor shards included, without human log text');
+  check(plan.kind==='plan'&&plan.suites.length===actual.length-2+CAMPAIGN_SHARDS+INSTRUCTOR_SHARDS&&
+    [[CAMPAIGN_SUITE,CAMPAIGN_SHARDS],[INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS]].every(([suite,count])=>
+      Array.from({length:count},(_,index)=>suite+' ['+(index+1)+'/'+count+']').every(label=>plan.suites.includes(label))),
+    'JSON plan lists the full suite set, both sharded suites included, without human log text');
   const focused=spawnSync(process.execPath,[runner,'--filter','speed-format','--json'],
     {cwd:PROJECT_ROOT,encoding:'utf8',shell:false,windowsHide:true});
   same(focused.status,0,'JSON focused execution succeeds');

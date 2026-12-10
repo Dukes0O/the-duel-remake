@@ -163,6 +163,10 @@ export function fallbackOpponentPosition(course, player, opponent, index) {
 
 let keptTownEntries = null;
 const townEntries = () => keptTownEntries ??= brandSites().ashEntries;
+// NIGHT-5-SCREENS: the "YOUR CAR" pill is a number the player can act on only while the car is near. Past about 300 m (2,776 m
+// at Night 5's hearth and tower) it is hidden, in every chapter; it comes back as they walk toward the car.
+export const CAR_PILL_METRES = 300;
+export const carPillShown = metres => !(metres > CAR_PILL_METRES);
 export function footCarDirection(course, state) {
   const fighter = state?.fighter;
   if (!fighter) return {distance: 0, angle: 0};
@@ -541,6 +545,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     // One "Your car" pill: a story that names its own route to the car (Night 2) shows that one, not this straight-line pointer too.
     const storyNamesCar = chapter?.routes?.some(route => route.name === 'Your car') === true;
     carPointer.hidden = !onFoot || chapter?.washCarUnavailable === true || storyNamesCar;
+    const carWay = carPointer.hidden ? null : footCarDirection(app.duel.course, state);
+    if (carWay && !carPillShown(carWay.distance)) carPointer.hidden = true;
     if (onFoot) {
       const maxHealth=Math.max(1,Number(state.fighter.maxHealth)||100);
       const health = Math.max(0, Math.min(maxHealth, Number(state.fighter.health) || 0));
@@ -560,7 +566,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       footHealth.classList.toggle('is-critical', health <= maxHealth*.25);
       footHealth.classList.toggle('is-knocked-down', !!state.fighter.knockedDown);
       if (!carPointer.hidden) {
-        const direction = footCarDirection(app.duel.course, state);
+        const direction = carWay;
         setText(carDistance, `${direction.distance} m`);
         const rotation = `rotate(${direction.angle}deg)`;
         if (carArrow.style.transform !== rotation) carArrow.style.transform = rotation;

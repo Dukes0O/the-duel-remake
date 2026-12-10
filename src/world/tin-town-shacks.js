@@ -15,7 +15,7 @@ import {LAND} from './scablands-names.js';
 export const TIN_TOWN_CENTRE=Object.freeze({x:LAND.at('tin-town').x,z:LAND.at('tin-town').z});
 // The places where jobs arrive and the roads they use keep clear of everything drawn here: a circle of 24 m round the
 // town's centre and 10 m either side of these lines (the furnace's path, both gas-run roads, job 4's safe road, the line
-// from the yard, and the line from the gate to the town's centre). They are the same places as in src/world/jobs/everburn.js
+// from the yard, and the line from the gate to the town's centre). They are the same places as in tools/fixtures/everburn-parts.mjs
 // and gas-run.js; tools/test-scablands-scene.mjs reads the real paths and checks the drawing against them.
 export const TIN_TOWN_CLEAR_RADIUS=24,TIN_TOWN_CLEAR_ROAD=10;
 // The roads that matter to the layout lie within a few hundred metres of the town; each line is cut to the circle of this

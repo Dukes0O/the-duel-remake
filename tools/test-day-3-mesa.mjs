@@ -145,7 +145,7 @@ test('a delivered trip can still carry an outstanding radio reply after a refuse
   globalThis.cancelAnimationFrame = () => {};
   try {
     const app = new App();
-    const flags = new Set(['hidden-road', 'story-choices', 'story-day-3', 'story-everburn', 'scablands-runs']);
+    const flags = new Set(['hidden-road', 'story-choices', 'story-day-3', 'scablands-runs']);
     app.duel.featureFlags = {enabled: id => flags.has(id)};
     const stock = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
     const started = beginLedger(stock, {seed: saved.seed, night: 4, embers: 2}).profile;
@@ -166,13 +166,13 @@ test('a delivered trip can still carry an outstanding radio reply after a refuse
     assert.equal(pendingMesaAnswer(savedLedger(duplicateResult.next)).answer, 'send-friends');
     assert(savedLedger(duplicateResult.next).obligations.some(row => row.id === 'walkers-watch'));
 
-    flags.delete('story-everburn');
+    flags.delete('scablands-runs');
     const refused = complete(full, 'send-friends');
     assert.equal(refused.result.routineGas, undefined);
     const restored = JSON.parse(JSON.stringify(refused.next));
     assert.equal(pendingMesaAnswer(savedLedger(restored)).answer, 'send-friends');
     assert(savedLedger(restored).obligations.some(row => row.id === 'walkers-watch'));
-    flags.add('story-everburn');
+    flags.add('scablands-runs');
     const delivered = complete(restored, null);
     assert.equal(delivered.result.routineGas.gas, 60);
     assert.equal(pendingMesaAnswer(savedLedger(delivered.next)), null);

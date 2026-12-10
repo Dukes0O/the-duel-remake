@@ -614,11 +614,11 @@ export const {definition, manifest} = reverseVariant(ROAD, parentManifest, {
     await runFixture(f, ['--tier', 'full']);
     same(JSON.parse(readFileSync(f.evidencePath, 'utf8')).dirty, true, 'untracked documentation is still dirty source');
   });
-  await test('filtered, listed and merge runs preserve full evidence', async () => {
+  await test('filtered, listed and night runs preserve full evidence', async () => {
     const f = fixture('runner-partial'); f.evidence({ passed: false });
     const before = readFileSync(f.evidencePath, 'utf8');
-    for (const args of [['--tier', 'full', '--filter', 'fixture'], ['--tier', 'full', '--list'], ['--tier', 'merge']]) {
-      await runFixture(f, args);
+    for (const args of [['--tier', 'full', '--filter', 'fixture'], ['--tier', 'full', '--list'], ['--tier', 'night', '--since', 'HEAD', '--also', 'tools/test-fixture.mjs']]) {
+      same(await runFixture(f, args), 0, `${args.join(' ')} completes`);
       same(readFileSync(f.evidencePath, 'utf8'), before, `${args.join(' ')} never overwrites complete full-tier evidence`);
     }
   });

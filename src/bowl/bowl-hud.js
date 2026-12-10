@@ -463,7 +463,8 @@ export function createBowlHud({stage, app, projectPlayer = () => null}) {
   return (state, course, view, schoolOutside = false) => {
     hide(host, !view && !schoolOutside);
     if (host.hidden) return;
-    hide(panels, !view);
+    // BOWL-SHOW-3-ROUND-2: the replay has its own bars, so the event's strip stays out from under them.
+    hide(panels, !view || !!state.bowlNight?.replay);
     const guiding = state.bowlOutside?.gate || state.bowlNight?.event?.crushHint;
     const direction = guiding ? bowlWaypoint(state, course, projectPlayer, stage.clientWidth / Math.max(1, stage.clientHeight)) : null;
     hide(waypoint, !direction);

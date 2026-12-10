@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {newWorld} from '../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../src/world/open/open-land.js';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 import {crewBody, registration} from '../blender/people-arm-skin.mjs';
 
 const CREW = ['rook', 'cinder', 'dune', 'tusk', 'wren', 'jax', 'nell', 'odessa'];
@@ -176,7 +176,7 @@ export async function run(context) {
   if (!/^[a-z]+$/.test(label)) throw Error('ARMS_SKIN_LABEL is one plain word');
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width:1280, height:720, deviceScaleFactor:1, mobile:false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
   await call(yard.prepare);
   await context.waitFor(script(yard.yard), 'yard', 60000);

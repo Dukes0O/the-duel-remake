@@ -36,6 +36,9 @@ import {resolve} from 'node:path';
 import {ADULT_BODY, CARRY_GRIP, GAIT, JOINTS} from './people-limits.mjs';
 import {PROFILES} from '../src/world/cast.js';
 import {advanceStoryPeople, createStoryPeople, setStoryPersonAction, STORY_FIGURES} from '../src/world/jobs/story-people.js';
+import {createHomeCrewProp, placeCrewProp} from '../src/world/open/looks/home-crew-props.js';
+import {corrugated as buildingTin} from '../src/world/open/looks/home-hens-look.js';
+import {HOME_CREW_STROKE_SECONDS} from '../src/world/open/content/home-ground.js';
 
 const option = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const moduleAt = (path, fallback) => path ? pathToFileURL(resolve(path)).href : fallback;
@@ -66,11 +69,14 @@ const CARRIERS = {
   'haul-sack': ['cinder', 'tin-cook', 'tin-porter', 'tin-child'],
   'carry-bucket': ['moss', 'tin-child'],
   'carry-lamp': ['road-rat-lamp'],
-  // The home builders' sheet is drawn by home-ground-look.js; here only the body is measured.
-  'home-carry-sheet': ['wren'],
+  // The home builders' tin sheet and hammer (PEOPLE-MOTION-HOME-SHEET): the props are the look's own
+  // (src/world/open/looks/home-crew-props.js), placed by the same function the Home Ground look calls.
+  'home-carry-sheet': ['rook'],
+  'home-hammer': ['wren'],
 };
+const HOME_PROP_INDEX = {'home-carry-sheet': 0, 'home-hammer': 1};
 // The hands that hold what a person carries in each movement.
-const HOLDS = {'haul-sack': ['L', 'R'], 'carry-bucket': ['R'], 'carry-lamp': ['R'], 'home-carry-sheet': []};
+const HOLDS = {'haul-sack': ['L', 'R'], 'carry-bucket': ['R'], 'carry-lamp': ['R'], 'home-carry-sheet': ['L', 'R'], 'home-hammer': ['R']};
 // Rell's salt rake and Dace's lantern go in their right hands whenever they are on their feet.
 const ALWAYS_HOLDS = {rell: ['R'], dace: ['R']};
 
@@ -199,7 +205,10 @@ function makeProbe(view, person) {
       return !!slice && slice.n >= 3 && p.z < slice.front - .01 && p.z > slice.back + .01;
     };
   }
-  return {actor, body, joints, soleState, palm, trunk, height: person.height};
+  // How far each ankle is from its hip: a leg of bones cannot be longer than the body's own, so a figure whose legs look
+  // stretched has its skin pulled off its bones or its feet asked to reach further than the leg goes.
+  const reach = () => ({L: jointAt('thighL').distanceTo(jointAt('footL')), R: jointAt('thighR').distanceTo(jointAt('footR'))});
+  return {actor, body, joints, reach, soleState, palm, trunk, height: person.height};
 }
 
 // --- The things a person holds -----------------------------------------------------------------------------------------
@@ -252,28 +261,35 @@ function thingPoints(thing, most = 200) {
 // --- One movement, frame by frame --------------------------------------------------------------------------------------
 // `drive(person, dt, t)` moves the person (or not) and returns false when the movement's measured part is over.
 async function measure({id, figure, trialBody, movement, setup, drive, step = FAST, holds = [], stop = true, gait = true, speedOf,
-  cart = false}) {
+  cart = false, homeProp = null}) {
   const who = id + (figure && figure !== id ? ' (' + figure + ')' : '');
   const people = createStoryPeople([{id, figure, position: {x: 0, y: 0, z: 0}, yaw: 0, cart}]);
   const person = people[0];
   if (trialBody) person.trialBody = trialBody;
   const view = createStoryPeopleView(loadRealAsset);
   const job = {storyPeople: people, open: {}};
-  let clock = 0;
+  let clock = 0, placeProp = null;
   const draw = () => {
     view.update(job, {x: person.position.x, z: person.position.z - 4}, clock, null,
       {x: person.position.x + 2, z: person.position.z + 3});
     view.group.updateMatrixWorld(true);
+    if (placeProp) { placeProp(); view.group.updateMatrixWorld(true); }
   };
   draw();
   await view.group.userData.ready;
   assert.ifError(view.group.userData.loadError);
+  if (homeProp !== null) {
+    // The look's own prop, hung under the person like every other carried thing, placed by the look's own function.
+    const prop = createHomeCrewProp(id, {tin: new THREE.MeshBasicMaterial(), post: new THREE.MeshBasicMaterial(), buildingTin});
+    view.group.getObjectByName('story-person-' + id).add(prop);
+    placeProp = () => placeCrewProp(prop, homeProp, person, (side, out) => view.palm(person.id, side, out));
+  }
   const probe = makeProbe(view, person);
   setup?.(person, job);
   const H = probe.height;
   const planted = {L: null, R: null}, air = {L: 99, R: 99}, landings = {L: [], R: []};
   const path = {L: 0, R: 0}, before = {L: null, R: null};
-  let grips = null, gripFrames = 0, t = 0, moving = true, stoppedAt = null, start = null;
+  let restReach = null, grips = null, gripFrames = 0, t = 0, moving = true, stoppedAt = null, start = null;
   for (let frame = 0; frame < 2400; frame++) {
     moving = drive(person, step, t, job) !== false;
     clock += step; t += step;
@@ -281,6 +297,14 @@ async function measure({id, figure, trialBody, movement, setup, drive, step = FA
     if (moving && start === null) start = {t, distance: person.distance};
     if (!moving && stoppedAt === null) stoppedAt = {t, distance: person.distance};
     if (stoppedAt && (!gait || t - stoppedAt.t > 1.4)) break;
+    // Legs: the reach of each ankle from its hip, against the body standing.
+    const legs = probe.reach();
+    if (!restReach) restReach = {...legs};
+    for (const side of ['L', 'R']) {
+      note(`${movement}|legReach|max`, legs[side] / restReach[side]);
+      if (legs[side] > restReach[side] * 1.03)
+        fault(who, movement, `the ${side} ankle is ${(legs[side] * 100).toFixed(0)} cm from its hip, the body standing ${(restReach[side] * 100).toFixed(0)} cm (t=${t.toFixed(2)} s)`);
+    }
     // Joints.
     const angles = probe.joints();
     for (const [name, value] of Object.entries(angles)) {
@@ -403,6 +427,13 @@ const carried = (seconds, action) => (person, dt, t) => {
   return true;
 };
 const still = seconds => (person, dt, t) => t <= seconds;
+// The builder's strokes: the work clock the Home Ground look gives `workPhase`.
+const hammering = seconds => (person, dt, t) => {
+  if (t > seconds) return false;
+  person.action = 'home-hammer';
+  person.workPhase = t % HOME_CREW_STROKE_SECONDS / HOME_CREW_STROKE_SECONDS;
+  return true;
+};
 
 const subjects = PROFILES.map(([id]) => id).filter(id => !only || only.includes(id));
 for (const id of subjects) {
@@ -418,6 +449,13 @@ for (const id of subjects) {
   if (PUSHERS.has(id)) await measure({id, movement: 'push', cart: true, setup: along('push-cart', pace * .72 * 3.4), drive: byJob});
   for (const [action, carriers] of Object.entries(CARRIERS)) {
     if (!carriers.includes(id)) continue;
+    if (action in HOME_PROP_INDEX) {
+      const homeProp = HOME_PROP_INDEX[action];
+      await measure({id, movement: action, holds: HOLDS[action], homeProp, step: SLOW, stop: false, gait: false,
+        drive: homeProp ? hammering(3.5) : still(3.2),
+        setup: person => { person.action = action; person.carrying = true; }});
+      continue;
+    }
     await measure({id, movement: action, holds: HOLDS[action], drive: carried(3.2, action),
       setup: person => { person.action = action; person.carrying = true; }});
   }
@@ -526,7 +564,7 @@ for (const [movement, row] of table) {
   console.log(`${movement}:` + show('knee min') + show('knee max') + show('hip min') + show('hip max') +
     show('elbow min') + show('elbow max') + show('ankle min') + show('ankle max') +
     show('slide max', ' cm', 100, 1) + show('slide per metre max', ' cm a metre', 100, 1) + show('stride min', ' H', 1, 2) + show('stride max', ' H', 1, 2) +
-    show('crossing max', ' cm', 100, 1) + show('grip max', ' cm', 100, 1));
+    show('crossing max', ' cm', 100, 1) + show('grip max', ' cm', 100, 1) + show('legReach max', ' x standing', 1, 3));
 }
 const grouped = new Map();
 for (const line of faults) {
