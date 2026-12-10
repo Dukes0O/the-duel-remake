@@ -15,7 +15,7 @@ import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
 import {atSawpit,drawSawpitMap} from './open/sawpit-map.js';
 import {atFarSide, drawFarSideBigMap, drawFarSideMap, farSideWayHome} from './far-side/far-side-map.js';
-import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, nearestOnLine} from './scablands-ways.js';
+import {WATCH, roadWay, describeWay, sees, nearestOnLine} from './scablands-ways.js';
 import {LAND} from './scablands-names.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {scablandsDriveAt} from './scablands-regions.js';
@@ -406,7 +406,7 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       : 'Put the car back on the road behind Bess.';
   }
   // NIGHT-5-BRIDGE-WEDGE: a car that has not moved on Night 5's road is offered R, which puts it back at the last marker.
-  if (worldJob.night5Lost && !onFoot) {
+  if (worldJob?.night5Lost && !onFoot) {
     const recover = controlNames?.recover ?? 'R';
     next.line = recover ? `Press ${recover} to put the car back on the road at the last marker.` : 'Put the car back on the road at the last marker.';
   }
@@ -617,8 +617,7 @@ export function worldMapFrame({state, course, model, knowledge, picture, canvas}
   // The road arrow follows markers; the map measures to the named destination.
   const destination = worldJob?.night1 && step?.kind === 'night-1-drive' ? markerOf(step.path.at(-1), SCABLANDS_PLACES) : model?.target;
   const target = destination ? {id: destination.id, name: destination.name, x: destination.x, z: destination.z} : null;
-  const awaitingPickup = worldJob?.definition?.id === 'everburn-hot-delivery' && step?.pickup && !worldJob.job.stepState.loaded;
-  const actors = awaitingPickup ? [] : (data?.marks ?? []).filter(mark => mark.kind !== 'player');
+  const actors = (data?.marks ?? []).filter(mark => mark.kind !== 'player');
   const dace = step?.id === 'chase' ? worldJob.night2?.daceTrack : null;
   if (dace) actors.push({id: 'dace', kind: dace.visible ? 'dace' : 'dace-last', position: dace.position});
   for (const mark of worldJob?.chapter?.mapMarks ?? []) actors.push(mark);
@@ -647,16 +646,9 @@ export function worldMapWays({worldJob, car, target, land = LAND}) {
   const watchers = facts.furnaces.filter(item => !item.hidden).map(item => ({id: item.id, name: 'the furnace', x: item.x, z: item.z, range: WATCH.furnace.range, eye: WATCH.furnace.eye}));
   const options = {barricades: facts.barricades, land};
   const made = [];
-  if (worldJob?.definition?.id === 'everburn-hot-delivery') {
-    for (const way of HOT_DELIVERY_WAYS) {
-      const lookouts = (way.lookouts ?? []).map(id => { const place = land.at(id); return {id, name: "the Ridge's lookout", x: place.x, z: place.z, range: WATCH.lookout.range, eye: WATCH.lookout.eye}; });
-      made.push(describeWay(way, routeFor(way.legs, {start, destination: end, land}), {...options, watchers: [...watchers, ...lookouts]}));
-    }
-  } else {
-    const byRoad = roadWay(start, end);
-    if (byRoad) made.push(describeWay({id: 'roads', name: 'By the roads'}, byRoad, {...options, watchers}));
-    made.push(describeWay({id: 'straight', name: 'Straight over open ground'}, [start, end], {...options, watchers}));
-  }
+  const byRoad = roadWay(start, end);
+  if (byRoad) made.push(describeWay({id: 'roads', name: 'By the roads'}, byRoad, {...options, watchers}));
+  made.push(describeWay({id: 'straight', name: 'Straight over open ground'}, [start, end], {...options, watchers}));
   return {start, ways: made};
 }
 
@@ -891,7 +883,7 @@ export function createWorldHud({host, app = null, picture = null}) {
   const land = picture ?? getLandPicture();
   let landCanvas = null, lastSmall = -Infinity, lastKnowledgeVersion = -1, lastFrame = null;
   const night1Maps = new WeakSet();
-  const knowledgeOf = new WeakMap(), hotWaysOf = new WeakMap(), crossingChecksOf = new WeakMap();
+  const knowledgeOf = new WeakMap();
   // What the maps cost, kept where a check can read it: draws, milliseconds drawing, the slowest draw, and the milliseconds that
   // making the picture of the land took.
   const stats = root.worldMapStats = {smallDraws: 0, smallMs: 0, smallMaxMs: 0, bigDraws: 0, bigMs: 0, waysMs: 0, pictureMs: 0, updateMs: 0, updates: 0};
@@ -918,16 +910,15 @@ export function createWorldHud({host, app = null, picture = null}) {
       stats.bigDraws++; stats.bigMs = clock() - began;
       return;
     }
-    const hotDelivery = frame.worldJob?.definition?.id === 'everburn-hot-delivery';
-    const target = hotDelivery ? LAND.at('tin-town') : frame.target;
+    const target = frame.target;
     displayedNight1Plan = frame.worldJob?.night1?.plannedRoute;
     const result = worldMapWays({worldJob: frame.worldJob, car: frame.car, target});
     stats.waysMs = clock() - began;
-    ways.innerHTML = waysMarkup(result, frame.target?.name, frame.knowledge, {hotDelivery});
+    ways.innerHTML = waysMarkup(result, frame.target?.name, frame.knowledge);
     const amends = amendsProgress(frame.worldJob?.tinTownExile);
     amendsLine.hidden = !amends;
     if (amends) amendsLine.textContent = EXILE_CAMP.name + '. Amends: ' + amends.delivered + ' of ' + amends.owed + ' delivered.';
-    if (context) drawBigMap(context, {...frame, ways: hotDelivery ? result.ways.filter(way => way.id === 'east-road' || frame.knowledge.ways.has(way.id)) : result.ways}, BIG_MAP);
+    if (context) drawBigMap(context, {...frame, ways: result.ways}, BIG_MAP);
     stats.bigDraws++; stats.bigMs = clock() - began;
   };
   // DAY-3-SCREENS: a chapter's map that opens by itself at a talk's choices (Day 3's forge) stands beside them instead of
@@ -1140,18 +1131,6 @@ export function createWorldHud({host, app = null, picture = null}) {
       frame.landmarkLines = duel.course.realismThings?.landmarkLines ?? [];
       frame.farSide = atFarSide(duel.course, frame.car); // FAR-REGION: the maps draw the valley there
       learn(knowledge, {car: frame.car, ...jobFacts(worldJob), crossings: land.marks.crossings, tunnels: duel.course.groundTunnels});
-      if (worldJob?.definition?.id === 'everburn-hot-delivery') {
-        let result = hotWaysOf.get(worldJob);
-        if (!result) {
-          result = worldMapWays({worldJob, car: frame.car, target: LAND.at('tin-town')});
-          hotWaysOf.set(worldJob, result);
-        }
-        let crossingChecks = crossingChecksOf.get(worldJob);
-        if (!crossingChecks) crossingChecksOf.set(worldJob, crossingChecks = {last: -Infinity});
-        checkWayCrossings(crossingChecks, state.stageTimeSec ?? 0, knowledge, result, land.marks.crossings, frame.car, duel.course.groundTunnels);
-        learnDrivenWays(knowledge, result, frame.car);
-        learnHotDeliveryDangers(knowledge, worldJob, frame.car);
-      }
       const pointer = brazierArrow(model.ember, frame.car, knowledge);
       brazierPointer.hidden = !pointer;
       if (pointer) {

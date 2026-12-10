@@ -29,12 +29,14 @@ const WATCH = `(() => {
     try { fn(now); } finally { record.frames.push([now, performance.now() - start]); }
   });
   const note = name => record.network.push(name);
-  // A game may fetch The Duel's own files from this server's /assets/ (docs/ARCADE.md); any other fetch is noted.
+  // A game may fetch The Duel's own files from this server's /assets/ (docs/ARCADE.md), and may read a blob: or data: address
+  // (a model loader decodes each embedded texture that way; those never leave the laptop). Any other fetch is noted.
   const realFetch = window.fetch;
   window.fetch = (...args) => {
     let address = null;
     try { address = new URL(args[0] instanceof Request ? args[0].url : String(args[0]), location.href); } catch {}
-    if (!address || address.origin !== location.origin || !address.pathname.startsWith('/assets/')) note('fetch');
+    const local = !!address && (address.protocol === 'blob:' || address.protocol === 'data:');
+    if (!local && (!address || address.origin !== location.origin || !address.pathname.startsWith('/assets/'))) note('fetch');
     return realFetch.apply(window, args);
   };
   for (const name of ['XMLHttpRequest', 'WebSocket', 'EventSource']) {
@@ -90,33 +92,52 @@ export async function run(context) {
     // Starts: `ready` within five seconds of Space, with no click.
     const opened = Date.now();
     await tap('Space');
-    await wait(() => window.__arcadeCabinet.said.some(item => item.arcade === 'ready') &&
-      window.__arcadeCabinet.phase() === 'play', game.id + ' says ready', 5000);
+    try {
+      await wait(() => window.__arcadeCabinet.said.some(item => item.arcade === 'ready') &&
+        window.__arcadeCabinet.phase() === 'play', game.id + ' says ready', 5000);
+    } catch (error) {
+      // Say where the go stood, so a slow start can be told from a Space that never arrived.
+      const stood = await read(() => {
+        const record = window.__arcadeCabinet, frame = record.frame();
+        return {phase: record.phase(), frame: frame ? {src: frame.getAttribute('src'), state: frame.contentDocument?.readyState,
+          frames: frame.contentWindow.__arcadeCheck?.frames.length} : null, said: record.said.map(item => item.arcade),
+          focused: document.hasFocus(), visible: document.visibilityState};
+      });
+      throw Error(error.message + ' ' + JSON.stringify(stood));
+    }
     row.readySeconds = (Date.now() - opened) / 1000;
     const address = await read(() => window.__arcadeCabinet.frame().getAttribute('src'));
     if (address !== '/' + gamePage(game.id) + '?initials=TST&high=' + game.best + '&seed=7&muted=1')
       throw Error(`${game.id}: the launcher opened ${address}`);
 
-    // Plays: sweep the arrows with fire held until it scores; the first ten seconds of play are timed.
+    // Plays: sweep the arrows with fire held until it scores; the first ten seconds of play are timed, counted from the first
+    // frame of play (a game that loads models before it says `ready` would otherwise lose that load from its ten seconds).
     await key('Space', true);
     const firstFrame = await read(() => window.__arcadeCabinet.frame().contentWindow.__arcadeCheck.frames.length);
+    // What the sample covers, in seconds after Space, so a short span shows which end is late.
+    const since = at => Math.round((at - opened) / 10) / 100;
+    const playing = Date.now();
+    row.recorderStarts = since(playing);
     let scored = null, timed = null;
     for (let sweep = 0; Date.now() - opened < 60000; sweep++) {
       const arrow = sweep % 2 ? 'ArrowLeft' : 'ArrowRight';
       await key(arrow, true);
       await sleep(700);
       await key(arrow, false);
-      if (!timed && Date.now() - opened >= 10500)
+      if (!timed && Date.now() - playing >= 10500)
         timed = await read(start => window.__arcadeCabinet.frame().contentWindow.__arcadeCheck.frames.slice(start), firstFrame);
+      if (timed && row.recorderStops === undefined) row.recorderStops = since(Date.now());
       scored ??= (await cabinet()).said.find(item => item.arcade === 'score' && item.score > 0) ?? null;
       if (scored && timed) break;
     }
     if (!scored) throw Error(`${game.id}: sweeping the arrows with fire held scored nothing in a minute`);
     const span = (timed.at(-1)[0] - timed[0][0]) / 1000;
+    row.sampledSpan = Math.round(span * 100) / 100;
+    row.framesSampled = timed.length;
     const work = timed.map(([, ms]) => ms).sort((a, b) => a - b);
     row.framesPerSecond = Math.round((timed.length - 1) / span * 10) / 10;
     row.work95 = Math.round(work[Math.floor(work.length * .95)] * 100) / 100;
-    if (span < 9 || row.framesPerSecond < 55) throw Error(`${game.id}: ${row.framesPerSecond} frames a second while playing`);
+    if (span < 9 || row.framesPerSecond < 55) throw Error(`${game.id}: ${row.framesPerSecond} frames a second while playing (sampled span ${span.toFixed(2)} s over ${timed.length} frames, ready after ${row.readySeconds}s, recorder ${row.recorderStarts} to ${row.recorderStops}s after Space)`);
     if (row.work95 >= 8) throw Error(`${game.id}: its own work takes ${row.work95} ms in one frame of twenty`);
     await context.screenshot('arcade-' + game.id + '-play');
     await key('Space', false);

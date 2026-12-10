@@ -1,9 +1,10 @@
 # ARCADE-JUNK-GIANT: Junk Giant, the arcade's second game
 
-Status: round 5 again, with the start made quicker for the laptop's `arcade-games` scene (it failed there with
-"junk-giant: 60 frames a second while playing", too short a span); ready to merge once the laptop runs `arcade-games`
-headed and it passes. That run cannot be made in this cloud container, which draws in software at about 5 frames a
-second; every other check passes here. The look judge's round-5 verdict stands: nothing drawn changed.
+Status: ready to merge. Round 5 plus the fix for the laptop's `arcade-games` failure ("junk-giant: 60 frames a second
+while playing", too short a span): the game now says `ready` sooner, so the scene's 9 seconds of play are sampled
+(a13f4e0b4; see "After round 5" below). The scene is unchanged. The laptop's headed `arcade-games` run is the one
+check this cloud container cannot make (it draws in software at about 5 frames a second); every other check passes
+here. The look judge's round-5 verdict stands: nothing drawn changed.
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.

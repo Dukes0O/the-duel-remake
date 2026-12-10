@@ -242,11 +242,12 @@ class StoryController {
       job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile, ownerId: app.player.id})});
   }
 
-  // RUN-GAS: the gas run needs its own switch and the sixth Everburn job won in the save (the saved marks stay, src/story/ember-save.js).
+  // RUN-GAS: the gas run needs its own switch and the gate found, and then either Night 2 banked in the save (GAS-RUN-OFFER: where Cinder
+  // says Big Bess goes for gas at first light) or, in an older save, the sixth Everburn job won (the saved marks stay, src/story/ember-save.js).
   gasRunAvailable(profile = this.app.profile){
     const app = this.app;
     return app._switches().enabled('scablands-runs')===true&&wastelandUnlocked(profile)&&
-      EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
+      (night2Banked(savedLedger(profile))||EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id)));
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
   gasRun(road, restartOwner = null){

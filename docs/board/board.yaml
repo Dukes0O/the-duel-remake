@@ -947,44 +947,31 @@ tasks:
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-RAID-RENDER-BURSTS.md"
 
-  - id: ARCADE-JUNK-GIANT-LAPTOP
-    title: "Junk Giant passes the laptop's arcade scene: a full span of play, blob: texture loads not counted as network, the 55 floor on a quiet laptop"
+  - id: ARCADE-RAIDER-RUN-SANDBAGS
+    title: "Raider Run: the sandbag rings read as smooth pale discs; draw them as dark, lumpy bags"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN-SANDBAGS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-RAIDER-RUN-SANDBAGS.md"
+
+  - id: ARCADE-HOLD-WALL-START
+    title: "Hold the Wall's first start sometimes never says ready in the laptop's arcade scene: find why from the diagnostic and cure it"
     owner: "claude"
     model: "sonnet"
     cloud: "no"
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Clear-out, on branch lane/ARCADE-JUNK-GIANT-LAPTOP"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ARCADE-HOLD-WALL-START"
     needs: []
     locks: []
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
-
-  - id: EVERBURN-REMOVE-LEFTOVERS
-    title: "After the Everburn's removal: checks again for the lamp, brand, bellows and gas-load rules, its dead branches gone, its test-only save marks gone"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/EVERBURN-REMOVE-LEFTOVERS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/EVERBURN-REMOVE-LEFTOVERS.md"
-
-  - id: GAS-RUN-OFFER
-    title: "The gas run is offered to a new save: a moment it reaches by playing replaces the Everburn's sixth job"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/GAS-RUN-OFFER"
-    needs: []
-    locks: []
-    details: "docs/board/cards/GAS-RUN-OFFER.md"
+    details: "docs/board/cards/ARCADE-HOLD-WALL-START.md"
 
   - id: HAND-DRIVE-WALK-ROUTE
     title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
@@ -998,30 +985,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
-
-  - id: DAY-4-ROAD-AND-RINGS
-    title: "Day 4's ground: the unsigned bend eased or signed, a clear lane to the forge ring, the loading ring clear of the wreck"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-ROAD-AND-RINGS.md"
-
-  - id: DAY-4-LIGHT-AND-STEP
-    title: "Day 4: the rule scene lit for the same evening as the raid, and no step number on any story heading"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-LIGHT-AND-STEP.md"
 
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
@@ -1222,8 +1185,9 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/ARCADE-JUNK-GIANT"
+    status: "review"
+    waiting_on: "claude"
+    claimed_by: "Claude (Director, laptop), since 10 December 2026: the hand play in Preview, then Kyle's try"
     needs: []
     locks: []
     flag: "arcade-preview"
@@ -1389,6 +1353,20 @@ tasks:
     details: "docs/board/cards/DAY-4-SCREENS.md"
 
   # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
+  - id: NIGHT-5-LAST-NIGHT-MENDS
+    title: "Night 5's last night: a raid that cannot end, a walk pocket, the wall at the road's end, the cold-night picture"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-LAST-NIGHT-MENDS"
+    lane: "SIM"
+    size: "M"
+    needs: []
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-LAST-NIGHT-MENDS.md"
+
   - id: NIGHT-5-ROADS
     title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
     owner: "claude-cloud"
