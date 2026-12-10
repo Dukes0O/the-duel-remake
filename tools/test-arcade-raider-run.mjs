@@ -659,6 +659,14 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const idle = poweredGo(1);
   for (let i = 0; i < 60 * 180 && !idle.over; i++) stepGo(idle);
   check(idle.over && idle.seconds < 180 && idle.cars[0].powerHistory.length === 0, 'the enabled game left alone still ends inside three minutes');
+  const repeatRun = () => {
+    const run = poweredGo(987), drops = []; startStage(run, 1, 0);
+    for (let i = 0; i < 60 * 180 && !run.over && run.phase !== 'clear'; i++) {
+      for (const event of stepGo(run, [crateHunter(run), {}])) if (event.type.startsWith('power')) drops.push(event);
+    }
+    return JSON.stringify({run, drops});
+  };
+  equal(repeatRun(), repeatRun(), 'a complete powered go repeats its drops, collections, weapons, health and score from the same seed');
   const logs = [];
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const run = poweredGo(seed); startStage(run, 1, 0); let levels = 0;
