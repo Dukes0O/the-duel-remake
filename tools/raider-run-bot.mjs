@@ -45,3 +45,17 @@ export const humanly = seed => {
     const out = {...held}; held = {...held, special: false}; return out;
   };
 };
+
+// A driver for the power-up card: same firing and special controls, deliberately chases visible crates.
+// It uses only state a player can see and ordinary steering, never moves a car or grants a level directly.
+export const crateHunter = go => {
+  const input = bot(go), car = go.cars[0];
+  if (!car.alive || go.phase !== 'play') return input;
+  const pickup = go.pickups.filter(p => p.y < R.CAR.bottom + R.POWER.radius)
+    .sort((a, b) => Math.hypot(a.x - car.x, a.y - car.y) - Math.hypot(b.x - car.x, b.y - car.y))[0];
+  if (!pickup) return input;
+  const targetY = Math.max(R.CAR.top, Math.min(R.CAR.bottom, pickup.y));
+  const dx = Math.abs(pickup.x - car.x) > 2 ? Math.sign(pickup.x - car.x) : 0;
+  const dy = Math.abs(targetY - car.y) > 2 ? Math.sign(targetY - car.y) : car.y >= R.CAR.bottom ? -1 : 1;
+  return {...input, dx, dy};
+};

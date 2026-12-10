@@ -5,13 +5,15 @@
 // players.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {bot, humanly} from './raider-run-bot.mjs';
+import {bot, crateHunter, humanly} from './raider-run-bot.mjs';
 import * as R from '../arcade/games/raider-run/rules.js';
 import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECONDS, MEDAL_BITS, MEDAL_POINTS, MOST_LEVEL, RAM, RESCUE, SCROLL,
-  SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo, newProgress, secondScore,
+  SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo as poweredGo, newProgress, secondScore,
   stageOpen, stageScript, startStage, stepGo, upgradeCost, weapons} from '../arcade/games/raider-run/rules.js';
 
 const CLEAR_SECONDS_FOR_TEST = R.CLEAR_SECONDS;
+// Keep the original game's balance assertions intact. Powered goes are tested below with the switch on.
+const newGo = (seed, progress) => poweredGo(seed, progress, {powerUps: false});
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (actual, expected, message) => { assert.deepEqual(actual, expected, message); checks++; };
@@ -553,6 +555,120 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   // A cleared stage's stars buy the first levels at once.
   const g = first(3, bot);
   check(g.progress.stars >= 60 && g.progress.stars <= 400, `a clear of the first stage earns a good few stars (${g.progress.stars})`);
+}
+
+// 19. In-go weapons: actual kills and steering pickups, never saved or shared between cars.
+{
+  const poweredStage = (seed = 1, number = 1, progress = null) => {
+    const go = poweredGo(seed, progress); startStage(go, number, 0); go.script = []; go.phase = 'play'; return go;
+  };
+  const collect = (go, kind, index = 0) => {
+    const car = go.cars[index];
+    go.pickups.push({id: go.nextId++, kind, x: car.x, y: car.y});
+    return stepGo(go, index === 0 ? [{dx: 1}, {}] : [{}, {dx: 1}]);
+  };
+  const destroy = (go, kind = 'bike', carrier = false) => {
+    const e = enemy(go, kind, 40, 60, {hp: .1, carrier});
+    go.bullets.push({id: go.nextId++, x: e.x, y: e.y, vx: 0, vy: 0, dmg: 1, kind: 'gun', owner: 0});
+    return stepGo(go);
+  };
+  for (const number of [1, 2, 3, 4]) {
+    const go = poweredStage(123, number), same = poweredStage(123, number);
+    const rhythm = number < 3 ? 4 : 3;
+    const drops = [], repeat = [];
+    for (let i = 1; i <= rhythm * 4; i++) {
+      drops.push(...ofType(destroy(go), 'powerDrop')); repeat.push(...ofType(destroy(same), 'powerDrop'));
+      equal(go.powerDrops, Math.floor(i / rhythm), `stage ${number}: kill ${i} follows its drop rhythm`);
+    }
+    equal(drops, repeat, `stage ${number}: the same seed and kills drop the same crates`);
+    equal(drops.map(p => p.kind), R.POWER_KINDS, `stage ${number}: four distinct upgrades in order`);
+    const before = go.powerDrops;
+    destroy(go, 'truck', true);
+    equal(go.powerDrops, before + 1, `stage ${number}: a lead truck always carries a crate`);
+    check(stageScript(number, 1).filter(e => e.kind === 'truck').every((e, i) => e.carrier === (i % 2 === 0)), `stage ${number}: only each convoy's lead truck is guaranteed`);
+  }
+  const overlap = poweredStage(); for (let i = 0; i < 3; i++) destroy(overlap);
+  destroy(overlap, 'truck', true); equal(overlap.powerDrops, 1, 'a carrier on the rhythm drops once');
+  const escape = poweredStage(); enemy(escape, 'truck', 40, FIELD.height + 19, {carrier: true}); steps(escape, 5);
+  equal(escape.powerDrops, 0, 'an escaped carrier drops nothing');
+  const go = poweredStage(), car = go.cars[0], progressBefore = JSON.stringify(go.progress);
+  go.pickups.push({id: go.nextId++, kind: 'speed', x: car.x, y: car.y});
+  stepGo(go); equal(car.power.speed, 0, 'an idle car cannot collect a drifting crate');
+  const take = stepGo(go, [{dx: 1}, {}]);
+  check(car.power.speed === 1 && ofType(take, 'powerUp').length === 1 && !go.pickups.length, 'steering over collects exactly one level');
+  const w0 = weapons(go.progress.up);
+  for (let level = 1; level <= 3; level++) {
+    if (level > 1) collect(go, 'speed');
+    near(weapons(go.progress.up, car.power).interval, w0.interval * .8 ** level, `speed ${level}: faster again`);
+    const plain = poweredStage(), fast = poweredStage(); fast.cars[0].power.speed = level;
+    steps(plain, 60); steps(fast, 60);
+    check(fast.stats.shots > plain.stats.shots, `speed ${level}: actually fires more volleys in a second`);
+  }
+  for (let level = 1; level <= 3; level++) {
+    collect(go, 'fan'); go.bullets = []; car.fire = 0;
+    stepGo(go);
+    const fan = go.bullets.filter(b => b.kind === 'gun');
+    equal(fan.length, 1 + 2 * level, `fan ${level}: actual emitted streams`);
+    check(fan.some(b => b.vx < 0) && fan.some(b => b.vx > 0) && fan.some(b => b.vx === 0), 'the fan has both sides and its straight centre');
+    near(fan[0].vx + fan.at(-1).vx, 0, 'the fan is symmetric');
+  }
+  for (let level = 1; level <= 3; level++) {
+    collect(go, 'power');
+    near(weapons(go.progress.up, car.power).damage, 1 + .5 * level, `power ${level}: more damage`);
+  }
+  let lastEvery = Infinity, lastDamage = 0;
+  for (let level = 1; level <= 3; level++) {
+    collect(go, 'rocket'); const w = weapons(go.progress.up, car.power);
+    check(w.rocketEvery < lastEvery && w.rocketDamage > lastDamage, `rocket ${level}: faster and stronger`);
+    go.bullets = []; car.rocketIn = 0; stepGo(go);
+    check(go.bullets.some(b => b.kind === 'rocket' && b.dmg === w.rocketDamage), 'the rocket is actually fired');
+    lastEvery = w.rocketEvery; lastDamage = w.rocketDamage;
+  }
+  check(ofType(collect(go, 'speed'), 'powerFull').length === 1 && car.powerHistory.length === 12, 'all caps celebrate without gaining or losing a level');
+  equal(JSON.stringify(go.progress), progressBefore, 'collecting weapons never changes the kept progress');
+  const up = withUp({gun: 5, wings: 5, side: 5, rockets: 5}).up;
+  const base = weapons(up), boosted = weapons(up, car.power);
+  check(boosted.interval < base.interval && boosted.damage > base.damage && boosted.wingDamage > base.wingDamage && boosted.sideDamage > base.sideDamage && boosted.rocketEvery < base.rocketEvery && boosted.rocketDamage > base.rocketDamage, 'all weapon levels stack on a fully bought garage');
+  const capped = poweredStage(); capped.cars[0].power.speed = 3;
+  collect(capped, 'speed'); equal(capped.cars[0].power.fan, 1, 'a capped crate improves the next unfinished weapon');
+  stepGo(go, [{}, {join: true}]); const second = go.cars[1];
+  equal(second.power, {speed: 0, fan: 0, power: 0, rocket: 0}, 'a late second player starts with zero in-go levels');
+  collect(go, 'fan', 1);
+  equal([car.power.fan, second.power.fan], [3, 1], 'each player keeps only their own pickup');
+  const held = [...second.powerHistory];
+  go.shots.push({id: go.nextId++, x: second.x, y: second.y, vx: 0, vy: 0, dmg: 8}); stepGo(go);
+  equal(second.powerHistory, held, 'an ordinary health hit costs no weapon level');
+  second.health = 1; second.invulnerable = 0;
+  go.shots.push({id: go.nextId++, x: second.x, y: second.y, vx: 0, vy: 0, dmg: 8});
+  check(ofType(stepGo(go), 'powerLost').length === 1, 'a wreck reports the level lost');
+  equal([second.power.fan, car.power.fan], [0, 3], 'only the wrecked player loses exactly their last level');
+  startStage(go, 2, 0);
+  equal(go.cars[0].power, car.power, 'a surviving car carries its levels through the stage garage');
+  equal(poweredGo(2, go.progress).cars[0].power, {speed: 0, fan: 0, power: 0, rocket: 0}, 'a new go resets in-go levels even with kept progress');
+  const far = poweredStage(); far.pickups.push({id: 1, kind: 'power', x: 40, y: 100});
+  steps(far, 60, [{dx: 1}, {}]); near(far.pickups[0].y, 118, 'a crate drifts slowly without magnet pull');
+  steps(far, 800); equal(far.pickups.length, 0, 'missed crates leave the field');
+  const shared = poweredStage(); stepGo(shared, [{}, {join: true}]);
+  shared.cars[1].x = shared.cars[0].x;
+  shared.pickups.push({id: shared.nextId++, kind: 'power', x: shared.cars[0].x, y: shared.cars[0].y});
+  stepGo(shared, [{dx: 1}, {dx: 1}]);
+  equal(shared.cars.map(c => c.power.power), [1, 0], 'a simultaneous exact tie awards a single crate to the first car');
+  shared.pickups.push({id: shared.nextId++, kind: 'rocket', x: shared.cars[0].x, y: shared.cars[0].y});
+  stepGo(shared, [{}, {dx: 1}]);
+  equal(shared.cars.map(c => c.power.rocket), [0, 1], 'an idle car cannot block a moving second car collecting');
+  const idle = poweredGo(1);
+  for (let i = 0; i < 60 * 180 && !idle.over; i++) stepGo(idle);
+  check(idle.over && idle.seconds < 180 && idle.cars[0].powerHistory.length === 0, 'the enabled game left alone still ends inside three minutes');
+  const logs = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const run = poweredGo(seed); startStage(run, 1, 0); let levels = 0;
+    for (let i = 0; i < 60 * 180 && !run.over && run.phase !== 'clear'; i++) {
+      levels += ofType(stepGo(run, [crateHunter(run), {}]), 'powerUp').length;
+    }
+    check(levels >= 2, `Easy stage 1 seed ${seed}: normal steering collects at least two levels (${levels})`);
+    logs.push(`${seed}:${levels} levels/${run.phase}`);
+  }
+  console.log('Powered Easy driver: ' + logs.join(', '));
 }
 
 console.log(`Raider Run rules: ${checks} checks passed.`);

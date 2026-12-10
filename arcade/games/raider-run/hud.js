@@ -2,7 +2,7 @@
 // score, health and special charges, the high score and the stars, the stage's banner, a boss's name and health, the
 // garage, the medal count at a stage's end and GAME OVER. Drawn on a 2D canvas at the window's own resolution, so the
 // letters are sharp at any size.
-import {CARD_NAMES, CARD_PIECES, MEDAL_BITS, MOST_LEVEL, STAGES, UPGRADES, UPGRADE_NAMES, SPECIAL, hardOpen, medalsOf,
+import {CARD_NAMES, CARD_PIECES, MEDAL_BITS, MOST_LEVEL, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, STAGES, UPGRADES, UPGRADE_NAMES, SPECIAL, hardOpen, medalsOf,
   stageOpen, upgradeCost} from './rules.js';
 
 const FONT = '"Arial Black", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif';
@@ -87,6 +87,15 @@ export function createHud(doc) {
     if (!car.alive) text('WRECKED', x + w / 2, 126 * unit, 22, COLOURS.ember);
     for (let i = 0; i < Math.max(car.charges, 0) && i < 8; i++) bomb(right ? edge - 14 * unit - i * 34 * unit : edge + 14 * unit + i * 34 * unit, 166 * unit, 12 * unit, true);
     if (car.shield > 0) text(`SHIELD ${Math.ceil(car.shield)}`, right ? edge - (car.charges * 34 + 20) * unit : edge + (car.charges * 34 + 20) * unit, 166 * unit, 20, COLOURS.sky, align);
+    if (go.powerUps) POWER_KINDS.forEach((kind, row) => {
+      const y = (258 + row * 29) * unit;
+      const flash = car.alive && car.powerFlash > 0 && car.powerKind === kind;
+      text(POWER_NAMES[kind], right ? edge - 128 * unit : edge, y, 20, flash ? COLOURS.bone : POWER_COLOURS[kind], 'left');
+      for (let level = 0; level < POWER.levels; level++) {
+        ctx.fillStyle = level < car.power[kind] ? (flash ? COLOURS.bone : POWER_COLOURS[kind]) : 'rgba(20,14,18,.8)';
+        ctx.fillRect((right ? edge - 42 * unit : edge + 100 * unit) + level * 17 * unit, y - 7 * unit, 12 * unit, 14 * unit);
+      }
+    });
   }
 
   function garage(go, clock) {
@@ -173,6 +182,7 @@ export function createHud(doc) {
       text(`STAGE ${go.stage}`, width / 2, height * .36 + 62 * unit, 52, COLOURS.flame);
       text(stage.name + (go.difficulty ? '  HARD' : ''), width / 2, height * .36 + 124 * unit, 40, COLOURS.bone);
       text('GET READY', width / 2, height * .36 + 176 * unit, 26, COLOURS.steel);
+      if (go.powerUps) text('STEER OVER WEAPON CRATES TO LEVEL UP', width / 2, height * .36 + 246 * unit, 24, COLOURS.mint);
     }
     const boss = go.boss;
     if (boss && !boss.down && go.phase === 'play') {

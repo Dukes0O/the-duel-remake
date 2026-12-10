@@ -54,6 +54,12 @@ export const BANNER_SECONDS = 2;
 export const CLEAR_SECONDS = 5;
 export const WAIT_SECONDS = .6;
 export const KEEP_SECONDS = 2;
+export const POWER_KINDS = Object.freeze(['speed', 'fan', 'power', 'rocket']);
+export const POWER_NAMES = Object.freeze({speed: 'SPEED', fan: 'FAN', power: 'POWER', rocket: 'ROCKET'});
+export const POWER_COLOURS = Object.freeze({speed: '#3ad0ff', fan: '#7aff98', power: '#ff9a38', rocket: '#d49aff'});
+export const POWER = Object.freeze({levels: 3, drift: 18, radius: 15});
+export const powerDropEvery = stage => stage < 3 ? 4 : 3;
+const newPower = () => Object.fromEntries(POWER_KINDS.map(kind => [kind, 0]));
 
 // What an enemy is: hit points, size, speed down the screen, what it drops (stars), its points and how it fires.
 export const ENEMIES = Object.freeze({
@@ -140,12 +146,16 @@ export const cheapest = progress => Math.min(...UPGRADES.filter(name => progress
 // ---------------------------------------------------------------------------------------------------------------------
 // What a car does with its upgrades.
 
-export function weapons(up) {
+export function weapons(up, levels = newPower()) {
+  const rocketEvery = up.rockets === 0 ? 0 : 1.7 - .15 * up.rockets;
+  const boost = 1 + .5 * levels.power;
   return {
-    interval: .16 - .01 * up.gun, damage: 1 + .4 * up.gun,
-    wings: up.wings === 0 ? 0 : up.wings < 3 ? 2 : 4, wingDamage: .5 + .15 * up.wings,
-    side: up.side === 0 ? 0 : up.side < 3 ? 2 : 4, sideDamage: .6 + .15 * up.side, sideInterval: .32,
-    rocketEvery: up.rockets === 0 ? 0 : 1.7 - .15 * up.rockets, rocketDamage: 5 + up.rockets,
+    interval: (.16 - .01 * up.gun) * .8 ** levels.speed, damage: (1 + .4 * up.gun) * boost,
+    fan: 1 + 2 * levels.fan,
+    wings: up.wings === 0 ? 0 : up.wings < 3 ? 2 : 4, wingDamage: (.5 + .15 * up.wings) * boost,
+    side: up.side === 0 ? 0 : up.side < 3 ? 2 : 4, sideDamage: (.6 + .15 * up.side) * boost, sideInterval: .32,
+    rocketEvery: levels.rocket ? Math.min(rocketEvery || Infinity, 1 / (1 + .4 * levels.rocket)) / (up.rockets ? 1 + .2 * levels.rocket : 1) : rocketEvery,
+    rocketDamage: levels.rocket ? Math.max(5 + 2 * levels.rocket, up.rockets ? 5 + up.rockets : 0) * (up.rockets ? 1 + .2 * levels.rocket : 1) : 5 + up.rockets,
     maxHealth: CAR.health + CAR.armourStep * up.armour,
     magnet: STAR.magnet + STAR.magnetStep * up.magnet,
     charges: SPECIAL.charges + (up.special >= 2 ? 1 : 0) + (up.special >= 4 ? 1 : 0), specialBoost: 1 + .25 * up.special,
@@ -184,7 +194,7 @@ export function stageScript(stage, difficulty = 0) {
       t += 5.5;
     } else if (group === 'truck') {
       const n = hard ? 2 : 1;
-      for (let i = 0; i < n; i++) events.push({t: t + i * 1.2, kind: 'truck', x: rng.int(60 * ACROSS, 180 * ACROSS), path: 'drop', amp: 0, dir: 0});
+      for (let i = 0; i < n; i++) events.push({t: t + i * 1.2, kind: 'truck', x: rng.int(60 * ACROSS, 180 * ACROSS), path: 'drop', amp: 0, dir: 0, carrier: i === 0});
       t += 6;
     } else if (group === 'turrets') {
       const n = 2 + more + (stage > 2 ? 1 : 0), xs = spread(n, 40 * ACROSS, 200 * ACROSS);
@@ -205,15 +215,16 @@ function newCar(go, index) {
   const w = weapons(go.progress.up), boost = go.boost;
   const maxHealth = w.maxHealth + (boost.thick ? 25 : 0);
   return {index, x: (index === 0 ? 112 : 132) * ACROSS, y: CAR.startY, health: maxHealth, maxHealth, alive: true, invulnerable: 0,
-    shield: w.shield, charges: w.charges + (boost.bang ? 2 : 0), fire: 0, sideFire: .1, rocketIn: 1, vx: 0, vy: 0, hurt: 0};
+    shield: w.shield, charges: w.charges + (boost.bang ? 2 : 0), fire: 0, sideFire: .1, rocketIn: 1, vx: 0, vy: 0, hurt: 0,
+    power: newPower(), powerHistory: [], powerFlash: 0, powerKind: 'speed'};
 }
 
-export function newGo(seed = 1, progress = null) {
+export function newGo(seed = 1, progress = null, {powerUps = true} = {}) {
   const go = {
-    seed: seed >>> 0, rng: makeRng(seed), seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
+    seed: seed >>> 0, rng: makeRng(seed), powerUps, seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
     phase: 'wait', phaseSeconds: WAIT_SECONDS, progress: cleanProgress(progress), applied: progress != null,
     boost: {thick: false, bang: false}, stage: 1, difficulty: 0, stageTime: 0, scroll: 0, garage: null, cars: [], enemies: [], bullets: [],
-    shots: [], stars: [], cards: [], people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
+    shots: [], stars: [], cards: [], pickups: [], powerDrops: 0, people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
     keepDue: false, keepIn: KEEP_SECONDS, popup: null, nextId: 1,
     stats: {hits: 0, spawned: 0, downed: 0, escaped: 0, people: 0, rescued: 0, stars: 0, shots: 0, specials: 0, stagesCleared: 0, bosses: 0},
   };
@@ -240,17 +251,23 @@ function keep(go, events, now = false) {
 }
 
 export function startStage(go, stage, difficulty, events = []) {
+  const previousCars = go.cars;
   go.stage = stage;
   go.difficulty = difficulty;
   go.stageTime = 0;
   go.script = stageScript(stage, difficulty);
   go.next = 0;
+  go.pickups = []; go.powerDrops = 0;
   go.enemies = []; go.bullets = []; go.shots = []; go.stars = []; go.cards = []; go.people = []; go.boss = null;
   go.special.flash = 0;
   go.stageEnd = 0;
   go.stats.hits = 0; go.stats.spawned = 0; go.stats.downed = 0; go.stats.escaped = 0; go.stats.people = 0; go.stats.rescued = 0;
   go.cars = [newCar(go, 0)];
   if (go.wantSecond) { go.cars.push(newCar(go, 1)); go.joined = true; }
+  for (const car of go.cars) {
+    const previous = previousCars.find(item => item.index === car.index);
+    if (previous) { car.power = {...previous.power}; car.powerHistory = [...previous.powerHistory]; }
+  }
   go.garage = null;
   go.phase = 'banner';
   go.phaseSeconds = BANNER_SECONDS;
@@ -320,7 +337,7 @@ function spawn(go, event, events) {
   const hp = spec.hp * (hard ? 1.35 : 1);
   const every = spec.fire ? spec.fire.every * (hard ? .85 : 1) : 0;
   go.enemies.push({id: go.nextId++, kind: event.kind, x: event.x, x0: event.x, y: -12, age: 0, hp, maxHp: hp, path: event.path, amp: event.amp,
-    dir: event.dir, fireIn: spec.fire ? every * go.rng.range(.45, 1) : 0, every, hit: 0});
+    dir: event.dir, carrier: !!event.carrier, fireIn: spec.fire ? every * go.rng.range(.45, 1) : 0, every, hit: 0});
   go.stats.spawned++;
 }
 
@@ -352,6 +369,12 @@ function killEnemy(go, enemy, owner, events) {
   creditPoints(go, owner, spec.points);
   dropStars(go, enemy, spec.stars, events);
   if (enemy.kind !== 'bike' && go.rng.chance(CARD_CHANCE)) go.cards.push({id: go.nextId++, x: enemy.x, y: enemy.y, kind: go.rng.pick(CARD_KINDS)});
+  if (go.powerUps && (enemy.carrier || go.stats.downed % powerDropEvery(go.stage) === 0)) {
+    const kind = POWER_KINDS[go.powerDrops++ % POWER_KINDS.length];
+    const pickup = {id: go.nextId++, kind, x: clamp(enemy.x, CAR.left, CAR.right), y: Math.max(0, enemy.y)};
+    go.pickups.push(pickup);
+    events.push({type: 'powerDrop', ...pickup});
+  }
   events.push({type: 'enemyDown', kind: enemy.kind, x: enemy.x, y: enemy.y});
 }
 
@@ -418,10 +441,11 @@ function stepBoss(go, dt, events) {
 // ----- the cars
 
 function stepCar(go, car, input, dt, events) {
+  car.powerFlash = Math.max(0, car.powerFlash - dt);
   car.invulnerable = Math.max(0, car.invulnerable - dt);
   car.shield = Math.max(0, car.shield - dt);
   car.hurt = Math.max(0, car.hurt - dt);
-  const w = weapons(go.progress.up);
+  const w = weapons(go.progress.up, car.power);
   const dx = clamp(input?.dx || 0, -1, 1), dy = clamp(input?.dy || 0, -1, 1);
   const x = clamp(car.x + dx * CAR.speed * dt, CAR.left, CAR.right), y = clamp(car.y + dy * CAR.speed * dt, CAR.top, CAR.bottom);
   car.vx = (x - car.x) / dt; car.vy = (y - car.y) / dt;
@@ -430,7 +454,11 @@ function stepCar(go, car, input, dt, events) {
   car.fire -= dt;
   while (car.fire <= 0) {
     car.fire += w.interval;
-    go.bullets.push({id: go.nextId++, x: car.x, y: car.y - 9, vx: 0, vy: -BULLET.speed, dmg: w.damage, owner: car.index, kind: 'gun'});
+    for (let i = 0; i < w.fan; i++) {
+      const angle = (i - (w.fan - 1) / 2) * .13;
+      go.bullets.push({id: go.nextId++, x: car.x, y: car.y - 9, vx: Math.sin(angle) * BULLET.speed,
+        vy: -Math.cos(angle) * BULLET.speed, dmg: w.damage, owner: car.index, kind: 'gun'});
+    }
     for (let i = 0; i < w.wings; i++) go.bullets.push({id: go.nextId++, x: car.x + (i % 2 ? 1 : -1) * (i < 2 ? 8 : 13), y: car.y - 6, vx: 0, vy: -BULLET.speed,
       dmg: w.wingDamage, owner: car.index, kind: 'wing'});
     go.stats.shots++;
@@ -471,7 +499,16 @@ function hurtCar(go, car, dmg, events) {
   car.hurt = .3;
   go.stats.hits++;
   events.push({type: 'carHit', player: car.index, dmg});
-  if (car.health <= 0) { car.health = 0; car.alive = false; events.push({type: 'carDown', player: car.index, x: car.x, y: car.y}); }
+  if (car.health <= 0) {
+    car.health = 0; car.alive = false;
+    const kind = car.powerHistory.pop();
+    if (kind) {
+      car.power[kind]--;
+      go.popup = {text: `PLAYER ${car.index + 1}: ${POWER_NAMES[kind]} LEVEL LOST`, seconds: 2};
+      events.push({type: 'powerLost', kind, player: car.index});
+    }
+    events.push({type: 'carDown', player: car.index, x: car.x, y: car.y});
+  }
   return true;
 }
 
@@ -596,6 +633,26 @@ function stepPlay(go, inputs, dt, events) {
       keep(go, events, true);
       events.push({type: 'card', kind: card.kind, done: go.progress.cards[card.kind] % CARD_PIECES === 0});
     } else if (card.y > FIELD.height + 6) go.cards.splice(go.cards.indexOf(card), 1);
+  }
+  // Weapon crates must be driven over. Unlike stars, the magnet never pulls them.
+  for (const pickup of go.pickups.slice()) {
+    pickup.y += POWER.drift * dt;
+    const car = carsAlive(go).filter(item => Math.hypot(item.vx, item.vy) > 0)
+      .reduce((best, item) => !best || Math.hypot(item.x - pickup.x, item.y - pickup.y) < Math.hypot(best.x - pickup.x, best.y - pickup.y) ? item : best, null);
+    if (car && Math.hypot(car.x - pickup.x, car.y - pickup.y) <= POWER.radius) {
+      go.pickups.splice(go.pickups.indexOf(pickup), 1);
+      const first = POWER_KINDS.indexOf(pickup.kind);
+      const kind = Array.from({length: POWER_KINDS.length}, (_, i) => POWER_KINDS[(first + i) % POWER_KINDS.length])
+        .find(name => car.power[name] < POWER.levels);
+      if (kind) {
+        car.power[kind]++;
+        car.powerHistory.push(kind);
+        car.fire = 0; car.rocketIn = 0;
+      }
+      car.powerFlash = .8; car.powerKind = kind ?? pickup.kind;
+      go.popup = {text: `PLAYER ${car.index + 1}: ${kind ? `${POWER_NAMES[kind]} LEVEL ${car.power[kind]}` : 'FULL POWER'}`, seconds: 2};
+      events.push({type: kind ? 'powerUp' : 'powerFull', kind: car.powerKind, level: kind ? car.power[kind] : POWER.levels, player: car.index, x: car.x, y: car.y});
+    } else if (pickup.y > FIELD.height + POWER.radius) go.pickups.splice(go.pickups.indexOf(pickup), 1);
   }
   // The stranded people: the car holds still over one for a moment to take them in.
   for (const person of go.people.slice()) {
