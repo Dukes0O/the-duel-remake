@@ -222,3 +222,9 @@ words. Round 5 fixes six things. Settled before building:
 
 The rules do not change; the rules suite and the bot stay as they are. The sheet for round 5: the same eight moments,
 plus the Giant at the play camera standing on the street, climbing, punching, and while he is hit.
+
+## Where it stands, 10 December 2026
+
+Round 5 merged in batch 26 (preview only), with the look judge's pass at 95 per cent as the player sees it, and no more
+look rounds. The cloud line's work is done. Left: the Director plays Junk Giant by hand in Preview, keyboard and
+joystick, then Kyle and Gratian try it. The cabinet stays at preview until then.

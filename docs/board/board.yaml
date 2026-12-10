@@ -1172,8 +1172,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Radio trade, on branch cloud/ARCADE-JUNK-GIANT"
+    status: "review"
+    waiting_on: "claude"
     needs: []
     locks: []
     flag: "arcade-preview"
