@@ -201,13 +201,24 @@ export function createGiant(assets) {
         legs[0].hip.rotation.x = legs[1].hip.rotation.x = -.9;
         legs[0].knee.rotation.x = legs[1].knee.rotation.x = 1.5;
       }
-      // The punch: the near arm drives straight out at the fist's height, the chest turns into it.
+      // The punch (ARCADE-JUNK-GIANT-CLIMB): the arm on the side he faces drives out, so beside a building's left edge it
+      // is the arm on the building's side of the screen, and beside its right edge the other one. He turns his chest
+      // into it. arms[1] shows on the screen's right whichever way he faces (the scene turns him only part way from
+      // the camera), arms[0] on its left.
       if (monster.punch > 0) {
         const t = 1 - monster.punch / MONSTER.punchSeconds, out = t < .35 ? ease(t / .35) : 1 - ease((t - .35) / .65) * .6;
-        arms[1].upper.rotation.set(-1.55 * out, 0, .1);
-        arms[1].elbow.rotation.x = -.6 * (1 - out);
-        // The chest turns back from the camera into the punch, so the fist drives along the street at the window.
-        chest.rotation.y = (monster.facing ?? 1) * (wall ? GIANT_TURN.wall : GIANT_TURN.street) * out;
+        const facing = monster.facing ?? 1, side = facing > 0 ? 1 : -1, arm = arms[facing > 0 ? 1 : 0];
+        if (monster.roof) {
+          // On a roof: a hammer blow down past his feet into the top windows, bent over it.
+          arm.upper.rotation.set(-2.2 + 1.9 * out, 0, side * (.25 + .2 * out));
+          arm.elbow.rotation.x = -.9 * (1 - out);
+          chest.rotation.x = .55 * out;
+        } else {
+          arm.upper.rotation.set(-1.55 * out, 0, side * .1);
+          arm.elbow.rotation.x = -.6 * (1 - out);
+          // The chest turns back from the camera into the punch, so the fist drives along the street at the window.
+          chest.rotation.y = facing * (wall ? GIANT_TURN.wall : GIANT_TURN.street) * out;
+        }
       }
       // Eating: the jaw drops and the free hand comes up.
       const eating = clamp01(monster.eat / .3);

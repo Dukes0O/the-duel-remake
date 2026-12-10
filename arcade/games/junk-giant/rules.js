@@ -117,7 +117,7 @@ export function newGo(seed = 1) {
     phaseSeconds: BANNER_SECONDS, monsters: [newMonster(0), newMonster(1)], towers: [], cars: [], walkers: [], trucks: [],
     shots: [], helis: [], debris: [], timers: {}, tally: null,
     stats: {punches: 0, windows: 0, holes: 0, towers: 0, eaten: 0, food: 0, hits: 0, helis: 0, trucks: 0, cars: 0, days: 0,
-      continues: 0, holds: 0},
+      continues: 0, holds: 0, roofs: 0},
   };
   startDay(go, 1, []);
   return go;
@@ -540,6 +540,7 @@ function stepMonster(go, monster, input, dt, events) {
       monster.roof = true;
       monster.edge = 0;
       monster.h = roofHeight(tower);
+      go.stats.roofs++;
       monster.x = monster.facing > 0 ? roofEnds(tower)[0] : roofEnds(tower)[1];
     } else if (climb !== 0) {
       monster.h = clamp(monster.h + climb * MONSTER.climb * dt, 0, reachHeight(tower));
@@ -678,7 +679,7 @@ function punch(go, monster, events) {
   tower.hp[index]--;
   if (folk?.kind === 'harm') {
     damage(go, monster, HARM[folk.type], events, folk.type === 'wire' ? HEALTH.wireStun : HEALTH.stun, folk.type);
-    events.push({type: 'harm', what: folk.type});
+    events.push({type: 'harm', what: folk.type, player: monster.index, tower: tower.id, row, col});
   } else if (folk) eat(go, monster, folk.type, events);
   if (tower.hp[index] > 0) {
     addScore(go, monster.index, SCORE.smash);

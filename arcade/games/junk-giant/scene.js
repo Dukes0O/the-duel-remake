@@ -16,7 +16,7 @@ import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
 const METRE = 4;
-const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
+const MONSTER_Z = 10, ROOF_Z = -9, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
 const SKIES = Object.freeze({
@@ -443,8 +443,8 @@ export function createScene(win, doc) {
       switch (event.type) {
         case 'smash': case 'hole': {
           const tower = go.towers[event.tower], spot = windowCentre(tower, event.row, event.col);
-          const x = spot.x, y = groundY(spot.y), punch = go.monsters.find(m => m.state === 'walk' && Math.abs(m.x + m.facing * MONSTER.reach - x) < 12);
-          const dir = punch ? punch.facing : 0;
+          const x = spot.x, y = groundY(spot.y), punch = go.monsters.find(m => m.state === 'walk' && m.punch > 0);
+          const dir = punch && !punch.roof ? punch.facing : 0;
           if (event.type === 'smash') {
             effects.shatter(x, y, 1, 18, dir);
             effects.puff(x, y, 2, {count: 1, size: 5, life: .8, tint: 0xd8d0c0, alpha: .4});
@@ -474,8 +474,8 @@ export function createScene(win, doc) {
           break;
         }
         case 'harm': {
-          const monster = go.monsters.find(m => m.state === 'walk' && m.hurt > .25) ?? go.monsters[0];
-          const x = monster.x + monster.facing * MONSTER.reach, y = monster.h + monster.jump + MONSTER.fistY;
+          // At the window punched: from a hold, the roof or the street alike.
+          const spot = windowCentre(go.towers[event.tower], event.row, event.col), x = spot.x, y = groundY(spot.y);
           if (event.what === 'dynamite') effects.blast(x, y, 6, 12);
           else if (event.what === 'wire') effects.spark(x, y, 6, {count: 22, size: 3, speed: 70, tint: 0xbfe8ff});
           else effects.debris(x, y, 6, 8, {size: [.5, 1.2], tint: 0x5a9a4a, up: 30, out: 20});
@@ -554,11 +554,13 @@ export function createScene(win, doc) {
       object.visible = shown;
       if (world.held[monster.index]) world.held[monster.index].visible = false;
       if (!shown) continue;
-      const wall = monster.on !== null && monster.h > 0;
+      // ARCADE-JUNK-GIANT-CLIMB: on a wall he hangs beside the building's edge; on a roof he stands on top of it, a little
+      // back from its front, and is posed as on the street.
+      const wall = monster.on !== null && monster.h > 0 && !monster.roof, roof = monster.on !== null && monster.roof;
       const tower = monster.on !== null ? go.towers[monster.on] : null;
       const fluttering = monster.index === 1 && tower && tower.state !== 'standing' && tower.state !== 'shaking';
       drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
-      object.position.set(monster.x, monster.h + monster.jump, wall ? MONSTER_Z - 1 : MONSTER_Z);
+      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? MONSTER_Z - 1 : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
       // The Giant (round 5): turned well towards the camera on the street, and on a wall facing it at three quarters,
       // his back to the building, so his eyes and his figure read from the play camera.

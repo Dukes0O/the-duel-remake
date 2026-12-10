@@ -706,4 +706,42 @@ function GUARDRANGE() { return 130; }
   console.log(`  first building down, median of 20 goes: day 1 ${times[1].toFixed(0)} s, day 3 ${times[3].toFixed(0)} s, day 6 ${times[6].toFixed(0)} s`);
 }
 
+// 16. ARCADE-JUNK-GIANT-CLIMB: the first day's banner shows the keys for both players and a pad, inside the window at
+// each size; the hints follow what has been done.
+{
+  const words = [];
+  const ctx = {
+    clearRect() {}, beginPath() {}, fill() {}, strokeText() {}, roundRect() {},
+    fillText(text, x, y) { words.push({text, x, y}); },
+    createLinearGradient: () => ({addColorStop() {}}),
+    fillStyle: '',
+  };
+  const hud = createHud({createElement: () => ({style: {}, width: 0, height: 0, getContext: () => ctx}), body: {append() {}}});
+  const shown = text => words.some(word => word.text.includes(text));
+  for (const [w, h] of [[1920, 1080], [1280, 800], [1024, 768]]) {
+    const go = newGo(3);
+    words.length = 0;
+    hud.size(w, h, 1);
+    hud.draw(go, {initials: 'KYL', high: 0}, 0);
+    check(['PLAYER 1', 'PLAYER 2', 'MOVE', 'CLIMB', 'PUNCH', 'JUMP', 'SPACE', 'PAD:', 'AT ITS EDGE', 'PUNCH TO START'].every(shown),
+      `at ${w} by ${h} the first day's banner shows the keys`);
+    check(words.every(word => word.y > 0 && word.y < h), `at ${w} by ${h} every line of it is inside the window`);
+  }
+  const go = newGo(3);
+  go.phase = 'play';
+  const hintAt = () => { words.length = 0; hud.draw(go, {initials: '', high: 0}, 0); return words.map(word => word.text).join(' | '); };
+  check(hintAt().includes('CLIMB A BUILDING AT ITS EDGE'), 'in play the first hint is to climb at an edge');
+  go.stats.holds = 1;
+  check(hintAt().includes('PUNCH THE WINDOWS IN'), 'once a hold is taken, to punch');
+  go.stats.holes = 1;
+  check(!hintAt().includes('PRESS UP AGAIN'), 'once a window is in, nothing, until he hangs at the top of a wall');
+  const tower = go.towers[0];
+  Object.assign(go.monsters[0], {on: tower.id, edge: -1, roof: false, h: reachHeight(tower), x: holdsOf(tower)[0].x});
+  check(hintAt().includes('PRESS UP AGAIN'), 'there, to step onto the roof');
+  go.stats.roofs = 1;
+  check(!/CLIMB A|PUNCH THE|PRESS UP/.test(hintAt()), 'and then no more hints');
+  go.day = 2; go.stats.holds = 0;
+  check(!hintAt().includes('CLIMB A BUILDING'), 'hints are for the first day only');
+}
+
 console.log(`Junk Giant rules: ${checks} checks passed.`);
