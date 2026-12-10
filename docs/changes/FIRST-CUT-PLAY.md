@@ -250,3 +250,49 @@ to run to dawn without a hand on it.
 | NIGHT-5-SCREENS (small) | On foot and in the car the EMBERS tile covers the line "THE LONG COLD, STEP n" above "THE SCABLANDS" (seen at steps 3, 7 and 25); the step number is the job's internal count and means nothing to a player |
 | NIGHT-5-BRIDGE-WEDGE | A car that misses one bridge-road marker gets no cue, can overshoot the end at 190 km/h and wedge in the girder trusses (0 to 4 km/h); reverse, boost and R did not free it, and the step cannot finish until the missed marker is driven back to |
 
+
+## Round 5: Day 4 played again on integration 6f6d4e493 (9 December 2026)
+
+### How it was played
+
+`hand-drive.mjs` with the new `see`, `talk:next` and `talk:pick:N` steps (lane/HAND-DRIVE-TALKS), flags `hidden-road`,
+`story-choices`, `story-day-3`, `story-day-4`, `crew-gear`, `scablands-runs`, on batch 18 (Day 4's ships and screens in). Six
+sittings of the day, each from the gate: the ships outing (twice driven the whole road, three times placed near the end),
+the girders outing (the whole road out and back, then the crane), and the rule, the raid and the pie to the result page.
+Every talk was moved on and every choice answered with the game's own keys; the one thing done by state was placing a
+vehicle (the flatbed at the forge ring, and the car near the ships, which tests nothing: see below).
+
+### Seen and good
+
+- The gate, Dot, the school (both answers), Odessa, the wood pile, the outing choice, the tower site and the keeper read
+  well; the choices never cover the speakers at the hearth rule (Auntie Solder sitting at about 28 percent across and Cinder at
+  about 15, both whole), which is what DAY-4-SCREENS set out to mend.
+- The crane's lines name the keys ("Press F to hook the tower frame.", "Hold → to swing ...", "Hold ↑ / W to raise ...") and the
+  tower stands under its hook in the middle of the picture with the three watchers apart. With real keys the frame hooked,
+  swung, rose and stood, and the day moved on to the kiln.
+- The girders outing: the flatbed shows its load ("360 kg on the bed"), the girders lie on the bed, and "Hold still while the
+  four girders are loaded" then "Take all four girders to the forge. Drive slowly over rough ground." read clearly.
+- The result page for the ships route reads "The pot did not reach the ships." among six plain lines.
+
+### Faults for cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-POT-TIGHT | The ships outing is hardly deliverable on Medium. The pot has two lumps and the outing is kept only if both are alight at the ships. The road is 7.2 km; at the car's natural 170 to 230 km/h it takes about 3.5 minutes, and a lump gives 100 heat at 0.33 a second, so about 70 is left at arrival, but one bump costs 24 (seen at 146 km/h at x 5283, z -1478) and driving off the road costs more; in the drive that kept to the road the first lump was out about 85 percent of the way and the outing was lost. Driving at the pot's own 65 km/h takes 6.6 minutes, longer than a lump lasts, so the caption's "about five minutes" invites the slow way and the slow way cannot win. The player is not told which speed to hold, or that one bump matters. Not seen because of this: the ships talk (ships-thanks), the surround and the breakout. |
+| DAY-4-ROAD-BEND | The ships road turns about 90 degrees near x 1250, z -2050 with no sign before it; at 190 km/h the car runs wide into rough ground (heat goes at once). A player cannot know the bend is there. |
+| DAY-4-FORGE-APPROACH | The flatbed coming in from the Boneyard road through the gate wedges against the shacks about 36 m short of the forge ring: the straight way is closed by stilt houses and the open way round is not signed. About 15 minutes of driving by hand did not reach the ring (south side, north side and reversing out each ended against a shack or the hearth buildings). Placing the truck on the ring let the crane step go on. Not proven unreachable. |
+| DAY-4-LOADING-FACES-WRECK | The Boneyard loading ring puts the truck nose to a wrecked plane's body, so the loaded truck starts out pinned (1 km/h) with the exit behind it; the player has to find reverse. A line or a turned ring would do. |
+| HAND-DRIVE-PLACEMENT | Placing the car by state registers as a hit: the pot lost a lump at once (joltCount 1) after each placement near the ships, so a placed arrival tests nothing. A note for any hand drive. |
+| DAY-4-RULE-LIGHT | The hearth rule's scene is lit as full day (pale sky, no dusk colour) though the stage says dusk, and the raid's first picture a moment later is sunset: the two do not match. |
+| DAY-4-STEP-NUMBER | The kicker "WORD GETS ROUND · STEP 36" is the job's internal count and shows on the result page, as "THE LONG COLD · STEP n" did on Night 5. Part of NIGHT-5-EMBERS-ON-FOOT's fix should cover the shared line. |
+
+### Not played
+
+The ships talk, surround and breakout (see the first fault), the gas runs, the mesa, the friend, the other tower sites and
+keepers, and both Easy and Hard.
+
+### Verdict
+
+The talks, choices, crane and results are in good order. The outings are not: the ships outing cannot be delivered by the
+natural way of driving and the girders outing wedges short of its end, so a player is likely to lose both, and neither shows
+why.
