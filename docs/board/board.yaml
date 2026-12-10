@@ -956,6 +956,18 @@ tasks:
     locks: []
     details: "docs/board/cards/SCABLANDS-LAND-REST.md"
 
+  - id: LANE-TIER-DEEP
+    title: "The lane tier runs the Deep suites whenever a change names src/deep"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [BOARD-SLIM]
+    locks: [tools-saves]
+    details: "docs/board/cards/LANE-TIER-DEEP.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
