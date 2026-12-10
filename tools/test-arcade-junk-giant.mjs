@@ -11,6 +11,7 @@ import {
   towerRight, windowCentre, windowIndex, alive,
 } from '../arcade/games/junk-giant/rules.js';
 import {createBot} from './junk-giant-bot.mjs';
+import {createHud} from '../arcade/games/junk-giant/hud.js';
 
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -564,6 +565,37 @@ function GUARDRANGE() { return 130; }
   check(dayPlan(40).rowsMost === TOWER.mostRows && FIELD.ground - reachHeight({rows: TOWER.mostRows}) - MONSTER.height >= 0,
     'the days reach the tallest building, and a monster on its roof is still inside the field');
   equal([HEALTH.max, SCORE.food, SCORE.heli, TOWER.fallShare], [100, 200, 500, .4], 'a bar of 100, food 200, a helicopter 500, two fifths of a building');
+}
+
+// 15. The words over the picture (hud.js), drawn on a stand-in canvas: round 5 keeps a continue's box clear of the
+// day's count, so the count is whole when a monster runs out of health as the day ends.
+{
+  const panels = [], words = [];
+  let fill = '';
+  const ctx = {
+    clearRect() {}, beginPath() {}, fill() {}, strokeText() {},
+    roundRect(x, y, w, h) { if (fill === 'rgba(14,10,18,.72)') panels.push({x, y, w, h}); },
+    fillText(text, x, y) { words.push({text, x, y}); },
+    createLinearGradient: () => ({addColorStop() {}}),
+    set fillStyle(value) { fill = value; }, get fillStyle() { return fill; },
+  };
+  const doc = {createElement: () => ({style: {}, width: 0, height: 0, getContext: () => ctx}), body: {append() {}}};
+  const hud = createHud(doc);
+  const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  for (const [w, h] of [[1920, 1080], [1280, 800], [1366, 768], [1024, 768]]) {
+    const go = newGo(3);
+    go.monsters[1].state = 'playing';
+    go.phase = 'count';
+    go.tally = {eaten: 20, food: 3, towers: 3, helis: 0};
+    for (const monster of go.monsters) { monster.state = 'out'; monster.ask = 7; }
+    panels.length = 0; words.length = 0;
+    hud.size(w, h, 1);
+    hud.draw(go, {initials: 'KYL', high: 20000}, 0);
+    const count = panels.find(panel => words.some(word => /DONE$/.test(word.text) && word.y > panel.y && word.y < panel.y + panel.h));
+    const boxes = panels.filter(panel => words.some(word => word.text === 'CONTINUE?' && word.x > panel.x && word.x < panel.x + panel.w && word.y > panel.y && word.y < panel.y + panel.h));
+    check(count && boxes.length === 2 && boxes.every(box => !overlaps(box, count) && box.y + box.h <= h),
+      `at ${w} by ${h}, both continue boxes sit clear of the day's count, inside the window`);
+  }
 }
 
 console.log(`Junk Giant rules: ${checks} checks passed.`);
