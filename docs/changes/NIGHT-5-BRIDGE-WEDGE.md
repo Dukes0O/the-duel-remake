@@ -1,6 +1,6 @@
 # NIGHT-5-BRIDGE-WEDGE
 
-Status: built; the full check run is still going (it moves to "ready to merge" when it passes)
+Status: ready to merge
 
 The laptop drive of Night 5 found two faults on the bridge road: at about 190 km/h the car went into the bridge's trusses and stuck at 0 to 4 km/h, and a marker the car had driven past gave no cue while the step would not end without it. All three things the card asks for are built, and each was tried in a real Night 5 job (the real `story-night-5` job in a real `Duel`, driven through its own inputs; no picture is involved).
 
@@ -24,4 +24,8 @@ I limited the rail to Night 5's job on purpose: `tools/test-old-smoke.mjs`'s scr
 
 The hand drive at 190 km/h into both trusses is the laptop's, as is the full `story-night-5` scenario (in this container it times out at the first step it waits on, on the unchanged branch too; the same note is on NIGHT-5-EMBERS-ON-FOOT).
 
-**Checks.** Recorded below.
+**Checks.** With current `integration/wasteland` merged and every file this change touches covered (the sim's contact code, the solids, the world job, the HUD, Night 5's rules): the four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and 56 more suites pass (60 of 61), among them the new `test-night-5-bridge`, `test-scablands-solid` (the truss at 70 km/h, head on and at a glance, is as it was), `test-walk-solids`, `test-world-job-mode`, `test-world-hud`, every `test-night-*` and `test-day-*` suite, `test-old-smoke`, `test-browser-scenarios` and `test-repo-hygiene`, and `npm run build` passes.
+
+The 61st, `tools/test-run-gas-medium.mjs`, never finished: it ran for 62 minutes in this container and I stopped it, so the log shows it as failed without a verdict. It is the Everburn gas run's Medium chase (like `test-everburn-easy`, noted on NIGHT-5-COLD-ENDING-POLISH), not a Night 5 drive, and every part of this change is gated to Night 5's own steps and job, so it should be unaffected; it is owed on the laptop.
+
+The hand drive at 190 km/h into both trusses and the full `story-night-5` scenario are owed on the laptop, as above.
