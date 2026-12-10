@@ -16,31 +16,60 @@ const locate = (id, name, at, radius = 12) => ({id, name, position: night2Point(
 const town = LAND.at('tin-town');
 const forge = night2Point(6013, 10);
 const store = locate('day-4-girder-yard', 'Forge yard', night2Point(6017, 18));
-const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 34, 22));
+// DAY-4-ROAD-AND-RINGS: the loading ring stood 3.6 m from the plane wreck on the road's far side, so a truck that stopped in it faced the
+// wreck and had to find reverse. It stands 40 m back along the road now (36 m from every wreck), on open ground the truck turns in.
+const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 48, -16));
 export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-west-fence': locate('tower-west-fence', 'The open west fence', night2Point(5939, 21)),
   'tower-wash': locate('tower-wash', 'The Wash', LAND.at('the-wash', 35, 30)),
   'tower-bridge-rise': locate('tower-bridge-rise', 'The rise above the bridge', LAND.at('girder-bridge', -65, 65)),
 });
 
-// DAY-4-SHIPS: the pot's fire on the ships road. A lump lasts 100 / (cold per second x 6 lumps) = 300 s, about five minutes,
-// and the outing is kept only while both lumps are alight. On Easy the cold goes at `easyColdFactor` of that, so a steady
-// 65 km/h over the road (9.3 km, 514 s) arrives with ember left. Medium and Hard stay as built.
-export const DAY_4_SHIPS_POT = Object.freeze({easyColdFactor: .5, steadyKmh: 65});
-export const day4ShipsFireSeconds = difficulty =>
-  100 / (NIGHT_1_POT_RULE.coldPerSecond * 6 * (difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1));
-const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+// DAY-4-POT-FAIR: the pot's fire on the ships road, tuned so that a careful drive keeps both lumps (the outing is kept only
+// while both are alight) and a wild one does not. The road is 9.3 km. A lump's burn time is `lumpSeconds` (Night 1's own is
+// 300 s; the cold's pace here is that over the factor), so at the pot's own steady 65 km/h (503 s) a lump outlasts the trip by
+// more than a minute on every difficulty. An ordinary bump (about 22 km/h shed) costs `bumpHeat` heat on Medium, Easy's own
+// halving of a hit takes it to half that, and Hard's `hardScale` doubles it. Ground driven faster than it is safe costs
+// `roughScale` times Night 1's rate, doubled again on Hard. Easy forgives twice the bumps of Medium, Hard half.
+export const DAY_4_SHIPS_POT = Object.freeze({steadyKmh: 65, ordinaryBumpKmh: 22, roadMetres: 9270,
+  lumpSeconds: Object.freeze({easy: 960, medium: 780, hard: 660}), bumpScale: .3, hardScale: 2, roughScale: 1});
+const NIGHT_1_LUMP_SECONDS = 100 / (NIGHT_1_POT_RULE.coldPerSecond * 6);
+const shipsLumpSeconds = difficulty => DAY_4_SHIPS_POT.lumpSeconds[difficulty] ?? DAY_4_SHIPS_POT.lumpSeconds.medium;
+export const day4ShipsFireSeconds = shipsLumpSeconds;
+const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen'];
 export const day4ShipsWhat = difficulty =>
-  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(day4ShipsFireSeconds(difficulty) / 60)]} minutes.`;
-// What the job sets on the drive when it starts: the line that says how long the fire lasts, and the cold's pace.
-export const day4ShipsPot = difficulty => ({what: day4ShipsWhat(difficulty),
-  coldFactor: difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1});
+  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(shipsLumpSeconds(difficulty) / 60)]} minutes.`;
+// What the job sets on the drive when it starts: the line that says how long the fire lasts, the cold's pace, the rough
+// ground's rate and what a bump costs.
+export const day4ShipsPot = difficulty => {
+  const hard = difficulty === 'hard';
+  return {what: day4ShipsWhat(difficulty), coldFactor: NIGHT_1_LUMP_SECONDS / shipsLumpSeconds(difficulty),
+    roughFactor: DAY_4_SHIPS_POT.roughScale * (hard ? DAY_4_SHIPS_POT.hardScale : 1),
+    hitHeatScale: DAY_4_SHIPS_POT.bumpScale * (hard ? DAY_4_SHIPS_POT.hardScale : 1)};
+};
 
 // Where the road ends: Day 3's bend by the ships, 15 m clear of every hull, so that the ships stand in view.
 const shipsBend = LAND.at('ships-in-sand', -60, 70);
 const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], light: 'day', resetActors: true});
 const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
   locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
+
+// DAY-4-ROAD-AND-RINGS: where the ridge spur meets the salt road the way turns back on itself (about 140 degrees in 40 m), and
+// a fast car runs wide onto the salt pan. The road is the open world's and stays as drawn; the bend is signed instead: its path
+// row is named, and Imre says a word on the radio once, 450 m short of it, to a car going faster than 70 km/h.
+export const DAY_4_SHIPS_BEND = Object.freeze({warnMetres: 450, minKmh: 70, name: 'Sharp bend',
+  text: 'Imre on the radio: There is a sharp bend ahead. Slow down before you take it.'});
+export function sharpestBend(points) {
+  let best = null;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    let turn = Math.abs(Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z));
+    if (turn > Math.PI) turn = 2 * Math.PI - turn;
+    if (!best || turn > best.turn) best = {x: b.x, z: b.z, turn};
+  }
+  return best;
+}
 
 export function day4ShipsStep(ledger) {
   const ridge = [...ROAD_NET.road('ridge-road').points].reverse();
@@ -49,7 +78,10 @@ export function day4ShipsStep(ledger) {
   const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
   const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
   points[points.length - 1] = {...points.at(-1), x: shipsBend.x, z: shipsBend.z};
-  const path = pathRows(points, 'Ships road', 110);
+  const corner = sharpestBend(points);
+  const bend = {position: night2Point(corner.x, corner.z), ...DAY_4_SHIPS_BEND};
+  const path = pathRows(points, 'Ships road', 110).map(row =>
+    closeEnough(row.position, {position: bend.position}, 90) ? {...row, name: DAY_4_SHIPS_BEND.name} : row);
   const start = escortCarStart(path, -4, 2);
   const feud = Math.max(0, ['Watching', 'Raiding', 'Hunting', 'War party'].indexOf(ledger.feud));
   const groups = feud < 2 ? 1 : 2;
@@ -70,11 +102,20 @@ export function day4ShipsStep(ledger) {
   const stage = driveStage(start, null);
   if (roadFriend) stage.positions.push(roadFriend);
   return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
-    ...day4ShipsPot('medium'), potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
+    ...day4ShipsPot('medium'), bend, potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
     waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
 }
 
 export function stepDay4Ships(step, state, view, dt) {
+  const result = stepDay4ShipsRule(step, state, view, dt);
+  const bend = step.bend;
+  if (!bend || state.bendWarned || !view.carPosition || result.complete) return result;
+  if (!closeEnough(view.carPosition, bend, bend.warnMetres) || Math.abs(view.speedKmh ?? 0) < bend.minKmh) return result;
+  return {...result, state: {...result.state, bendWarned: true},
+    events: [...(result.events ?? []), {type: 'day4Bend', text: bend.text, cue: 'arena.tell'}]};
+}
+
+function stepDay4ShipsRule(step, state, view, dt) {
   const raid = (view.actors ?? []).filter(actor => actor.id.startsWith('day-4-ships-rider-') && actor.health > 0 &&
     closeEnough(view.carPosition, actor, 22));
   const boxed = (state.boxed ?? 0) + (raid.length >= 2 && Math.abs(view.speedKmh ?? 0) < 8 ? dt : -(state.boxed ?? 0));

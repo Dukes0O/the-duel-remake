@@ -63,7 +63,7 @@ import {FAR_CAMERA_RISE} from './world/far-side/far-side-join.js';
 import {activeTalkStep} from './world/jobs/steps/talk.js';
 import {cabinetGoUp} from './world/open/parts/arcade.js';
 import {createTalkSpeakerLookup, mountTalkView, talkCameraPose, talkRoomPose} from './story/talk-view.js';
-import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, openEveningAmount, night2LightBlend } from './world-job-camera.js';
+import { facingChaseView, machineLift, easeMachineLift, machineLookBlend, forgeHoldView, townEndingView, townEveningAmount, openEveningAmount, stepEveningAmount, night2LightBlend } from './world-job-camera.js';
 import { brandThiefPose } from './world/jobs/brand-rule.js';
 import { createVehicleAttachmentRegistry,createRoadRoofOwner } from './vehicle-attachments.js';
 import {createYetiAssets,createYetiView} from './yeti-view.js';
@@ -957,8 +957,8 @@ export function attachRenderer(host, app) {
     lighting.apply({course, theme: course.themeAt(distance), mood: app.lightingMood,
         winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1)
           // DAY-3-LOOKS: a day that ends at dawn (`dawnLight`) has The Long Cold's dawn light.
-          : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st)),
-      chapterNight: chapterNightShare,
+          : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st), stepEveningAmount(st)),
+      chapterNight: chapterNightShare, greyDawn: longCold && chapter?.greyDawn === true ? 1 : 0,
       blend: lightCutNow ? 1 : 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
       menu, weather: farRain.lighting});

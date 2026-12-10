@@ -62,3 +62,9 @@ change note.
 Look at each sheet beside its photographs. Then see each person where the player meets him or her, in the running
 game with the screens up, near and at 8 m, and put those pictures in `docs/board/looks/people-borrowers-7/` as a
 look sheet.
+
+## From the look judge, 9 December 2026 (RATCHET-WALKS-BODY's sheet)
+
+Beside the rebuilt player, Ratchet's townsfolk read as smooth dolls: plain orange-brown limbs and pale, blank faces,
+most of all Tappet in tile 1 of `docs/board/looks/ratchet-walks-body/`. This batch's sheet shows each of its five next to
+the player at the nearest camera, and the judge compares them there.

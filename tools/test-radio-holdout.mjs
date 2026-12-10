@@ -461,7 +461,7 @@ same(Object.keys(RADIO_HOLDOUT_RULE_SOUNDS).sort(), Object.values(HOLDOUT_CUES).
 for (const [id, [source, volume, bus]] of Object.entries(RADIO_HOLDOUT_RULE_SOUNDS)) {
   ok(SOUND_BANK[source] && !SOUND_BANK[source].aliasOf, `${id} is an alias of ${source}, a sound the game has`);
   ok(volume > 0 && volume <= 1 && ['vehicle', 'impacts', 'interface'].includes(bus), `${id} has a volume and a bus`);
-  ok(!SOUND_BANK[id], `${id} is not yet in the bank (RADIO-SOUNDS-WIRE adds the radio's sounds)`);
+  ok(SOUND_BANK[id]?.aliasOf === source, `${id} is in the bank, joined by RADIO-SOUNDS-WIRE`);
 }
 same(RADIO_SOUNDS.RADIO_HOLDOUT_RULE_SOUNDS, RADIO_HOLDOUT_RULE_SOUNDS, 'the radio\'s sound index carries this card\'s table');
 
