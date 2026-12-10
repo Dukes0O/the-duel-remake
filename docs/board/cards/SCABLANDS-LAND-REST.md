@@ -17,3 +17,98 @@ What it left, for the land as it is today:
 
 Settle in writing what Tin Town should be at its size before building. Checks: the world composition guard, the walking
 and solids suites, the Scablands suites, the build, and a look sheet at the player's nearest camera.
+
+## Tin Town at a town's size: the design (line Scablands, 10 December 2026)
+
+Settled before any code, from a plan of everything that stands in the town today and every spot the story files name
+there (about 330 points read from `src/world/**`), and the roads cars and jobs use.
+
+**What it is.** Tin Town is a walled tin town round one hearth: about 176 m across inside a ring of sheet fence, the
+old block (`tintown.glb`) in the middle and stacks of tin shacks on scaffold legs round it. Today the six stack blocks
+(45 shacks) stand only on the east arc, and the west half is bare ground, so from the East Road and on foot it reads as
+a few blocks. At a town's size every side of the ring is lived in: the west gets three more stack blocks and the story's
+open west fence, and the town has about 70 homes. Everything a story, a job or the arcade uses stays exactly where it
+is.
+
+**Its streets** (names for this card and the code; nothing new on the map):
+
+- *Gate Street*: the East Road's last stretch, from the gate north to the old block. The gas run, the thief, the
+  porter and Night 2's walkers use it. It keeps 10 m clear either side, as now.
+- *The Hearth Yard*: the open ground east of the old block, with Odessa's hearth, crane and anvil, Cinder's kiln, the
+  ember store and the market pitches. Unchanged.
+- *Pump Lane*: north of the old block, to the water tower (the pump lamp), Odessa's forge shed and the washing lines.
+  Unchanged.
+- *The Stacks*: the six east blocks (Moss's wash shed in block 5, the radio mast in block 3, the watchtower in block 6).
+  Unchanged.
+- *Ring Lane*: the open belt between the Stacks and the ring fence. It stays open: the Ash Men climb the fence and land
+  there (`brand-sites.js` wall entries, the raid's landings), and a car can drive round inside the town. The search
+  found room for stacks there too; they would stand between every fence entry and the lamps the Ash Men run to on
+  Nights 1 and 2, so they are left out.
+- *West Street*: the old line from the yard (z = 0 through the centre), from the west gap to the old block. Night 2's
+  chase lamps, the west fence lamp and the raid's west landings stand on it, so it keeps 10 m either side clear. Its
+  north side gets the West Row.
+- *The West Yard*: the open ground south of West Street, where the runaway is defended (six spots) and Day 4's tower
+  at "the open west fence" goes up. It stays open.
+- *Ridge Lane*: the diagonal in from the Ridge Road's end at (-120, -90), with the Ridge Row on its north side.
+
+**New buildings: the West End**, three stack blocks drawn with the same shack code as the Stacks (corrugated sheet,
+roofs, doorways, shuttered windows, walkways, ladders, washing lines, door lamps, the wear from `scrap-look.js`), each
+from its own seeded sequence:
+
+| Block | Centre (east, south of the centre) | Bays | Faces |
+| --- | --- | --- | --- |
+| The Gate Stacks | (-50, 46), long side north and south | 3 by 2 | east onto Gate Street, west onto the West Yard |
+| The West Row | (-68, -22) | 2 by 2 | south onto West Street, north onto Ridge Lane |
+| The Ridge Row | (-44, -58) | 2 by 1 | south onto Ridge Lane |
+
+Every block keeps these rules, and the card's suite checks each from the real files: its corners at most 82 m from the
+centre (inside the fence, with Ring Lane's width); 8 m from any other block (an alley a car fits); 4 m from any other
+solid; 4 m from every spot a story, job or open-land file names in the town; 2.5 m from every townsperson's walking
+route; 11 m from the job lines the Stacks keep clear of (`TIN_TOWN_ROADS`); 18 m from the East Road's centre line;
+level ground (1.5 m at most across the block). No block has a water tower, mast or watchtower: the story counts the
+town's towers and lamps.
+
+**The open west fence.** The story already has one: Day 4's tower site is "The open west fence", the raid's west
+landings are "clear inside the sheet fence", and the fifth lamp is the west fence lamp. It is not drawn today. It runs
+from the end of the gate's west wing round the west at 91 m to the north end of the ring fence: 3 m outside the line
+the exile's scrap barricades take (`tin-town-exile-places.js`), so those still close it from inside when the player is
+shut out. It is open: no sheet stands within 12.5 m of a job line (the same rule as the ring fence), which leaves the
+west gap on West Street (Night 2's Ash Men come in there), a gap for Ridge Lane and one for the West Yard's way; and
+along the runs a seeded share of sheets has fallen flat or leans out. Standing and leaning sheets are solid, in runs, as
+the ring fence is. A fallen sheet lies under a wheel's height and is driven over. No post stands alone. Its sheets are
+a list of their own, so the Ash Men's wall entries, which come from the ring fence's list, do not move. Mending it
+("the west fence is mended", Day 4's rule of fire for work) is a later card.
+
+**No new lamps.** Tin Town has five lamps and the story counts them. The new shacks have small door lamps, as the
+Stacks do, and their windows light with the town's at the end of Light the Town, after the six old blocks.
+
+**What the player sees.**
+
+- From the East Road, coming north: the gate on the road ahead with its wings; to the left the open west fence, broken,
+  with the Gate Stacks' two- and three-high roofs over it; to the right the ring fence with the watchtower above it;
+  the water tower and the mast over the roofs from a kilometre out.
+- From the Ridge Road's end in the north-west: the Ridge Row and the West Row across the fence's gaps, with the water
+  tower behind.
+- On foot: West Street between the West Row's fronts and the West Yard; the Gate Stacks' doors, walkways and ladders on
+  the west side of Gate Street, inside the gate; washing lines strung between facing stacks.
+
+**Kept where they are** (east and south of the centre, in metres): the gate (-25, 62); the old block at the centre;
+Odessa's hearth, crane and anvil (about 25, 3); the ember store (24, 14); Cinder's kiln (31, 7); Odessa's forge shed,
+which holds Hold the Wall's cabinet (block 1's slot 6, at -7.5, -44.75); Moss's wash shed (block 5's slot 5, at 26,
+46.25); the water tower, the mast and the watchtower; the mission board outside the gate (-16, 84); the market
+pitches; Home Ground's corner (-100, 100), outside the fence.
+
+**The gate.** It stands at (-25, 62), the one point every story file derives from `tinTownGateFor`, across the East
+Road with its way through north and south. The card's suite checks that each story place that names the gate is
+measured from that point, that the East Road runs through the opening, that a car driven at each post and each wing is
+stopped, and that nothing new stands in the 12 m before the gate or the 50 m beyond it. The gap between the gate's east
+wing and the south end of the ring fence (about 26 m) stays open: the exile closes it with its own barricade
+(`exile-east-join`), so the story expects it.
+
+**Checks.** The card's own suite `tools/test-tin-town-size.mjs` (the rules above, the gate, the west fence's gaps and
+solids); `test-scablands-scene`, `test-scablands-solid`, `test-scablands-size` and the other Scablands suites;
+`test-walk-solids` with Tin Town's walking outlines cut again from the drawing; `test-brand-rules` and
+`test-job-solids` (the Ash Men's routes through the town's solids); the four guards; `npm run build`; and a look sheet
+by day and at dusk from the chase camera on the East Road and at eye height on foot, the town before and after. Left
+for later: the frame check (it needs the laptop), the second look sheet of the strata and ripples (item 1), and the
+west fence mended.
