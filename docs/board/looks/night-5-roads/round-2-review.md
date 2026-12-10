@@ -24,3 +24,7 @@ it takes the same slow flicker as the halo. The same flicker now moves every cha
 - The deck beside the pot is lit only within the lamp's 17 m reach; at the 31 m camera distance the pool is small.
 - Tile 3's moon is the harness's sky, not a change here.
 - The hand drive is the Director's, on the laptop.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: light at 1,300 m 4/5, 150 m 4/5, 60 m 3/5, 20 m 3/5, arrival cut 4/5. At 1,300 m the pot-light is now a warm point plainly above the stars, and it is the brightest warm thing in the frame apart from the player's own firepot. At 150 m it sits over the bridge's far end. At 60 m and 20 m the pot is small, but its warm pool on the deck leads the eye. The size is about right for a 0.5 m pot 31 m from the camera, so this is not a fault. In the arrival cut, the pot and its light on the deck and on Clinker read plainly. One fault, which belongs to another card: in the arrival cut, Clinker's sack blanket is a flat beige plane with straight edges and a dark oval on it. It reads as a piece of card, and Clinker himself reads as a hunched lump with no face or hands showing. Merge, and the card closes for its look. The Director's hand drive of the East Road is still owed, as the card says. New small card, unless a people card already covers Clinker: a real draped sack for Clinker's blanket, and his face or hands visible in the arrival cut.

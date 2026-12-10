@@ -19,3 +19,7 @@ steps to the last road, a free camera set on the step.
   cannot tell from this container whether the hand drive's build differed, so I say only that the rider is there now.
 - The pictures use a free camera, not the player's, so they show the buggies as drawn, not what the chase camera sees.
 - The sky differs between tiles (dusk at 5 m, night at 10 and 20 m) because the harness caught the night-to-dawn blend at other moments; it is not a code change.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: wheels on the ground 4/5, driver 4/5, gritty 4/5. The buggy now tilts with the verge: in the 5 m after picture the nose is up 4 degrees and the body rolls 2.3 degrees, and in the wheel crop all four tyres stand on the ground. A rider sits at the wheel under the cage, lit from behind by the firepot. He is a silhouette, which suits the night. The rusted cage and the sheet-metal nose read as gritty. The pictures use a free camera on a gentle verge, so the chase-camera view on a steeper verge has not been shown. That check belongs with the Night 5 hand drive with ash-vehicles on, not with a new card. Merge, and the card closes.
