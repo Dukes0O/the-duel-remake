@@ -202,7 +202,7 @@ const approvedBorrowers = {
   'walker-2-old': 'magpie mr-pell sumps-rider the-tollkeeper', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-3-old': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
   'walker-4-old': 'captain-imre mrs-vane',
-  'walker-6-old': 'gasket miss-quill',
+  'walker-6-old': 'gasket', // Miss Quill has her own body since PEOPLE-REBUILD-LATER-NIGHTS
   'walker-7-old': 'pim tally', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-8-old': 'mr-penny old-tam',
   'wim-old': 'jinx', // Bo has his own body since PEOPLE-REBUILD-LATER-NIGHTS

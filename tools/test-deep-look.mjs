@@ -314,6 +314,8 @@ const weighted = (p, a) => Math.hypot(p.x - a.x, (p.y - a.y) * VERTICAL_WEIGHT, 
   for (const name of ['deep-journey','deep-ramp','deep-zone','zones/kelp-coast','deep-sirena','deep-log','deep-hints','deep-objectives','sound-bank'])
     approvedImports.add(`tools/test-deep-vasca.mjs|../src/deep/${name}.js`);
   approvedImports.add('tools/test-deep-vasca.mjs|../src/vasca-vehicle.js');
+  // SOLID-BY-DEFAULT: one test imports pushKeeps only to prove a Deep rock is still pushed aside. A check on the Deep, not a runtime path.
+  approvedImports.add('tools/test-job-solids.mjs|../src/deep/deep-rocks.js');
   const importers = walk(join(root, 'src')).filter(path => !path.replaceAll('\\', '/').includes('/src/deep/'))
     .concat(walk(join(root, 'tools')).filter(path => !/deep-look|test-deep-look/.test(path)))
     .filter(path => {

@@ -221,6 +221,8 @@ Clinker’s boy (`wasteland/people/clinkers-boy.glb`, PEOPLE-REBUILD-LATER-NIGHT
 
 Bo (`wasteland/people/bo.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the same male base hands and joint placement (CC0 1.0). His head, knitted hat, coat, trousers, boots and the mittens on their strings are original geometry, carved and painted from his original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026). The builder is `tools/blender/people-bo.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
 
+Miss Quill (`wasteland/people/miss-quill.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the female base hands and joint placement (CC0 1.0). Her head, hair, scarf, coat, skirt, boots and the piece of chalk are original geometry, carved and painted from her original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026). The builder is `tools/blender/people-miss-quill.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
 ## Trial people (PEOPLE-TRIAL)
 
 The eight player models in `wasteland/first-person/hands/` are cut from the Quaternius Universal Base Characters Standard bodies (CC0 1.0). Rook, Jax, Dune and Tusk use the male figure. Cinder, Nell, Odessa and Wren use the female figure. Each keeps the crew member’s two wrists, thirty finger joints, two mounts and eight movements. The game’s crew photographs supply the exposed skin, glove wear and garment details. The sampled crew-body colours and source regions are in `tools/blender/people-arm-colours.json`. Rebuild a pair in Blender with `tools/blender/people-arms.py -- --root . --person <crew>`.
