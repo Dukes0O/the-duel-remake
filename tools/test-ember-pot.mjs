@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {Duel} from '../src/game.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {LAND} from '../src/world/scablands-names.js';
 import {EMBER_RULE, emberLoss, emberGrade, emberPay, emberSentence, MPH_TO_KMH} from '../src/world/jobs/ember-rule.js';
 import {stepCarry} from '../src/world/jobs/steps/carry.js';
@@ -12,7 +12,7 @@ import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {arenaReward} from '../src/arena/arena-settlement.js';
 import '../src/story/ember-lines.js';
 import {worldHudModel} from '../src/world/world-hud.js';
-import {createEmberPot} from '../src/world/ember-pot.js';
+import {createEmberPot, createLoosePot} from '../src/world/ember-pot.js';
 
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };
@@ -213,4 +213,20 @@ const field = [{x: tinTown.x, z: tinTown.z}];
   pot.dispose();
 }
 
+// ---- the pot off the car (NIGHT-5-COLD-ENDING round 2): told its count it shows a lump and a flame for each ember ----------------------
+{
+  const pot = createLoosePot(), lumps = () => pot.children.filter(node => node.name.startsWith('Ember lump') && node.visible).length;
+  const flame = () => pot.getObjectByName('Flame over the loose pot');
+  pot.userData.update(1, .92);
+  check(lumps() === 0 && !flame().visible, 'told nothing, the pot is the plain pot it was: no lumps and no flame');
+  pot.userData.update(1, .2, 1);
+  const lowFlame = flame().scale.y;
+  check(lumps() === 1 && flame().visible, 'one ember shows one lump and a flame');
+  pot.userData.update(1, .48, 2);
+  check(lumps() === 2 && flame().scale.y > lowFlame, 'two embers show two lumps and a taller flame');
+  pot.userData.update(1, .48, 40);
+  check(lumps() === 5, 'no more than five lumps are drawn');
+  pot.userData.update(1, 0, 2);
+  check(lumps() === 0 && !flame().visible, 'a dark pot shows neither');
+}
 console.log(`PASS ember pot: ${checks} checks`);

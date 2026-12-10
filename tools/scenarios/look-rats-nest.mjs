@@ -8,6 +8,8 @@
 // `pen-gate` across the yard, at night). Each file is `look-rats-nest-<name>.png`. The browser uses memory-only storage.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {RATS_NEST_BUDGET, RATS_NEST_LAYOUT} from '../../src/world/open/looks/rats-nest-look.js';
 
@@ -44,9 +46,6 @@ export const pageSource = {
     select.value = ${JSON.stringify(quality)}; select.dispatchEvent(new Event('change', {bubbles: true})); return true; })()`,
   enterYard: () => '(() => { if (!window.__qaApp.visitWasteland({arrived:true})) throw Error("Could not enter the yard"); return true; })()',
   yard: () => `(() => window.__qaApp?.isYardHomeActive?.() && !!document.querySelector('[data-action="yard-cards"]'))()`,
-  wall: () => `(() => !!document.querySelector('.ember-wall') &&
-    !!document.querySelector(window.__qaApp.profile.story?.ember?.read ? '[data-ember-step="hot-delivery"]' : '[data-ember-step="read"]'))()`,
-  noteRead: () => `(() => window.__qaApp.profile.story?.ember?.read === true && !!document.querySelector('[data-ember-step="hot-delivery"]:not(:disabled)'))()`,
   racing: () => '(() => window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady)()',
   landReady: () => `(() => {let root = null; window.__render.scene.traverse(n => {if (n.name === 'The Scablands') root = n;});
     return root?.userData.assetStatus === 'ready';})()`,
@@ -96,17 +95,13 @@ export function cameraFor(picture, stood) {
 }
 
 async function enterLand(context) {
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,story-choices&harness=look-rats-nest&open-look-stand=1');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,story-choices&harness=look-rats-nest&open-look-stand=1');
   await context.waitFor(pageSource.memoryMenu(), 'memory-only menu with the look stand', 90000);
   await context.evaluate(pageSource.prepare());
   await context.evaluate(pageSource.quality('performance'));
   await context.evaluate(pageSource.enterYard());
   await context.waitFor(pageSource.yard(), 'Scablands yard', 90000);
-  await context.evaluate(pageSource.click('[data-action="yard-cards"]'));
-  await context.waitFor(pageSource.wall(), 'Hollis note on the Story Wall', 30000);
-  if (!await context.evaluate(pageSource.noteRead())) await context.evaluate(pageSource.click('[data-ember-step="read"]'));
-  await context.waitFor(pageSource.noteRead(), 'Hollis note read');
-  await context.evaluate(pageSource.click('[data-ember-step="hot-delivery"]'));
+  await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
   await context.evaluate(pageSource.advance(4));
   await context.waitFor(pageSource.racing(), 'Hot Delivery racing', 120000);
   await context.waitFor(pageSource.landReady(), 'the Scablands art', 120000);

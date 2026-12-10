@@ -6,7 +6,6 @@ import {medalResultLines, earnedCarCards, medalProgressLine} from './earned-cars
 import {medalRowFor} from './medals.js';
 import {storyOn, storyResultMarkup} from './story/story-ui.js';
 import {waterResultLine} from './story/water-ui.js';
-import {emberResultLine} from './story/ember-ui.js';
 import {wantedPosterScreen} from './screen-card-wall.js';
 import {CARS, COURSE} from './config.js';
 import {COURSE_PRICES, isCourseUnlocked} from './course-access.js';
@@ -208,11 +207,10 @@ function modalScreen(s) {
   const storyHtml=storyResultMarkup(r,{on:storyOn(app),carName:CARS[r.storyCar]?.name});
   // WATER-SCREENS: the Water Road's tick, on a won story job or a warlord's first defeat (only with its switch on).
   const waterLine=app._switches?.().enabled('water-road')===true?waterResultLine(s.arena?.result??r):'';
-  const emberLine=app._switches?.().enabled('story-everburn')===true?emberResultLine(s.arena?.result??r):'';
   const controlsSetup = app._switches?.().enabled('controls-setup') === true;
   if (controlsSetup && s.paused && (s.bowlNight?.event || s.arenaTrickShow))
     actions += action('TRICK CARD', 'show-night-tricks');
-  const waterHtml=[waterLine,emberLine].filter(Boolean).map(line=>`<p class="result-bonuses water-road-tick" role="status"><i class="story-tick" aria-hidden="true"></i>${escapeHTML(line)}</p>`).join('');
+  const waterHtml=[waterLine].filter(Boolean).map(line=>`<p class="result-bonuses water-road-tick" role="status"><i class="story-tick" aria-hidden="true"></i>${escapeHTML(line)}</p>`).join('');
   let pauseHelp = '';
   if (s.paused && s.status === 'heli') {
     const options = controlsSetup ? promptControlOptions(app) : undefined;

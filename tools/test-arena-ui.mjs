@@ -171,9 +171,8 @@ test('the UFO hops straight ahead in the arena, with no once-per-lap limit', () 
   assert.equal(ufoDestination(duel).kind, 'blocked', 'no hop through the wall');
 });
 
-// STORY-EVERBURN-UNHOOK: a won world job that is not one of the Everburn's takes its own heading and offers no next job, and
-// the Everburn's own jobs keep their heading and their next job.
-test('a won job outside the Everburn has its own heading and no next-job button', () => {
+// STORY-EVERBURN-UNHOOK: a won world job takes its own heading and offers no next job; the gas runs keep the Everburn's heading.
+test('a won world job has its own heading and no next-job button', () => {
   const won = definition => arenaResultsScreen({arena: {mode: 'world-job', worldJob: {definition, job: {id: definition.id}},
     result: {winnerId: 'player', settlementSaved: true, scrapEarned: 5}}}, views);
   const town = won({id: 'town-haul-salvage', kind: 'town-job', name: 'Haul', eyebrow: 'THE TOWN', steps: [{kind: 'haul'}]});
@@ -184,10 +183,7 @@ test('a won job outside the Everburn has its own heading and no next-job button'
   assert.equal(other.title, 'SOME JOB');
   assert.ok(!/NEXT JOB|ember-next-job/.test(other.actions), 'no next job for a job that is not the Everburn\'s');
   assert.match(other.actions, /start-button[^>]*data-action="arena-yard"/, 'BACK TO THE YARD is the main button');
-  const hot = won({id: 'everburn-hot-delivery', number: 1, name: 'Hot Delivery', steps: [{kind: 'carry'}]});
-  assert.equal(hot.eyebrow, 'THE EVERBURN', 'the Everburn keeps its heading');
-  assert.match(hot.actions, /NEXT JOB: LIGHT THE TOWN/, 'and its next job');
-  const soup = won({id: 'everburn-hot-soup', name: 'Hot Soup', steps: [{kind: 'carry'}]});
-  assert.equal(soup.eyebrow, 'THE EVERBURN', 'a notice-board job keeps the Everburn heading');
-  assert.ok(!/NEXT JOB/.test(soup.actions), 'and has no next job');
+  const run = won({id: 'gas-run-long', run: true, road: 'long', storyId: 'everburn', name: 'Gas run', steps: [{kind: 'escort'}]});
+  assert.equal(run.eyebrow, 'THE EVERBURN', 'a gas run keeps the Everburn heading');
+  assert.ok(!/NEXT JOB|ember-next-job/.test(run.actions), 'and has no next job');
 });

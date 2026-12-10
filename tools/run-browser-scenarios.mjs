@@ -39,10 +39,10 @@ export const SCENARIO_AREAS = [
   {prefixes:['wildlife-'], paths:['src/wildlife.js','src/wildlife-view.js','src/wildlife-models.js','src/wildlife-crossing.js',
     'src/wildlife-day.js','public/assets/wildlife/']},
   {prefixes:['ski-'], paths:['src/ski/']},
-  {prefixes:['everburn-','scablands-','run-','ships-'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
-  {prefixes:['ash-raider-buggy'], paths:['src/wasteland-vehicles.js','src/vehicle-assets.js','src/world/jobs/everburn.js','src/world/jobs/night-5-last.js','tools/blender/ash-buggy.py']},
+  {prefixes:['scablands-','run-','ships-'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
+  {prefixes:['ash-raider-buggy'], paths:['src/wasteland-vehicles.js','src/vehicle-assets.js','tools/fixtures/everburn-parts.mjs','src/world/jobs/night-5-last.js','tools/blender/ash-buggy.py']},
   {prefixes:['ash-ember-hauler'], paths:['src/ash-ember-hauler.js','src/ash-firepot.js','src/trail-bike.js','src/wasteland-vehicles.js','src/world/ash-bodies.js',
-    'src/world/jobs/everburn.js','public/assets/models/wasteland/town/trucks-1.glb']},
+    'tools/fixtures/everburn-parts.mjs','public/assets/models/wasteland/town/trucks-1.glb']},
     {prefixes:['road-riders'], paths:['src/arena/modes/road-riders.js','src/arena/modes/world-job.js','src/arena/arena-brains.js',
     'src/arena/arena-pilot.js','src/arena/arena-tell-view.js','src/world/jobs/rider-rule.js','src/world/jobs/wash-riders.js',
     'src/world/jobs/job-engine.js','src/world/brand-ash-view.js','src/combat-ai.js','src/combat-hud.js','src/sim-contacts.js',
@@ -79,7 +79,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['raider-'], paths:['src/raiders.js','src/raider-markers.js']},
   {prefixes:['grand-prix'], paths:['src/grand-prix-cups.js','src/grand-prix-career.js']},
   {prefixes:['drive-lessons-','lessons-v2-'], paths:['src/lessons/']},
-  {prefixes:['everburn','rescue-','fire-finish','fire-view','map-finish','map-view','tunnel-trial'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
+  {prefixes:['rescue-','fire-finish','fire-view','map-finish','map-view','tunnel-trial'], paths:['src/world/','src/story/','src/world.js','src/world-job-camera.js','src/arena/modes/world-job.js','src/arena/arena-event.js']},
   {prefixes:['track-kits','track-review'], paths:['src/track-kits.js','src/track-script.js','src/track-script-scene.js','src/track-script-course.js']},
   {prefixes:['enzo-look'], paths:['src/enzo-vehicle.js']},
   {prefixes:['car-whole-look'], paths:['tools/vehicle-art-check.js','src/mclaren-f1-vehicle.js']},
@@ -205,6 +205,9 @@ export const SCENARIO_AREAS = [
   // pick-ups, the smoke, a climb).
   {prefixes:['open-home-holdout'], paths:['src/world/open/looks/holdout-look.js','src/world/open/holdout-hud.js',
     'src/world/open/looks/home-raiders-look.js','src/world/open/holdout-rule.js','tools/holdout-home-player.mjs']},
+  // RADIO-HOME-KEEPERS: pictures of the keepers at post, a winded keeper and the shoulders.
+  {prefixes:['open-home-keepers'], paths:['src/world/open/looks/home-keepers-look.js','src/world/open/home-keepers-rule.js',
+    'src/world/open/home-folk-rule.js','src/world/open/home-raid-rule.js','src/world/open/parts/home.js','tools/holdout-home-player.mjs']},
   {prefixes:['open-home-ground'], paths:['src/world/open/parts/home.js','src/world/open/home-rule.js','src/world/open/home-camera.js',
     'src/world/open/content/home-ground.js','src/world/open/looks/home-ground-look.js','src/world/world-hud.js','src/input-contexts.js',
     'src/onfoot.js','src/onfoot-transition.js','src/world/open/open-save.js','src/world/open/open-effects.js',
@@ -275,11 +278,10 @@ export const SCENARIO_AREAS = [
   // QA-NIGHT-TIME-LIMIT (7 December 2026): every scenario that had no area now has one, because a scenario with no area is no
   // longer picked on every night. Each list names the game files that scenario plays or draws, plus the tool files it needs.
   {prefixes:['story-day-4','story-kogane'], paths:['src/story/','src/world/jobs/','src/world/story-people-view.js','src/screen-yard-home.js','src/lessons/']},
-  {prefixes:['arms-skin-look'], paths:['src/first-person-gear.js','src/onfoot-figures.js','src/world/jobs/night-1.js','src/world/open/open-record.js','src/world/open/open-land.js','tools/scenarios/everburn-job2.mjs','tools/blender/people-arm-skin.mjs']},
+  {prefixes:['arms-skin-look'], paths:['src/first-person-gear.js','src/onfoot-figures.js','src/world/jobs/night-1.js','src/world/open/open-record.js','src/world/open/open-land.js','tools/yard-page.mjs','tools/blender/people-arm-skin.mjs']},
   {prefixes:['art-source-current'], paths:['src/rigged-fighter.js','src/onfoot-figures.js','src/onfoot.js']},
-  {prefixes:['art-source-hands'], paths:['src/first-person-gear.js','src/onfoot-weapons.js','src/rigged-fighter.js']},
   {prefixes:['art-source-rustwall'], paths:['src/rustwall-scene.js','src/hidden-road.js','public/assets/models/wasteland/rustwall/']},
-  {prefixes:['ash-scout-bike'], paths:['src/world/jobs/everburn.js','src/wasteland-vehicles.js','src/world/ash-bodies.js','tools/nights-things-stand.mjs','tools/scenarios/frame-pacing.mjs']},
+  {prefixes:['ash-scout-bike'], paths:['tools/fixtures/everburn-parts.mjs','src/wasteland-vehicles.js','src/world/ash-bodies.js','tools/nights-things-stand.mjs','tools/scenarios/frame-pacing.mjs']},
   {prefixes:['blackiron'], paths:['src/warlords/blackiron.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js','tools/scenarios/audio-race.mjs']},
   {prefixes:['gunn'], paths:['src/warlords/gunn.js','src/warlords/gunn-turret.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','tools/scenarios/audio-race.mjs']},
   {prefixes:['sal-'], paths:['src/warlords/sal.js','src/warlords/index.js','src/warlords.js','src/arena/warlord-event.js','src/arena/warlord-settlement.js']},
@@ -315,7 +317,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['scrapdome'], paths:['src/scrapdome-yard.js','src/screen-arena.js','src/arena/']},
   {prefixes:['seeker-rockets'], paths:['src/arsenal/rockets.js','src/arsenal/targeting.js','src/weapon-upgrades.js']},
   {prefixes:['team-room'], paths:['src/screen-team-room.js','src/screen-team-room.css','src/track-analysis.js','src/reference-laps.js','tools/build-reference-laps.mjs']},
-  {prefixes:['tin-town-gate-road'], paths:['src/world/tin-town-gate.js','src/world/jobs/brand-rule.js','tools/scenarios/everburn-job2.mjs']},
+  {prefixes:['tin-town-gate-road'], paths:['src/world/tin-town-gate.js','src/world/jobs/brand-rule.js','tools/yard-page.mjs']},
   {prefixes:['titan-handling'], paths:['src/circuit-intel/','src/offroad-physics.js']},
   {prefixes:['ufo-jump'], paths:['src/jump-height.js']},
   {prefixes:['vehicle-socket-poses'], paths:['src/vehicle-sockets.js','src/vehicle-attachments.js','src/vehicle-assets.js']},
@@ -374,7 +376,7 @@ export const MAIN_GAME_SCENARIOS = Object.freeze([
 // night and --all leave them out; a usual night picks one only when its own scenario file or a file in its own area changed.
 // Each one's card is closed (its card id is not an open entry on the board).
 export const PICTURE_ONLY_SCENARIOS = Object.freeze([
-  'art-source-current', 'art-source-hands', 'art-source-rustwall',   // ART-SRC-CREW, ART-SRC-HANDS, ART-SRC-RUSTWALL
+  'art-source-current', 'art-source-rustwall',                       // ART-SRC-CREW, ART-SRC-RUSTWALL
   'arms-skin-look',                                                  // PEOPLE-ARMS-SKIN
   'arena-fuel-look',                                                 // SCRAPDOME-TANKER-FIX
   'car-whole-look',                                                  // CAR-RECIPE
@@ -453,7 +455,7 @@ export const QUIET_SCENARIOS = Object.freeze([
   'arena-ambush-alley', 'arena-fuel-run', 'arena-pit', 'arena-shove',
   'armor-kit-visuals', 'arsenal-core', 'blackiron', 'combat-armor-frame-pacing',
   'combat-ramming', 'convoy-frames', 'convoy-raid',
-  'crew-fighters', 'deep-frames', 'everburn-frames', 'fire-view', 'first-person-gear', 'frame-pacing',
+  'crew-fighters', 'deep-frames', 'fire-view', 'first-person-gear', 'frame-pacing',
   'grand-prix', 'gunn', 'harbour-night', 'hidden-road-discovery',
   'onfoot-camera-choice', 'p4-daynight', 'p4-snow', 'polish-arena', 'polish-flame',
   'rustwall', 'rustwall-frame', 'sal-art', 'salt-flats', 'scrapdome',

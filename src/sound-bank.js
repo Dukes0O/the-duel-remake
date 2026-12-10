@@ -425,7 +425,7 @@ export const SOUND_BANK = {
     loop: true,
   }),
   'ambience.scablands': cue('ambience', {
-    flag: 'story-everburn', biome: 'scablands', gain: .2, loop: true,
+    flag: 'scablands-runs', biome: 'scablands', gain: .2, loop: true,
     layers: [noise(330, 2, .65, 'lowpass'), noise(1700, 2, .18, 'bandpass')],
   }),
   'ambience.kogane': cue('ambience', {flag: 'kogane-pass', biome: 'kogane',
@@ -679,22 +679,22 @@ export const SOUND_BANK = {
   'world.ground.burn': cue('vehicle', {filter: ['lowpass', 500], duration: .3, tail: .35, noiseVolume: .2, priority: 45, limit: 2, layers: [tone(60, .3, .08, 'sine', 0, 40)]}),
   'world.ember.scoop': cue('interface', {priority: 70, limit: 1, volume: .5,
     layers: [{...noise(500, .5, .5, 'lowpass'), endFrequency: 1800, attack: .3}, tone(220, .5, .2, 'triangle', .05, 440)]}),
-  'world.ashmen.horn': cue('impacts', {flag: 'story-everburn', priority: 85, limit: 1, volume: .6,
+  'world.ashmen.horn': cue('impacts', {flag: 'scablands-runs', priority: 85, limit: 1, volume: .6,
     layers: [tone(165, .7, .35, 'sawtooth', 0, 158), tone(247, .7, .2, 'triangle', 0, 237)]}),
   'night.one.rider.warning': cue('impacts', {flag: 'story-choices', priority: 85, limit: 2, volume: .6,
     layers: [tone(165, NIGHT_1_RIDER_WARNING_SECONDS, .35, 'sawtooth', 0, 158),
       tone(247, NIGHT_1_RIDER_WARNING_SECONDS, .2, 'triangle', 0, 237)]}),
   'world.furnace.horn': cue('impacts', {priority: 85, limit: 1, volume: .6,
     layers: [tone(110, 1.4, .35, 'sawtooth', 0, 105), tone(165, 1.4, .2, 'triangle', 0, 158)]}),
-  'world.salt.horn': cue('impacts', {flag:'story-everburn', priority:85, limit:1, volume:.6,
+  'world.salt.horn': cue('impacts', {flag:'scablands-runs', priority:85, limit:1, volume:.6,
     layers:[tone(145, .9, .35, 'sawtooth', 0, 138), tone(217, .9, .2, 'triangle', 0, 207)]}),
-  'world.bridge.ash': cue('impacts', {flag:'story-everburn', priority:70, limit:1, volume:.5,
+  'world.bridge.ash': cue('impacts', {flag:'scablands-runs', priority:70, limit:1, volume:.5,
     layers:[noise(800, 1.8, .3, 'lowpass'), tone(70, .4, .1, 'triangle', 0, 40)]}),
-  'world.gas.flash': cue('impacts', {flag:'story-everburn', priority:80, limit:1, volume:.6,
+  'world.gas.flash': cue('impacts', {flag:'scablands-runs', priority:80, limit:1, volume:.6,
     layers:[noise(900, .35, .5, 'lowpass'), tone(80, .2, .2, 'sawtooth', 0, 40)]}),
-  'world.bess.plug': cue('impacts', {flag:'story-everburn', priority:70, limit:1, volume:.5,
+  'world.bess.plug': cue('impacts', {flag:'scablands-runs', priority:70, limit:1, volume:.5,
     layers:[noise(700, .22, .3, 'lowpass'), tone(180, .12, .2, 'triangle', 0, 90)]}),
-  'world.bess.leak': cue('impacts', {flag:'story-everburn', priority:70, limit:3, volume:.5,
+  'world.bess.leak': cue('impacts', {flag:'scablands-runs', priority:70, limit:3, volume:.5,
     layers:[noise(2400, .6, .35, 'highpass'), tone(160, .12, .15, 'triangle', 0, 80)]}),
   'world.tintown.gate': cue('impacts', {priority: 70, limit: 1, volume: .5,
     layers: [{...noise(400, 1, .3, 'lowpass'), endFrequency:180}, tone(90, 1, .15, 'triangle', 0, 55)]}),
@@ -989,7 +989,7 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
   ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
-  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'scablands-runs'};
 }
 
 SOUND_BANK['world.harm.warning.radio'] = cue('interface', {flag: 'people-harm', priority: 80, limit: 1,

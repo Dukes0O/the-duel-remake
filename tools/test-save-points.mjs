@@ -29,7 +29,7 @@ import {deliverAmends} from '../src/world/open/tin-town-exile.js';
 import {setTinTownExile} from '../src/world/jobs/people-harm-runtime.js';
 
 const flags = createFeatureFlags({storage: null, qa: true,
-  search: '?flags=save-points,story-choices,story-everburn,scablands-runs'});
+  search: '?flags=save-points,story-choices,scablands-runs'});
 const production = createFeatureFlags({storage: null, qa: false, search: '?flags=save-points'});
 const pointId = 'glasshouse';
 const time = 975.5;

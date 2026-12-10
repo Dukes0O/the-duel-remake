@@ -503,7 +503,7 @@ const {roadPointFrom, ROAD_NET} = await import('../src/world/scablands-road.js')
 const {LAND} = await import('../src/world/scablands-names.js');
 const site = roadPointFrom(ROAD_NET.road('east-road'),LAND.yard.x,LAND.yard.z,500);
 const stop = {x:site.x,y:scablandsSurfaceHeightAt(site.x,site.z),z:site.z};
-const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true}});
+const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true}});
 duel.state.wastelandGateDiscovered = true;
 const demo = {id:'test-stop-at-the-gate', storyPeople:[{id:'rell',position:stop}],
   steps:[{kind:'reach',place:{id:'end',position:{...stop,z:stop.z+500}}}]};

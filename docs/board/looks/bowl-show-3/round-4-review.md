@@ -8,4 +8,4 @@
 
 ## Look judge's verdict
 
-Look judge, 9 December 2026: passes. The round can be seen in flight, the fireball at 0.6 s is 30% deep flame colour and 5% milky white, the smoke ball is grey-black against the stand, and the car's gap is a believable ragged hole. What is left goes to BOWL-SHOW-3-FINISH: the launch's long flame is a flat pale triangle with straight edges, and a pale sheet with a straight vertical edge lies on the dirt at the lower left of the hit-truck crop.
+Look judge, 9 December 2026: round in flight 4/5, fireball 4/5, smoke ball 4/5, launch 3/5, hit-truck smoke 3/5, car-in-the-crowd gap 4/5. The round is now visible in flight, with its nose, a hot tail and a trail that widens. The fireball at 0.6 s is 30% deep flame colour and only 5% milky white, with sooty edges. The smoke ball is grey-black (36, 33, 30) and hides the stand. The car's gap is a ragged hole of about six metres, with people around it. Two faults are left. The launch's long flame is a flat pale triangle with straight edges. A pale sheet with a straight vertical edge still lies on the dirt in the hit-truck and fireball frames. Merge, and the card closes.

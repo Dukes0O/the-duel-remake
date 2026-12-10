@@ -137,18 +137,12 @@ order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `c
 Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
 
 **Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
-quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; its next run is Thursday 10 December at
-4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+quota resets on Thursday at 10 p.m. Kyle skipped the 4 a.m. full check on 9 and 10 December to build
+instead; its next run is Friday 11 December at 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
 free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
 
-| Role | Who | When it works |
-| --- | --- | --- |
-| Director | Claude's directing session, "Night one character/animation issues" | answers questions of direction, drives plays, gives each line its next card, keeps the board; works whenever a message reaches it |
-| Integration | the session "Integration: merge the lanes' hand-backs" | merges each hand-back and closes its card; checks every 30 to 45 minutes, and at once when a message reaches it. Its checks at a merge are those of `docs/HOW_WE_WORK.md` section 4, "The merge" (rule 12): the four guards, each card's own suites, the laptop-only suites for areas a card touches, each card's browser scenario and look, and the build, never the whole lane tier; a resolved code conflict reruns only the suites for those files; a cloud-built card's own suites also run on the laptop. The wide suites belong to the night check (rule 23) |
-| Look judge | the session "Look judge: score every look sheet" (Opus, high effort) | scores every look sheet that integration or a line sends it, writes the verdict line, sends faults to the line and sheets Kyle should see to Kyle (Kyle, 9 December 2026) |
-| Lines | one session for each line in the table above | build their cards in order, hand each one back, and go straight on to the next |
-| Alarm clock | a scheduled task on Haiku, every 30 minutes | builds nothing; messages integration when a branch is ready and not merged, the director when a branch stops or asks a question, and an idle line that still has an open card |
-| Session review | a scheduled task, once a day at 9 a.m. | finds finished Duel sessions and archives them, after unlinking each worktree's `node_modules` junction, and reports to the director |
+The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed
+in `docs/roles/README.md`. The lines in the table above are contractors.
 
 **Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
 can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
@@ -162,25 +156,43 @@ A laptop line that has to wait for a free heavy-job slot ends its turn, and the 
 minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
 and the alarm clock leaves that line alone.
 
-**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them. Kyle read the radio's
-round 3 summary and said "yes, start the radio build" (8 December 2026, night). (The F40 and 959 are settled: Codex
-made their pictures, now in the art library.)
+**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them; playing the five nights
+(above); whether his phone's Command Center companion may show the factory panel (`FACTORY-STATUS-FEED`); and, at the
+first weekly review, which game specifics in Claude's notes become written rules.
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
 guards, the laptop-only checks and the build on the result with current integration merged in. Then it merges,
-publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
+publishes and closes the card. A look verdict comes from the look judge and a play verdict from the director; a fault goes back to the lane that
+made it.
 Claude directs: the order, the designs, the verdicts and Kyle's questions.
 
 **Questions from a line.** A line never waits on a question. A cloud line writes it to
 `docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
-once and carries on with its pick. A laptop line may message Claude's directing session instead. A line stops the card
-(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. On each
-round, every 30 to 45 minutes, the integration session reads every branch's questions file and sends any new one to
-Claude. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
+once and carries on with its pick. A laptop line may message the director instead. A line stops the card
+(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. The watcher
+sends each new questions file to the director. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
 messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
 line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
 commit. A question only Kyle can settle, Claude puts to Kyle.
+
+## Five Cold Nights by 25 December (director, 9 December 2026)
+
+The five nights are Gratian's Christmas present (Kyle, 9 December 2026): Kyle tries them, Gratian does not play them
+before Christmas. Every story switch stays `dev` (Preview only) in the live game until Kyle gives the word to switch
+them on for Christmas, so the code can ship to the live game first with the switches off.
+
+| Step | What | When |
+| --- | --- | --- |
+| 1 | Night 5's last cards: `NIGHT-5-COLD-ENDING` (one short look round), `NIGHT-5-ROADS`, `NIGHT-5-SCREENS`, `NIGHT-5-BUGGY-LOOK` | by 11 December |
+| 2 | Day 4's last cards: `DAY-4-SHIPS`, then `DAY-4-SCREENS` (both hold `story-day-4`) | by 11 December |
+| 3 | `FIRST-CUT-PLAY` plays Day 4 and Night 5 by hand on the merged result, and mends what it finds | 11 to 12 December |
+| 4 | Kyle plays the five nights in Preview | about 12 December |
+| 5 | Mends from Kyle's play; release with the story switches off in the live game | 14 to 16 December |
+| 6 | Kyle's word: switch the story on for Christmas | before 25 December |
+
+Risk: several hundred changes have gone unreleased since 7 December, so the release in step 5 checks every area the
+batches touched, and starts early enough to leave a week of margin.
 
 ## Story nights first (Kyle, 5 December 2026)
 
@@ -192,7 +204,7 @@ So the remaining chapters of Five Cold Nights come before every other line of wo
 are nine cards in three lines (the table below, and section 17 of `docs/story/five-cold-nights.md`). When the Codex
 director has a free session, a card of these lines is taken before any other ready card. `NIGHTS-GROUNDWORK` starts
 now, and both story lines open from its merge. Each chapter stays behind its own switch until Claude has played it by
-hand; Kyle's and Gratian's play of Nights 1 and 2 still comes, and what it finds is mended in these chapters too.
+hand; Kyle's play of the five nights still comes, and what it finds is mended in these chapters too.
 
 Day 3's road under the mesa does not wait for the Dig (Kyle, 5 December 2026: "if they are actually independent, then
 remove the artificial gate"). The hold on the Dig above is on the Dig in the Scrapdome yard.
@@ -282,7 +294,7 @@ card that is already building is finished. Claude reviews what Codex hands back 
 (a future idea); the Cockpit's "Background" view; everything in "when a boss comes out" (`docs/FEUDS_AND_RUNS.md`), which
 waits for a job Kyle calls worth playing.
 
-Nothing on integration is released since 14 November. `story-everburn`, `scablands-runs` and `scablands-realism` are
+Nothing on integration is released since 14 November. `scablands-runs` and `scablands-realism` are
 `dev`; `titan-bowl`, `wasteland-town`, `menu-front-door` and `deep-vasca` stay off.
 
 ## Looking back on Thursday 19 November
@@ -317,7 +329,7 @@ cards are cut, not to the checks.
 
 ## Switched off, and staying off until its card says otherwise
 
-`story-everburn`, `scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
+`scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
 on 30 October at Gratian's request; do not switch it on unasked.
 
 ## Start prompt for Codex

@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import {createProfile} from '../src/progression.js';
 import {savedLedger} from '../src/story/ledger-save.js';
-import {discoverNight5Replay, keepNight5Replay, night5Count, night5Record, night5ReplayWorld, settleNight5} from '../src/story/night-5-save.js';
+import {discoverNight5Replay, keepNight5Replay, NIGHT_5_ENDINGS_TOTAL, night5Count, night5Record, night5ReplayWorld,
+  settleNight5} from '../src/story/night-5-save.js';
 import {night5RoadBattle, night5TownBattle} from '../src/world/jobs/night-5-last.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, finishLastNightFight, lastNightFightStart,
   seeLastNightChoices, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
 import {applyChoice} from '../src/story/ledger.js';
 import {night5Gate, night5ParleyMemories, night5Tower} from '../src/story/scenes/night-5.js';
 import {createJob, stepJob} from '../src/world/jobs/job-engine.js';
-import {night5Job, NIGHT_5_PLACES} from '../src/world/jobs/night-5.js';
+import {talkScreen} from '../src/story/talk.js';
+import {night5Job, NIGHT_5_PLACES, night5Remembered} from '../src/world/jobs/night-5.js';
 import {chooseNight5, createNight5, night5Fires, night5Lenders, night5Midnight,
   seeNight5Lights, warmNight5Hearth} from '../src/world/jobs/night-5-rule.js';
 import {newWorld} from '../src/world/open/open-record.js';
@@ -18,6 +20,9 @@ import {allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {scablandsActorHeightAt} from '../src/world/scablands-ground.js';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
+
+// The ids of a scene's options in the order its screen lists them (`actionsFirst` puts the actions before the questions).
+const shownOrder = scene => (scene.actionsFirst ? [...scene.choices, ...(scene.questions ?? [])] : [...(scene.questions ?? []), ...scene.choices]).map(row => row.id);
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -59,12 +64,12 @@ function play(opening, decisions, ask) {
     const view = automatic(row, state);
     if (row.kind === 'talk' && state.screen) {
       if (state.screen.phase === 'options') {
-        const asked = row.id === 'gate' && row.scene.questions.findIndex(question =>
-          askedAtGate.has(question.id) && !state.talk.asked.includes(question.id));
-        const index = ask && Number.isInteger(asked) && asked >= 0 ? asked
-          : (row.scene.questions?.length ?? 0) + row.scene.choices.findIndex(choice => choice.id === decisions[row.id]);
-        if (index < (row.scene.questions?.length ?? 0) && !(ask && Number.isInteger(asked) && asked >= 0))
-          throw new Error('Test must answer ' + row.id);
+        // The screen lists a scene's options in `shownOrder` (its questions first, or its actions first when it says so).
+        const shown = shownOrder(row.scene);
+        const asked = row.id === 'gate' && row.scene.questions.find(question =>
+          askedAtGate.has(question.id) && !state.talk.asked.includes(question.id))?.id;
+        const index = ask && asked ? shown.indexOf(asked) : shown.indexOf(decisions[row.id]);
+        if (index < 0) throw new Error('Test must answer ' + row.id);
         view.talkAction = {type: 'select', index};
       } else view.talkAction = {type: 'advance'};
     }
@@ -94,6 +99,17 @@ function play(opening, decisions, ask) {
   const start = createNight5(world(example));
   const gate = night5Gate(start);
   assert.equal(gate.questions.length, 4);
+  assert.equal(gate.actionsFirst, true, 'the gate lists what to do before the questions');
+  {
+    const screen = talkScreen(gate, {phase: 'options', history: [], asked: []}, []);
+    const kinds = screen.options.map(option => option.kind);
+    const firstAsk = kinds.indexOf('ask');
+    assert.ok(firstAsk > 0 && kinds.slice(0, firstAsk).every(kind => kind === 'say') && kinds.slice(firstAsk).every(kind => kind === 'ask'),
+      'actions first, then the questions: ' + kinds.join(','));
+    assert.equal(screen.options.length, 8, 'eight options in all');
+    const plain = talkScreen({...gate, actionsFirst: undefined}, {phase: 'options', history: [], asked: []}, []).options.map(option => option.kind);
+    assert.deepEqual(plain.slice(0, 4), ['ask', 'ask', 'ask', 'ask'], 'any other scene keeps its questions first');
+  }
   assert.ok(gate.questions.every(question => !question.effects?.length));
   assert.match(gate.questions.at(-1).lines[0].words, /Miss Quill/);
   assert.ok(gate.lines.some(line => line.speaker === 'bo'));
@@ -113,8 +129,8 @@ function play(opening, decisions, ask) {
   job.stepIndex = job.steps.findIndex(step => step.id === 'gate');
   const gate = job.steps[job.stepIndex];
   job.stepState = {talk: {phase: 'options', index: 0, history: [], asked: ['smoke-knows']}};
-  const select = gate.scene.questions.length + gate.scene.choices.findIndex(row => row.id === 'carry-clinker-ember');
-  assert.ok(select >= gate.scene.questions.length, 'the running car was offered');
+  const select = shownOrder(gate.scene).indexOf('carry-clinker-ember');
+  assert.ok(select >= 0, 'the running car was offered');
   const live = {definition, job};
   definition.chapterLifecycle.begin(live);
   live.chapter.world = {...opening, open: {...opening.open, outingNight: 5}};
@@ -123,7 +139,7 @@ function play(opening, decisions, ask) {
   assert.equal(next.steps[next.stepIndex].id, 'gate', 'losing the car leaves the gate open for another answer');
   assert.equal(live.chapter.gateAnswer, null);
   assert.equal(next.stepState.screen.phase, 'options');
-  assert.ok(next.stepState.screen.options[0].disabled, 'the question remains answered');
+  assert.ok(next.stepState.screen.options.some(option => option.kind === 'ask' && option.disabled), 'the question remains answered');
   assert.ok(!next.steps[next.stepIndex].scene.choices.some(row => row.id === 'carry-clinker-ember'));
 }
 
@@ -241,8 +257,20 @@ const bridgeStep = night5Job(37, {world: world()}).steps.find(step => step.id ==
 assert.deepEqual(brazierSpotsFor(bridgeStep), [], 'the Night 5 pot creates no Hot Delivery braziers');
 const {x: seatX, y: seatY, z: seatZ} = NIGHT_5_PLACES.clinkerAt;
 assert.equal(seatY, scablandsActorHeightAt(seatX, seatZ), 'Clinker lies on the deck above the river bed');
-assert.ok(Math.hypot(NIGHT_5_PLACES.carStart.x - NIGHT_5_PLACES.clinkerAt.x,
-  NIGHT_5_PLACES.carStart.z - NIGHT_5_PLACES.clinkerAt.z) > 2500, 'bridge drive crosses the land');
+// NIGHT-5-ROADS: the carry to Clinker is about 1,400 m of road (it was 2,730 m from the gate), and the pot-light is up on the
+// bridge from the first metre of it.
+{
+  const from = bridgeStep.chapterStage.carStart;
+  const route = [from, ...bridgeStep.path.map(place => place.position)];
+  const metres = route.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - route[index].x, point.z - route[index].z), 0);
+  assert.ok(metres > 1300 && metres < 1500, 'the bridge road is about 1,400 m, not ' + Math.round(metres));
+  assert.ok(Math.hypot(from.x - NIGHT_5_PLACES.clinkerAt.x, from.z - NIGHT_5_PLACES.clinkerAt.z) > 700, 'the drive still crosses the land');
+  assert.ok(Math.hypot(from.x - NIGHT_5_PLACES.carStart.x, from.z - NIGHT_5_PLACES.carStart.z) > 1000,
+    'the drive starts partway along the road, not at the gate');
+  assert.ok(bridgeStep.pot && bridgeStep.farLamp && bridgeStep.blanket && bridgeStep.sceneLight, "Clinker's pot-light is up on the road");
+  assert.deepEqual(bridgeStep.farLamp, bridgeStep.pot, 'the far halo stands on the pot itself');
+  assert.equal(bridgeStep.chapterStage.positions[0].id, 'clinker', 'Clinker stands beside his pot while the car comes');
+}
 console.log('Night 5 gate, ember, bridge, aid, parley, tower and midnight passed.');
 
 function last(opening = world([], 2), setup = {}) {
@@ -361,6 +389,29 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
     assert.equal(ending(fireAnswer).lastNight.ending, 'alone');
   }
   assert.equal(ending(hearthHolds).ledger.stocks.embers, 2, 'the dawn bank advances without charging the hearth twice');
+  // NIGHT-5-COLD-ENDING: a lost hearth with the furnace's fire banked is one cold night, and the kiln holds thirty.
+  const lostHearth = finishLastNightFight(finishLastNightFight(last(world([], 4)), 'road', {stopped: true}), 'town',
+    {hearthSmothered: true});
+  const kiln = ending(decideLastNight(lostHearth, 'bank-his-fire'));
+  assert.equal(kiln.lastNight.ending, 'cold-night');
+  assert.equal(kiln.remembered, 'A cold night');
+  assert.equal(night5Remembered(kiln.ledger), 'A cold night');
+  assert.equal(kiln.ledger.stocks.embers, 30);
+  assert.deepEqual([kiln.page.embers, kiln.page.nights], [30, 30]);
+  assert.ok(marked(kiln, 'long-cold-ending/cold-night'));
+  assert.ok(!kiln.ledger.marks.some(id => id.startsWith('cold-road/')), 'a cold night sends no ember away');
+  for (const id of ['leave-his-fire', 'put-out-his-fire']) {
+    const left = ending(decideLastNight(lostHearth, id));
+    assert.equal(left.lastNight.ending, 'cold-town', 'with nothing banked a lost hearth is the cold town');
+    assert.equal(left.ledger.stocks.embers, 2, 'the cold town keeps its true count');
+  }
+  assert.equal(ending(decideLastNight(finishLastNightFight(last(world([], 1)), 'road', {stopped: true}), 'bank-his-fire'))
+    .lastNight.ending, 'cold-night', 'a hearth cold at midnight is also saved by a banked kiln');
+  // The pot carries the whole store: handed down, it leaves only Cinder's kept-back ember.
+  const handed = ending(decideLastNight(finishLastNightFight(last(world([], 5)), 'town', {hearthSmothered: true}),
+    'hand-down-last-lump'));
+  assert.equal(handed.lastNight.ending, 'cold-town');
+  assert.equal(handed.ledger.stocks.embers, 1);
 }
 
 {
@@ -419,5 +470,20 @@ const ending = state => finishLastNight(chooseLastNightEnding(state));
     assert.equal(discoverNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
     assert.equal(keepNight5Replay(candidate, retelling, comparison.replay.expected, {ownerId: id}).ok, false);
   }
+  // NIGHT-5-COLD-ENDING: the fifth ending is kept as a discovery like the others, and the Story Wall counts five.
+  assert.equal(NIGHT_5_ENDINGS_TOTAL, 5);
+  const kilnRun = seeLastNightChoices(decideLastNight(finishLastNightFight(finishLastNightFight(last(replayWorld), 'road',
+    {stopped: true}), 'town', {hearthSmothered: true}), 'bank-his-fire'), ['bank-his-fire']);
+  const kilnTelling = {...ending(kilnRun), savedAtStart: snapshot(comparison.profile)};
+  assert.equal(kilnTelling.lastNight.ending, 'cold-night');
+  const kilnFound = settleNight5(comparison.profile, kilnTelling, {pay: 80, ownerId});
+  assert.ok(kilnFound.changed);
+  assert.deepEqual(night5Record(kilnFound.profile).endings, [...night5Record(comparison.profile).endings, 'cold-night']);
+  assert.equal(night5Count(kilnFound.profile).endings, 3);
+  assert.deepEqual(kilnFound.profile.wasteland, first.profile.wasteland, 'the discovery pays nothing');
+  const kilnKept = keepNight5Replay(kilnFound.profile, kilnTelling, kilnFound.replay.expected, {ownerId});
+  assert.equal(kilnKept.ok, true, 'the cold night can be kept as the telling, like the other endings');
+  assert.ok(savedLedger(kilnKept.profile).marks.includes('long-cold-ending/cold-night'));
+  assert.equal(savedLedger(kilnKept.profile).stocks.embers, 30, 'the kiln holds thirty nights');
   assert.deepEqual(profile, before, 'input profile is never mutated');
 }

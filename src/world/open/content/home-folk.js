@@ -44,3 +44,23 @@ export const HOME_MARANS = Object.freeze([
   {name: 'Truffle', breed: 'marans', due: 28800}, {name: 'Cocoa', breed: 'marans', due: 28800},
 ]);
 export const HOME_CROSSBOW = Object.freeze({reach: 25, seconds: WEAPONS.crossbow.cooldown, damage: COMBAT_TUNING.armor.crossbow});
+
+// RADIO-HOME-KEEPERS: the posts the people who have moved in keep in a raid (docs/story/the-radio.md, section 8.4), and
+// what each does there. Numbers are the card's Design; the measurement may tune them. Behind `scablands-radio`.
+export const HOME_KEEPERS = Object.freeze({
+  // Without a warning the keepers set off when the raid does and stand at their posts this many seconds in.
+  toPostSeconds: 15,
+  // A rider's body this close to a post winds the keeper there (a tower's keeper counts from its foot).
+  hitMetres: 2.2, towerFoot: 1,
+  // Dot's van gets each keeper up once, this long after he sits down.
+  upSeconds: 5,
+  names: Object.freeze({finch: 'Finch', rook: 'Rook', wren: 'Wren', slack: 'Slack', 'mr-penny': 'Mr Penny',
+    growers: 'Marigold', dace: 'Dace', hetty: 'Hetty', lug: 'Lug'}),
+  cannon: Object.freeze({seconds: 8, litres: 20, keep: .25, beside: 2.2}),
+  thrower: Object.freeze({seconds: 8, reach: 26, blind: 3, basket: 12, beside: 2.2}),
+  mend: Object.freeze({seconds: 3}),
+  lug: Object.freeze({after: 12}),
+  // The carry after a raid won without the player's hand: round the coop on a ring, then the pond or the coop's door.
+  carry: Object.freeze({seconds: 8, ring: 4, lift: 1.7}),
+  marks: Object.freeze({graduated: 'home-ground/graduated', van: 'goodwill/dot/van'}),
+});

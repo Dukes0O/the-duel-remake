@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {pageSource as jobPage} from './everburn-job3.mjs';
+import {pageSource as jobPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 function inspectHollow() {
   const app = window.__qaApp, duel = app.duel, state = duel.state;
@@ -66,12 +67,12 @@ function inspectHollow() {
 
 export const hollowSource = `(${inspectHollow.toString()})()`;
 export async function run(context) {
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,scablands-realism,warlord-cards&harness=scablands-land');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,scablands-realism,warlord-cards&harness=scablands-land');
   await context.waitFor(jobPage('ready'), 'the memory-only menu', 60000);
   await context.evaluate(jobPage('prepare'));
   await context.waitFor(jobPage('yard'), 'the yard', 60000);
-  await context.evaluate(jobPage('start'));
-  await context.waitFor(jobPage('loaded'), 'Run Him Down and its art', 120000);
+  await context.evaluate(jobPage('start', EVERBURN_JOBS[2]));
+  await context.waitFor(jobPage('loaded', 'everburn-run-him-down'), 'Run Him Down and its art', 120000);
   const result = await context.evaluate(hollowSource);
   await context.screenshot('tin-road-hollow');
   await writeFile(join(context.outputDir, 'scablands-land.json'), JSON.stringify(result, null, 2) + '\n');

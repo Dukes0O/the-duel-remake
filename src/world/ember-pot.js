@@ -55,7 +55,30 @@ export function createLoosePot() {
   const pot = new THREE.Mesh(potGeometry(false), SOOT_IRON()); pot.name = 'Iron pot'; pot.castShadow = true; group.add(pot);
   const coalMaterial = createCoalMaterial(), coals = new THREE.Mesh(new THREE.CircleGeometry(.31, 16), coalMaterial);
   coals.name = 'Ember coals'; coals.rotation.x = -Math.PI / 2; coals.position.y = .34; group.add(coals);
-  group.userData.update = (seconds, heat) => { coalMaterial.uniforms.uTime.value = seconds; coalMaterial.uniforms.uHeat.value = heat; };
+  // NIGHT-5-COLD-ENDING round 2: a pot that is told how many embers it holds (`update(seconds, heat, count)`) shows one
+  // glowing lump on the coal bed for each (up to five) and a low flame that grows with the count. Told nothing, it is the
+  // plain pot it always was (the forge's hook pot, the kiln's pot at the hearth).
+  const lumpMaterial = new THREE.MeshBasicMaterial({color: 0xff6a1c, toneMapped: false}), lumpGeometry = new THREE.IcosahedronGeometry(.085, 1);
+  const lumps = [[.09, .03], [-.13, -.07], [.02, -.16], [-.08, .15], [.15, -.12]].map(([x, z], index) => {
+    const lump = new THREE.Mesh(lumpGeometry, lumpMaterial); lump.name = 'Ember lump ' + (index + 1);
+    lump.position.set(x, .385, z); lump.scale.set(1, .72, 1); lump.visible = false; group.add(lump); return lump;
+  });
+  const flameMaterial = createFlameMaterial(), standing = new THREE.PlaneGeometry(1, 1); standing.translate(0, .5, 0);
+  const flame = new THREE.Mesh(standing, flameMaterial); flame.name = 'Flame over the loose pot'; flame.position.y = .38;
+  flame.renderOrder = 3; flame.frustumCulled = false; flame.visible = false;
+  flame.onBeforeRender = () => { flameMaterial.uniforms.uSeed.value = .47; flameMaterial.uniformsNeedUpdate = true; };
+  group.add(flame);
+  const cool = new THREE.Color(0x6a1a08), hot = new THREE.Color(0xffa23c);
+  group.userData.update = (seconds, heat, count) => {
+    coalMaterial.uniforms.uTime.value = seconds; coalMaterial.uniforms.uHeat.value = heat;
+    const held = Number.isFinite(count) ? Math.max(0, Math.min(lumps.length, Math.round(count))) : 0;
+    lumps.forEach((lump, index) => { lump.visible = index < held && heat > .04; });
+    lumpMaterial.color.copy(cool).lerp(hot, Math.max(0, Math.min(1, heat)) * (.9 + .1 * Math.sin(seconds * 3.1)));
+    flameMaterial.uniforms.uTime.value = seconds;
+    flame.visible = held > 0 && heat > .04;
+    const lick = (.1 + .1 * Math.min(held, 5)) * (.85 + .25 * Math.abs(Math.sin(seconds * 5.3)));
+    flame.scale.set(.2 + .06 * Math.min(held, 5), lick, 1);
+  };
   return group;
 }
 

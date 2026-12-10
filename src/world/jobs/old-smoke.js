@@ -107,7 +107,7 @@ function pointAt(path, metres) {
     heading: headingOf(b.x - a.x, b.z - a.z), index};
 }
 
-// def is the chase actor from src/world/jobs/everburn.js: its path and its legs
+// def is the chase actor from tools/fixtures/everburn-parts.mjs: its path and its legs
 // (door and the waypoint where the leg's ground begins) and, optionally, gateWaypoint,
 // the place on the path that is Tin Town's gate. Without it there are no gate facts.
 export function createFurnace(def, difficulty = 'medium') {
