@@ -247,7 +247,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.controlLines ?? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, flameWait = 0, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
   const borerKeys = step?.kind === 'mesa-bore' ? readBorerKeyNames(controlOptions) : null;
@@ -393,13 +393,19 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const nearbyBlock = step?.gasLoad && job.stepState?.gasLoaded && finitePoint(player) && !onFoot &&
     (step.barriers ?? []).some(barrier => !(job.stepState?.burntBarricades ?? []).includes(barrier.id) &&
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
-  if (nearbyBlock) next.line = flame
+  // DAY-3-BURN-WAIT-SHOWN: while the flame recharges the car can only wait, and Bess's gas drains meanwhile. Say that the wait is the
+  // recharge, how long is left, and what to press, in the words the weapon button uses ("Ns"), where the player is looking.
+  const recharging = Number.isFinite(flameWait) && flameWait > 0 ? Math.ceil(flameWait) : 0;
+  const rechargeLine = flame ? `The flamethrower is recharging: ${recharging} s. Press ${flame} again when it is ready.`
+    : `The flamethrower is recharging: ${recharging} s.`;
+  if (nearbyBlock) next.line = recharging ? rechargeLine : flame
     ? `Burn the block: get within 9 m and hold ${flame}.` : 'Get within 9 m to burn the block.';
   // DAY-3-BRIDGE-FIGHT: a rider the player hit charges the car until its run is over, and R puts a lost car back on the road.
   if (step?.kind === 'day-3-road' && !onFoot && job.stepState?.gasLoaded) {
     const charging = (step.gasRaiders ?? []).some(def => def.turnsOnCar && worldJob.actors?.some(actor =>
       actor.id === def.id && actor.turnedOnCar && !actor.leaving && actor.health > 0));
-    if (charging) next.line = flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
+    if (charging) next.line = recharging ? `An Ash rider is coming for your car. ${rechargeLine}`
+      : flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
       : 'An Ash rider is coming for your car. Burn him to send him off.';
     const recover = controlNames?.recover ?? 'R';
     if (worldJob.day3Lost) next.line = recover ? `Press ${recover} to put the car back on the road behind Bess.`
@@ -782,7 +788,8 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
     {missing: unassignedControlText('Spray water')}) : undefined;
   const night1RiderTell = activeNight1RiderWarning(state)?.roadRider.attack.kind ?? false;
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, stageTimeSec: state.stageTimeSec, controlOptions: options});
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, stageTimeSec: state.stageTimeSec,
+    flameWait: state.combat?.cooldowns?.flamethrower ?? 0, controlOptions: options});
 }
 
 export function createWorldHud({host, app = null, picture = null}) {
