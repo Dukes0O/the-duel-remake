@@ -29,6 +29,6 @@ export function jobBodyOf(actor) {
 export const passableReason = actor => typeof actor?.passable === 'string' && actor.passable.length ? actor.passable : null;
 
 // Things meant to give way keep their own rules and are never passable: a cactus, a small tree or a sign's post is knocked down or obliterated by
-// the car (src/destructibles.js `roadsideScenery`), and a rock in the Deep is pushed aside (src/deep/deep-rocks.js `rockContact`, `pushKeeps`).
+// the car (src/destructibles.js `roadsideScenery`), and a rock in the Deep is pushed aside (the Deep's own rock rules, `rockContact` and `pushKeeps`).
 // tools/test-job-solids.mjs reads each rule and fails when one stops being what this table says.
 export const GIVES_WAY = Object.freeze({cactus: 'breaks', 'small tree': 'breaks', 'sign post': 'breaks', 'deep rock': 'pushes'});
