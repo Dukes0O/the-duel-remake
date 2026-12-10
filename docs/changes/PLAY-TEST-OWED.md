@@ -144,3 +144,17 @@ WALK-SOLIDS-HAND-WALKS, more:
   tool teleports the fighter and holds W for about two seconds, so it can judge a prop of a few metres but not a long
   or built structure (bridge truss, depot, Scrapdome yard, Home Ground's built yard, which also needs a yard that
   this throwaway save does not have). Those need a person walking them, or a longer scripted route.
+
+
+## 7. Third sitting: the Boneyard wrecks and the long and built structures
+
+**Method (new).** A walker is placed beside each structure and walks straight lines past and into it, one line every 1.5 to 8 m, with real W key presses and the first-person view. The tool records the walker's path every 60 ms. A line counts as a pass-through only if the walker's body sits inside a drawn solid cell (taller than 0.6 m, tilted cells included) for more than a moment. Maps are in `docs/board/looks/walk-solids-hand-walks/` (dark = solid cells, green = walked free, red = stopped against it, magenta = inside a solid). The sweep script is `tools/solid-sweep-walk.mjs`.
+
+**Verdict: no walker passes through anything that was swept.**
+
+- Boneyard north-6 and east-5, east-6: 17 and 19 lines each. Every line that met the pile stopped at its edge. Pictures `boneyard-north-cowling-walker-stopped.jpg` and `boneyard-east-hull-walker-stopped.jpg` show the walker held against an engine drum and a hull. The earlier "walked along the whole length" result came from starting the walker inside the pile, which is not a real route.
+- Girder Bridge (30 lines): 5 stopped at the west pier. The rest walked in the gaps between thin truss struts, under the deck. Two early flags were cells over the walker's head, not in his body; the two thick blocks at the gorge floor stop him.
+- The Pipe (21 lines), the Steps (11), Mall (16, all stopped at the wall), Tin Town sheds (15), glasshouse (18), radio hill (14), bus ring (17): none inside a solid. Where the walker goes through a gap, the gap is a drawn doorway or space between pieces.
+- Home Ground, memory-only save with the yard built (fence, coop, shed, hut, tower, tank, greenhouse, ditch): 51 lines outside and inside. The fence and every building stop the walker. None inside a solid.
+
+**What this tool cannot judge.** Thin diagonal struts (Girder Bridge trusses, Everburn gantries) have gaps a walker fits through; whether those gaps look right against the picture is a look, not a walk. Things above head height are skipped on purpose. Home Ground's kiosk, trench and sawpit were not placed in my save (the kiosk and sawpit need a timber run in progress), so they are not swept. Mrs Vane's kiosk and depot, the mission lookout, the Dry Pump, the Night 1 barricades and the salt riders' lean-to were not swept either: they are not in the walking grid in a fresh open-roam world.
