@@ -378,7 +378,13 @@ async function cli(argv) {
       return 0;
     }
     if (command === 'release' && rest[0]) { const result = await release(rest[0]); console.log(result.released ? `released: ${rest[0]}` : `${rest[0]} held nothing`); return 0; }
-    if (command === 'status') { console.log(describe(await status())); return 0; }
+    if (command === 'status') {
+      console.log(describe(await status()));
+      // Which file this read, so two lines that see different schedules can tell at once.
+      let written = 'not there yet'; try { written = clock(statSync(scheduleFile()).mtimeMs); } catch { /* none */ }
+      console.log('schedule file: ' + scheduleFile() + ' (written ' + written + (process.env.LAPTOP_TURN_FILE ? ', set by LAPTOP_TURN_FILE' : '') + ')');
+      return 0;
+    }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
     'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');
