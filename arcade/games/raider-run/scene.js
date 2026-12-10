@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import {BOSSES, CAR, FIELD, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
 import {createAssets} from './assets.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const POINT = .3;
 const wx = x => (x - FIELD.width / 2) * POINT, wz = y => (y - FIELD.height / 2) * POINT;
@@ -19,7 +20,7 @@ const TILT = THREE.MathUtils.degToRad(25), FOV = 38;
 // How much bigger than its own size each thing is drawn. On a field this wide a car at its own size is a speck, so the
 // cars, raiders and people are drawn about one and a half to two times their hit boxes (a shooter's sprites are larger
 // than what hits them; the bosses are already as big as their parts).
-const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.3, person: 3.6, gunship: 2.8});
+const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.6, person: 3.6, gunship: 2.8});
 // Each stage's ground: its picture and tint, the banks at its sides, its light, and the haze far off.
 const LANDS = Object.freeze({
   wash: {ground: 'pebbles', tint: 0xd0c8b8, tile: 30, bank: 'rock', bankTint: 0xb09a84, middle: null, sun: 0xffe2b8, haze: 0xb8a890, props: 'boulders'},
@@ -48,6 +49,9 @@ function macroTexture(name) {
     g.addColorStop(0, colour); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   });
+  // On the Wash, a veil of the riverbed's sand over the whole pebble picture first, so its pebbles sit back and are
+  // never the raiders' size and tone.
+  if (name === 'wash') { ctx.fillStyle = 'rgba(150,128,100,.42)'; ctx.fillRect(0, 0, size, size); }
   const dark = {wash: 'rgba(40,30,20,.32)', salt: 'rgba(120,110,100,.18)', ash: 'rgba(8,6,6,.45)', road: 'rgba(60,40,24,.3)'}[name];
   const light = {wash: 'rgba(220,204,170,.22)', salt: 'rgba(255,255,255,.2)', ash: 'rgba(120,96,80,.14)', road: 'rgba(230,200,160,.28)'}[name];
   for (let i = 0; i < 26; i++) blob(rand() * size, rand() * size, 40 + rand() * 110, i % 2 ? dark : light);
@@ -73,6 +77,47 @@ function macroTexture(name) {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   return texture;
+}
+
+// A light rim round a raider: each mesh drawn again a little larger, back faces only, in pale sand, so a dark bike or
+// bunker keeps its own outline on dark ground. One material for each thickness, so they share a shader.
+const RIM = 0xf2dcb0;
+const rimMaterials = new Map();
+function rimMaterial(thickness) {
+  if (!rimMaterials.has(thickness)) {
+    const material = new THREE.MeshBasicMaterial({color: RIM, side: THREE.BackSide, toneMapped: false});
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
+        `vec3 transformed = vec3(position) + normalize(normal) * ${thickness.toFixed(3)};`);
+    };
+    material.customProgramCacheKey = () => 'rim-' + thickness;
+    rimMaterials.set(thickness, material);
+  }
+  return rimMaterials.get(thickness);
+}
+// Melds a shape built in code from many small pieces (none with a picture on it) into one mesh for each material, and,
+// given a thickness, one rim round all of it, so a raider or a boss's frame costs a few draw calls.
+function meld(object, rim = 0) {
+  object.updateMatrixWorld(true);
+  const inverse = object.matrixWorld.clone().invert(), byMaterial = new Map(), all = [];
+  object.traverse(item => {
+    if (!item.isMesh) return;
+    const geometry = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone();
+    for (const name of Object.keys(geometry.attributes)) if (name !== 'position' && name !== 'normal') geometry.deleteAttribute(name);
+    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, item.matrixWorld));
+    if (!byMaterial.has(item.material)) byMaterial.set(item.material, []);
+    byMaterial.get(item.material).push(geometry);
+    all.push(geometry);
+  });
+  const out = new THREE.Group();
+  for (const [material, list] of byMaterial) {
+    const mesh = new THREE.Mesh(mergeGeometries(list), material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    out.add(mesh);
+  }
+  if (rim) { const hull = new THREE.Mesh(mergeGeometries(all), rimMaterial(rim)); hull.userData.plain = true; out.add(hull); }
+  out.position.copy(object.position);
+  return out;
 }
 
 export function createScene(win, doc) {
@@ -192,7 +237,8 @@ export function createScene(win, doc) {
   function ownMaterials(object) {
     const list = [];
     object.traverse(item => {
-      if (!item.isMesh) return;
+      // A rim or a dust tail keeps the one shared material: a hit lights the body, not them.
+      if (!item.isMesh || item.userData.plain) return;
       item.material = [item.material].flat().map(material => { const own = material.clone(); own.userData.base = own.color?.clone(); list.push(own); return own; });
       if (item.material.length === 1) item.material = item.material[0];
     });
@@ -219,53 +265,138 @@ export function createScene(win, doc) {
   const skin = new THREE.MeshStandardMaterial({color: 0xc89070, roughness: .8});
   const box = (w, h, d, material, x = 0, y = 0, z = 0) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; return mesh; };
   // Weathered planks, as the Rustwall's, drawn once on a canvas: grey-brown boards with dark gaps, nail heads and rust
-  // runs. `planks(across, up)` is a material with the boards repeated that many times on each face.
-  let plankPicture = null;
-  const planks = (across, up) => {
-    if (!plankPicture) {
-      const canvas = doc.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-      let seed = 71;
-      const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      for (let row = 0; row < 8; row++) {
-        const y = row * 32, tone = 92 + Math.floor(rand() * 40);
-        ctx.fillStyle = `rgb(${tone + 18},${tone + 6},${tone - 10})`;
-        ctx.fillRect(0, y, 256, 32);
-        for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(40,30,22,${.08 + rand() * .12})`; ctx.fillRect(rand() * 256, y + rand() * 30, 20 + rand() * 60, 1 + rand() * 2); }
-        ctx.fillStyle = 'rgba(20,14,10,.85)'; ctx.fillRect(0, y + 30, 256, 2);
-        const joint = Math.floor(rand() * 200) + 28;
-        ctx.fillRect(joint, y, 2, 32);
-        ctx.fillStyle = '#2a2420';
-        for (const nx of [6, joint - 6, joint + 8, 248]) { ctx.beginPath(); ctx.arc(nx, y + 10, 1.6, 0, 7); ctx.arc(nx, y + 22, 1.6, 0, 7); ctx.fill(); }
-        ctx.fillStyle = 'rgba(130,60,24,.35)';
-        for (const nx of [6, joint - 6, joint + 8, 248]) ctx.fillRect(nx - 1, y + 12, 2, 8 + rand() * 14);
+  // runs. `planks(across, up)` is a material with the boards repeated that many times on each face; `planks(across, up,
+  // true)` is the same boards under old red paint, faded and flaking off to the wood.
+  const plankPictures = new Map();
+  const plankPicture = painted => {
+    if (plankPictures.has(painted)) return plankPictures.get(painted);
+    const canvas = doc.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    let seed = 71;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let row = 0; row < 8; row++) {
+      const y = row * 32, tone = 92 + Math.floor(rand() * 40);
+      ctx.fillStyle = `rgb(${tone + 18},${tone + 6},${tone - 10})`;
+      ctx.fillRect(0, y, 256, 32);
+      if (painted) {
+        // The paint, a little different on each board, faded paler towards the top where the sun has had it.
+        const fade = rand() * .25;
+        ctx.fillStyle = `rgba(${Math.round(150 + fade * 60)},${Math.round(62 + fade * 50)},${Math.round(46 + fade * 40)},.9)`;
+        ctx.fillRect(0, y, 256, 30);
+        // Flakes where it has come off and the grey wood shows.
+        for (let i = 0; i < 16; i++) { ctx.fillStyle = `rgba(${tone + 18},${tone + 6},${tone - 10},${.6 + rand() * .4})`;
+          ctx.beginPath(); ctx.ellipse(rand() * 256, y + 4 + rand() * 24, 3 + rand() * 12, 1.5 + rand() * 4, 0, 0, 7); ctx.fill(); }
       }
-      plankPicture = new THREE.CanvasTexture(canvas);
-      plankPicture.colorSpace = THREE.SRGBColorSpace;
-      plankPicture.wrapS = plankPicture.wrapT = THREE.RepeatWrapping;
+      for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(40,30,22,${.08 + rand() * .12})`; ctx.fillRect(rand() * 256, y + rand() * 30, 20 + rand() * 60, 1 + rand() * 2); }
+      ctx.fillStyle = 'rgba(20,14,10,.85)'; ctx.fillRect(0, y + 30, 256, 2);
+      const joint = Math.floor(rand() * 200) + 28;
+      ctx.fillRect(joint, y, 2, 32);
+      ctx.fillStyle = '#2a2420';
+      for (const nx of [6, joint - 6, joint + 8, 248]) { ctx.beginPath(); ctx.arc(nx, y + 10, 1.6, 0, 7); ctx.arc(nx, y + 22, 1.6, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(130,60,24,.35)';
+      for (const nx of [6, joint - 6, joint + 8, 248]) ctx.fillRect(nx - 1, y + 12, 2, 8 + rand() * 14);
     }
-    const map = plankPicture.clone();
+    const picture = new THREE.CanvasTexture(canvas);
+    picture.colorSpace = THREE.SRGBColorSpace;
+    picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
+    plankPictures.set(painted, picture);
+    return picture;
+  };
+  const planks = (across, up, painted = false) => {
+    const map = plankPicture(painted).clone();
     map.repeat.set(across, up);
     map.needsUpdate = true;
     return new THREE.MeshStandardMaterial({map, roughness: .95});
   };
   const cylinder = (r, h, material, x = 0, y = 0, z = 0, sides = 12) => { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, sides), material); mesh.position.set(x, y, z); mesh.castShadow = true; return mesh; };
   const wheel = (x, z, r = .34) => { const mesh = cylinder(r, .18, tyre, x, r, z); mesh.rotation.z = Math.PI / 2; return mesh; };
-  // A raider's bike: there is no bike model, so it is a code shape (the card's "The art").
+  const leather = new THREE.MeshStandardMaterial({color: 0x4a3426, roughness: .85});
+  const bone = new THREE.MeshStandardMaterial({color: 0xd8ccb0, roughness: .6});
+  const sandbag = new THREE.MeshStandardMaterial({color: 0xa89068, roughness: 1, flatShading: true});
+  const plate = new THREE.MeshStandardMaterial({color: 0x5c5852, roughness: .55, metalness: .6, flatShading: true});
+  const drab = new THREE.MeshStandardMaterial({color: 0x5e6046, roughness: .8, metalness: .2});
+  const fuel = new THREE.MeshStandardMaterial({color: 0x9a6a3a, roughness: .7, metalness: .3});
+  // A rocket pod's face: its tubes' dark mouths in a drab disc, drawn once.
+  let tubeMaterial = null;
+  function tubes() {
+    if (!tubeMaterial) {
+      const canvas = doc.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#5e6046'; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#141210';
+      for (const [x, y] of [[32, 32], ...Array.from({length: 6}, (_, i) => [32 + Math.cos(i / 6 * Math.PI * 2) * 19, 32 + Math.sin(i / 6 * Math.PI * 2) * 19])]) {
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      tubeMaterial = new THREE.MeshStandardMaterial({map, roughness: .8});
+    }
+    return tubeMaterial;
+  }
+  // The dust a raider throws up behind it: a pale streak on the ground, thick at the back wheel and gone a bike's length
+  // behind. Drawn once on a canvas and shared.
+  let dustMaterial = null;
+  function dust(width, length) {
+    if (!dustMaterial) {
+      const canvas = doc.createElement('canvas');
+      canvas.width = 64; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const along = ctx.createLinearGradient(0, 0, 0, 256);
+      along.addColorStop(0, 'rgba(220,200,165,0)'); along.addColorStop(.5, 'rgba(226,206,172,.4)'); along.addColorStop(1, 'rgba(236,220,190,.85)');
+      ctx.fillStyle = along; ctx.fillRect(0, 0, 64, 256);
+      // Soft at the sides.
+      ctx.globalCompositeOperation = 'destination-in';
+      const across = ctx.createLinearGradient(0, 0, 64, 0);
+      across.addColorStop(0, 'rgba(0,0,0,0)'); across.addColorStop(.5, 'rgba(0,0,0,1)'); across.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = across; ctx.fillRect(0, 0, 64, 256);
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      dustMaterial = new THREE.MeshBasicMaterial({map, transparent: true, depthWrite: false, toneMapped: false});
+    }
+    // Laid flat, the picture's foot (its thick end) is at the plane's +z end, which sits at the back wheel.
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2), dustMaterial);
+    plane.position.set(0, .12, -length / 2);
+    plane.userData.plain = true;
+    plane.renderOrder = 1;
+    return plane;
+  }
+  // A raider's bike: there is no bike model, so it is a code shape (the card's "The art"): a long low frame, a red tank,
+  // a rider in leathers leaning over the bars with a bone-white helmet, a light rim round it all and a dust tail behind.
+  // Its front is +z.
+  let bikeBody = null;
   function bike() {
     const group = new THREE.Group();
-    group.add(wheel(0, .8), wheel(0, -.8), box(.22, .3, 1.5, iron, 0, .6, 0), box(.5, .18, .5, rust, 0, .82, -.15),
-      box(.9, .08, .08, iron, 0, 1.1, .55), box(.5, .55, .32, raiderRed, 0, 1.25, -.2), box(.26, .26, .26, skin, 0, 1.62, -.12));
-    group.scale.setScalar(SCALE.bike);
-    return group;
+    if (bikeBody) { group.add(bikeBody.clone(), dust(1.1, 2.6).translateZ(-1)); group.scale.setScalar(SCALE.bike); return group; }
+    const body = new THREE.Group();
+    const lean = (mesh, x) => { mesh.rotation.x = x; return mesh; };
+    body.add(wheel(0, 1, .4), wheel(0, -1, .42),
+      box(.24, .22, 2, iron, 0, .62, 0),                       // the frame
+      box(.4, .34, .5, iron, 0, .52, -.1),                     // the engine
+      box(.44, .26, .66, raiderRed, 0, .9, .38),               // the tank
+      box(.36, .12, .64, tyre, 0, .86, -.3),                   // the seat
+      box(.34, .07, .6, rust, 0, .82, -1),                     // the back mudguard
+      lean(box(.08, .08, .9, iron, 0, .8, .8), -.7),           // the fork
+      box(1, .07, .07, iron, 0, 1.18, .9),                     // the bars
+      cylinder(.07, 1.1, rust, .3, .45, -.45).rotateX(Math.PI / 2), // the exhaust
+      lean(box(.5, .66, .34, leather, 0, 1.34, -.12), .55),     // the rider's back, leaning on
+      box(.56, .16, .3, raiderRed, 0, 1.6, .1),                // a red scarf on the shoulders
+      lean(box(.12, .12, .62, leather, -.3, 1.36, .5), .35), lean(box(.12, .12, .62, leather, .3, 1.36, .5), .35), // arms
+      box(.14, .5, .16, leather, -.26, .78, -.18), box(.14, .5, .16, leather, .26, .78, -.18), // legs
+      new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 8), bone).translateY(1.74).translateZ(.24)); // the helmet
+    bikeBody = meld(body, .05);
+    return bike();
   }
-  // A turret on the ground: a bunker of rusted plate with The Duel's own Gunn turret on it.
+  // A turret on the ground: The Duel's own Gunn turret in a ring of sandbags, two courses high, on a rusted plate, with
+  // a light rim so it keeps its shape on any ground.
   function turret() {
-    const group = new THREE.Group();
-    group.add(cylinder(2.1, 1, rust, 0, .5, 0, 8), cylinder(1.6, .3, iron, 0, 1.1, 0, 8));
+    const group = new THREE.Group(), bunker = new THREE.Group();
+    const bags = (r, y) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .42, 5, 11).rotateX(Math.PI / 2), sandbag);
+      ring.scale.y = .8; ring.position.y = y; ring.castShadow = ring.receiveShadow = true; return ring; };
+    bunker.add(cylinder(2.3, .2, rust, 0, .1, 0, 10), bags(1.9, .42), bags(1.75, 1.02), cylinder(1.4, .3, iron, 0, .5, 0, 10));
+    group.add(meld(bunker, .06));
     const head = model('turret', 2.6);
-    head.position.y = 1.2;
+    head.position.y = .7;
     group.add(head);
     group.userData.head = head;
     group.scale.setScalar(SCALE.turret);
@@ -356,17 +487,48 @@ export function createScene(win, doc) {
     const at = (part, object) => { object.position.set(part.dx * POINT, 0, part.dy * POINT); group.add(object); parts.set(part.id, object); };
     // A part's own size on the ground, in metres, from its hit box.
     const size = part => [part.halfWidth * 2 * POINT, part.halfHeight * 2 * POINT];
-    // A gun pod: an armoured box on the boss with The Duel's Gunn turret on top, as big as its hit box.
-    const pod = (part, lift = 2) => {
-      const [w, d] = size(part), p = new THREE.Group();
-      p.add(box(w * .8, 2.4, d * .8, rust, 0, lift + 1.2, 0), box(w * .62, .4, d * .62, iron, 0, lift + 2.6, 0));
+    // A gun mount out on the boss's outriggers, each with its own shape, as big as its hit box: a ring of sandbags round
+    // The Duel's Gunn turret, a plated cupola with twin barrels, or a bolted drum with the turret on its lid. It stands
+    // on a rusted plate `lift` up, where the trusses hold it.
+    const mount = (part, style, lift) => {
+      const [w, d] = size(part), r = Math.min(w, d) * .42, p = new THREE.Group();
+      let gun = false;
+      p.add(cylinder(r * 1.08, .3, rust, 0, lift, 0, 10));
       const head = model('turret', w * .5 / .97);
-      head.position.y = lift + 2.8;
-      p.add(head);
-      return p;
+      if (style === 0) {
+        const bags = (radius, y) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, .55, 5, 13).rotateX(Math.PI / 2), sandbag);
+          ring.scale.y = .8; ring.position.y = y; return ring; };
+        p.add(bags(r * .9, lift + .55), bags(r * .8, lift + 1.25));
+        head.position.y = lift + .3;
+        gun = true;
+      } else if (style === 1) {
+        p.add(cylinder(r * .9, .6, rust, 0, lift + .45, 0, 12));
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(r * .82, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), plate);
+        dome.position.y = lift + .7;
+        p.add(dome, box(r * .7, .5, r * .5, iron, 0, lift + .9 + r * .55, r * .35));
+        for (const side of [-1, 1]) p.add(cylinder(.22, r * 1.3, iron, side * r * .22, lift + .9 + r * .4, r * 1.05, 8).rotateX(Math.PI / 2));
+      } else {
+        p.add(cylinder(r * .78, 2.2, rust, 0, lift + 1.25, 0, 9), cylinder(r * .84, .3, iron, 0, lift + .4, 0, 9), cylinder(r * .84, .3, iron, 0, lift + 2.2, 0, 9));
+        for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * Math.PI * 2; p.add(box(.3, .3, .3, iron, Math.sin(a) * r * .86, lift + 1.3, Math.cos(a) * r * .86)); }
+        head.position.y = lift + 2.35;
+        gun = true;
+      }
+      const melded = meld(p);
+      if (gun) melded.add(head);
+      return melded;
+    };
+    // An open truss of two thin rusted rods with ties between them, from `x0` out to `x1`, `lift` up, at depth `z`: the
+    // ground shows through it.
+    const truss = (x0, x1, lift, z, gap = 1.4) => {
+      const t = new THREE.Group(), long = Math.abs(x1 - x0), mid = (x0 + x1) / 2;
+      for (const side of [-1, 1]) t.add(cylinder(.16, long, rust, mid, lift, z + side * gap / 2, 6).rotateZ(Math.PI / 2));
+      const ties = Math.max(2, Math.round(long / 2.5));
+      for (let i = 0; i <= ties; i++) t.add(box(.16, .16, gap, iron, x0 + (x1 - x0) * i / ties, lift, z));
+      return meld(t);
     };
     // A war rig: the Longhaul towing the convoy tanker on its A-frame (the Longhaul in front, towards the player),
-    // the pair as long as `depth`, with iron rails along the tanker's sides.
+    // the pair as long as `depth`. `top` is the height of the tanker's back.
+    let top = 0;
     const rig = (x, depth) => {
       const r = new THREE.Group();
       const truck = model('truck', 1), tanker = model('tanker', 1);
@@ -378,7 +540,7 @@ export function createScene(win, doc) {
         object.scale.setScalar(scale);
         const b = boxOf(object), centre = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
         object.position.set(-centre.x, -b.min.y, back - b.min.z);
-        if (object === tanker) for (const side of [-1, 1]) r.add(box(.5, 1.6, size.z * .8, iron, side * (size.x / 2 + .3), 1.6, back + size.z / 2));
+        if (object === tanker) top = Math.max(top, size.y);
         back += size.z;
         r.add(object);
       }
@@ -386,46 +548,76 @@ export function createScene(win, doc) {
       return r;
     };
     if (kind === 'rig' || kind === 'doubleRig') {
-      const pods = def.parts.filter(part => part.id !== 'core');
-      const depth = def.halfHeight * 2 * POINT;
-      if (kind === 'rig') group.add(rig(0, depth * .95));
-      else for (const side of [-1, 1]) group.add(rig(side * 14.4, depth * .85));
-      // Beams from the rig out to each pod.
-      for (const part of pods) group.add(box(Math.abs(part.dx * POINT) + 2, .7, 2.2, iron, part.dx * POINT / 2, 3, part.dy * POINT));
+      const depth = def.halfHeight * 2 * POINT, double = kind === 'doubleRig', rigs = double ? [-14.4, 14.4] : [0];
+      for (const x of rigs) group.add(rig(x, depth * (double ? .85 : .95)));
+      const lift = double ? 4.5 : 2.5;
+      let style = 0;
       for (const part of def.parts) {
+        const x = part.dx * POINT, z = part.dy * POINT, [w, d] = size(part);
         if (part.id === 'core') {
-          const [w, d] = size(part), core = new THREE.Group();
-          // The gun deck on the tanker's back, small enough that the Longhaul and the tanker show round it.
-          core.add(box(w * .42, 2.4, d * .5, rust, 0, 6, 0), box(w * .26, 1.2, d * .3, iron, 0, 7.8, 0), cylinder(.5, d * .45, iron, 0, 7.8, d * .28).rotateX(Math.PI / 2));
-          at(part, core);
-        } else at(part, pod(part, kind === 'rig' ? 2.5 : 4.5));
+          // The gun deck: a plated cupola with twin guns on the tanker's back (between the two tankers, on the double
+          // rig, slung on trusses), small enough that the Longhaul's cab and the round tank show round it.
+          const core = new THREE.Group(), r = Math.min(w, d) * .16, y = top + .1;
+          if (double) for (const side of [-1, 1]) group.add(truss(rigs[0], rigs[1], y, z + side * r * 1.1, .9));
+          core.add(cylinder(r * 1.15, .35, iron, 0, y + .15, 0, 12), cylinder(r * 1.05, .7, rust, 0, y + .6, 0, 12));
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(r * .95, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), plate);
+          dome.position.y = y + .9;
+          core.add(dome);
+          for (const side of [-1, 1]) core.add(cylinder(.3, r * 1.6, iron, side * r * .3, y + 1 + r * .4, r * 1.2, 8).rotateX(Math.PI / 2));
+          at(part, meld(core));
+        } else {
+          // Out from the nearest rig to the mount.
+          const from = rigs.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a));
+          group.add(truss(from, x, lift + .15, z));
+          at(part, mount(part, style++ % 3, lift));
+        }
       }
     } else if (kind === 'gunship') {
       const heli = model('heli', SCALE.gunship);
       group.add(heli);
       for (const part of def.parts) {
-        const [w, d] = size(part), p = new THREE.Group();
-        if (part.id === 'tail') p.add(box(w * .7, 1.6, d * .8, iron, 0, 4.2, 0));
-        else if (part.id === 'core') p.add(box(w * .7, 1.6, d * .6, raiderRed, 0, 1.4, 2));
-        else {
-          // A stub wing out to a gun pod under it.
-          p.add(box(Math.abs(part.dx * POINT), .4, 2.4, iron, -Math.sign(part.dx) * Math.abs(part.dx * POINT) / 2, 3.4, 0));
-          p.add(box(w * .5, 1.8, d * .7, iron, 0, 2.6, 0));
-          for (const side of [-.25, .25]) p.add(cylinder(.3, d * .6, iron, side * w * .5, 2.6, d * .55).rotateX(Math.PI / 2));
+        const [w, d] = size(part), p = new THREE.Group(), x = part.dx * POINT;
+        if (part.id === 'tail') {
+          // A long fuel tank slung under the tail boom on two straps.
+          const tank = cylinder(w * .3, d * .85, fuel, 0, 1.6, 0, 14).rotateX(Math.PI / 2);
+          p.add(tank);
+          for (const k of [-.28, .28]) p.add(cylinder(w * .32, .3, iron, 0, 1.6, k * d, 14).rotateX(Math.PI / 2), box(.2, 1.6, .2, iron, 0, 2.8, k * d));
+          p.add(cylinder(w * .31, .5, raiderRed, 0, 1.6, d * .05, 14).rotateX(Math.PI / 2));
+        } else if (part.id === 'core') {
+          // A gun gondola slung under the nose on a boom and two long cables: a rusted tub, a gunner in it and twin guns.
+          // It hangs low, so from the camera it shows clear of the canopy.
+          const ahead = d * .6, y = -4.4;
+          p.add(box(.6, .5, ahead, iron, 0, 1, ahead / 2), cylinder(.08, 5.2, iron, -.5, y + 3, ahead), cylinder(.08, 5.2, iron, .5, y + 3, ahead));
+          p.add(cylinder(w * .13, 1.1, rust, 0, y, ahead, 9));
+          const rail = new THREE.Mesh(new THREE.TorusGeometry(w * .13, .1, 4, 16).rotateX(Math.PI / 2), iron);
+          rail.position.set(0, y + .6, ahead);
+          p.add(rail, box(.7, .8, .5, leather, 0, y + .8, ahead - .3));
+          p.add(new THREE.Mesh(new THREE.SphereGeometry(.32, 10, 6), bone).translateY(y + 1.4).translateZ(ahead - .2));
+          for (const side of [-1, 1]) p.add(cylinder(.14, 2.6, iron, side * .3, y + .7, ahead + w * .13 + .8, 8).rotateX(Math.PI / 2));
+        } else {
+          // A stub wing out from the body to a rocket pod hung under its tip: the pod's face shows its tubes.
+          const wing = box(Math.abs(x), .3, 2.2, drab, -x / 2, 3.2, 0);
+          const pod = cylinder(w * .18, d * .8, drab, 0, 2.2, 0, 12).rotateX(Math.PI / 2);
+          const face = new THREE.Mesh(new THREE.CircleGeometry(w * .18, 12), tubes());
+          face.position.set(0, 2.2, d * .4 + .02);
+          p.add(wing, pod, face, box(.3, .8, d * .3, iron, 0, 2.8, 0), cylinder(w * .19, .5, raiderRed, 0, 2.2, -d * .2, 12).rotateX(Math.PI / 2));
         }
         at(part, p);
       }
       group.userData.flies = true;
     } else {
       // Ratchet's gate on its crawler: a wall of the Rustwall's weathered planks, drawn in code, with a tower at each
-      // end and the door between.
+      // end and the door between, its boards under old red paint.
       const wide = def.halfWidth * 2 * POINT;
       group.add(box(wide, 5, 3, planks(wide / 5, 1), 0, 2.5, -1.5), box(wide + 2, 1, 6, iron, 0, .5, -1.5));
       for (let i = -12; i <= 12; i++) group.add(box(.3, 5.4, .3, iron, i * wide / 26, 2.9, .05));
       for (const part of def.parts) {
         const [w, d] = size(part), p = new THREE.Group();
-        if (part.id === 'door') { p.add(box(w * .9, 6.4, 1.6, raiderRed, 0, 3.2, .6)); for (let i = -4; i <= 4; i++) p.add(box(.3, 6.6, 1.7, iron, i * w * .1, 3.3, .62)); }
-        else { p.add(box(w * .8, 10, d * .7, planks(1, 2), 0, 5, 0), box(w * .9, .8, d * .8, iron, 0, 10.4, 0)); const head = model('turret', w * .5 / .97); head.position.y = 10.8; p.add(head); }
+        if (part.id === 'door') {
+          p.add(box(w * .9, 6.4, 1.6, planks(w * .9 / 6, 1, true), 0, 3.2, .6));
+          for (const y of [1.2, 5.2]) p.add(box(w * .92, .35, 1.7, iron, 0, y, .62));
+          for (const x of [-.44, 0, .44]) p.add(box(.35, 6.6, 1.7, iron, x * w, 3.3, .62));
+        } else { p.add(box(w * .8, 10, d * .7, planks(1, 2), 0, 5, 0), box(w * .9, .8, d * .8, iron, 0, 10.4, 0)); const head = model('turret', w * .5 / .97); head.position.y = 10.8; p.add(head); }
         at(part, p);
       }
     }

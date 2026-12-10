@@ -122,7 +122,9 @@ export function createHud(doc) {
     });
     const foot = top + 200 * unit + GARAGE_ROWS * rowH;
     text('UP DOWN CHOOSE    SPACE BUYS OR RIDES', x + w / 2, foot, 22, COLOURS.steel);
-    text(`RIDES OUT IN ${Math.ceil(g.seconds)}`, 50 * unit, height - 60 * unit, 26, COLOURS.steel, 'left');
+    // The time left, large on its own dark plate, so it reads over the pale salt behind the garage.
+    panel(32 * unit, height - 104 * unit, 400 * unit, 80 * unit);
+    text(`RIDES OUT IN ${Math.ceil(g.seconds)}`, 56 * unit, height - 64 * unit, 40, COLOURS.flame, 'left');
     // The bonus cards' pieces.
     let cy = height - 230 * unit;
     for (const kind of Object.keys(CARD_NAMES)) {

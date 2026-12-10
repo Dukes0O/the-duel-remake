@@ -1,7 +1,9 @@
-// Raider Run's look sheet (docs/board/cards/ARCADE-RAIDER-RUN.md, "Done when" and "The picture"): twelve pictures drawn
+// Raider Run's look sheet (docs/board/cards/ARCADE-RAIDER-RUN.md, "Done when" and "The picture"): fourteen pictures drawn
 // by the game's own 3D scene (arcade/games/raider-run/scene.js) and words (hud.js), at 1920 by 1080, from real goes of
 // its own rules played by the scripted players (tools/raider-run-bot.mjs): each of the four stages in play over its own
-// ground, each stage's boss, a rescue, the special weapon, the medal count at a stage's end and the garage. Usage:
+// ground, each stage's boss, a rescue, the special weapon, the medal count at a stage's end and the garage, then a wave
+// of raiders arriving on the Wash and raiders on a later stage's ground. costs.json also says where each picture's boss
+// and raiders are, in its pixels, for crops at full size. Usage:
 //   node tools/raider-run-look.mjs [output.jpg]
 // It serves the repository on a private port (The Duel's models and textures from public/assets, as the game's server
 // serves them), draws in the pre-installed Chromium and writes the sheet (default .evidence/raider-run-look/sheet.jpg),
@@ -89,6 +91,9 @@ const SHOTS = [
   ['Ratchet\\'s gate', () => moment(11, 3, go => go.boss && !go.boss.down && go.boss.y >= go.boss.def.stops - 1 && go.shots.length > 2, {boss: true, up: ups})],
   ['Stage 4, the Dead Mall road', () => moment(12, 4, go => go.phase === 'play' && go.stageTime > 18 && go.enemies.length >= 4, {up: ups})],
   ['The double rig', () => moment(13, 4, go => go.boss && !go.boss.down && go.boss.y >= go.boss.def.stops - 1 && go.shots.length > 2, {boss: true, up: ups})],
+  // The look judge's round 3 asks: a wave of raiders coming onto the Wash, and a later stage's ground with raiders on it.
+  ['The Wash: a wave of raiders arriving', () => moment(14, 1, go => go.phase === 'play' && go.stageTime > 6 && go.enemies.filter(e => e.y > 40 && e.y < 200).length >= 5)],
+  ['The Dead Mall road: a pair of buggies swooping in', () => moment(15, 4, go => go.phase === 'play' && go.enemies.filter(e => e.kind === 'buggy' && e.y > 45 && e.y < 220).length >= 2)],
 ];
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
 const chosen = SHOTS.filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
@@ -116,7 +121,11 @@ for (const [i, [name, make]] of chosen.entries()) {
     f.drawImage(hud.canvas, 0, 0, ${WIDTH}, ${HEIGHT});
     frames.push(full.toDataURL('image/jpeg', .9));
     out.drawImage(full, x, y + bar, w, h);
-    costs.push({name, ms: Math.round(ms * 10) / 10, calls: stats.calls, triangles: stats.triangles, stage: go.stage, phase: go.phase});
+    // Where the boss and the raiders are in the picture, in its pixels, so their crops can be cut at full size.
+    const at = (x, y) => { const p = scene.screenOf(x, y); return {x: Math.round(p.x), y: Math.round(p.y)}; };
+    costs.push({name, ms: Math.round(ms * 10) / 10, calls: stats.calls, triangles: stats.triangles, stage: go.stage, phase: go.phase,
+      boss: go.boss && !go.boss.down ? {kind: go.boss.kind, ...at(go.boss.x, go.boss.y)} : null,
+      raiders: go.enemies.map(e => ({kind: e.kind, ...at(e.x, e.y)}))});
   } catch (error) { failures.push(name + ': ' + error.message); frames.push(null); }
   out.fillStyle = '#f2e6c8'; out.font = Math.round(26 * SCALE + 8) + 'px sans-serif';
   out.fillText((SHOTS.indexOf(chosen[i]) + 1) + '  ' + name, x, y + bar - 10);
