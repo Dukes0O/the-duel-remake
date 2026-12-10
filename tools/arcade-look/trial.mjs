@@ -8,8 +8,8 @@
 // It serves this folder on a private port (The Duel's models and textures from public/assets, as the game's server
 // serves them), opens the laptop's Chrome without a window, and writes the sheet (before on the left, after on the
 // right; Raider Run's in two files of five moments), each picture at full size, and what each cost to draw, under
-// .evidence/arcade-games-look/<game>/. It reads
-// and writes no save and makes no outside request. It is a browser job: it takes a laptop turn (rule 7).
+// .evidence/arcade-games-look/<game>/. It reads and writes no save and makes no outside request. It is a browser job:
+// it takes a laptop turn (rule 7).
 import {spawn, execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
