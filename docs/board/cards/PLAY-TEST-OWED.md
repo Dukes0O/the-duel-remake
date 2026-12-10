@@ -3,7 +3,7 @@
 The short board entry controls current state, ownership, dependencies and locks.
 
 The Director's owed hand plays, handed to a play-tester line on 10 December 2026 so the Director can work on direction.
-Each is played on the laptop in a visible Chrome with real keys (`tools/hand-drive.mjs`, `docs/` memory: the app pane
+Each is played on the laptop in a visible Chrome with real keys (`tools/hand-drive.mjs`; the app's own pane
 draws one frame a second when nobody watches), memory-only saves, Medium read back unless the item says otherwise, and
 in a booked turn once LAPTOP-TURNS lands. Pictures of anything worth showing go to a look sheet. Each item's report goes
 in the note and to the Director; the Director decides what closes.
