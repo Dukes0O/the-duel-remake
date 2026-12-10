@@ -15,13 +15,13 @@ export const TOWN_RAID = Object.freeze({
 
 export const TOWN_RAID_LINES = Object.freeze({
   dusk: {speaker: 'Cinder', text: "They'll come tonight, because they always come the night before a hard cold. How many lamps do you want lit?"},
-  scout: {speaker: 'Cinder', text: 'They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper watch on our fence the night the Walkers came, were they?'},
+  scout: {speaker: 'Cinder', text: 'They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper watch on our fence the night the Walkers came, did they?'},
   dace: {speaker: 'Auntie Solder', text: "That's the salt boy up there, the one you sent away. He's pointing at something. He's pointing at my pump."},
   paths: {speaker: 'Cinder', text: "They're coming in by the footpaths, and only the salt people knew those paths. You'll remember which salt people you turned away from the gate."},
   walkers: {speaker: 'Rell', text: "We'll look after that lamp. You mind the rest."},
   offer: {speaker: 'Clinker', text: "There's no need for all this. You pay, don't you? Throw two embers over the wall, and we'll all go home to bed."},
-  families: {speaker: 'Auntie Solder', text: 'Two families walked out at dawn. They took the East Road.'},
-  tower: {speaker: 'Auntie Solder', text: 'Nobody was keeping the tower. The Ash Men burned it.'},
+  families: {speaker: 'Auntie Solder', text: "Every lamp was dark at dawn, and two families decided that our fire won't hold. They walked out by the East Road."},
+  tower: {speaker: 'Auntie Solder', text: 'Nobody was keeping watch in the tower, so the Ash Men burned it down.'},
 });
 
 export function townRaidSize(feud, earlyRaid = false) {

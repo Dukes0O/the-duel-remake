@@ -377,8 +377,8 @@ On every other branch this scout comes and goes unseen and the feud rises the sa
 It is tied back on the fourth night, when the Ash Men come straight for the weakest lamp. (On choice 1, if luck is
 kind, Dace sits up by the gate, but he falls asleep and the scout comes to the pump, so Cinder's line is still true.)
 
-> **Cinder:** They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper
-> watch on our fence the night the Walkers came, were they?
+> **Cinder:** They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper
+> watch on our fence the night the Walkers came, did they?
 
 ### 3. "I won't give you an ember, but you can all come inside and share our fire."
 
@@ -1294,9 +1294,9 @@ one at a time. The line is answered by the town's rule, further down.
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Two embers a week, for the pies." | The count falls by two. A pie arrives each morning, and you choose who gets it | Each pie mends one Wary. Dot: Friendly, or Sworn if she was a friend. The smell carries: Word rises by one |
+| a | "I'll give you two embers a week for the pies." | The count falls by two. A pie arrives each morning, and you choose who gets it | Each pie mends one Wary. Dot: Friendly, or Sworn if she was a friend. The smell carries: Word rises by one |
 | b | "I can spare one, if you'll bake for the school as well." | The count falls by one | The children are fed, and Miss Quill thinks better of you without an ember. **Dot:** Half the fire and twice the baking? You'd do well running a kitchen. |
-| c | "Not this week, Dot." | Nothing changes | If a promise was made at her door, it is broken: Dot is Cold. **Dot:** You gave me your word, standing on my own doorstep. |
+| c | "I can't spare any embers this week, Dot." | Nothing changes | If a promise was made at her door, it is broken: Dot is Cold. **Dot:** You gave me your word, standing on my own doorstep. |
 
 Giving Dot one ember or more keeps the first night's promise, if there was one.
 
@@ -1325,7 +1325,7 @@ Giving Dot one ember or more keeps the first night's promise, if there was one.
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Two embers: one for tonight and one for the Long Cold." | The count falls by two | Mark: "The school has fire through the Long Cold." Word rises by one, because forty children talk |
+| a | "Take two embers, one for tonight and one for the Long Cold." | The count falls by two | Mark: "The school has fire through the Long Cold." Word rises by one, because forty children talk |
 | b | "I can give you one. It's all I can spare." | The count falls by one | It lasts one night. On the fifth night somebody small is at your gate again |
 | c | "I'm sorry, Miss Quill, I can't." | Nothing changes | Mark: "You sent the school away cold." Old Smoke hears of it before dark |
 
@@ -1409,13 +1409,13 @@ When the named askers are answered, Auntie Solder comes to the hearth and sits d
 | 2 | "Fire for anyone: nobody sleeps cold at this gate." | The line comes in. Auntie Solder says a word she has been saving | The hearth burns one more ember every night. Word rises by two. Every family warmed is a pair of hands on the fence on the last night |
 | 3 | "Fire for Tin Town: we can't keep the whole world warm." | The line goes still, and then it walks | Nothing more is burned. Word falls by one. Each family turned away walks towards the only other fire there is |
 
-> **Auntie Solder:** *(1)* Fire for work. I can shout that, and it even sounds fair, which worries me. Things that
+> **Auntie Solder:** *(1)* Fire for work is a rule I can shout, and it even sounds fair, which worries me. Things that
 > sound fair usually have a catch.
 >
-> **Auntie Solder:** *(2)* Fire for anyone. *(She looks at the store, and then at you.)* Then you'd better be very good
+> **Auntie Solder:** *(2)* So it's fire for anyone. *(She looks at the store, and then at you.)* Then you'd better be very good
 > at fetching gas.
 >
-> **Auntie Solder:** *(3)* Fire for Tin Town. *(A long time passes.)* It's what I would have said myself, and I don't
+> **Auntie Solder:** *(3)* *(A long time passes.)* Fire for Tin Town is what I would have said myself, and I don't
 > like that it is.
 
 The rule is the largest choice in the act. Nobody tells you what it has done until the fifth night, when Old Smoke
@@ -1446,8 +1446,8 @@ store, and each one who reaches it takes an ember away. When half of them have b
 is spoken by somebody who knows.
 
 - The scout carried his count home on the second night. They go straight to the weakest lamp.
-  > **Cinder:** They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper
-  > watch on our fence the night the Walkers came, were they?
+  > **Cinder:** They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper
+  > watch on our fence the night the Walkers came, did they?
 - Dace was sent away. He is on the wall beside Clinker.
   > **Auntie Solder:** That's the salt boy up there, the one you sent away. He's pointing at something. He's pointing at
   > my pump.
