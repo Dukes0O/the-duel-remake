@@ -57,7 +57,7 @@ export const OUTPOSTS_WORLD = Object.freeze([
     people: Object.freeze([
       row({figure: 'walker-6', who: 'Miss Quill', at: [-5, 1.4], look: [-1, .2], aside: [-4.6, 6.4]}),
       // Bo is nine and asks if he can drive your car. He goes round the school and back while you are near.
-      row({figure: 'wim', who: 'Bo', at: [-5.6, -7.4], look: [0, 1], wander: Object.freeze([[-5.6, -7.4], [-6.4, 0], [-5, 7.8], [3.4, 7.6],
+      row({figure: 'bo', who: 'Bo', at: [-5.6, -7.4], look: [0, 1], wander: Object.freeze([[-5.6, -7.4], [-6.4, 0], [-5, 7.8], [3.4, 7.6],
         [3.6, 0], [3.2, -7.4]].map(Object.freeze)), aside: [3.4, 7.6]}),
     ]),
     animals: Object.freeze([]),
