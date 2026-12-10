@@ -11,7 +11,7 @@ import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
-import {allowsCastBody, bodyIdFor, CAST_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
+import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
 import {JOINTS} from '../../tools/people-limits.mjs';
 import {runDuty, runStride, walkStride, WALK_STANCE} from '../stride.js';
 
@@ -66,7 +66,7 @@ function sourceFor(person) {
 // PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`. A body
 // built for trial comes from the trial folder, and a rebuilt Night 2 body from the game's own, so the stand can show a
 // walker's body in any mix of face and shade (the crowd row).
-const REBUILT = new Set(Object.values(NIGHT_2_BODIES));
+const REBUILT = new Set([...Object.values(NIGHT_2_BODIES), ...Object.values(LATER_NIGHTS_BODIES)]);
 function trialSource(person) {
   if (!person.trialBody) return null;
   if (!/^[a-z0-9-]+$/.test(person.trialBody)) throw new Error('Not a trial body: ' + person.trialBody);
@@ -298,6 +298,9 @@ function makeFigure(id, asset, drawn, trial = null, level = trial ? 'near' : nul
   anchor.position.copy(joints.head.bone.worldToLocal(up.set(0, profile.height + (id === 'dot' ? 0 : .12), 0)));
   const soles = soleVertices(body, 0, profile.height);
   jointLimits(joints);
+  // A mitten on a string (Bo) keeps the way it hung from its cuff when the body was built, in the person's own frame.
+  for (const side of 'LR') if (joints['mitten' + side]) joints['mitten' + side].hang = joints['mitten' + side].parent.clone()
+    .multiply(joints['mitten' + side].rest).premultiply(root.getWorldQuaternion(new THREE.Quaternion()).invert());
   const rig = legRig(root, joints, body, soles);
   const work = source === OPEN_FIGURES_2 ? prepareWorkKit(root, body, joints, looseTools, id) : null;
   return {root, model, joints, body, far, owned, soles, props, work, held: null, bucket: null, rig, gait: null,
@@ -767,6 +770,20 @@ function fitLegs(figure, at, yaw, turn, under, drop) {
     }
   }
   return low;
+}
+
+// Mittens on strings hang straight down from their cuffs whatever the arms do: each frame a mitten's joint is turned so it
+// keeps, in the person's own frame, the way it hung when the body was built (PEOPLE-REBUILD-LATER-NIGHTS, Bo).
+const hangWorld = new THREE.Quaternion(), hangParent = new THREE.Quaternion();
+function hangMittens(figure) {
+  for (const side of 'LR') {
+    const joint = figure.joints['mitten' + side];
+    if (!joint?.hang) continue;
+    joint.bone.parent.updateWorldMatrix(true, false);
+    figure.root.getWorldQuaternion(hangWorld).multiply(joint.hang);
+    joint.bone.parent.getWorldQuaternion(hangParent).invert();
+    joint.bone.quaternion.copy(hangParent.multiply(hangWorld));
+  }
 }
 
 function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
@@ -1676,7 +1693,7 @@ export function createStoryPeopleView(loadAsset) {
           ? {...person, position: {...window, y: NIGHT_1_DINER.base + .9}, yaw: NIGHT_1_DINER.people[0].yaw}
           : yieldPose ? {...person, position: at, distance: person.distance + yieldPose.distance,
             action: at.x === yieldPose.goal.x && at.z === yieldPose.goal.z ? 'stand' : 'walk'} : person;
-        poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
+        poseFigure(figure, posed, person.lookAt ?? (wave ? player : speaking ? player : speakerAt), speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
         if (figure.cart?.root.visible) tipCart(figure, person.cart);
         showStoryWrap(figure, posed.wrap);
@@ -1685,6 +1702,7 @@ export function createStoryPeopleView(loadAsset) {
         if (figure.mossTools) fitMossTools(figure, posed.action, clock);
         if (figure.held) fitHeldSack(figure, posed.action);
         if (figure.bucket) fitBucket(figure, posed.action);
+        hangMittens(figure);
         const fall = footFallProgress(worldJob.fallenPeople?.[person.id], worldJob.clockSec);
         const bump = person.carBump;
         const lean = bump ? Math.max(0, 1 - Math.max(0, worldJob.clockSec - bump.at) / .3) * bump.side : 0;

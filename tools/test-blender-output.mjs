@@ -73,7 +73,9 @@ const generators = [
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   // PEOPLE-REBUILD-NIGHT-2: Night 2's people, drawn in the game from people/. Wim's recipe also builds the plain grown
   // woman the camera stand shows beside her, who stays in the trial folder.
-  ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']]]
+  // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, one recipe each.
+  ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']],
+    ['clinkers-boy', ['clinkers-boy']], ['bo', ['bo']]]
     .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
       glb:ids.map(id => 'public/assets/models/wasteland/' + (id.includes('/') ? id : 'people/' + id) + '.glb')})),
   armPlans[0],
