@@ -8,6 +8,7 @@ import {readFileSync} from 'node:fs';
 import {bot, crateHunter, humanly} from './raider-run-bot.mjs';
 import {ARCADE_GAMES} from '../arcade/registry.js';
 import {keepProgress, readProgress, plainProgress} from '../src/arcade/cabinet-rule.js';
+import {cueFor, SOUNDS} from '../arcade/games/raider-run/sounds.js';
 import * as R from '../arcade/games/raider-run/rules.js';
 import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECONDS, MEDAL_BITS, MEDAL_POINTS, MOST_LEVEL, RAM, RESCUE, SCROLL,
   SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo as poweredGo, newProgress, secondScore,
@@ -784,6 +785,18 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     near(hp - part.hp, SPECIAL.bossDamage * 2 * (1 + .2 * level), `breaker ${level}: double boss damage with level boost`);
     equal(breaker.shots.length, 0, `breaker ${level}: clears enemy shots`);
   }
+  const stacked = equippedStage('scatter', 3), sc = stacked.cars[0];
+  sc.power = {speed: 3, fan: 3, power: 3, rocket: 3};
+  const powered = weapons(stacked.progress.up, sc.power), combined = R.carWeapons(stacked, sc);
+  for (const key of Object.keys(powered)) equal(combined[key], powered[key], `${key}: loadout preserves in-go weapon levels`);
+  near(combined.scatterDamage, powered.damage * .75, 'in-go power also strengthens the equipped scatter shots');
+  startStage(stacked, 2, 0);
+  equal(stacked.cars[0].power, sc.power, 'loadout leaves surviving weapon levels intact across stages');
+  equal(stacked.progress.systems.scatter, 3, 'equipped system keeps its bought level across stages');
+  const fresh = poweredGo(97, stacked.progress);
+  equal(fresh.cars[0].power, {speed: 0, fan: 0, power: 0, rocket: 0}, 'a new go still resets only the in-go power-ups');
+  equal(fresh.progress.equipment.main0, 1, 'a new go keeps the equipped system');
+  for (const type of ['equip', 'move', 'buy', 'refused']) check(SOUNDS[cueFor({type})]?.length > 0, `${type}: garage event has an audible cue`);
 }
 
 console.log(`Raider Run rules: ${checks} checks passed.`);

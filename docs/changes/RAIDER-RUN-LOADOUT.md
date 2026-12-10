@@ -3,8 +3,8 @@ Status: building
 - Design settled in the card before code: five optional systems, shared levels, separate choices, old upgrades kept.
 - Branch includes POWER-UPS at 940d89501 and integration through ae4d2e03f; never merge or push from this lane.
 - Built five systems with five lasting levels, separate driver choices, keyboard/joystick garage controls and equip sound.
-- Raider Run rules: 422 checks pass, including memory-only cabinet round trip, old records, every item's five levels and a teammate not blocking the stronger magnet.
-- Next: lane tier, four guards, arcade contract/cabinet suites and build, each with a laptop turn.
+- Raider Run rules: 446 checks pass, including memory-only cabinet round trip, old records, every item's five levels, co-op magnets, sound cues and unchanged power-up stacking/reset.
+- Next: lane tier after magnet fix (running with installed ffmpeg accessible), then build. First attempt: 22 passed, audio tool inaccessible, test-runner self-check stopped, world guard not run; passing checks are not weakened.
 - Save review at merge: arcade/games/raider-run/rules.js newProgress, cleanProgress, copyProgress, newGo, applyProgress, begin, stepGarage and keep; main.js inputsFor routes both drivers. Cabinet and storage key unchanged.
 - Claude owes arcade-games and a garage look sheet; browser checks cannot run in this sandbox.
 - Changed assertions: none. Legacy balance helper disables loadout entry only; new tests prove unconditional garage entry.
