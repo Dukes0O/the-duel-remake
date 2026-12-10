@@ -4180,6 +4180,36 @@
           "sha256": "f2ed0e0aa9415fc04e83c32da6f06d96b3b4c1de15923bab4dd19ca7229ecdfc"
         }
       ]
+    },
+    {
+      "id": "pim-borrowers",
+      "character": "Pim",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/pim-front.jpg",
+          "sha256": "d1823637af14370b294d90eca643c9bab8b756e4b94d9f276990133a9348d3ed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-left.jpg",
+          "sha256": "5aa8e61c668277d2f3e0b4c2e897b370b2938aaa5fd47d6f90a5d17a711cf0f3"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-rear.jpg",
+          "sha256": "9426c06aeb0f44e441a424219d88f2e928c9a0d6c1d199b4ac6a98d15ad6dfd5"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-head-front.jpg",
+          "sha256": "e1a6462a10ce879894dcce5fc04aa2d5e50bd28a283ef960f056b4cced1d4662"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-head-left.jpg",
+          "sha256": "1962f54367a751a94799dcef201cdc268e82c3be1824f5ee819b7db966138af1"
+        }
+      ]
     }
   ]
 }

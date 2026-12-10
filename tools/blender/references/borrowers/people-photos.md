@@ -25,3 +25,9 @@ Six calls: left body took two tries to remove invented patches on the near left 
 Prompt: woman about forty, sturdy with strong forearms, broad sun-weathered face, brown eyes, short dark hair under a faded brown bandanna tied at the nape; grey sleeveless vest, oil-black coveralls peeled down and sleeves tied at the front waist, brown tool belt with an open double pouch on her left and a flap pouch on her right, cuffed trousers and heavy lace-up boots. Her spanner is built later; hands stay empty.
 
 Five calls, first take each. Compared all views: face, hair, bandanna, vest, waist knot, pouch sides, cuffs and boots agree. Both arms clear in profile; rear hands face correctly. Bodies share adult height and baseline.
+
+## Pim
+
+Prompt: old, small and upright, small lined face, hazel eyes, neat grey moustache and short grey hair; brown stationmaster's cap with a dull red band and plain oval brass badge, open brown porter's jacket over a brass-buttoned waistcoat, cream shirt and dark bow tie, watch chain to his left waistcoat pocket, creased brown trousers and worn low brown lace-up shoes. Hands empty.
+
+Five calls, first take each. Compared face, moustache, cap, jacket length and collar trim, waistcoat, chain side, trousers and shoes across the five views. Side arms are clear and rear shows backs of hands. Body heights and soles are registered together.

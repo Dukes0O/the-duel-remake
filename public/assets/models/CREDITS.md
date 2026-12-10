@@ -240,3 +240,5 @@ Captain Imre: five fictional studio views generated with Codex built-in image ge
 Mr Penny: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
 
 Gasket: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Pim: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.

@@ -16,3 +16,4 @@ Status: ready to merge
 - Part 2 underway: Captain Imre's five views completed, first take each. Part 1 assets unchanged; no Part 1 fault received.
 - Mr Penny: five accepted views from six calls; corrected left-body patches, then checked likeness, clothes and keys across views.
 - Gasket: five views, first take each; face, bandanna, waist knot, pouch sides and boots checked together.
+- Pim: five views, first take each; face, cap, waistcoat, chain, trousers and shoes checked across the set.
