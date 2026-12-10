@@ -395,7 +395,8 @@ export function createScene(win, doc) {
       for (const part of def.parts) {
         if (part.id === 'core') {
           const [w, d] = size(part), core = new THREE.Group();
-          core.add(box(w * .7, 3, d * .7, rust, 0, 6, 0), box(w * .4, 1.2, d * .4, iron, 0, 8.1, 0), cylinder(.5, d * .55, iron, 0, 8.1, d * .35).rotateX(Math.PI / 2));
+          // The gun deck on the tanker's back, small enough that the Longhaul and the tanker show round it.
+          core.add(box(w * .42, 2.4, d * .5, rust, 0, 6, 0), box(w * .26, 1.2, d * .3, iron, 0, 7.8, 0), cylinder(.5, d * .45, iron, 0, 7.8, d * .28).rotateX(Math.PI / 2));
           at(part, core);
         } else at(part, pod(part, kind === 'rig' ? 2.5 : 4.5));
       }
