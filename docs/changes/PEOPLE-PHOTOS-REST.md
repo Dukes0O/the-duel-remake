@@ -12,3 +12,5 @@ Status: ready to merge
 - New player text or speech: none. Saves, money and pay: untouched; no independent save review needed.
 - Scope differences: Part 2 only under the current Director brief; no merge, push, Blender, game changes, guards or build. Stop here; Parts 3 onward need a later run.
 - Removed: no existing assets. Recycled this run's two temporary image-finishing scripts; generated originals outside the lane left in place.
+
+- Part 3 in progress: Old Tam, five views accepted on first takes; catalog hashes, credits and photo notes added.

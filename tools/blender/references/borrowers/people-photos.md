@@ -35,3 +35,9 @@ Five calls, first take each. Compared face, moustache, cap, jacket length and co
 ## Batch 1 review sheet
 
 `docs/board/looks/people-photos/borrowers-1.jpg` places the four people in card order, one row each, with front, left, rear, head-front and head-left columns. Each thumbnail is 288 by 432 on a 1,500 by 1,940 canvas. JPEG quality 82 with full colour resolution gives 495,077 bytes. Claude judges the sheet; this batch adds no runtime art or player lines.
+
+## Old Tam
+
+Prompt: Ancient bent thin hermit; pale eyes, deeply lined face, wild grey beard and hair, shapeless charcoal train-driver cap, brown goatskin waistcoat over beige shirt and dark wool, front-knotted rope belt, patched trousers, cloth-wrapped brown boots. Empty hands.
+
+Five calls, first take of each. Compared all five: face, beard, cap, goatskin, wool cuffs, front rope knot, trouser repairs and boot wraps agree; both profile sleeves clear and rear hands show their backs. All body views use rows 72–1,463 and the common adult canvas.

@@ -246,3 +246,5 @@ Mr Penny: five fictional studio views generated with Codex built-in image genera
 Gasket: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
 
 Pim: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+- Old Tam: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/old-tam-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
