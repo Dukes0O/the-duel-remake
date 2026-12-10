@@ -17,3 +17,8 @@ mix them into ordinary crates, or reserve them. Pick: reserve dark eggs; packing
 The required origin refresh found Kyle's 10 December solid-object rule (5daac16eb). Pick: add physical board and
 pump shapes through the existing solids request. The lane does not merge the four newer documentation commits;
 Claude joins current integration at merge, as the laptop brief requires.
+
+Cargo ownership and bought food: uncollected wreck boxes stay at the wreck; picked-up or bought cargo belongs to
+the player. Bought eggs return to Home Ground's store and bought water to its tanks. If there is no Home Ground,
+or its tanks are full, refund the actual cost of what cannot be stored. This preserves loads on leaving without
+paying for boxes the player never collected. A picked-up box set down again still returns to the store.
