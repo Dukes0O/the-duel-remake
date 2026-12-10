@@ -234,7 +234,7 @@ FAC-01, FAC-06 and FAC-07 can start at once. FAC-04 and FAC-05 need the
   approves the Windows scheduled task himself. FAC-FULL-CHECK runs the
   stages in a detached sibling copy of one commit while builders keep
   merging. Only frames need the laptop alone; other stages count toward
-  the two-heavy-job limit. The command is
+  the heavy-job limit (rule 7). The command is
   `node tools/full-check.mjs --idle-awake --no-push`.
 - **FAC-04 Course kit (Claude design, Codex build, SIM).** Each circuit file
   exports its manifest (id, flag, state, price, grandPrix, releaseOrder,
@@ -299,28 +299,36 @@ every raider stood still once the nearest lamp was out.
 
 ## 8. Taking a heavy-job turn (every chat, Claude QA-SHARED-HEAVY-ADMISSION, 15 October 2026)
 
-A heavy job is a lane or full gate, a build, a balance run, a browser check
-or a Blender render. At most two run at once across every chat (AGENTS 7).
-Every session, Claude or Codex, follows the same four steps; no other tool
-or queue exists.
+A heavy job is a lane or full gate, a build, a balance run, a browser check,
+a hand drive or a Blender render. At most three run at once across every
+chat, and at most two of them use a browser or the graphics card (rule 7,
+Kyle, 10 December 2026). The Director keeps the laptop's schedule (Kyle, 10
+December 2026): no session books the laptop for itself.
+
+**Until `tools/laptop-turn.mjs` lands (LAPTOP-TURNS),** every session,
+Claude or Codex, follows these four steps:
 
 1. **Look.** Read the Holds section of `docs/playtest-inbox.md` for a hold
-   (FRAME CHECK, NEXT HEAVY SLOT) and count the jobs
+   (FRAME CHECK, CLOSED for a video call, a booking) and count the jobs
    already running. A job counts once, by its outermost process; its
    children are never counted again:
-   `$p = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='blender.exe'" | ? { $_.CommandLine -match 'run-tests|vite build|combat-balance|browser-harness|run-browser|blender' }; $ids = $p.ProcessId; ($p | ? { $ids -notcontains $_.ParentProcessId }).Count`
-2. **Start** only when the count is under two and no hold or slot
-   reservation for someone else is open. Always `--jobs 4` or fewer.
-3. **Check again one minute later.** If the count is now over two, the
+   `$p = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='blender.exe'" | ? { $_.CommandLine -match 'run-tests|vite build|combat-balance|browser-harness|run-browser|blender|hand-drive' }; $ids = $p.ProcessId; ($p | ? { $ids -notcontains $_.ParentProcessId }).Count`
+2. **Start** only when the count is under three (under two for a browser,
+   a hand drive or Blender, counting only those), no hold is open, and the
+   job ends before the next closed window. Always `--jobs 4` or fewer.
+3. **Check again one minute later.** If the count is now over the limit, the
    session whose job started last stops its own job and waits for the next
    turn. Never stop another session's job. A release's own checks and the 04:00
    night check are never the job that stops.
-4. **Reserving the next turn.** A session whose green work is only waiting
-   for one short job may write one line under Holds in the inbox:
-   `NEXT HEAVY SLOT: <job>, <session>, <HH:MM>`. The next freed turn is its
-   own; the line expires 20 minutes after its time or when the job starts,
-   and the owner deletes it then. One reservation at a time; a later one
-   waits until it clears.
+4. **Anything longer or alone** (over 20 minutes, a recording, a frame
+   floor, a hand-drive sitting, a full check) is asked of the Director, who
+   books it under Holds or says no.
+
+**Once it lands,** a session runs `node tools/laptop-turn.mjs wait <who>
+<minutes>` before a heavy job and `release <who>` after. The tool grants a
+short ordinary turn on the Director's standing approval, refuses one that
+would run into a closed window, and takes every longer or alone turn as a
+request the Director approves or assigns.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is
 `docs/HOW_WE_WORK.md` section 6 (rule 19).
