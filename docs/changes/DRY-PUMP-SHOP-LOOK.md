@@ -3,8 +3,7 @@
 Status: waiting on the look judge
 
 Built by Claude (the people's motion line), 9 December 2026, on `lane/DRY-PUMP-SHOP-LOOK`. Cut from
-`lane/PEOPLE-CARRY-VALVE-LAMP` (04c20ce4f, the brass valve) because batch 18 had not published yet; integration is
-still to be merged when it does, and the valve lane's files are the ones it carries.
+`lane/PEOPLE-CARRY-VALVE-LAMP` while batch 18 was unpublished; current integration (batch 18) is now merged in.
 
 ## What changed
 
@@ -24,6 +23,16 @@ All drawn in code in the new `src/world/open/looks/dry-pump-shop-kit.js`, wired 
   sacks, shelves and counter are now many small shapes instead of two boxes. Cells stay inside the old footprints
   except the shelves' 25 cm against the wall they already stand on.
 
+## Round 2 (the look judge's first scores: sacks 4, walls 3, counter 2, boots 2, sign 2)
+
+- The counter's shopkeeper side now has four drawers over two cupboard doors, and the ends have framed panels, so the
+  side the overhead camera sees is no longer a plain box.
+- Boots are extruded from a side outline (flat sole, heel step, turned-up toe, narrow shaft) and stand, lean or lie.
+- The sign has a recognisable boot and the word SHOES in block letters, some strokes flaked.
+- Wall cracks are fainter and vary in width; the sacks are smoother with deeper folds.
+- Integration (batch 18, with the brass valve) is merged in; Tin Town's walking outlines recut again.
+- Checks rerun on the round 2 code: same suite set as below, 9 passed, 0 failed; build and `open-dry-pump` scene pass.
+
 ## Checks
 
 One `tools/run-tests.mjs` run (the four guards, `test-open-dry-pump`, `test-walk-solids`, `test-crew-motion`,
@@ -32,10 +41,9 @@ One `tools/run-tests.mjs` run (the four guards, `test-open-dry-pump`, `test-walk
 
 ## The look
 
-`docs/board/looks/dry-pump-shop-look/shop-sheet.jpg` (overhead walking camera, wide view, valve on the counter from the
-nearest camera, sacks, wall, sign) and `shop-shelves.jpg`, with `VERDICT.md` and its honest limits.
+`docs/board/looks/dry-pump-shop-look/shop-sheet.jpg` and `shop-shelves-and-sign.jpg`, with `VERDICT.md` and its honest
+limits.
 
 ## What is left
 
-- Merge current integration when batch 18 publishes, and run the checks again on the merged result.
 - The look judge's score. This note says "ready to merge" only once Argus passes it.

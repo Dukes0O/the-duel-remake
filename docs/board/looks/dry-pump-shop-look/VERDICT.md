@@ -1,26 +1,29 @@
-# DRY-PUMP-SHOP-LOOK: the shoe shop around the valve
+# DRY-PUMP-SHOP-LOOK round 2: the shoe shop around the valve
 
-Sheet: `shop-sheet.jpg`, six pictures from the real story route (Penny's choice to fetch the spare, then the shop), and
-`shop-shelves.jpg`, the shelves close up. Left to right, top to bottom: the game's overhead walking camera at the
-counter; a wide view from the doorway; the valve on the counter from the nearest camera; the sacks and blanket rolls;
-the shoe wall; the faded sign.
+Round 1 scored: sacks 4, walls 3, counter 2 at the player's camera, boots 2, sign 2. Round 2 answers each fault.
 
-What changed (all in code, `src/world/open/looks/dry-pump-shop-kit.js`; the same level of detail as the brass valve):
+Pictures:
 
-- Counter: a slab top that overhangs, a front of five framed panels with sunk centres and worn paint, a toe board and
-  an iron foot rail, a beaded lip under the slab, and a till with a key bank and a bell on the shopkeeper's end. The
-  panelled front faces the customer's side, where the player stands.
-- Sacks: eleven separate sacks in two courses and a top course, boxy and slumped, creased by folds, each with a
-  gathered neck, a frill and a cord wound twice. Three blanket rolls lie on top, each with a visible wound end and two
-  buckled leather straps.
-- Walls: every plaster wall is worn in the drawing, not painted on a picture: damp-darkened feet, stain streaks, fine
-  cracks, and patches where the plaster has come away to brick (with mortar) and lath. Each wall has its own seed.
-- The shop's marks on the shoe wall: two shelves on braces with left-behind boots (standing and fallen) and shoe boxes,
-  and a faded sign on chains with a boot painted on it and a row of flaked letters.
+- `shop-sheet.jpg`, eight views from the real story route: the game's overhead walking camera as Rook arrives at the
+  counter; the same overhead camera with Rook turned round (the other side of the counter); a wide view; the shopkeeper's
+  side of the counter; the valve on the counter from the nearest camera; the sacks; the shoe wall; the sign.
+- `shop-shelves-and-sign.jpg`: the shelf close-up and the sign.
 
-Honest limits: the boots are small and dark, and read as boots from the shelf camera but only as shapes from the
-chase distance. The sign's letters are blocks, not a typeface. Sacks are smooth cloth with folds, not woven burlap.
-In the overhead walking frame the counter and sacks read as a counter and a heap of sacks; the wall wear shows as
-specks of brick.
+What changed since round 1 (`src/world/open/looks/dry-pump-shop-kit.js`):
+
+1. **Counter, both sides.** The side the overhead camera sees was a plain carcass. The shopkeeper's side now has a bank
+   of four drawers (sunk panels, brass pulls, label slots) over two cupboard doors with handles, and each end has a
+   frame with a sunk panel, all in the same dark wood as the customers' front. The overhead frame is shown with Rook
+   facing each way; both sides show panels.
+2. **Boots.** Each boot is now an extruded side outline: a flat sole with a heel step, a toe that turns up, a low vamp,
+   an instep, and a shaft squeezed narrower than the foot. They stand, lean and lie on their sides, toes both ways.
+3. **Sign.** A recognisable painted boot (the same outline as the shelf boots) beside the word SHOES in four-stroke
+   block letters, a few strokes flaked away, inside a painted border.
+4. **Wall cracks.** Fainter, and their width varies along their length.
+5. **Sacks.** Smoother, with more segments, rounder bodies and deeper folds.
+
+Honest limits: the boots are plain leather shapes with no laces or stitching; the sign's letters are clean block
+strokes rather than a brushed hand; the sacks' cloth has no weave. At the overhead camera the counter reads as a dark
+wooden counter, but its drawers show only as lines.
 
 Verdict is for the look judge.
