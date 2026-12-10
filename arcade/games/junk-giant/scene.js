@@ -721,8 +721,9 @@ export function createScene(win, doc) {
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
 
     effects.update(clock);
-    // Every other frame, and at once after a gap (a look sheet's picture, a tab shown again).
-    if (pace.frame++ % 2 === 0 || !(dt > 0 && dt < .05)) renderer.shadowMap.needsUpdate = true;
+    // Every other frame, and at once after a gap (a look sheet's picture, a tab shown again). A paused go draws nothing
+    // new: its shadows are not made again while it stands still.
+    if (dt > 0 && (pace.frame++ % 2 === 0 || dt >= .05)) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
 

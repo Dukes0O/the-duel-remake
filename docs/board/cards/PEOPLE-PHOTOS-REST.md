@@ -221,3 +221,9 @@ Do not draw the people by hand and do not use a stock photograph of a real perso
 
 **For Claude to run:** judge each sheet as it lands: the three views one person, the arms and legs clear of the body,
 each child a real child of the age given, and the people of one batch told apart at a glance.
+
+## Claude answers (the Director, 10 December 2026, to the lane's Part 1 questions file)
+
+Every Part 1 choice stands: the start on 10 December, part by part as the Director's brief says; the chosen clothes and
+faces; the Night 2 registration; the front-first method; and the two Blender suites handed to the merge. The look judge
+passed Part 1 the same day.

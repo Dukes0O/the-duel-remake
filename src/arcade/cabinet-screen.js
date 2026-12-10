@@ -17,12 +17,16 @@
 // monster or cart is out may ask `{arcade: 'continue', player}`; the cabinet answers `{arcade: 'continued', player, ok}`
 // once the land has taken the price again (`continued(player)` below says whether it did).
 //
+// ARCADE-RAIDER-RUN: a game that keeps progress between goes is handed `{arcade: 'progress', progress}` once it says
+// `ready` (the record kept under the player's initials, or null), and may send `{arcade: 'keep', progress}` during the
+// go; the cabinet keeps a plain record and ignores anything else (src/arcade/cabinet-rule.js, "KEPT PROGRESS").
+//
 // `done(index)` closes the talk: 0 when the go was played, 1 when the player left before it started, so the open land
 // gives the go's scrap back. The boards are kept in the browser's game storage under each game's own key
 // (src/arcade/cabinet-rule.js), in no player's profile.
 import {arcadeGame, gamePage} from '../../arcade/registry.js';
-import {INITIALS, LETTERS, MOST_CONTINUES, cleanInitials, cleanScore, placeFor, readBoard, stepLetter, withScore,
-  withSecond, writeBoard} from './cabinet-rule.js';
+import {INITIALS, LETTERS, MOST_CONTINUES, cleanInitials, cleanScore, keepProgress, placeFor, readBoard, readProgress,
+  stepLetter, withScore, withSecond, writeBoard} from './cabinet-rule.js';
 import {createCabinetSound} from './cabinet-sound.js';
 import {COLOURS, SCREEN, drawBoard, drawNotice, drawStart} from './cabinet-draw.js';
 import {pad} from '../../arcade/kit/letters.js';
@@ -233,7 +237,9 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage, padC
       run.muted = !audible();
       post({arcade: 'muted', muted: run.muted});
       if (!shown) post({arcade: 'pause'});
+      post({arcade: 'progress', progress: readProgress(store(), run.game, run.letters.join(''))});
     }
+    else if (data.arcade === 'keep' && run.phase === 'play') keepProgress(store(), run.game, run.letters.join(''), data.progress);
     else if (data.arcade === 'score' && run.phase === 'play') {
       run.score = cleanScore(data.score);
       if (data.second != null) run.second = cleanScore(data.second);
