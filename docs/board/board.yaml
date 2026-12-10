@@ -962,6 +962,18 @@ tasks:
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-RIDERS-CALL-PLATE.md"
 
+  - id: NIGHT-5-ROAD-STUCK
+    title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [NIGHT-5-FURNACE-WORDS]
+    locks: [story-night-5]
+    details: "docs/board/cards/NIGHT-5-ROAD-STUCK.md"
+
   - id: NIGHT-5-FURNACE-WORDS
     title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
     owner: "claude-cloud"
