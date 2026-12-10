@@ -86,6 +86,21 @@ const VIEWS = [
     from: [50.5, 2.4, 34.5], to: [55, 1, 38.7]},
   {name: 'dunk-asleep-dark-close', clock: DARK_START + 30, stand: [53, 34], who: ['dunk'], until: {seconds: 3},
     from: [53.1, 1.7, 36.3], to: [55, 1, 38.7]},
+  // RATCHET-WALKS-BODY: the bar's first row of seats lies in a band 1.8 m deep between the counter and the benches. Spanner
+  // and Tappet sit in it in the dark and at dawn walk out of it, along the band and round the benches' end. The dawn views
+  // keep the cast the dark view stood, so they are the same people a moment later.
+  {name: 'bar-seats-dark', clock: DARK_START + 30, stand: [138, -12], who: ['spanner', 'tappet'], until: {seconds: 3},
+    from: [158.8, 2.3, -15.2], to: [154.6, 0.9, -20.6]},
+  {name: 'bar-seats-dawn', keep: true, clock: 0, stand: [138, -12], who: ['spanner', 'tappet'], until: {seconds: 6},
+    from: [158.8, 2.3, -15.2], to: [154.6, 0.9, -20.6]},
+  {name: 'bar-door-dawn', keep: true, stand: [138, -12], who: ['spanner', 'tappet'], until: {seconds: 4},
+    from: [157.5, 1.9, -14.2], to: [152, 1.1, -17]},
+  // The buggy line's workers walk to the bar at dusk by the tyre shop's north-west corner, which a square step caught. The
+  // player stands at the buggy line, so that the workers are among the town's live people, until the first worker is at
+  // the corner, and then steps over to it, as the camera stays near the player.
+  {name: 'tyre-shop-corner-dusk', clock: DUSK_START - 1, stand: [146, -55], who: ['ratchet-worker-4', 'ratchet-worker-3'],
+    until: {id: 'ratchet-worker-4', at: [143.5, -32], within: 2, seconds: 90}, thenStand: [139, -30],
+    from: [137, 2.6, -27], to: [143.5, 1, -33.5]},
   {name: 'flat-tyre-door-dusk', clock: DUSK_START - 1, stand: [138, -12], who: ['spanner', 'ratchet-worker-1', 'ratchet-stallholder-1'],
     until: {seconds: 40}, from: [143, 2.6, -9.5], to: [153, 1.2, -16]},
 ];
@@ -94,7 +109,7 @@ export async function run(context) {
   const screenshot = context.screenshot;
   context = {...context, screenshot: async name => { await peopleDrawn(context); return screenshot(name); }};
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  const report = {card: 'RATCHET-WALKS-OUTLINES', recipe: 'look-ratchet-walks', quality: 'performance', pictureOnly: true, views: []};
+  const report = {card: 'RATCHET-WALKS-BODY', recipe: 'look-ratchet-walks', quality: 'performance', pictureOnly: true, views: []};
   const persist = () => writeFile(join(context.outputDir, 'look-ratchet-walks.json'), JSON.stringify(report, null, 2) + '\n');
   try {
     await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,home-ground,under-the-wall,warlord-cards&harness=look-ratchet-walks');
@@ -130,6 +145,7 @@ export async function run(context) {
         const stand = ([x, z], y = town.floor) => Object.assign(f, {x: town.origin.x + x, z: town.origin.z + z, y, groundY: y, airHeight: 0});
         const cast = () => job.open.parts.people.cast;
         const person = id => cast().find(row => row.id === id);
+        if (view.keep && view.clock !== undefined) job.open.daySeconds = view.clock;
         if (!view.keep) {
           job.open.world.open.wallTown = {...record, visits: 1, lamps: 1,
             kept: {...record.kept, openings: Object.fromEntries(town.ways.filter(way => view.open && way.building === 'ratchet/' + view.open)
@@ -155,6 +171,7 @@ export async function run(context) {
             : Math.hypot(p.x - town.origin.x - until.at[0], p.z - town.origin.z - until.at[1]) < (until.within ?? .6));
         }
         if (until?.id && !done) throw Error(`${until.id} did not reach ${until.on ?? until.at} in ${until.seconds} s: at ${JSON.stringify(local(person(until.id)?.position))}`);
+        if (view.thenStand) { stand(view.thenStand); app.advance(.05); }
         const point = ([x, up, z]) => [town.origin.x + x, town.floor + up, town.origin.z + z];
         app.inspectionCamera = {position: point(view.from), target: point(view.to)};
         app.advance(.05);
