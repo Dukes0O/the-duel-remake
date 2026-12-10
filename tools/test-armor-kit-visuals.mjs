@@ -95,6 +95,40 @@ test('a kit that is still loading draws nothing on the car and drops no plate', 
   }
 });
 
+test('kit loads start before the countdown ends, from the car names alone (ARMOR-KIT-COUNTDOWN-LOAD)', async () => {
+  const asked = [];
+  const registry = createVehicleAttachmentRegistry();
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: car => { asked.push(car); return Promise.resolve(fittedKit()); }});
+  const {duel, meshes, vehicles} = fixture();
+  try {
+    duel.state.status = 'countdown';
+    duel.state.countdown = 3;
+    duel.state.combatArmorKit = 'warlord';
+    // Before any car exists, and before the countdown has begun to run.
+    kits.preload(duel, ['falcone_f42', 'falcone_f42', 'falcone_f42', 'falcone_f42']);
+    assert.deepEqual(asked, ['falcone_f42'], 'one request, shared by the four cars');
+    for (const car of vehicles) assert.equal(drawn(car), 0);
+    await tick();
+    // The first frame that has the cars: the file is already in hand, so the kit fits on the next turn, not a load later.
+    kits.update(duel, meshes);
+    assert.deepEqual(asked, ['falcone_f42'], 'the cars ask for no second copy');
+    await tick();
+    kits.update(duel, meshes);
+    assert.ok(vehicles.every(car => drawn(car) > 0), 'every car wears its kit while the countdown still shows 3');
+    assert.equal(duel.state.countdown, 3);
+    // It asks only what the cars would ask: nothing in a menu, an ordinary race, or for the Ash Men's vehicles.
+    for (const [change, cars] of [[state => { state.status = 'menu'; }, ['falcone_f42']],
+      [state => { state.wastelandGateDiscovered = false; }, ['falcone_f42']], [() => {}, ['ash-ember-hauler', 'ash-scout-bike', null]]]) {
+      const before = asked.length, other = fixture(), probe = createArmorKitMeshes(createVehicleAttachmentRegistry(),
+        {loadKitAsset: car => { asked.push(car); return Promise.resolve(fittedKit()); }});
+      try { change(other.duel.state); probe.preload(other.duel, cars); assert.equal(asked.length, before, `asked for ${cars}`); }
+      finally { probe.dispose(); }
+    }
+  } finally {
+    kits.dispose();
+  }
+});
+
 test('a kit file that fails draws nothing and is reported once', async () => {
   for (const [load, words] of [[async () => { throw Error('404 Not Found'); }, /falcone_f42\.glb did not load: 404 Not Found/],
     [async () => ({}), /falcone_f42\.glb could not be fitted: the file holds no model/]]) {

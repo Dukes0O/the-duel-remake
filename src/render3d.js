@@ -780,6 +780,11 @@ export function attachRenderer(host, app) {
     const selectedCar=(menu&&app.menuCar)||st.car,carKey=Object.hasOwn(CARS,selectedCar)?selectedCar:'falcone_f42';
     const selectedFinish=app.getPaintPreset?.(carKey,{menu})?.id;
     const modelFinish=carKey==='falcone_sirena'&&app._switches?.().enabled('lab')===true&&selectedFinish==='sea-wreck'?'sea-wreck':null;
+    // Start each armour kit file loading now: the gates below can hold the first fight frame for most of the countdown.
+    // A convoy's rival is the tanker, which wears no kit.
+    if(!menu)combatScene.preloadArmorKits(app.duel,[carKey,
+      st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid'?null:vehicleLook(st.rival,st.rival?.car)||carKey,
+      ...(st.opponents||[]).slice(1).map(opponent=>vehicleLook(opponent,opponent.car))]);
     if(!prepareVehicle(carKey,{finish:modelFinish})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!prepareKitWorld(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     const selectedRoof=app.getRoofLook?.(carKey,{menu})??null;
