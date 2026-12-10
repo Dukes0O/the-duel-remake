@@ -141,13 +141,16 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    scorch marks are never modelled: they are drawn by `src/world/scrap-look.js`, which also draws rust, runs and
    grain over plain-coloured parts that have no photo. Flat pictures (story cards, portraits, maps) are drawn as
    HTML pictures, not rendered from models. A piece that is only boxes and flat colours is not submitted.
+   Fire and smoke drawn from generated flipbook pictures (`src/combat-effects.js`, `src/bowl/bowl-view.js`, the helicopter's
+   `fire-fx.png`) are the older way and stay where released modes use them; new fire uses `scrap-look.js`, and each place is
+   redrawn when its own card comes.
 5. **Choose the kit by the shape:**
 
    | Subject | Kit | Worked example |
    | --- | --- | --- |
    | Vehicles, buildings, anything that curves every way | **`carve_object` in `photo_carve.py`: fill in a table, write no carving code** | Dot's Diner in `town-outposts.py`; the table at the top of `photo_carve.py` |
    | A person seen close | A jointed base body dressed from the photographs, with the head carved ("A person on a jointed base body", below) | `people-story.py`, `people-crew.py` with `people-head.py`, `people-arms.py` |
-   | A person's head, a crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
+   | A crowd figure far off, and anything `carve_object` cannot reach | `hull_model.py` directly | `town-walkers.py`, `rattler-photo.py` |
    | Lattices, booms, masts, anything with open holes | `trace` and `slab` in `photo_model.py` | the tow rig's boom in `town-trucks-1.py` |
    | Plate-work, planks, drums, a steam engine | `photo_model.py` flat parts and lathes | `rail-trains.py` |
    | Wheels, lamps, reels, cannon | `tyre`, `headlamp` and `lathe` | `town-trucks-1.py` |
@@ -431,7 +434,7 @@ on each side, and check that an open seat has supports underneath its photograph
   where there is no sky to reflect. Set plain base colours and keep metal at .2 or less for Scablands art. (Old Smoke's
   furnace, 10 November.)
 - **A vehicle standing on its nose in the game** was authored +Y up and then exported with the exporter's own Y-up turn.
-  A recipe authored +Y up exports with `export_yup=False`. (`scablands-vehicles.py`, 10 November.)
+  A recipe authored +Y up exports with `export_yup=False`. (`scablands-vehicles.py`, 10 November; recipe since removed.)
 - **Fine gravel can make interrupted wheel marks look like continuous rails in chase view.** Measure the tyre centres
   on the driving mesh. Break up the marks over metres using the road's world-space wear texture, then use its fine
   grain inside each impression. Check the gaps from the moving driver's camera. At a gate, fade the old grader ruts

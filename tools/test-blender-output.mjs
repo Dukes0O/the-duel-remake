@@ -167,7 +167,7 @@ const generators = [
   // The public candidate is installed only when a later scene card wires it into gameplay.
   { script: 'tools/blender/bowl-scrapasaurus.py', args: ['--round', '7'], candidate: true,
     budget: 60000, glb: ['public/assets/models/wasteland/bowl/scrapasaurus.glb'] },
-  // CAR-ART-SCARAB: round-3 candidate waits for Claude's look verdict and a later install card.
+  // CAR-ART-SCARAB: the Scarab's model is installed in public/ and loaded by src/wasteland-vehicles.js.
   { script: 'tools/blender/scarab.py', args: [], candidate: true,
     budget: 25000, glb: ['public/assets/models/wasteland/cars/scarab.glb'] },
   { script: 'tools/blender/test-fighter.py', args: [], glb: ['public/assets/models/wasteland/test-fighter.glb'] },
@@ -184,7 +184,7 @@ const generators = [
   // CAR-ART-BULLY keeps the recipe, not a .blend. CAR-DRIVE-WASTE makes it drivable.
   { id: 'bully', script: 'tools/blender/bully.py', args: [], candidate: true, recipeOnly: true,
     glb: ['public/assets/models/wasteland/cars/bully.glb'], budget: 25000, maxBytes: 8000000 },
-  // WW-SCENE owns installation; this card keeps its generated GLB out of public/.
+  // The mall's model is installed in public/ and loaded by the Scablands scene.
     { script: 'tools/blender/scablands-mall.py', args: [], glb: ['public/assets/models/wasteland/scablands/mall.glb'] },
   { script: 'tools/build-course-landmarks.py', args: [], glb: [], json: ['src/generated/course-landmarks.json'] },
   { script: 'tools/blender/muddy-hollow-props.py', args: [], glb: [], json: ['src/generated/muddy-hollow-props.json'] },

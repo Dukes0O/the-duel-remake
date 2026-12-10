@@ -1,5 +1,8 @@
-// The look of the Scablands' ground, drawn in code over plain colours (SCABLANDS-LAND). Nothing here is a picture file: it is the
-// shared noise picture of scrap-look.js and arithmetic in the ground's shader.
+// The look of the Scablands' ground, drawn in code over plain colours (SCABLANDS-LAND): the shared noise picture of scrap-look.js and
+// arithmetic in the ground's shader. That is the look a player gets. A second, photographed look is on trial behind the
+// `scablands-realism` switch (off): this file loads six CC0 ground photographs and branches on the trial to draw them (the light has
+// a trial branch too, in src/render3d.js, src/scene-lighting.js and src/world/scablands.js, and src/course.js adds things at every
+// size). Keep both looks working until the owed drive, frame check and Kyle's word on the trial, then fold the switch in.
 //
 // Round 4, slice 2a: each region has its own ground, read from the same data the driving reads (src/world/scablands-regions.js):
 //   the flats      ochre cracked earth, pale and dark drifts, wind ripples, gravel;
