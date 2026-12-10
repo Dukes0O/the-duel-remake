@@ -960,6 +960,18 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
 
+  - id: ARCADE-HOLD-WALL-START
+    title: "Hold the Wall's first start sometimes never says ready in the laptop's arcade scene: find why from the diagnostic and cure it"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-HOLD-WALL-START.md"
+
   - id: HAND-DRIVE-WALK-ROUTE
     title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
     owner: "claude"
