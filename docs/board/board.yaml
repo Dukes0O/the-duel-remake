@@ -934,19 +934,6 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
-  - id: DAY-4-RAID-RENDER-BURSTS
-    title: "Day 4's raid: frames of 100 to 290 ms at the same moments every drive; measure on a quiet laptop and cure the cause"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "PERF"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/DAY-4-RAID-RENDER-BURSTS"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-RAID-RENDER-BURSTS.md"
-
   - id: ARCADE-PAUSE-AND-HEADROOM
     title: "The arcade scene: a paused picture that moves in Raider Run, and Junk Giant on the 55 floor with a 5 s start; Raider Run merges after"
     owner: "claude"
