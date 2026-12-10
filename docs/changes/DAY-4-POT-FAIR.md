@@ -44,5 +44,11 @@ Hard, and all three still deliver.
 
 ## Checks
 
-`tools/test-day-4.mjs` is 25 tests, the ships ones rewritten for these numbers. Lane tier, the four guards and the build:
-see the end of this note.
+`tools/test-day-4.mjs` is 25 tests, the ships ones rewritten for these numbers. Lane tier since the card's base with
+`test-day-4` and `test-world-composition` added: 107 suites, 105 passed. The two failures are `test-full-check` (needs
+`pwsh`, missing in the cloud container) and `test-people-whole` (fails the same way on bare integration, the open-figures
+art, not this card). Left to the night: `test-convoy-tanker-art`, `test-field-battle`, `test-old-smoke`. The four guards
+(`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build` pass with current
+`integration/wasteland` merged in.
+
+Left for the laptop: a hand drive of the ships road on each difficulty, and the `story-day-4` browser scenario.
