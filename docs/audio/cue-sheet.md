@@ -526,7 +526,7 @@ licence, so they need **no download**. Every one is CC0 1.0 (no credit owed; the
 | `SOUND-STORY-EMBER` | `story.ember.lost`, `night.lamp.gutter`, `story.hearth.out` (steam on coals); `world.brand.catch` (a flare taking) | Freesound 479296 steam hiss, 348767 "road flare ignite burns" | craigsmith, frankelmedico, both CC0 |
 | `SOUND-STORY-BODIES` | `night.ash-man.down`, `story.raid.over-wall` | Freesound 504626, "body fall v hvy dirt" | leonelmail, CC0 |
 | `SOUND-STORY-SCRAP` | `story.scavengers.near`, `story.wood.built` | Freesound 337830 "long metal scrape", 741351 "Metal Clank (Medium)" | newagesoup, Mish7913, both CC0 |
-| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library.** The crowds there are stadium cheers | Would be chosen from Freesound's CC0 recordings. Needs the Director to ask Kyle before any download |
+| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library** (the crowds there are stadium cheers). Candidates on Freesound: 160494 "small crowd outdoors" or 486186 "R08-02-Outdoor Crowd" for the queue; 352870 "Footsteps Dirt Gravel" or 201890 "Footsteps on gravel and sand (2 people)" for the feet | Bansemer, craigsmith, PotatokingXII, Gutek. Each is listed as CC0; the licence is read again on its own page before any download. Needs the Director to ask Kyle first |
 
 The arcade needs no recorded sound: its sounds are made in code on purpose.
 
