@@ -1,6 +1,6 @@
 # DRY-PUMP-SHOP-LOOK: the shoe shop around the valve, no longer toy blocks
 
-Status: waiting on the look judge
+Status: ready to merge; round 2 owed (the counter's visible side, the boots and the sign)
 
 Built by Claude (the people's motion line), 9 December 2026, on `lane/DRY-PUMP-SHOP-LOOK`. Cut from
 `lane/PEOPLE-CARRY-VALVE-LAMP` (04c20ce4f, the brass valve) because batch 18 had not published yet; integration is
@@ -32,8 +32,8 @@ One `tools/run-tests.mjs` run (the four guards, `test-open-dry-pump`, `test-walk
 
 ## The look
 
-`docs/board/looks/dry-pump-shop-look/shop-sheet.jpg` (overhead walking camera, wide view, valve on the counter from the
-nearest camera, sacks, wall, sign) and `shop-shelves.jpg`, with `VERDICT.md` and its honest limits.
+`docs/board/looks/dry-pump-shop-look/round-1.jpg` (overhead walking camera, wide view, valve on the counter from the
+nearest camera, sacks, wall, sign) and `round-1-shelves.jpg`, with `round-1-review.md` and its honest limits.
 
 ## What is left
 

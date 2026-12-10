@@ -1,7 +1,7 @@
 # DRY-PUMP-SHOP-LOOK: the shoe shop around the valve
 
-Sheet: `shop-sheet.jpg`, six pictures from the real story route (Penny's choice to fetch the spare, then the shop), and
-`shop-shelves.jpg`, the shelves close up. Left to right, top to bottom: the game's overhead walking camera at the
+Sheet: `round-1.jpg`, six pictures from the real story route (Penny's choice to fetch the spare, then the shop), and
+`round-1-shelves.jpg`, the shelves close up. Left to right, top to bottom: the game's overhead walking camera at the
 counter; a wide view from the doorway; the valve on the counter from the nearest camera; the sacks and blanket rolls;
 the shoe wall; the faded sign.
 
@@ -24,3 +24,7 @@ In the overhead walking frame the counter and sacks read as a counter and a heap
 specks of brick.
 
 Verdict is for the look judge.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: sacks 4/5, walls 3/5, counter 2/5 at the player's camera, boots 2/5, sign 2/5. The plain boxes are gone. The sacks and blanket rolls read as a heap of tied sacks even from the overhead walking camera, and the walls show worn plaster with brick and lath. There are three faults. From the game's own overhead walking camera, the side of the counter that the player sees is still one plain cream rectangle, because the panelled front faces away. The boots on the shelves read as pipe elbows. The sign is a dark board with grey blocks and no recognisable boot. Merge, because the change is better than the boxes and breaks nothing. The card stays open for one round: the counter's visible side, the boots and the sign.
