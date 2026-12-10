@@ -3,6 +3,7 @@ import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {DRY_PUMP_SOLIDS, DRY_PUMP_SPOTS} from '../content/dry-pump-places.js';
 import {heistLampPose} from '../content/mission-kinds.js';
 import {siteSpot} from '../site-rule.js';
+import {makeBrassValve, VALVE_SIZE} from '../../brass-valve.js';
 
 const rust = 0x795c43, plaster = 0x8b806f, metal = 0x625c53, brass = 0xac8439;
 const floor = p => scablandsSurfaceHeightAt(p.x, p.z);
@@ -42,7 +43,10 @@ export function makeDryPumpLook(group) {
     box(mall, id, {...p, y: floor(p) + p.height / 2}, p.halfX * 2, p.height, p.halfZ * 2, p.kind === 'wreck' ? rust : plaster);
   const valveAt = DRY_PUMP_SPOTS['shoe-shop'];
   box(mall, 'Shoe shop counter', {...valveAt, z: valveAt.z + 1.25, y: floor(valveAt) + .54}, 2, 1.08, .6, rust);
-  const valve = box(mall, 'Brass valve', {...valveAt, z: valveAt.z + 1.25, y: floor(valveAt) + 1.13}, .31, .13, .25, brass);
+  // The valve stands on the counter top (1.08 m up) on its flanges, the same drawing the player carries.
+  const valve = makeBrassValve('Brass valve');
+  valve.position.set(valveAt.x, floor(valveAt) + 1.08 + VALVE_SIZE.axisAbove, valveAt.z + 1.25);
+  mall.add(valve);
   box(mall, 'Ash sacks and blanket rolls', {...valveAt, x: valveAt.x + 2, y: floor(valveAt) + .65}, 1.05, 1.3, 2.1, metal);
   valve.userData.walkState = 'dry-pump/valve';
   const lamps = [0, 1].map(i => {
