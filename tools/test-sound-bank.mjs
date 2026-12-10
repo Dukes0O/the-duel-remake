@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { SOUND_BANK, BUS_NAMES } from '../src/sound-bank.js';
 import { FEATURE_STATES } from '../src/feature-flags.js';
+import * as RADIO_SOUNDS from '../src/world/radio/sounds/index.js';
 import { SoundMixer, spatialMotion } from '../src/sound-mixer.js';
 
 class Param {
@@ -235,6 +236,23 @@ assert(
 assert.deepEqual(Object.entries(SOUND_BANK)
   .filter(([, row]) => row.flag != null && !Object.hasOwn(FEATURE_STATES, row.flag))
   .map(([id, row]) => `${id} names ${row.flag}`), [], 'every cue names a switch src/feature-flags.js still has');
+// RADIO-SOUNDS-WIRE: every alias in the radio's own files is in the bank, plays behind the radio's switch and keeps its
+// source's sound, and a radio id is never an id the bank had before.
+{
+  const radio = Object.values(RADIO_SOUNDS).flatMap(table => Object.entries(table));
+  assert(radio.length >= 10, 'the radio has its aliases');
+  assert.equal(new Set(radio.map(([id]) => id)).size, radio.length, 'no two radio files share an id');
+  for (const [id, [source, volume, bus]] of radio) {
+    assert(id.startsWith('radio.'), `${id} starts radio.`);
+    const row = SOUND_BANK[id], original = SOUND_BANK[source];
+    assert(original && !original.aliasOf?.startsWith('radio.'), `${id} names ${source}, a sound the game has`);
+    assert.deepEqual(row, {...original, aliasOf: source, flag: 'scablands-radio', volume, bus: bus ?? original.bus, limit: 1, loop: false},
+      `${id} keeps ${source}'s sound behind the radio's switch`);
+    assert(BUS_NAMES.includes(row.bus), `${id} plays on a bus the mixer has`);
+  }
+  assert.deepEqual(Object.keys(SOUND_BANK).filter(id => id.startsWith('radio.')).sort(), radio.map(([id]) => id).sort(),
+    'the bank holds every radio alias and no other radio id');
+}
 console.log('Sound bank and mixer acceptance passed.');
 
 assert.equal(
