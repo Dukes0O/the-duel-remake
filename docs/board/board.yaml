@@ -1390,7 +1390,7 @@ tasks:
 
   # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
   - id: NIGHT-5-LAST-NIGHT-MENDS
-    title: "Night 5's last night: one ram stops the furnace on Medium, a raid that cannot end, a walk pocket, the wall at the road's end, the cold-night picture"
+    title: "Night 5's last night: a raid that cannot end, a walk pocket, the wall at the road's end, the cold-night picture"
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"

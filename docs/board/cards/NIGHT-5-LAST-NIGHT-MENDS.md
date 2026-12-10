@@ -2,21 +2,17 @@
 
 The short board entry controls current state, ownership, dependencies and locks.
 
-Found by FIRST-CUT-PLAY's round 6 on 10 December 2026: Night 5's last night, the East Road to the endings, on Medium
-(`docs/changes/FIRST-CUT-PLAY.md` on `lane/FIRST-CUT-PLAY` at 711353bed, "Round 6"). Five faults, one card, because all of
+Found by FIRST-CUT-PLAY's round 6 on 10 December 2026: Night 5's last night, the East Road to the endings, on Easy (the drive tool's default, not Medium as first written)
+(`docs/changes/FIRST-CUT-PLAY.md` on `lane/FIRST-CUT-PLAY` at 711353bed, "Round 6"). Four faults, one card, because all of
 them are in the last night and share the `story-night-5` lock. Five Cold Nights is Gratian's Christmas present, so these
 come before new Night 5 polish.
 
 ## What a player meets, and what to do
 
-1. **One ram stopped the furnace on Medium.** `hits` 1, only the left door broken, furnace dead. The battle's rule is
-   `doorsToStop` `{easy: 1, medium: 3, hard: 3}` (`src/world/jobs/gas-run.js`), resolved by difficulty in
-   `src/world/jobs/old-smoke.js`. The drive jumped to the last night from the page (`enterLastNight`), so first find which
-   difficulty the battle actually resolved: if the jump lost Medium, the fault is in the drive tool and the card says so;
-   if a real Medium last night resolves one door, `night5RoadBattle` (`src/world/jobs/night-5-last.js`) is passing the
-   wrong level and must pass the player's. Medium and Hard need all three doors. The caption already names the ram
-   ("Ram the glowing door, or shoot it while it glows"); keep it.
-2. **The Tin Town raid cannot be finished.** On Medium, Ash Men that stop 35 to 60 m out neither come in nor leave, so
+1. **Dropped, 10 December 2026.** The furnace stopping after one ram was correct: the drive ran on Easy, where one door is
+   enough (`doorsToStop` `{easy: 1, medium: 3, hard: 3}`). The hand-drive page starts on Easy unless the tool sets the
+   difficulty. Nothing to do here.
+2. **The Tin Town raid cannot be finished.** On Easy (so likely worse on Medium; check both), Ash Men that stop 35 to 60 m out neither come in nor leave, so
    the fight runs to its 300 s dawn timer with six alive, and the player cannot tell why it goes on. A rider that has
    stood off for about 20 s either comes in to fight or rides away, and the raid ends when the last one is gone or down.
    The top card says how many are left. Keep the dawn timer as the outer limit.
