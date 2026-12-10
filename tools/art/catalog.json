@@ -4270,6 +4270,36 @@
           "sha256": "bf05044b7a668d95825980eef3af587ddfca550ca376a0fe6791b80a42bc5228"
         }
       ]
+    },
+    {
+      "id": "mrs-vane-borrowers",
+      "character": "Mrs Vane",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-front.jpg",
+          "sha256": "e1c65ad27ed80121c49b9fcc3a1d19d9d3363b5cdb531a673d4453ab9aa95298"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-left.jpg",
+          "sha256": "80bb6ad786b20c03b11f76808125ad0fb6693157527fff2c14f83250cb0f41da"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-rear.jpg",
+          "sha256": "e5c2b799fdf661d237e1b137f14c47916cbb271874ed92574993a9e4a70ad030"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-head-front.jpg",
+          "sha256": "5f6d95621c526f4c5bfc996cf4cc95b1d728f84ea510703ec1362d3c1e8a505f"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-head-left.jpg",
+          "sha256": "f672d3f4bec5f2d12000c77a771cad1add10f5d83af4218e762d69d78ecffad2"
+        }
+      ]
     }
   ]
 }

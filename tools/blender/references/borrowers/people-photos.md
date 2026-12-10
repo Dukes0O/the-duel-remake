@@ -47,3 +47,9 @@ Five calls, first take of each. Compared all five: face, beard, cap, goatskin, w
 Prompt: Young rangy male rider, angular weathered face, brown eyes, dark stubble and tousled hair; round goggles above forehead, charcoal scarf, brown Rat riding jacket with black tyre-rubber shoulder and elbow patches, beige shirt, fingerless gloves, patched dark trousers and tall double-buckle brown boots. Fan belt built later; hands empty.
 
 Five calls, first take of each. Compared five views: same face, goggles and strap, scarf, rubber patches, jacket buckles, glove cuts and boots. Left-thigh patch stays left and right-knee repair stays right; rear surfaces remain separate. Profile sleeves clear; rear hands face correctly. All body views use rows 72–1,463 and the common adult canvas.
+
+## Mrs Vane
+
+Prompt: Tall slim composed mature woman of indeterminate age, long face, cool grey eyes, grey hair in a neat low roll, clean long white four-button coat with notched lapels and welt pockets, white inner neck cloth, white gloves, pale grey trousers, pale low ankle boots. Hands empty.
+
+Five calls, first take of each. Compared all five: same face, swept hair and low roll, collar and lapels, four buttons, fitted waist, mid-calf hem, gloves and boot shapes. Rear coat remains plain; side sleeves separate from torso. Clean white is the card's explicit exception to general grit. All body views use rows 72–1,463 and the common adult canvas.
