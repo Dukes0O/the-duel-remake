@@ -20,7 +20,7 @@ under the pile. No new files, textures, switches or libraries; nothing random at
 
 ## Look sheet (before and after, same views, night, gate lamps lit)
 
-`docs/board/looks/night-2-gate-salt/`: `before-` and `after-` of `gate-view` (the gate as the story people see it), `salt-8m`
+`docs/board/looks/night-2-gate-salt/`: `before-` and `after-` (JPEG) of `gate-view` (the gate as the story people see it), `salt-8m`
 and `salt-3m`, made by the new scene `tools/scenarios/look-night-2-gate-salt.mjs` (run with the browser harness; it sets the
 `salt` prop on and places the first-person view). Before: five pale cubes that glow. After: grey-tan worn slabs that sit in the
 ground's own colours. The `gate-view` picture shows the town fence only, as the salt is out of that frame; the 8 m and 3 m
