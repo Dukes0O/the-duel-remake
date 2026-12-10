@@ -1077,6 +1077,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LANE-TIER-LONG-SUITES.md"
 
+  - id: LAPTOP-TURNS-GAPS
+    title: "Laptop turns: Blender and the browser harness take turns, waiting jobs show, and a long lane tier keeps its turn"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [LANE-TIER-LONG-SUITES]
+    locks: []
+    details: "docs/board/cards/LAPTOP-TURNS-GAPS.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
