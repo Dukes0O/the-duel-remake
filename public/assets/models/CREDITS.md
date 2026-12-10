@@ -224,3 +224,7 @@ The eight player models in `wasteland/first-person/hands/` are cut from the Quat
 ## Crew on jointed base bodies
 
 The nine fighters use female or male hands from Quaternius's **Universal Base Characters, Standard**, released under CC0 1.0. Their clothes, hard fittings, hair and carved heads are original geometry measured from the front, profile and rear photographs on the two Wasteland crew sheets, or from Vesper's five individual fictional studio photographs. Each model embeds one colour atlas and one surface atlas and uses the crew's twelve original movements. The fitting recipe is `tools/blender/people-crew.py`. [Photograph credits](../../../tools/blender/references/shared/CREDITS.md) · [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Later nights source photographs
+
+Clinker's boy: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/later-nights/people-photos.md). These are modelling references, not runtime assets.

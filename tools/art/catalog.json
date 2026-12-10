@@ -3970,6 +3970,36 @@
           "sha256": "b5c739c2d04f8d0f7fb6d206572a661e3fa1cdf5fd971fcb7df0c979e07e27b9"
         }
       ]
+    },
+    {
+      "id": "clinkers-boy-later-nights",
+      "character": "Clinker's boy",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-front.jpg",
+          "sha256": "56701fd162bc8309e6f282d9644c2836372d6b4b4f03847f1898112c52df6f94"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-left.jpg",
+          "sha256": "f163833616e070446d9f7339d9ff3897743dc4e24ab93ef481062b4a918bed81"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-rear.jpg",
+          "sha256": "2ff4e768705ded3ea2dcd37b2fcad10542704b0a5260aa62b4b6274fbe2d7aa6"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-head-front.jpg",
+          "sha256": "abc0cd0bdee3cd23cf0d0edfcbf23e83aae5dbd9296cfabcc088c2ecd2954c18"
+        },
+        {
+          "path": "tools/blender/references/later-nights/clinkers-boy-head-left.jpg",
+          "sha256": "4b38542fa815817675dbe240dcd353feb3fa75557e76e76af98f46c13d4dc8bb"
+        }
+      ]
     }
   ]
 }
