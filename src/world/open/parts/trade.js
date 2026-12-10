@@ -27,7 +27,7 @@ import {controlKey} from '../../../control-text.js';
 import {wordOf, stageOf} from '../open-record.js';
 import {TRADE_PLACES, tradePosition} from '../content/trade-places.js';
 import {TRADE_TALK, dealLine, errandScene, priceLine} from '../content/talk-trade.js';
-import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellStopped, tradeReturnEffects, tradeBoardSolids} from '../trade-rule.js';
+import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellMendable, tradeReturnEffects, tradeBoardSolids} from '../trade-rule.js';
 import {goodwillEffects} from '../goodwill-rule.js';
 import {readableHome} from '../home-rule.js';
 import {TRADE, TRADE_CUES, TRADE_GOODS, TRADE_WORDS} from '../content/trade-goods.js';
@@ -178,7 +178,7 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
     const weather = tradeWeather(world);
     next.boards = TRADE_PLACES.map(place => {
       const board = tradeBoard(world, place.id, {partOfDay: view.partOfDay, weather});
-      return board && {...board, at: tradePosition(place, world.open.landSeed), stoppedWell: wellStopped(world, place, weather)};
+      return board && {...board, at: tradePosition(place, world.open.landSeed), stoppedWell: wellMendable(world, place, weather)};
     }).filter(Boolean);
     next.closedBoards = TRADE_PLACES.filter(place => wordOf(world, place.people) === 'Cold' &&
       (!place.site || world.open.found.includes(place.id)) && !['empty', 'burned'].includes(stageOf(world, place.id)))
@@ -251,27 +251,28 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
     }
   } else next.mending = 0;
   const key = controlKey('play', 'interact');
-  next.prompt = (view.onFoot && board.stoppedWell ? TRADE_TALK.mend : next.boardOpen === board.place ? TRADE_TALK.deal : TRADE_TALK.read).replace('{key}', key);
+  const errand = view.onFoot && !promise ? tradeErrand(world, place.id, board) : null;
+  next.prompt = (view.onFoot && board.stoppedWell && (mendLoad || !errand) ? TRADE_TALK.mend : next.boardOpen === board.place ?
+    errand ? TRADE_TALK.errand : TRADE_TALK.deal : TRADE_TALK.read).replaceAll('{key}', key);
+  if (errand && next.boardOpen === board.place && down && next.footHeld >= TRADE.tapSeconds &&
+      !(board.stoppedWell && mendLoad)) {
+    next.offer = errand;
+    next.boardOpen = null;
+    requests.push({type: 'talk', id: errand.id, scene: errandScene(place, errand), speaker: place.person});
+  }
   if (tapped) {
     if (next.boardOpen !== board.place) {
       next.boardOpen = board.place;
       events.push(cue('radio.trade.board'));
       if (view.onFoot && board.stoppedWell) requests.push(say('mend-offer/' + place.id,
         place.keeper + ": The pump's stopped. Bring a box of parts and mend it with the wrench. I'll give you thirty scrap, and I'll owe you one."));
-    } else if (view.onFoot) {
-      const errand = tradeErrand(world, place.id, board);
-      if (errand && !promise) {
-        next.offer = errand;
-        next.boardOpen = null;
-        requests.push({type: 'talk', id: errand.id, scene: errandScene(place, errand), speaker: place.person});
-      }
     } else if (current && carNear) {
       const deal = tradeDeal(world, place.id, next.loads, current, next.serial, {partOfDay: view.partOfDay});
       next.loads = deal.loads; next.serial = deal.serial;
       choice('deal/' + place.id + '/' + night + '/' + tick, deal.effects);
       requests.push(say('deal/' + place.id, deal.reason ?? dealLine(place, deal)));
       if (deal.effects.length) events.push(cue('radio.trade.sold'));
-    }
+    } else requests.push(say('car-close', TRADE_TALK.car));
   }
   if (next.boardOpen) choice('look/' + place.id + '/' + night + '/' + tick, tradeObservation(world, board));
   return true;

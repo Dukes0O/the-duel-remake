@@ -6,9 +6,9 @@ Status: checking
 - Save review at merge: open-record.js `readableTrade/tradeRecordAfter`; open-effects.js `applyOpen/applyEffects/checkEffect`;
   open-save.js `readable/compactOpenJournal/withReturnedTradeScrap`; app.js `_writeOpenSavePoint/_settleArenaResult`;
   trade-rule.js `tradeDeal/tradeReturnEffects/tradeObservation`; parts/trade.js `stepBoards`. Review prices there and in trade-places.js.
-- Differences: minimal App/view/map hooks and Old Tam's name registration; radio aliases follow the later sound plan. With no Home Ground yet, returned parts pay the wallet.
-- Own suite: 1,345 checks passed; open-map and sound-bank passed. Lane tier, other named older suites and build await the shared heavy turn.
+- Differences: App/view/map hooks and Old Tam's name registration; radio aliases follow the later plan. No Home Ground/full tanks refund bought food. The Diner, Tin Town and Glasshouse receive Mall Road supplies (the geography pick is in the questions file).
+- Own suite: 1,367 passed; all named older suites, core (804), board (602) and placement passed. Lane checks are running; FFmpeg failures are being retried with the existing Python binary.
 - Existing assertions changed: none. No fingerprints or world signatures changed.
 - Claude: browser regressions `open-map`, `open-market-day`, `open-radio-hill-voice`, `open-somebody-elses-flag`; five card pictures (Dot/crate, large board, dry spell, sold out, big-map pictures), plus an errand and pump by hand. Chrome cannot run in this sandbox.
-- Player wording: [complete line list](RADIO-WANTS-lines.md), including every dynamic template and board reason.
+- Player wording: [complete line list](../story/radio-trade-lines.md), including every dynamic template and board reason.
 - Removed: none; Home Ground's order board and older storyline jobs remain.

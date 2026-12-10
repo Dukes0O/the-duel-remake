@@ -1,4 +1,4 @@
-# RADIO-WANTS player lines
+# Radio trade: player lines
 
 Braces name inserted values. Goods are eggs, water, fuel and parts; load names use the existing four goods' words.
 The board names are Dot's Diner, Tin Town, The Glasshouse, Radio Hill, The Bus Ring, The ships and Old Tam on the Ridge.
@@ -6,6 +6,8 @@ Its headings are WE BUY and WE SELL. Its rows show EGGS, WATER, FUEL or PARTS, a
 
 - `Tap {key} to read the price list.`
 - `Tap {key} to make the deal. Walk away to leave it.`
+- `Tap {key} to make the deal. Hold {key} to ask about an errand.`
+- `Bring the car close to trade.`
 - `Hold {key} with the wrench to mend the pump. Bring a box of parts.`
 - `I'm not trading with you today.`
 - `The board is turned to the wall.`

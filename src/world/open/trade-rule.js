@@ -131,7 +131,7 @@ export function besideVehicle(at, heading, index = 0) {
 // Carry out a tap's action on the loads. `serial` numbers new loads. Returns {loads, serial}.
 export function applyTap(loads, action, {vehicle, at, heading, serial = 0}) {
   if (!action) return {loads, serial};
-  if (action.kind === 'take') return {loads: [...loads.filter(load => load !== action.load), {...action.load, riding: vehicle, at: null}], serial};
+  if (action.kind === 'take') return {loads: [...loads.filter(load => load !== action.load), {...action.load, owned: true, riding: vehicle, at: null}], serial};
   if (action.kind === 'pack' || action.kind === 'fill') {
     const good = TRADE_GOODS[action.good];
     const source = action.place && [action.place.kind, action.place.i, action.place.j].join('/');
@@ -228,12 +228,16 @@ export function boardAvailable(world, place) {
   return !!place && (!place.site || world.open.found.includes(place.id)) &&
     !['burned', 'empty'].includes(stageOf(world, place.id)) && wordOf(world, place.people) !== 'Cold';
 }
-export function wellStopped(world, place, weather = tradeWeather(world)) {
-  return weather.wells.some(row => row.place === place.id) ||
-    (world.open.threads['dry-pump']?.cast?.camp === place.id &&
+function storyWellStopped(world, place) {
+  return world.open.threads['dry-pump']?.cast?.camp === place.id &&
       !world.open.threads['dry-pump'].end && !world.ledger.marks.includes('dry-pump/water-back') &&
-      !world.ledger.marks.includes('dry-pump/fetched-it-themselves') &&
-      (world.open.trade?.mended[place.id] ?? 0) < (world.open.threads['dry-pump'].began ?? 1));
+      !world.ledger.marks.includes('dry-pump/fetched-it-themselves');
+}
+export function wellStopped(world, place, weather = tradeWeather(world)) {
+  return weather.wells.some(row => row.place === place.id) || storyWellStopped(world, place);
+}
+export function wellMendable(world, place, weather = tradeWeather(world)) {
+  return !storyWellStopped(world, place) && weather.wells.some(row => row.place === place.id);
 }
 export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWeather(world)} = {}) {
   const place = tradePlace(placeId);
@@ -261,8 +265,14 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
     for (const story of TRADE_STORY) {
       if (story.market || story.castWell || story.good && story.good !== base.good || story.place && story.place !== place.id) continue;
       if (story.west && tradePosition(place, world.open.landSeed).x >= tradePosition(tradePlace('tin-town')).x) continue;
-      if (story.dusk && partOfDay !== 'dusk' || story.mall && !['diner', 'tin-town', 'glasshouse'].includes(place.id)) continue;
+      if (story.dusk && !['dusk', 'dark'].includes(partOfDay) || story.mall && place.supplyRoad !== 'mall-road') continue;
       if (!isTrue(story.when, world)) continue;
+      if (story.roadMarks) {
+        const last = world.ledger.history.findLast(change => change.type === 'mark' && story.roadMarks.includes(change.key))?.key ??
+          world.ledger.marks.findLast(id => story.roadMarks.includes(id));
+        const open = story.roadMarks[1];
+        if (last === open && recent(night, markAt(world, open), story.openNights)) continue;
+      }
       if (story.need && visitNeed(landSite(place.id), world)?.id !== story.need) continue;
       const since = story.when.id ? markAt(world, story.when.id) : night;
       const ended = world.open.journal.findLast(r => r.type === 'thread' && r.key === story.when.id && r.after?.end)?.night ?? since;
@@ -304,7 +314,9 @@ export function tradeErrand(world, placeId, board = tradeBoard(world, placeId)) 
   const row = board.buys.find(row => row.step === 2);
   if (!row) return null;
   const place = tradePlace(placeId), price = priceAtStep(row.good, 2), night = world.ledger.night;
-  return {id: `trade/errand/${placeId}/${row.good}/${night}/${price}`, person: place.person, due: night + 2,
+  const count = world.ledger.history.filter(change => change.type === 'promise' && change.night === night &&
+    change.key.startsWith(`trade/errand/${placeId}/`)).length + 1;
+  return {id: `trade/errand/${placeId}/${row.good}/${night}/${price}/${count}`, person: place.person, due: night + 2,
     good: row.good, price, text: `You told ${place.keeper} you would bring ${TRADE_GOODS[row.good].words} within two nights.`};
 }
 export function errandTerms(promise) {
@@ -358,10 +370,29 @@ export function returnTradeLoads(loads) {
   return loads.reduce((sum, load) => sum + (load.good === 'fuel' && load.from === 'bought' ? load.paid ?? 0 : 0), 0);
 }
 export function tradeReturnEffects(world, loads) {
-  const fuel = returnTradeLoads(loads), parts = loads.filter(load => load.good === 'parts').length * 10;
-  return [...(fuel ? [{type: 'scrap', by: fuel}] : []), ...(parts && world.open.home ?
-    [{type: 'home', record: {...world.open.home, scrap: world.open.home.scrap + parts}}] :
-    parts ? [{type: 'scrap', by: parts}] : [])];
+  const owned = loads.filter(load => load.riding || load.owned || load.from === 'bought');
+  let refund = returnTradeLoads(owned), changed = false;
+  const parts = owned.filter(load => load.good === 'parts').length * 10;
+  const record = world.open.home ? structuredClone(world.open.home) : null;
+  if (record && parts) { record.scrap += parts; changed = true; }
+  else refund += parts;
+  for (const load of owned.filter(load => load.from === 'bought')) {
+    if (load.good === 'eggs') {
+      const eggs = load.eggs ?? 12;
+      if (record) { record.eggs += eggs; changed ||= eggs > 0; }
+      else refund += Math.round((load.paid ?? 0) * eggs / 12);
+    }
+    if (load.good === 'water') {
+      let litres = 80;
+      for (const tank of record?.builds ?? []) {
+        if (tank.kind !== 'tank' || tank.stage !== 4) continue;
+        const filled = Math.min(litres, Math.max(0, HOME_TANK.litres - tank.litres));
+        tank.litres += filled; litres -= filled; changed ||= filled > 0;
+      }
+      refund += Math.round((load.paid ?? 0) * litres / 80);
+    }
+  }
+  return [...(refund ? [{type: 'scrap', by: refund}] : []), ...(changed ? [{type: 'home', record}] : [])];
 }
 
 export function tradeBoardSolids(boards, heightAt = scablandsSurfaceHeightAt) {

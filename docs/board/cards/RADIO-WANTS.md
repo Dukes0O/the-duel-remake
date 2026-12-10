@@ -65,8 +65,6 @@ and one independent review. The card keeps its first name, RADIO-WANTS, because 
   `trade` that is journalled like the others. A record without it reads as empty. Scrap moves through the `scrap`
   effect and `spendScrap`, as every price does. No price is saved.
 
-## Files
-
 ## Design
 
 - Banked nights use the ledger night. Named draws are keyed by seed, event and starting night; expiry is exclusive.
@@ -82,6 +80,8 @@ and one independent review. The card keeps its first name, RADIO-WANTS, because 
   in the named trade files. Sound aliases go in radio/sounds/wants.js, following the later sound decision in the story.
 - Keep scablands-radio's existing off switch. Browser pictures and the independent save/price review belong to
   Claude at merge under the laptop brief.
+
+## Files
 
 New: `src/world/open/content/trade-places.js`, `src/world/open/content/talk-trade.js`,
 `src/world/open/looks/trade-board-look.js` (the board in the land and large). Changed:

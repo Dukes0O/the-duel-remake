@@ -10,12 +10,13 @@ export {SET_PRICES} from './trade-goods.js';
 export const GOOD_PICTURES = Object.freeze({eggs: 'egg', water: 'drop', fuel: 'drum', parts: 'cog'});
 const good = (id, step = 0, reason = '') => ({good: id, step, reason});
 export const TRADE_PLACES = Object.freeze([
-  {id: 'diner', name: "Dot's Diner", keeper: 'Dot', person: 'dot', people: 'tin-town', well: true,
+  {id: 'diner', name: "Dot's Diner", keeper: 'Dot', person: 'dot', people: 'tin-town', well: true, supplyRoad: 'mall-road',
     at: outpostBoard('dot-diner', -3.3, 2.5),
     buys: [good('eggs', 1, 'For the pies'), good('fuel'), good('water')], sells: good('parts', -1, 'Wrecks all round us'), gift: 'a pie'},
-  {id: 'tin-town', name: 'Tin Town', keeper: 'Moss', person: 'moss', people: 'tin-town', at: {...MARKET_PLACES['bess-shed'], z: MARKET_PLACES['bess-shed'].z + 4},
+  {id: 'tin-town', name: 'Tin Town', keeper: 'Moss', person: 'moss', people: 'tin-town', supplyRoad: 'mall-road',
+    at: {x: MARKET_PLACES['bess-shed'].x + 4, z: MARKET_PLACES['bess-shed'].z + 4},
     buys: [good('parts', 1, "For Odessa's forge"), good('eggs')], sells: good('fuel'), gift: 'a meal'},
-  {id: 'glasshouse', name: 'The Glasshouse', keeper: 'Marigold', person: 'marigold', people: 'glasshouse', site: true, well: true,
+  {id: 'glasshouse', name: 'The Glasshouse', keeper: 'Marigold', person: 'marigold', people: 'glasshouse', site: true, well: true, supplyRoad: 'mall-road',
     buys: [good('water', 1, 'For the plants'), good('parts')], sells: good('eggs', -1, 'The Marans lay well'), gift: 'some beans'},
   {id: 'radio-hill', name: 'Radio Hill', keeper: 'Bern', person: 'bern', people: 'radio-hill', site: true,
     buys: [good('fuel', 1, 'For the generator'), good('parts'), good('eggs')], sells: good('water', -1, 'The sisters catch rain'), gift: 'a cup of tea'},
@@ -31,7 +32,7 @@ export const tradePosition = (place, seed) => {
   if (place.at) return place.at;
   const site = sitePosition(place.id, seed);
   // By the Glasshouse gate, the mast hut's door and the Ring's gate, clear of their reviewed solids.
-  const offset = {glasshouse: [-8, 16.5], 'radio-hill': [-7, 6.6], 'bus-ring': [-1.43, 11.32]}[place.id];
+  const offset = {glasshouse: [-12, 17.5], 'radio-hill': [-10.8, 7.4], 'bus-ring': [2, 15.5]}[place.id];
   return {...site, x: site.x + offset[0], z: site.z + offset[1]};
 };
 const marked = id => ({fact: 'mark', id});
@@ -43,5 +44,7 @@ export const TRADE_STORY = Object.freeze([
   {when: marked('radio-hill-voice/talks-over'), place: 'radio-hill', good: 'fuel', step: 2, reason: "Generator's tank is low"},
   {when: {fact: 'made', id: 'market-day/market'}, place: 'tin-town', market: true, reason: "Market's on"},
   {when: marked('long-haul/parts-home'), place: 'tin-town', good: 'parts', step: -1, nights: 3, reason: 'The long haul came in'},
-  {when: marked('rolling-roadblock/road-shut-at-dusk'), dusk: true, mall: true, step: 1, reason: "Road's shut at dusk"},
+  {when: {any: [marked('rolling-roadblock/road-shut-at-dusk'), marked('rolling-roadblock/road-open-at-dusk')]},
+    roadMarks: ['rolling-roadblock/road-shut-at-dusk', 'rolling-roadblock/road-open-at-dusk'], openNights: 7,
+    dusk: true, mall: true, step: 1, reason: "Road's shut at dusk"},
 ]);
