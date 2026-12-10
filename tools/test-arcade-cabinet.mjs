@@ -970,6 +970,26 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   check(!sent().includes('keyup ArrowRight'), 'nor does the keyboard letting go of an arrow the pad holds');
   hold('right', false);
   check(sent().includes('keyup ArrowRight'), 'until the pad lets go too');
+  // Raider Run gives the joystick its own car, retaining physical-button waits across the launcher.
+  launcher.stop();
+  launcher.start({game: 'raider-run', go: 8, seed: 7, price: 10, initials: 'KYL'});
+  tick(); hold('use'); hold('fire'); tick();
+  say({arcade: 'ready'}); tick(3);
+  check(!sent().some(line => line.includes('Gamepad')), 'held launcher buttons never become second-player presses');
+  hold('use', false); hold('fire', false); sent();
+  launcher.key(press('ArrowLeft')); hold('left');
+  equal(sent(), ['keydown ArrowLeft', 'keydown GamepadLeft'], 'keyboard and joystick have distinct forwarded controls');
+  hold('left', false);
+  equal(sent(), ['keyup GamepadLeft'], 'joystick release is delivered even while keyboard holds the same direction');
+  hold('left'); sent(); launcher.key(press('ArrowLeft', 'keyup'));
+  equal(sent(), ['keyup ArrowLeft'], 'keyboard release is delivered while joystick holds the same direction');
+  hold('fire');
+  check(sent().includes('keydown GamepadFire'), 'joystick fire reaches player two');
+  launcher.hide();
+  const released = sent();
+  check(released.includes('keyup GamepadLeft') && released.includes('keyup GamepadFire'), 'pause releases both joystick controls in the frame');
+  launcher.show(); tick(); sent();
+  hold('left', false); hold('fire', false); sent();
   launcher.dispose();
 
   // Through the game itself, with memory-only saves: the app reads the arcade's controls only during a go, and the

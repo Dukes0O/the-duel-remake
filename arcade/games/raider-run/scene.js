@@ -8,7 +8,7 @@
 // field) along the world's z, towards the camera. A model faces +z, so a raider coming down the field is not turned and
 // the player's car, driving up it, is turned half round.
 import * as THREE from 'three';
-import {BOSSES, CAR, FIELD, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
+import {driverProgress, BOSSES, CAR, FIELD, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
 import {createAssets} from './assets.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -190,8 +190,9 @@ export function createScene(win, doc) {
 
   // ----- shots, stars and cards: one instanced mesh each.
   const MOST = 400;
+  const MOST_BULLETS = 1200; // Both cars at seven streams plus bought wing and side guns, visible for a full flight.
   const glow = colour => new THREE.MeshBasicMaterial({color: colour, toneMapped: false});
-  const bulletMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.22, 1.4, 2, 6).rotateX(Math.PI / 2), glow(0xfff0a0), MOST);
+  const bulletMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.22, 1.4, 2, 6).rotateX(Math.PI / 2), glow(0xfff0a0), MOST_BULLETS);
   const rocketMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.35, 1.2, 2, 6).rotateX(Math.PI / 2), glow(0xffa040), 40);
   const shotCore = new THREE.InstancedMesh(new THREE.SphereGeometry(.55, 10, 8), glow(0xfff4d0), 200);
   const shotGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(1.25, 12, 8),
@@ -205,6 +206,52 @@ export function createScene(win, doc) {
   for (const mesh of [bulletMesh, rocketMesh, shotCore, shotGlow, starMesh, cardMesh]) { mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); }
   starMesh.castShadow = true;
   const CARD_COLOURS = {lucky: new THREE.Color(0x4ae07a), thick: new THREE.Color(0x4aa0ff), bang: new THREE.Color(0xff4a4a)};
+
+  // Four reusable crate pools: no textures, meshes or materials allocated during play.
+  // Large dark labels remain readable on salt, ash and pebbles; shape and words also distinguish each colour.
+  const powerPools = new Map();
+  const caseGeometry = new THREE.BoxGeometry(4.2, 1.4, 3.4);
+  const caseMaterial = new THREE.MeshStandardMaterial({color: 0x352d29, roughness: .85, metalness: .6});
+  const ringGeometry = new THREE.RingGeometry(POWER.radius * POINT - .2, POWER.radius * POINT, 32).rotateX(-Math.PI / 2);
+  for (const kind of POWER_KINDS) {
+    const canvas = doc.createElement('canvas'); canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d'), colour = POWER_COLOURS[kind];
+    ctx.fillStyle = '#171417'; ctx.fillRect(0, 0, 256, 128);
+    ctx.strokeStyle = colour; ctx.lineWidth = 8; ctx.strokeRect(5, 5, 246, 118);
+    ctx.fillStyle = '#b0a092';
+    for (const x of [16, 240]) for (const y of [16, 112]) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = colour; ctx.textAlign = 'center'; ctx.font = 'bold 28px Arial';
+    ctx.fillText(POWER_NAMES[kind], 128, 108);
+    ctx.beginPath(); ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    if (kind === 'speed') {
+      for (const y of [24, 48]) { ctx.moveTo(92, y + 14); ctx.lineTo(128, y); ctx.lineTo(164, y + 14); }
+    } else if (kind === 'fan') {
+      for (const x of [92, 128, 164]) { ctx.moveTo(128, 72); ctx.lineTo(x, 24); }
+    } else if (kind === 'power') {
+      ctx.moveTo(139, 18); ctx.lineTo(110, 47); ctx.lineTo(143, 47); ctx.lineTo(119, 76);
+    } else {
+      ctx.moveTo(128, 18); ctx.lineTo(105, 48); ctx.lineTo(119, 44); ctx.lineTo(119, 72);
+      ctx.moveTo(128, 18); ctx.lineTo(151, 48); ctx.lineTo(137, 44); ctx.lineTo(137, 72);
+    }
+    ctx.stroke();
+    const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+    const labelMaterial = new THREE.SpriteMaterial({map: texture, depthTest: false, toneMapped: false});
+    const ringMaterial = new THREE.MeshBasicMaterial({color: colour, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false});
+    const objects = [];
+    // Slow drift leaves fewer than 16 of any one kind on screen, even on Hard with both cars firing.
+    for (let i = 0; i < 16; i++) {
+      const object = new THREE.Group(), box = new THREE.Mesh(caseGeometry, caseMaterial);
+      box.position.y = .9; box.castShadow = true;
+      const label = new THREE.Sprite(labelMaterial); label.position.y = 4; label.scale.set(9, 4.5, 1); label.renderOrder = 5;
+      const ring = new THREE.Mesh(ringGeometry, ringMaterial); ring.position.y = .2;
+      object.add(box, label, ring); object.visible = false; scene.add(object); objects.push(object);
+    }
+    powerPools.set(kind, objects);
+  }
+  const collectRings = [0, 1].map(() => {
+    const material = new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide});
+    const ring = new THREE.Mesh(ringGeometry, material); scene.add(ring); return ring;
+  });
 
   // ----- blasts: sprites from The Duel's explosion picture (8 by 8 frames), and smoke from burning wrecks.
   const blasts = [], smokes = [];
@@ -832,6 +879,23 @@ export function createScene(win, doc) {
 
     // The player's cars.
     const garage = go.phase === 'garage';
+    for (const [kind, objects] of powerPools) {
+      const pickups = go.pickups.filter(pickup => pickup.kind === kind);
+      objects.forEach((object, index) => {
+        const pickup = pickups[index]; object.visible = !!pickup && !garage;
+        if (!object.visible) return;
+        object.position.set(wx(pickup.x), 0, wz(pickup.y));
+        object.children[0].rotation.y = clock * .8 + pickup.id;
+        object.children[1].position.y = 4 + .35 * Math.sin(clock * 5 + pickup.id);
+        object.children[2].scale.setScalar(.9 + .1 * Math.sin(clock * 6 + pickup.id));
+      });
+    }
+    collectRings.forEach((ring, index) => {
+      const car = go.cars[index]; ring.visible = !!car && car.alive && car.powerFlash > 0 && !garage;
+      if (!ring.visible) return;
+      ring.position.set(wx(car.x), .3, wz(car.y)); ring.scale.setScalar(1 + (1 - car.powerFlash / .8) * 3);
+      ring.material.color.set(POWER_COLOURS[car.powerKind]); ring.material.opacity = car.powerFlash / .8;
+    });
     for (let i = 0; i < 2; i++) {
       const car = go.cars[i];
       if (car && !drawn.cars[i]) { drawn.cars[i] = playerCar(i); scene.add(drawn.cars[i]); }
@@ -839,7 +903,8 @@ export function createScene(win, doc) {
       if (!object) continue;
       object.visible = !!car && (car.alive || garage) && !(i === 1 && garage);
       if (!object.visible) continue;
-      dressCar(object, go.progress.up);
+      const up = driverProgress(go, car.index).up;
+      dressCar(object, {...up, rockets: Math.max(up.rockets, car.power.rocket)});
       if (garage) {
         object.position.set(0, 0, 0);
         object.rotation.set(0, Math.PI + clock * .5, 0);
@@ -934,7 +999,7 @@ export function createScene(win, doc) {
       shown.scale.setScalar(bullet.kind === 'gun' ? 1 : .8);
       shown.updateMatrix();
       if (bullet.kind === 'rocket') { if (rockets < 40) rocketMesh.setMatrixAt(rockets++, shown.matrix); }
-      else if (bullets < MOST) bulletMesh.setMatrixAt(bullets++, shown.matrix);
+      else if (bullets < MOST_BULLETS) bulletMesh.setMatrixAt(bullets++, shown.matrix);
     }
     bulletMesh.count = bullets; rocketMesh.count = rockets;
     bulletMesh.instanceMatrix.needsUpdate = rocketMesh.instanceMatrix.needsUpdate = true;

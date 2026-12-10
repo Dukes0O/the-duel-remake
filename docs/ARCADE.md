@@ -110,6 +110,47 @@ digits and dashes, values whole numbers from 0 to 99,999,999 or more such record
 characters written out; anything else is ignored and nothing is written. An entry holds records for at most eight sets
 of initials; the one written longest ago goes first.
 
+Raider Run also keeps `systems` (owned levels, 0–5) and `equipment` (each driver's numeric choice for `main`,
+`special` and `defence`, with keys such as `main0` and `main1`). Missing fields give the original car; unowned choices
+fall back to it. Stars, the eight old upgrades, medals and cards keep their values and effects. SCATTER GUN adds two
+fan shots; RIG BREAKER trades half the raider damage for twice the boss damage; ARMOUR PLATE, STAR MAGNET and HIT
+SHIELD add health, star reach or blocked hits. Each costs 60 stars at level 1, then 80, 160, 240 and 340. Owned systems
+equip for free, and levels stay with the item. In-go weapon crates stay separate and unchanged. The garage opens
+before every go. Each driver chooses with their own keys or joystick; only player 1 chooses the stage and rides out.
+Thirty idle seconds rides out. The garage is under Raider Run's existing `arcade-preview` access switch.
+
+The saved system keys are `scatter`, `breaker`, `plate`, `pull` and `block`. Choice 0 is always the original system;
+main choice 1 is scatter, special choice 1 is breaker, and defence choices 1–3 are plate, pull and block. Both driver
+choices live under the first driver's cabinet initials. Two-player ownership is described below. Buying equips for that driver;
+fire on an equipped system buys the next level; choosing an owned system equips it for free. Each driver has a cursor
+and browses equipment with left/right. Player 1 uses arrows/WASD and Space; player 2 uses the joystick. Buying and equipping immediately offer a clean progress snapshot to the cabinet.
+
+At level L, scatter's two extra shots each deal (0.45 + 0.10 × L) times the upgraded main-gun damage. Breaker multiplies
+its halved raider damage and doubled boss damage by (1 + 0.20 × L), keeping the old special charges and shot clear.
+Plate adds 20 × L starting health; pull adds 14 × L star reach; block absorbs L hits per stage, with normal hit grace
+after each block. The old opening shield absorbs hits first. A teammate cannot block a stronger magnet's reach.
+The new equip cue is `arcade.equip`; navigation, purchase and refusal use `arcade.move`, `arcade.buy` and
+`arcade.refused`. There are no new spoken lines.
+
+**Raider Run together (10 December 2026).** Its opening screen offers one or two players.
+Player 1 uses the keyboard; player 2 uses the joystick. Physical IJKL/U no longer
+control Raider Run. The launcher forwards its joystick as `GamepadUp`, `GamepadDown`,
+`GamepadLeft`, `GamepadRight`, `GamepadFire` and `GamepadUse`, keeping held-button
+protection across screens and releasing both drivers' controls on pause. Other games
+keep their existing key mapping. A standalone Raider Run tab reads one connected pad.
+
+The offered two-player round keeps player 2's stars, upgrades, system levels and bonus
+cards in `second`, under the first driver's cabinet initials. Both equipment choices
+stay in `equipment`. Old records keep all player 1 progress; when `second` is first
+needed it inherits owned upgrades, systems and cards, with zero stars. Each driver
+then buys, collects and consumes only their own items. Medals and stage access stay
+shared; player 1 chooses when and where to ride out. Each car has one life per stage.
+A wreck waits for the teammate; clearing the stage restores both cars. Both wrecked
+ends the round, with separate scores, collected stars and weapon-crate counts shown
+for eight seconds. There is no paid continue. The existing power-up levels and
+loadout effects are unchanged. The original rules-only shared join remains available
+to older fixtures; the player-facing page always uses separate ownership.
+
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
 no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound

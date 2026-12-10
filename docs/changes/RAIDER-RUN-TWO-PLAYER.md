@@ -1,0 +1,14 @@
+Status: ready to merge
+- Built: plain solo/two-player menu, keyboard + joystick only, separate lives/health, scores, purses, upgrades, cards, pickups and loadouts; both-driver results.
+- Design: card commit 0cb919e3b; implementation 190e5fa37. Uses existing arcade-preview. No paid continue; teammate clears to restore a wreck next stage.
+- Compatibility: old first-driver progress stays intact; second inherits ownership/cards once, starts with zero stars. Shared medals/stage access; original solo and rules-only shared join preserved.
+- Checks: Raider Run 476 PASS, cabinet 391 PASS, board 636 PASS and repo hygiene PASS on 190e5fa37; arcade games 619 PASS and all guards PASS (core 804, replays 306, combat replays 12, world composition 65) on f1f5b91b6; npm.cmd run build PASS on f1f5b91b6 (normal chunk-size/dynamic-import warnings; initial npm.ps1 custom-output invocation dropped its flag and was corrected).
+- Assertions: no existing assertions changed or removed. Added ownership, memory-only round trip, deterministic keyboard/pad round, scores, lives, pickups and forwarding/release checks.
+- Review: independent save_guardian PASS after fixing p2 equipment validation, late-join cards, shared medal reads, car dressing and held-control forwarding. Memory only; max record 611/1500 characters.
+- Progress review scope: rules.js cleanProgress, driverProgress, enableTwoPlayer, useCards/begin, carWeapons, stepGarage, star/card collection and copyProgress/keep snapshots. main.js forwards keeps; cabinet-screen.js only changes joystick routing. No career save, scrap, pay or storage implementation changed.
+- Claude checks owed: arcade-games with two players; physical keyboard + joystick go through menu, both garages, pause/resume, disconnect/reconnect, wreck/next stage and results; Raider Run two-player look sheet including crates, garage, boss and both results.
+- New text: ONE PLAYER; TWO PLAYERS; 1: KEYBOARD   2: JOYSTICK; ARROWS: CHOOSE   SPACE: START   STICK FIRE: TWO; STARTS IN {seconds}.
+- New/changed text: LIFE {0|1}   STARS {purse}; STICK: CHOOSE / BROWSE; FIRE: BUY / EQUIP / LEVEL UP; PLAYER 2: STICK FIRE TO CHOOSE GEAR; PLAYER 2: STICK FIRE TO JOIN; launcher: PLAYER 2 USES JOYSTICK.
+- New results: PLAYER {1|2}   SCORE {score}; STARS COLLECTED {stars}   WEAPON CRATES {crates}. No new spoken lines; selection/start reuse arcade.move, arcade.join and arcade.go; existing pickup cues retained.
+- Removed: physical IJKL/U second-player controls on Raider Run's page and shared ownership in its offered two-player round. Other games, loadout/power-up mechanics and their assertions retained. No fingerprints re-recorded. Extra hook: registry.js corrects the obsolete second-keyboard instruction.
+- Differences/limits: separate second-driver arcade progress added to meet ownership; no browser scenes or pictures run in sandbox. No merge or push; current integration must be checked by the laptop integrator.
