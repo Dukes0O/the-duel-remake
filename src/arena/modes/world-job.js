@@ -60,7 +60,7 @@ import {EXILE_CAMP} from '../../world/tin-town-exile-places.js';
 import {stepTinTownAmends, syncTinTownExile, tinTownExilePeople} from '../../world/jobs/tin-town-exile-runtime.js';
 import {BRAND_RULE, brandSwingReady, defenceBrandSeconds} from '../../world/jobs/brand-rule.js';
 import {night1Carry} from '../../world/night-1-presentation.js';
-import {brandAshAim, brandRecoveryPose, raidRouteShare} from '../../world/jobs/brand-sites.js';
+import {brandAshAim, brandRecoveryPose, someoneStanding} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {isAuthoredAppointment, stepPeopleCare} from '../../world/jobs/people-harm-care.js';
@@ -107,10 +107,10 @@ import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
 
-// DAY-4-RAID-STALLS: the collision samples the raiders' route searches may spend in one step between them, so that a man arriving
-// does not stand the game still while his way across the town is worked out. A sample costs about 0.009 ms, so 600 is about
-// 5.4 ms a step. It was 1000 for each man, which cost 9 ms a step for one man and 27 for three searching at once; the frames
-// after such a step were 100 to 250 ms (DAY-4-RAID-RENDER-BURSTS). Lower would stand a lone raider still longer than the five
+// DAY-4-RAID-STALLS: the collision samples the raiders' route searches may spend in one step between them, first come first served,
+// so that a man arriving does not stand the game still while his way across the town is worked out. A sample costs about 0.009 ms, so
+// 600 is about 5.4 ms a step. It was 1000 for each man, which cost 9 ms a step for one man and 27 for three searching at once; the
+// frames after such a step were 100 to 250 ms (DAY-4-RAID-RENDER-BURSTS). Lower would stand a lone raider still longer than the five
 // seconds tools/test-town-raid-walking.mjs allows (it stood 2.5 s at 1000 and about 4.2 s at 600).
 const RAID_ROUTE_SAMPLES_PER_STEP = 600;
 
@@ -1956,7 +1956,7 @@ export function applyBrandRequest(duel, worldJob, request) {
       // Bound raid routes by the whole town so opposite-side alleys remain in reach.
       const entries = raid ? step.entries : step.ashEntries ?? [];
       // A raider's route across the whole town is worked out over a few steps, not all in the one the man arrives in.
-      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {budget: raidRouteShare(worldJob.actors, actor, RAID_ROUTE_SAMPLES_PER_STEP)} : {})};
+      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {pool: worldJob.routePool ??= {left: RAID_ROUTE_SAMPLES_PER_STEP}, giveWay: someoneStanding(worldJob.actors, actor)} : {})};
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
         Object.keys(routeOptions).length ? routeOptions : undefined)};
     }
@@ -2945,6 +2945,7 @@ export function stepWorldJob(duel, dt) {
 
 function runWorldJobStep(duel, worldJob, dt, bopHit) {
   if (worldJob.tinTownEjectionPending) return null;
+  worldJob.routePool = {left: RAID_ROUTE_SAMPLES_PER_STEP};
   const state = duel.state;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);

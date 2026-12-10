@@ -128,7 +128,7 @@ export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, 
 
 // Choose alley waypoints only. The existing foot mover owns every actual step.
 // Cache a route on the actor so a moving player does not rebuild it each frame.
-// `options.budget`: the most collision samples one call may spend on a new route. A search across the whole town takes half
+// `options.budget`: the most collision samples one call may spend on a new route; `options.pool` is the same as a count shared with other calls. A search across the whole town takes half
 // a second, and a raider arriving would stand the game still for that long (DAY-4-RAID-STALLS), so a live game works a
 // route out over a few steps. Until it is done the man keeps to his old route, or waits where he is if he has none (a route
 // is only good from the place it was worked out from, so he must not walk off). A search under way is finished, never
@@ -137,10 +137,10 @@ export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, 
 // budget the route is worked out at once.
 export function brandAshAim(actor, goal, entries, grid, options) {
   let kept = actor.brandAlley;
-  const {budget, ...searchOptions} = options ?? {};
+  const {budget, pool, giveWay, ...searchOptions} = options ?? {};
   if (!kept || Math.hypot(kept.goal.x - goal.x, kept.goal.z - goal.z) > BRAND_RULE.alleyRepathMetres) {
     const walking = grid?.walking ?? grid;
-    if (budget === undefined) {
+    if (budget === undefined && !pool) {
       const search = alleyRouteSearch(actor, goal, entries, searchOptions);
       let result = search.next();
       while (!result.done) result = search.next(walking);
@@ -152,7 +152,12 @@ export function brandAshAim(actor, goal, entries, grid, options) {
         const run = alleyRouteSearch({x: actor.x, y: actor.y, z: actor.z}, goal, entries, searchOptions);
         working = actor.brandSearch = {goal: {...goal}, run, result: run.next()};
       }
-      for (let spent = 0; spent < budget && !working.result.done; spent++) working.result = working.run.next(walking);
+      // DAY-4-RAID-RENDER-BURSTS: with a `pool` ({left}) the samples come from one count shared by every man searching in this step,
+      // first come first served, so that the men searching at once cost a step what one man does and not each as much again; the
+      // first to arrive is away soonest and the rest follow. Counting samples, not time, keeps every run the same as the last.
+      // A man who still has an old route, and so is walking, gives way while anyone else stands waiting for a first route (`giveWay`).
+      const limit = pool ? (giveWay && kept ? 0 : pool.left) : budget;
+      for (let spent = 0; spent < limit && !working.result.done; spent++) { working.result = working.run.next(walking); if (pool) pool.left--; }
       if (working.result.done) {
         kept = actor.brandAlley = working.result.value;
         actor.brandSearch = null;
@@ -164,14 +169,8 @@ export function brandAshAim(actor, goal, entries, grid, options) {
   return kept.route[0] ?? actor;
 }
 
-// DAY-4-RAID-RENDER-BURSTS: one step has a fixed number of samples to give to every man searching, shared out equally, so that
-// three raiders searching at once (as they do at the arrivals and when a lamp changes hands) cost one step what one man did and
-// not three times as much. A man who is not yet searching counts as one of them. Counting men, not time, keeps every run the
-// same as the last.
-export function raidRouteShare(actors, actor, total, least = 25) {
-  const searching = actors.filter(other => other !== actor && other.brandSearch).length + 1;
-  return Math.max(least, Math.floor(total / searching));
-}
+// True while some other man is searching for his first route and so stands still (see `giveWay` in brandAshAim).
+export const someoneStanding = (actors, actor) => actors.some(other => other !== actor && other.brandSearch && !other.brandAlley);
 
 // Recovery reuses the checked hearth approach and clear points beside a post.
 // When every one of those is taken, by men standing round the hearth or the lamp, he gets up at the first of them, wider

@@ -4,11 +4,13 @@
 //  - a raider's route across the town can be worked out over several steps and comes out the same as when worked out at once;
 //  - the stolen embers' lights are a fixed set that stays in the scene for as long as the scene lasts (a light coming or going
 //    makes three compile every material again, which stood the game still for seconds);
-//  - the raiders' route searches share one budget of samples a step, so three men searching at once cost a step no more than
-//    one man (DAY-4-RAID-RENDER-BURSTS: three men at 1000 samples each made steps of 27 ms and frames of 100 to 250 ms).
+//  - the raiders' route searches share one pool of samples a step, first come first served, so that men searching at once cost a step
+//    no more than one man, the first to arrive is away as soon as if he were alone, and a man still walking his old route gives way to
+//    a man standing still, up to the largest group a raid can make, 14 (DAY-4-RAID-RENDER-BURSTS: three men at 1000 samples each made
+//    steps of 27 ms and frames of 100 to 250 ms).
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {brandAshAim, brandRecoveryPose, brandSites, raidRouteShare} from '../src/world/jobs/brand-sites.js';
+import {brandAshAim, brandRecoveryPose, brandSites, someoneStanding} from '../src/world/jobs/brand-sites.js';
 import {SOLID_GRID} from '../src/world/scablands-solids.js';
 import {createEmberTheft, EMBER_LIGHTS} from '../src/world/ember-theft-look.js';
 
@@ -49,30 +51,82 @@ assert.ok(mostPerCall <= budget * 3 + 3, 'no step spent more than its budget of 
 assert.deepEqual(sliced.brandAlley.route, once.brandAlley.route, 'the route is the same as when worked out at once');
 assert.equal(sliced.brandSearch, null, 'the finished search is let go');
 
-// The raiders share one budget of route samples a step.
+// The raiders share one pool of route samples a step, first come first served.
 {
-  const men = n => Array.from({length: n}, (_, index) => ({id: 'ash-' + index, brandSearch: index < n ? {} : null}));
-  const [first, second, third] = men(3);
-  assert.equal(raidRouteShare([], first, 400), 400, 'one man alone has the whole budget');
-  assert.equal(raidRouteShare([first], {id: 'new'}, 400), 200, 'a man starting a search beside one searching has half');
-  assert.equal(raidRouteShare([first, second, third], first, 400), 133, 'three men searching have a third each');
-  const idle = {id: 'idle'};
-  assert.equal(raidRouteShare([first, idle, {id: 'walking'}], first, 400), 400, 'men who are not searching do not take a share');
-  assert.equal(raidRouteShare(Array.from({length: 30}, (_, i) => ({id: 'm' + i, brandSearch: {}})), idle, 400), 25, 'every man has at least 25 samples a step');
-  // Three men who start together, each at his share: the first step has the men added one by one (400, 200, 133), and every step
-  // after it spends no more than the whole budget (a count of grid calls is about a seventh more than the samples).
-  const crew = [0, 1, 2].map(index => ({...sites.ashEntries[index].position}));
+  const TOTAL = 600;
+  const crew = [0, 2, 4, 6, 8].map(index => ({...sites.ashEntries[index % sites.ashEntries.length].position}));
+  const goals = [sites.lamps[0], sites.lamps[1], sites.lamps[2], sites.hearth, sites.lamps[1]].map(place => place.position);
+  // One man alone, for his own time.
+  const alone = {...crew[0]};
+  let aloneSteps = 0;
+  while (!alone.brandAlley && aloneSteps < 3000) { aloneSteps++; brandAshAim(alone, goals[0], sites.ashEntries, SOLID_GRID, {pool: {left: TOTAL}}); }
+  assert.ok(alone.brandAlley, 'a man alone finishes his route');
+  // Five men searching in one step each; the pool is made new every step.
   let spent = 0;
-  const spentPerStep = [];
-  const count = {near: (...args) => { spent++; return SOLID_GRID.near(...args); }};
-  for (let step = 0; step < 60 && crew.some(man => !man.brandAlley); step++) {
+  const done = [], count = {near: (...args) => { spent++; return SOLID_GRID.near(...args); }};
+  const mostInStep = [];
+  for (let step = 1; step <= 3000 && !crew.every(man => man.brandAlley); step++) {
+    const pool = {left: TOTAL};
     spent = 0;
-    for (const man of crew) if (!man.brandAlley) brandAshAim(man, goal, sites.ashEntries, count, {budget: raidRouteShare(crew, man, 400)});
-    spentPerStep.push(spent);
+    crew.forEach((man, index) => {
+      if (man.brandAlley) return;
+      brandAshAim(man, goals[index], sites.ashEntries, count, {pool});
+      if (man.brandAlley) done[index] = step;
+    });
+    mostInStep.push(spent);
   }
-  assert.ok(spentPerStep.length > 3, 'three searches take several steps (' + spentPerStep.length + ')');
-  assert.ok(spentPerStep[0] <= 400 * 2, 'the first step spent ' + spentPerStep[0] + ' samples');
-  assert.ok(spentPerStep.slice(1).every(samples => samples <= 400 * 1.3), 'later steps spent at most the budget (' + Math.max(...spentPerStep.slice(1)) + ')');
+  assert.ok(crew.every(man => man.brandAlley), 'all five men finish their routes');
+  assert.ok(Math.max(...mostInStep) <= TOTAL * 1.3, 'five men searching spent at most the pool in a step (' + Math.max(...mostInStep) + ' grid calls for ' + TOTAL + ' samples)');
+  const firstSteps = done[0];
+  assert.equal(firstSteps, aloneSteps, 'the man who arrived first is away as soon as if he were alone (' + firstSteps + ' against ' + aloneSteps + ' steps)');
+  const lastSeconds = Math.max(...done) / 60;
+  assert.ok(lastSeconds < 5, 'the last of five men has his route within 5 s, as long as the walking suite lets one man stand (' + lastSeconds.toFixed(1) + ' s)');
+  console.log('five raiders searching together: first away after ' + (firstSteps / 60).toFixed(1) + ' s, last after ' + lastSeconds.toFixed(1) + ' s, at most ' + Math.max(...mostInStep) + ' grid calls in a step');
+}
+
+// The largest group the game can make: Night 5's last town raid sends 14 Ash Men (the highest feud's 10, 2 more for an early raid,
+// 2 more for the last night; Day 4's raid has at most 12). When a lamp changes hands every man whose way was to it searches again
+// in the one step, still walking his old route. A man who has no route yet stands still, and must not wait behind them.
+{
+  const TOTAL = 600, MEN = 13;
+  const entries = sites.ashEntries.map(entry => entry.position);
+  const lamp = index => sites.lamps[index % sites.lamps.length].position;
+  const walkers = Array.from({length: MEN}, (_, index) => {
+    const from = entries[(index * 2) % entries.length], man = {id: 'walker-' + index, x: from.x, y: from.y ?? 0, z: from.z};
+    brandAshAim(man, lamp(index), sites.ashEntries, SOLID_GRID);
+    assert.ok(man.brandAlley, 'walker ' + index + ' has his first route');
+    return man;
+  });
+  const newcomerFrom = entries[1];
+  const newcomerGoal = sites.hearth.position;
+  const alone = {x: newcomerFrom.x, y: newcomerFrom.y ?? 0, z: newcomerFrom.z};
+  let aloneSteps = 0;
+  while (!alone.brandAlley && aloneSteps < 3000) { aloneSteps++; brandAshAim(alone, newcomerGoal, sites.ashEntries, SOLID_GRID, {pool: {left: TOTAL}}); }
+  assert.ok(alone.brandAlley, 'a newcomer alone finishes his route');
+  // The lamps they were walking to go out: each walker is given a lamp 4 m or more away. The newcomer arrives on the third step.
+  const crew = [...walkers.map((man, index) => ({man, goal: lamp(index + 1)})), {man: {x: newcomerFrom.x, y: newcomerFrom.y ?? 0, z: newcomerFrom.z, id: 'newcomer'}, goal: newcomerGoal, from: 3}];
+  const men = crew.map(({man}) => man);
+  let spent = 0, newcomerDone = 0, lastWalkerDone = 0, mostInStep = 0;
+  const count = {near: (...args) => { spent++; return SOLID_GRID.near(...args); }};
+  const searching = new Set(walkers);
+  for (let step = 1; step <= 20000 && (!newcomerDone || searching.size); step++) {
+    const pool = {left: TOTAL};
+    spent = 0;
+    for (const {man, goal, from = 1} of crew) {
+      if (step < from) continue;
+      const before = man.brandAlley;
+      if (man.id === 'newcomer' ? man.brandAlley : !searching.has(man)) continue;
+      brandAshAim(man, goal, sites.ashEntries, count, {pool, giveWay: someoneStanding(men, man)});
+      if (man.id === 'newcomer' && man.brandAlley) newcomerDone = step;
+      if (man.id !== 'newcomer' && man.brandAlley !== before && !man.brandSearch) { searching.delete(man); lastWalkerDone = step; }
+    }
+    mostInStep = Math.max(mostInStep, spent);
+  }
+  assert.ok(newcomerDone, 'the newcomer finishes his route among 13 men searching again');
+  assert.ok(newcomerDone - 3 <= aloneSteps + 1, 'the man standing still is away as soon as if he were alone (' + (newcomerDone - 3) + ' steps against ' + aloneSteps + ')');
+  assert.ok(searching.size === 0, 'and every walker has his new route in the end');
+  assert.ok(mostInStep <= TOTAL * 1.3, 'fourteen men searching spent at most the pool in a step (' + mostInStep + ' grid calls for ' + TOTAL + ' samples)');
+  console.log('fourteen men: the one standing still was away after ' + ((newcomerDone - 3) / 60).toFixed(1) + ' s (alone: ' + (aloneSteps / 60).toFixed(1) + ' s); the thirteen walkers all had new routes after ' + (lastWalkerDone / 60).toFixed(0) + ' s, at most ' + mostInStep + ' grid calls in a step');
 }
 
 // The ember lights: a fixed set, kept for the scene's life.
