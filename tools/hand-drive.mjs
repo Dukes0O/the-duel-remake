@@ -16,7 +16,7 @@
 //                                                     (since LAMP-HANDS the capturing click does nothing else, and each pause lets the mouse go)
 //      Keys: the arrows, Space, Escape, Enter, Tab, ShiftLeft and the letters W A S D Q P C F E H M V G R X Z B N, the two brackets (BracketLeft, BracketRight) and the digits 1 to 4 (as ArrowUp, KeyW, Digit4 and so on).
 //   Raid QA uses a private memory-only menu with these flags:
-//        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices,crew-gear"
+//        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices,crew-gear,scablands-runs"
 //        node tools/hand-drive.mjs raid watching
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
 //   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.

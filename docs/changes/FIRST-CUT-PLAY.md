@@ -196,3 +196,41 @@ being told, and the cold-town ending contradicts itself on screen.
 No file under `src` or `tools` changed in this round, so no suite was run for it beyond the board and hygiene suites that
 read the new cards and the sheet (see the run log line for their result). The round merges `integration/wasteland` with one
 conflict in the run log, mended by keeping both lines.
+
+## Round 4: the Day 4 raid drive after DAY-4-RAID-STALLS, and a partial Night 5 look (9 December 2026)
+
+### How it was played
+
+On `origin/integration/wasteland` with batch 15 in. `tools/hand-drive.mjs` in a visible Chrome, the hunting raid (eight arrivals)
+twice and once more with a frame recorder, to the dawn result and 24 s after. Other sessions' tests and browser scenarios were
+running on the laptop. `hand-drive.mjs raid` no longer started the raid: the job now needs the `scablands-runs` switch since
+`story-everburn` was retired (mended in the tool's usage lines).
+
+### What the raid shows now
+
+- **Gone:** no shader build and no change in the number of lights from the first raider to the results; the lights swap at the
+  end without a link; nothing the game computes took more than 50 ms in the step; no error in the page; each arrival, lamp,
+  ember and the results is clean of the old 0.5 to 18 s stalls.
+- **Still there, known:** the job's start (a gap of 0.9 to 1.4 s at 5 to 7 s) and Rook's first sight (a 500 to 560 ms gap at about
+  160 s). Both are DAY-4-JOB-START-STALL.
+- **New, not cured:** bursts of 100 to 290 ms between frames at the same moments in every drive (about 49 s, 73 to 87 s,
+  145 to 153 s after the start, with a handful of 70 to 125 ms frames through the raid). Timing the render call showed
+  `renderer.render` itself taking 125 to 290 ms at 79 to 87 s and 145 to 153 s; at 49 s and 73 s nothing in the game or the
+  render call was over 40 ms. The same times came up with the town switch off, so it is not that. Not measured on a quiet laptop.
+
+### Night 5
+
+Only the start was seen: Cinder at the hearth, the walk to the gate and Clinker's boy. The EMBERS tile now sits clear of the logo
+and shrinks to "EMBERS 2" in a talk (NIGHT-5-SCREENS). The hand drive could not go on: the tool cannot move a talk on. An Enter
+pressed through the tool landed on the pause screen's buttons and once started the job again. The bridge road, the East Road's
+lines and the cold ending were not played, so none of NIGHT-5-ROADS, NIGHT-5-COLD-ENDING or NIGHT-5-ENDING-PAGES has been seen by
+hand yet.
+
+### Faults for cards
+
+| Card | What |
+| --- | --- |
+| DAY-4-RAID-RENDER-BURSTS | The 100 to 290 ms frames inside the raid, with `renderer.render` the slow call; measure on a quiet laptop with a GPU profile and find what is drawn at those moments |
+| HAND-DRIVE-TALKS | A way to move a story talk on and to answer its choices from the tool, so a chapter can be played past its talks; Enter on the pause screen can start the job again |
+| NIGHT-5-SCREENS (small) | On foot, the EMBERS tile covers the line "THE LONG COLD, STEP 3" above "THE SCABLANDS" at the top left |
+
