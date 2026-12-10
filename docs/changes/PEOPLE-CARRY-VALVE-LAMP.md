@@ -7,10 +7,16 @@ Built by Claude (the people's motion line), 9 December 2026, on `lane/PEOPLE-CAR
 
 ## What changed
 
+- `src/world/brass-valve.js` (new, round 2): the valve drawn in code, 31 cm flange to flange: a round pipe, two
+  flanges with eight bolt heads each, a globe body, a neck, a stem and a four-spoke handwheel, in dull darkened brass
+  with green-brown tarnish painted into the recesses by vertex colour. Round 1 had a flat yellow box, which the look
+  judge rejected.
+- `src/world/tin-town-walk-outlines.js`: recut; the `dry-pump/valve` walking cell is a little taller.
+- `src/world/open/looks/dry-pump-look.js`: the shoe shop counter now shows the same brass valve (standing on its
+  flanges on the counter top) instead of the box.
 - `src/world/valve-carried.js` (new): while the player is on foot, in a world job, on a `dry-pump/` mission whose
-  rule has a pickup and whose state says the valve is being carried, a brass valve (31 x 13 x 25 cm) is drawn in the
-  player's hands, placed by `placeHeld` like the crates and the burning brand. The mall's counter valve already hid
-  while carried.
+  rule has a pickup and whose state says the valve is being carried, that same valve is drawn in the player's hands,
+  placed by `placeHeld` like the crates and the burning brand. The mall's counter valve already hid while carried.
 - `src/hold-pose.js`: a `valve` hold (held at chest height, 50 cm out, both palms on its sides, elbows out).
 - `src/carry-hold.js`: `holdOf` returns `valve` before the brand check.
 - `src/world/scablands-scene.js`: the carried valve is created, updated each frame and disposed beside the brand.
@@ -31,15 +37,20 @@ is added, and the card closes with the valve.
 - Hand-to-grip measure for the card's item 4, largest over all figures (cm, touch / wander): one crate 1.0 and 1.5 /
   0.5 and 0.4; tin panels 0.9 and 2.7 / 0.7 and 2.1; valve 0.5 and 1.0 / 1.8 and 1.8. All under the 3 cm limit, so
   the measure does not agree with the picture and the crate and panel holds are unchanged.
-- One `tools/run-tests.mjs` run: the four guards and the suites naming the changed files; 24 of 25 passed. The one
-  failure, `test-walk-solids`, fails the same way without my changes (clean integration, fixed by 027e3b154). After
-  merging that fix it passes (40 of 40). `npm run build`: built. Browser scene `open-dry-pump`: passed.
+- Round 2: one `tools/run-tests.mjs` run of the four guards, `test-open-dry-pump`, `test-walk-solids`,
+  `test-crew-motion`, `test-site-reach`, `test-tin-town*` and `test-onfoot-figures`: all passed except
+  `test-walk-solids`, which found the valve's new drawing no longer matched its walking cell. I recut Tin Town's
+  walking outlines (`node tools/world-outlines.mjs tin-town --write`); only the `dry-pump/valve` cell changed (its top
+  went from 1 to 2 quarter metres). `test-walk-solids` then passed (40 of 40), and `test-open-dry-pump` and
+  `test-crew-motion` (365 checks, 0 failures) pass. `npm run build`: built. Browser scene `open-dry-pump`: passed.
+- Round 1: the four guards and the suites naming the changed files, 24 of 25; the one failure, `test-walk-solids`,
+  failed the same way on clean integration (fixed there by 027e3b154) and passed after merging it.
 
 ## The look
 
-`docs/board/looks/people-carry-valve-lamp/valve-walk.jpg` with `VERDICT.md`: Rook walking with the valve, from the
-overhead camera, from behind and from the front. Both hands stay on the valve's sides. In none of the frames does the
-lifted foot's leg run out about a body's length from the hip.
+`docs/board/looks/people-carry-valve-lamp/valve-walk.jpg` with `VERDICT.md`: Rook walking with the valve from the front,
+a close view of it in the hands, the valve on the counter, and the overhead walking camera. Both hands stay on the
+valve's flanges. Round 1's sheet showed no leg running out about a body's length from the hip.
 
 ## Builders' legs
 
@@ -48,4 +59,4 @@ standing reach, under the 1.03 limit, so there is no card to write for it.
 
 ## What is left
 
-- Nothing for this card. The valve is a plain box, not a modelled valve; a modelled one would be a later card.
+- Nothing for this card.

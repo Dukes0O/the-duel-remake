@@ -1,11 +1,10 @@
 // The dry pump's spare valve in the player's hands (PEOPLE-CARRY-VALVE-LAMP). The mall's own copy on the shoe shop
 // counter hides while the player carries it (src/world/open/looks/dry-pump-look.js); this is the copy the hands close on,
-// placed from the figure's grips each frame (src/hold-pose.js HOLDS.valve). Drawn in code, the same brass box.
+// placed from the figure's grips each frame (src/hold-pose.js HOLDS.valve). It is the same brass valve as the counter's
+// (src/world/brass-valve.js), so it does not change shape when it is picked up.
 import * as THREE from 'three';
 import {placeHeld} from '../hold-pose.js';
-
-// The size of the valve on the counter (dry-pump-look.js): .31 m across its ends, .13 m high, .25 m front to back.
-export const VALVE_SIZE = Object.freeze({width: .31, height: .13, depth: .25});
+import {makeBrassValve} from './brass-valve.js';
 
 // Whether the player carries the valve now (src/carry-hold.js asks the same, to close the hands on it): a dry pump
 // mission that sends the player for a pickup, taken and not yet handed over, with the player on foot.
@@ -20,9 +19,8 @@ export function createCarriedValve() {
   const group = new THREE.Group();
   group.name = 'Carried dry pump valve';
   group.visible = false;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(VALVE_SIZE.width, VALVE_SIZE.height, VALVE_SIZE.depth),
-    new THREE.MeshStandardMaterial({color: 0xac8439, roughness: .9}));
-  body.name = 'Carried brass valve';
+  const body = makeBrassValve('Carried brass valve');
+  const mesh = body.children[0];
   group.add(body);
   return {group,
     update(state, drawnShift) {
@@ -39,5 +37,5 @@ export function createCarriedValve() {
         group.rotation.set(0, yaw, 0);
       }
     },
-    dispose() { body.geometry.dispose(); body.material.dispose(); group.clear(); }};
+    dispose() { mesh.geometry.dispose(); mesh.material.dispose(); group.clear(); }};
 }
