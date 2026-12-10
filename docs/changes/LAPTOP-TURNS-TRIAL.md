@@ -29,7 +29,7 @@ heavy processes running (`run-tests`, the browser harness, hand-drive, Blender),
   2. **Blender and the browser harness started directly are not hooked at all.** A render (`blender -b`) and `browser-harness.mjs
      scenario ...` run with no turn even from a merged checkout.
   Until every line is on the merged tool, rule 7's count (three, two with a browser) is held only by the sessions that use the tool.
-- **From 13:01 to 13:15 nothing heavy ran**, and the 13:30 to 15:00 window (Kyle's restart and call) was entered by the Director at 13:00.
+- **From 13:01 to 13:15 nothing heavy ran**, and the 13:30 to 15:00 window (Kyle's restart and call) was in the schedule when I looked at 13:15.
 
 ## What is left, for the Director to card or not
 
