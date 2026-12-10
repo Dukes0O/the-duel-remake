@@ -18,3 +18,13 @@ batch's merge until it is mended (AGENTS.md: broken does not merge).
 
 Checks: Raider Run's suites, the arcade contract and cabinet suites, the four guards and the build. Claude runs the
 `arcade-games` scene headed and looks at a pickup being taken.
+
+## Cause (10 December 2026)
+
+`stepPlay` checks only the car centre against `POWER.radius` (15 points). The renderer uses the same x/y
+coordinates, at 0.3 metres per point, but draws a Rattler at scale 1.7: its body is about 14 points wide and
+26 points long, with gun fittings wider still. The crate's ground ring is itself 15 points in radius.
+A car touching that ring can therefore have its centre well outside the collection circle. The check also
+samples only the end of a step; a grazing touch between samples can be missed. Both players use this check.
+The existing steering requirement excludes an idle car (including a car pushing against the field edge).
+See the questions file for the decision that preserves the card's unchanged assertions.
