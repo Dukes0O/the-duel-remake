@@ -45,3 +45,9 @@ Built on `cloud/DAY-4-POT-FAIR`; the change note is `docs/changes/DAY-4-POT-FAIR
 2. **Answered, nothing built.** The pot's heat is already on screen on the ships road (the ember meter and the lump
    count); a test now holds it.
 3. **Note.** The card's 7.2 km is the straight-line distance; the road is 9.3 km, so 120 km/h takes 278 s, not 465.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-POT-FAIR.md` on `cloud/DAY-4-POT-FAIR`)
+
+All five picks stand: tune to the real 9.27 km road; burn times of 960, 780 and 660 s; a bump at 0.3 of Night 1's and rough
+ground at 1.0, both doubled on Hard; the rider's ram left as tuned; and Night 1's numbers unchanged. The laptop's hand
+drive on Medium checks the feel after the merge. If a careful drive there loses a lump, round 2 lowers the bump first.
