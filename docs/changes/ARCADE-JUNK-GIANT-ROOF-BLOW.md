@@ -1,11 +1,11 @@
-# ARCADE-JUNK-GIANT-ROOF-BLOW: the punch down from the roof shows a fist coming down into the roof's edge
+# ARCADE-JUNK-GIANT-ROOF-BLOW: the punch down from the roof shows a fist coming down into the roof's edge; both hands and both feet hold the building as he climbs
 
-Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-roof-blow/round-1.jpg`, the blow
-landing at full size in `look-1.jpg`, notes in `round-1-review.md`.
+Status: waiting on the look judge for round 2, the climb mend: `docs/board/looks/arcade-junk-giant-roof-blow/round-2.jpg`,
+notes in `round-2-review.md`. Round 1, the blow, passed (`round-1-verdict.md`).
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-ROOF-BLOW`. It is built on
-`cloud/ARCADE-JUNK-GIANT-FACE-WALL`, which is built on `cloud/ARCADE-JUNK-GIANT-CLIMB`. Both merge first, with
-integration b21b95dc6 merged in. Merging this branch brings them with it if they have not merged yet.
+`cloud/ARCADE-JUNK-GIANT-FACE-WALL` at 26a56f888, which is built on `cloud/ARCADE-JUNK-GIANT-CLIMB`. Both merge first
+(with the Raider Run batch), and integration 19a5fce6e is merged in. Merging this branch brings them with it if they have not merged yet.
 
 Kyle chose the turn from the facing example: on a wall the giant faces it (ARCADE-JUNK-GIANT-FACE-WALL). The Director
 asked for the roof blow drawn with that facing, and round 1 is redrawn on top of it. On a roof he keeps the street's
@@ -40,6 +40,25 @@ going down. The rules are unchanged: the same 180 ms punch hits the same window.
 
 The verdict's two small notes: with player 2 in, the punch hint reads PRESS SPACE OR U (`hud.js`); the raised free
 arm in the wall punches stays.
+
+## Round 2: both hands and both feet on the building as he climbs
+
+The Director folded one mend into this card from the face-wall verdict: while he climbed, his outer hand gripped open
+air about 125 px off the building and his feet hung beside it. Kyle chose the facing because it is the only way that
+makes physical sense, so both hands and both feet must touch the building (the design is on the card).
+
+- **The holds** (`monsters.js`, `CLIMB_HOLDS`). He hugs the corner. His far hand grips the front of the corner post above
+  his shoulder; his near hand grips the face further in, lower; both boots stand on the face, toes in. His head leans
+  out away from the building so the far hand shows past it from behind. Each limb is placed by a two-bone reach, and
+  each hold is within his reach all the way through, so it never slides.
+- **Climbing.** A hold stays put on the building while he rises. Every 12 points of climb each limb in turn lets go and
+  takes a hold a stride higher, a hand with the opposite foot.
+- **The scene** tells the giant where the corner of the building he holds is (`scene.js`). He still hangs 9 points out
+  from the face (now named `WALL_GAP`) and 8 from the edge, as the rules put him.
+- **What stays.** The wall punch, the turn to the wall and the blow from the roof are unchanged. The punching arm, and a
+  hand holding someone to his mouth, keep their own poses.
+
+A pose on a wall costs about 10 microseconds of script time (0.8 on the street), measured here over 20,000 poses.
 
 ## Frame time
 
