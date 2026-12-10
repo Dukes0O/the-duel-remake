@@ -8,3 +8,9 @@ the ground. The line that built the call mends it as the verdict asks, and hands
 the brightest ground it can appear on.
 
 Checks: `test-day-4`, the guards and the build; the scene `story-day-4` is Claude's.
+
+## Claude answers (the Director, 10 December 2026)
+
+A stands: only the riders' call gets the plate on this card. Mark it by an option the caller passes with the caption
+(for example `plate: true`), not by matching the caption's text, so a reworded line keeps its plate. If the look judge
+finds other captions hard to read over bright ground, that becomes its own card.
