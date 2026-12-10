@@ -242,8 +242,20 @@ const bridgeStep = night5Job(37, {world: world()}).steps.find(step => step.id ==
 assert.deepEqual(brazierSpotsFor(bridgeStep), [], 'the Night 5 pot creates no Hot Delivery braziers');
 const {x: seatX, y: seatY, z: seatZ} = NIGHT_5_PLACES.clinkerAt;
 assert.equal(seatY, scablandsActorHeightAt(seatX, seatZ), 'Clinker lies on the deck above the river bed');
-assert.ok(Math.hypot(NIGHT_5_PLACES.carStart.x - NIGHT_5_PLACES.clinkerAt.x,
-  NIGHT_5_PLACES.carStart.z - NIGHT_5_PLACES.clinkerAt.z) > 2500, 'bridge drive crosses the land');
+// NIGHT-5-ROADS: the carry to Clinker is about 1,400 m of road (it was 2,730 m from the gate), and the pot-light is up on the
+// bridge from the first metre of it.
+{
+  const from = bridgeStep.chapterStage.carStart;
+  const route = [from, ...bridgeStep.path.map(place => place.position)];
+  const metres = route.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - route[index].x, point.z - route[index].z), 0);
+  assert.ok(metres > 1300 && metres < 1500, 'the bridge road is about 1,400 m, not ' + Math.round(metres));
+  assert.ok(Math.hypot(from.x - NIGHT_5_PLACES.clinkerAt.x, from.z - NIGHT_5_PLACES.clinkerAt.z) > 700, 'the drive still crosses the land');
+  assert.ok(Math.hypot(from.x - NIGHT_5_PLACES.carStart.x, from.z - NIGHT_5_PLACES.carStart.z) > 1000,
+    'the drive starts partway along the road, not at the gate');
+  assert.ok(bridgeStep.pot && bridgeStep.farLamp && bridgeStep.blanket && bridgeStep.sceneLight, "Clinker's pot-light is up on the road");
+  assert.deepEqual(bridgeStep.farLamp, bridgeStep.pot, 'the far halo stands on the pot itself');
+  assert.equal(bridgeStep.chapterStage.positions[0].id, 'clinker', 'Clinker stands beside his pot while the car comes');
+}
 console.log('Night 5 gate, ember, bridge, aid, parley, tower and midnight passed.');
 
 function last(opening = world([], 2), setup = {}) {

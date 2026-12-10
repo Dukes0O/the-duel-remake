@@ -16,9 +16,15 @@ const since = seconds => `(() => { const night = window.__qaApp.duel.state.bowlN
   return !!night && night.clock - night.resultAt >= ${seconds}; })()`;
 const clear = `(() => !document.querySelector('.bowl-result'))()`;
 const card = `(() => !!document.querySelector('[data-bowl-result="night"]'))()`;
-const stars = `(() => { const points = window.__render?.scene.getObjectByName('Bowl fireworks');
-  return !!points?.visible && points.geometry.drawRange.count > 100; })()`;
-const picture = async (context, name) => { await context.evaluate(page.frame); await context.screenshot(name); };
+const stars = `(() => { const streaks = window.__render?.scene.getObjectByName('Bowl firework streaks');
+  return !!streaks?.visible && streaks.geometry.drawRange.count > 600; })()`;
+// What the player sees: the test panel and the "Test driver active" badge are hidden first.
+const picture = async (context, name) => { await context.evaluate(page.clean); await context.evaluate(page.frame); await context.screenshot(name); };
+// How long a frame takes while the show is up, with the whole night's trucks drawn: the mean and the slowest tenth.
+const frames = `(async () => { const times = []; let last = performance.now();
+  for (let i = 0; i < 90; i++) { await new Promise(resolve => requestAnimationFrame(resolve)); const now = performance.now(); times.push(now - last); last = now; }
+  times.sort((a, b) => a - b);
+  return {mean: +(times.reduce((sum, value) => sum + value, 0) / times.length).toFixed(2), slowTenth: +times[Math.floor(times.length * .9)].toFixed(2)}; })()`;
 
 export async function run(context) {
   await context.navigate('/tools/menu-check.html?flags=titan-bowl,bowl-insane');
@@ -35,6 +41,8 @@ export async function run(context) {
   await context.waitFor(since(5.5), 'the show goes on', 30000);
   assert.ok(await context.evaluate(stars), 'shells burst behind the card');
   await picture(context, 'bowl-fireworks-results');
+  const timing = await context.evaluate(frames);
+  console.log(`bowl-fireworks frame time with the show up: mean ${timing.mean} ms, slowest tenth ${timing.slowTenth} ms`);
   await context.waitFor(since(8), 'near the end of the show', 30000);
   await picture(context, 'bowl-fireworks-late');
   assert.deepEqual(context.issues, [], 'no page error');

@@ -45,7 +45,7 @@ const finishRoad = () => {
   const app = window.__qaApp, {duel} = app, {state, course} = duel;
   const world = state.arena.worldJob, step = world.job.steps[world.job.stepIndex];
   if (step.id !== 'bridge-road' || state.onFoot || world.actors.length) throw Error('The quiet bridge drive did not start in the car.');
-  const visited = [];
+  const expected = step.path.map(marker => marker.id), visited = [];
   app.stop();
   try {
     for (const marker of step.path) {
@@ -59,7 +59,7 @@ const finishRoad = () => {
     }
   } finally { app.start(); }
   if (world.job.steps[world.job.stepIndex].id !== 'bridge-talk') throw Error('The road did not reach Clinker.');
-  return visited;
+  return {expected, visited};
 };
 
 const briskWait = until => {
@@ -279,7 +279,9 @@ export async function run(context) {
       await wait('bridge-road');
       await context.screenshot('ember-on-the-east-road');
       proofs.road = await context.evaluate(js(finishRoad));
-      assert.ok(proofs.road.length >= 20);
+      // Every marker of the road's own path is driven, counted from the road's data, so a later change to the road cannot slip under a number.
+      assert.ok(proofs.road.expected.length > 0);
+      assert.deepEqual(proofs.road.visited, proofs.road.expected);
       await wait('bridge-talk', 'lines');
       await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker')?.visible === true", 'Clinker drawn');
       proofs.bridge = await see('bridge');

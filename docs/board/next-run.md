@@ -137,8 +137,8 @@ order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `c
 Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
 
 **Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
-quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; its next run is Thursday 10 December at
-4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+quota resets on Thursday at 10 p.m. Kyle skipped the 4 a.m. full check on 9 and 10 December to build
+instead; its next run is Friday 11 December at 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
 free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
 
 The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed

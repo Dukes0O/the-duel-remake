@@ -72,10 +72,21 @@ function trackCorner(x, z, out, k) {
 // frame (the group stands at its origin), with world heights. The fine grid's 2 m lets the banks and the shores follow the
 // ground (slice 1's 4 m showed the pond's shore as straight edges).
 const FINE = Object.freeze({minX: -260, maxX: 360, minZ: -452, maxZ: 252, step: 2});
+// Slice 5: the 2 m grid is drawn only where the ground shows its detail (round 2 counted half a million more triangles a frame
+// for it); on the open meadow each 4 m block of four cells is two triangles, as slice 1's grid was. A block is fine where
+// its middle is within 16 m of the river's channel, 14 m of the track or 30 m of a building, in the Long Bottom, or within
+// 70 m of the Top Pond's middle or of the tunnel's mouth.
+export const FAR_FINE_GROUND = Object.freeze({block: 4, river: 16, track: 14, kit: 30, pond: 70, mouth: 70});
+export function needsFineGround(x, z) {
+  const near = FAR_FINE_GROUND;
+  return nearestOnLine(FAR_RIVER, x, z).distance < FAR_LAND.riverHalfWidth + near.river || farTrackDistance(x, z) < FAR_LAND.trackHalfWidth + near.track
+    || inLongBottom(x, z) || Math.hypot(x - POND.x, z - POND.z) < near.pond || Math.hypot(x, z + 420) < near.mouth
+    || FAR_KIT.some(item => Math.hypot(x - item.x, z - item.z) < near.kit);
+}
 const COARSE = Object.freeze({minX: FAR_SIDE_REGION.bounds.minX, maxX: FAR_SIDE_REGION.bounds.maxX,
   minZ: FAR_SIDE_REGION.bounds.minZ, maxZ: FAR_SIDE_REGION.bounds.maxZ, step: 20, drop: .35});
 
-function terrainGeometry(grid, {skip = null, drop = 0} = {}) {
+function terrainGeometry(grid, {skip = null, drop = 0, fineWhere = null} = {}) {
   const across = Math.round((grid.maxX - grid.minX) / grid.step) + 1, down = Math.round((grid.maxZ - grid.minZ) / grid.step) + 1;
   const count = across * down, heights = new Float64Array(count);
   const positions = new Float32Array(count * 3), colours = new Float32Array(count * 3), kinds = new Float32Array(count * 4);
@@ -90,11 +101,34 @@ function terrainGeometry(grid, {skip = null, drop = 0} = {}) {
     colours[k] = scratchCorner.r; colours[k + 1] = scratchCorner.g; colours[k + 2] = scratchCorner.b;
     trackCorner(x, z, track, index * 4);
   }
-  for (let j = 0; j < down - 1; j++) for (let i = 0; i < across - 1; i++) {
+  const cell = (i, j) => { const a = j * across + i, b = a + 1, c = a + across, d = c + 1; indices.push(a, c, b, b, c, d); };
+  if (fineWhere) {
+    // Blocks of two by two cells: fine blocks keep their four cells; a coarse block is two triangles, or, where it borders a
+    // fine block, a fan from its middle that takes in the middle of each edge it shares with one, so that no crack opens.
+    const blocksX = Math.floor((across - 1) / 2), blocksZ = Math.floor((down - 1) / 2), fine = new Uint8Array(blocksX * blocksZ);
+    for (let bj = 0; bj < blocksZ; bj++) for (let bi = 0; bi < blocksX; bi++)
+      fine[bj * blocksX + bi] = fineWhere(grid.minX + (bi * 2 + 1) * grid.step, grid.minZ + (bj * 2 + 1) * grid.step) ? 1 : 0;
+    const isFine = (bi, bj) => bi < 0 || bj < 0 || bi >= blocksX || bj >= blocksZ ? false : fine[bj * blocksX + bi] === 1;
+    const v = (i, j) => j * across + i;
+    for (let bj = 0; bj < blocksZ; bj++) for (let bi = 0; bi < blocksX; bi++) {
+      const i = bi * 2, j = bj * 2;
+      if (isFine(bi, bj)) { cell(i, j); cell(i + 1, j); cell(i, j + 1); cell(i + 1, j + 1); continue; }
+      const sides = [[bi, bj - 1, v(i, j), v(i + 1, j), v(i + 2, j)], [bi + 1, bj, v(i + 2, j), v(i + 2, j + 1), v(i + 2, j + 2)],
+        [bi, bj + 1, v(i + 2, j + 2), v(i + 1, j + 2), v(i, j + 2)], [bi - 1, bj, v(i, j + 2), v(i, j + 1), v(i, j)]];
+      if (!sides.some(([ni, nj]) => isFine(ni, nj))) { const a = v(i, j), b = v(i + 2, j), c = v(i, j + 2), d = v(i + 2, j + 2); indices.push(a, c, b, b, c, d); continue; }
+      const middle = v(i + 1, j + 1);
+      for (const [ni, nj, from, half, to] of sides) {
+        if (isFine(ni, nj)) indices.push(middle, half, from, middle, to, half);
+        else indices.push(middle, to, from);
+      }
+    }
+    // A row or column of cells left over past the last whole block stays fine.
+    for (let j = 0; j < down - 1; j++) for (let i = blocksX * 2; i < across - 1; i++) cell(i, j);
+    for (let j = blocksZ * 2; j < down - 1; j++) for (let i = 0; i < blocksX * 2; i++) cell(i, j);
+  } else for (let j = 0; j < down - 1; j++) for (let i = 0; i < across - 1; i++) {
     const x0 = grid.minX + i * grid.step, z0 = grid.minZ + j * grid.step;
     if (skip && x0 >= skip.minX && x0 + grid.step <= skip.maxX && z0 >= skip.minZ && z0 + grid.step <= skip.maxZ) continue;
-    const a = j * across + i, b = a + 1, c = a + across, d = c + 1;
-    indices.push(a, c, b, b, c, d);
+    cell(i, j);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -232,7 +266,7 @@ function litLamps(root) {
 /**
  * The Far Side's drawing for a course with it open. `land` is the region (shown while the player is in it); `scablandsSide`
  * is the portal at the Scablands' mouth, in world space. `update(x, z)` shows or hides the land for where the player is and
- * says whether they are in it; `animate(seconds)` turns the mill's wheel.
+ * says whether they are in it; `animate(seconds)` turns the mill's wheel, ripples the water and sways the reeds.
  */
 export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader().loadAsync(path), groundPhotos} = {}) {
   const group = new THREE.Group(); group.name = 'The Far Side';
@@ -245,7 +279,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   // The photographs load where there is a page to load them in; elsewhere (the checks in Node) the same layers are flat colour.
   const photos = groundPhotos === undefined ? (typeof document !== 'undefined' ? loadFarGroundPhotos() : null) : groundPhotos;
   const groundMaterial = createFarGroundMaterial({mouths, photos});
-  const fine = new THREE.Mesh(terrainGeometry(FINE), groundMaterial);
+  const fine = new THREE.Mesh(terrainGeometry(FINE, {fineWhere: needsFineGround}), groundMaterial);
   const coarse = new THREE.Mesh(terrainGeometry(COARSE, {skip: FINE, drop: COARSE.drop}), groundMaterial);
   fine.name = 'Far Side ground (near)'; coarse.name = 'Far Side ground (far)';
   fine.receiveShadow = coarse.receiveShadow = true;
@@ -257,7 +291,8 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   river.renderOrder = pond.renderOrder = FAR_WATER.renderOrder;
   land.add(river, pond);
   // Reeds in patches along the pond's gentle, muddy shore (drawn in code, so they stand before the kit arrives).
-  land.add(createReeds(farPondEdge().reeds.map(r => place(r.x, r.y - .05, r.z, r.yaw, r.size))));
+  const reeds = createReeds(farPondEdge().reeds.map(r => place(r.x, r.y - .05, r.z, r.yaw, r.size)));
+  land.add(reeds);
 
   // The veils at the bore's two mouths, a few metres in, across the bore (which falls 1 in 10 going south).
   const veils = {'far-side': createMouthVeil('Far Side mouth veil'), scablands: createMouthVeil('Scablands mouth veil')};
@@ -328,7 +363,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   function animate(seconds) {
     // The wheel turns on X at its own origin, slowly, as the race drives it.
     if (wheel && land.visible) wheel.rotation.x = -seconds * .55;
-    if (land.visible) water.animate(seconds);
+    if (land.visible) { water.animate(seconds); reeds.userData.farReeds.animate(seconds); }
   }
   // After a join the mouth ahead is veiled, and the veil clears (`record` is the state's `farSideJoin`). A scene made after a
   // join, or a race started again, shows no veil.
@@ -351,6 +386,7 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
     group.traverse(node => {
       if (node.geometry) geometries.add(node.geometry);
       for (const material of [].concat(node.material || [])) materials.add(material);
+      if (node.customDepthMaterial) materials.add(node.customDepthMaterial); // the reeds' shadows
     });
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
@@ -360,8 +396,9 @@ export function createFarSideScene({tunnels, loadAsset = path => new GLTFLoader(
   }
   group.userData.assetStatus = 'loading'; group.userData.loadErrors = [];
   update(NaN, NaN);
-  // How hard rain falls on the water (0 to 1), from the rain view each frame: the rings spread only while it rains.
-  const rain = level => water.rain(level);
+  // How hard rain falls (0 to 1), from the rain view each frame: the rings spread on the water and the reeds sway harder
+  // only while it rains.
+  const rain = level => { reeds.userData.farReeds.rain(level); return water.rain(level); };
   return {group, land, scablandsSide, ready, update, animate, join, rain, dispose, isInside: () => inside,
     veilOpacity: () => veils[joinTo]?.material.opacity ?? 0};
 }

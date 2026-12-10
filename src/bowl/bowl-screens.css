@@ -314,7 +314,7 @@
 .bowl-replay-fade { position: absolute; inset: 0; background: #000; opacity: 0; }
 .bowl-replay-frame { position: absolute; inset: 0; border-top: 4vh solid #000d; border-bottom: 4vh solid #000d; }
 .bowl-replay-word { position: absolute; top: 12px; right: 18px; color: #fff2c9; font-size: 24px; letter-spacing: .18em; text-shadow: 0 1px 3px #000; }
-.bowl-replay-skip { position: absolute; bottom: 12px; right: 18px; color: #fff2c9; font-size: 13px; text-shadow: 0 1px 3px #000; }
+.bowl-replay-skip { position: absolute; bottom: calc(4vh + 14px); right: 22px; padding: 6px 14px; border-radius: 4px; background: #000a; color: #fff2c9; font-size: 22px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 3px #000; }
 
 /* BOWL-FIREWORKS: the show goes on round the results card, so nothing blurs or darkens it there. */
 .modal-layer:has(.bowl-result[data-fireworks]) { background: none; backdrop-filter: none; }
