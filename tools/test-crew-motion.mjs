@@ -23,6 +23,7 @@ import {FIGHTER_RULES} from '../src/onfoot.js';
 import {createWallTown} from '../src/world/open/wall-town-ground.js';
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
 import {createCarriedBrand} from '../src/world/brand-carried.js';
+import {createCarriedValve} from '../src/world/valve-carried.js';
 import {createNight1WorldCarry} from '../src/first-person-night-1.js';
 import {RIDER_RULE} from '../src/world/jobs/rider-rule.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
@@ -492,6 +493,18 @@ async function carrying(id) {
       judgeCarry(`${id} carrying the town brand at ${speed} m/s`, figures, body, speed, [heldBy(figures, body, place, state)], place,
         fighter => ({hold: holdOf(state(fighter))}));
     brand.dispose();
+  }
+  // The dry pump's spare valve (src/world/valve-carried.js), held against the belly by its two ends: the mall's shoe shop
+  // trip and the second trip both carry it.
+  for (const missionId of ['dry-pump/mall/shoe-shop', 'dry-pump/second-trip']) {
+    const valve = createCarriedValve();
+    const state = fighter => ({onFoot: true, fighter, arena: {mode: 'world-job', worldJob: {open: {parts: {missions: {active: {
+      mission: {id: missionId, rule: {pickup: [0, 0]}}, state: {carrying: true}}}}}}}});
+    const place = fighter => { valve.update(state(fighter), () => 0); return valve.group; };
+    for (const speed of id === 'rook' ? [1.5, FIGHTER_RULES.walkMetersPerSecond] : [FIGHTER_RULES.walkMetersPerSecond])
+      judgeCarry(`${id} carrying the dry pump valve (${missionId}) at ${speed} m/s`, figures, body, speed, ['L', 'R'], place,
+        fighter => ({hold: holdOf(state(fighter))}));
+    valve.dispose();
   }
   // Night 1's tools in hand, drawn from above (src/first-person-night-1.js).
   for (const tool of ['ember-tongs', 'ember-pot', 'burning-brand']) {
