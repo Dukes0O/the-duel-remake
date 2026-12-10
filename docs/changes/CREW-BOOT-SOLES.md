@@ -53,3 +53,14 @@ and a seated figure were not photographed.
   (`--only ash-...`) into `public/assets/models/wasteland/people/` and were left out of this card, which names the
   crew. Setting `sole_rubber` for them and rebuilding is the same small change.
 - **A look in the game** at the overhead walking camera and a seated figure.
+
+## Round 2: the game's overhead walking camera (9 December 2026)
+
+Asked for by the look judge. `docs/board/looks/crew-boot-soles/soles-overhead-run.jpg`: Rook running on foot under the
+game's overhead walking camera (5 m up, 6 m behind) with the game's lights, before (top) and after (bottom), at three
+moments when a heel is high (frames 4, 7 and 14 of a run pictured every 1/20 s), with each lifted boot enlarged four
+times beneath. Before, the sole cap is a hard black patch; after, it is worn dark brown and reads as rubber.
+Near-black pixels (all three colour channels under 30 of 255) in the 160 by 170 picture around Rook, summed over
+15 pictures: 1966 before, 1772 after, about 10 percent fewer. Most of what stays near-black there is Rook's shadow on
+the road, so the sole's change is the small part of the count and the pictures are the better evidence.
+The temporary scene was not committed.
