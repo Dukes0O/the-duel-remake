@@ -85,7 +85,22 @@ The suite `tools/test-arcade-junk-giant.mjs` has 216 checks (174 before). New an
 - Section 15: the first building down on days 1, 3 and 6, every go, day 1 under 90 s.
 - Section 16: the keys card at three window sizes and the hints in order.
 
-CHECKS_PENDING
+On the branch with integration a89a13d96 merged in, the following pass: the four arcade suites
+(`test-arcade-junk-giant` 216, `test-arcade-games` 449 for two games, `test-arcade-cabinet` 326) and the four guards
+(`core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65); also
+`test-review-evidence` 11, `test-repo-hygiene` and `npm run build`.
+
+## The look sheet
+
+`LOOK_SET=climb node tools/junk-giant-look.mjs` draws the look judge's list as staged goes of the Junk Giant alone,
+driven by fixed inputs through the real rules: the keys and the first hints, a strip up the left edge, across the
+roof and down the right edge, the two refusals, each punch close, and a building after one wall's worth of punches.
+Alongside it:
+
+- The scene's look-sheet close view (`closeUp`) now survives the frame-rate guard's change of resolution, which used
+  to put the game's own view back between pictures in the slow software drawing here. Nothing changes in play.
+- The tool now stops at once if its page fails to load, instead of waiting half an hour.
+- `LOOK_TRACE=1` prints the page's progress.
 
 ## What is left
 

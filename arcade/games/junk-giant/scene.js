@@ -178,6 +178,16 @@ export function createScene(win, doc) {
     camera.near = distance * .3;
     camera.far = distance * 12;
     camera.updateProjectionMatrix();
+    // A look sheet's close view outlasts a change of resolution (the software drawing it is made with is slow enough
+    // to lower the resolution between pictures).
+    if (close) aim(close);
+  }
+  let close = null;
+  function aim({x, y, distance = 120, turn = .35, rise = .12}) {
+    camera.position.set(x + Math.sin(turn) * distance, y + distance * rise, MONSTER_Z + Math.cos(turn) * distance);
+    camera.lookAt(x, y, MONSTER_Z);
+    camera.near = 5;
+    camera.updateProjectionMatrix();
   }
   fit();
   win.addEventListener('resize', fit);
@@ -721,13 +731,8 @@ export function createScene(win, doc) {
     // For the look sheet: frame a close view of a point (x, y up from the street) from `distance` points away, at
     // a little angle; null goes back to the game's own view.
     closeUp(target) {
-      if (!target) { fit(); return; }
-      const {x, y, distance = 120, turn = .35, rise = .12} = target;
-      camera.aspect = width / height;
-      camera.position.set(x + Math.sin(turn) * distance, y + distance * rise, MONSTER_Z + Math.cos(turn) * distance);
-      camera.lookAt(x, y, MONSTER_Z);
-      camera.near = 5;
-      camera.updateProjectionMatrix();
+      close = target;
+      fit();
     },
     // What the picture costs, for the checks and the change note.
     stats: () => ({calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,

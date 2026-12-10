@@ -27,8 +27,10 @@ import {createScene} from '/arcade/games/junk-giant/scene.js';
 import {createHud} from '/arcade/games/junk-giant/hud.js';
 import {createBot} from '/tools/junk-giant-bot.mjs';
 const scene = createScene(window, document), hud = createHud(document);
+console.log('preparing');
 await scene.prepare();
 await scene.assets.all();
+console.log('prepared at ' + Math.round(performance.now()) + ' ms');
 const none = {move: 0, climb: 0, punch: false, jump: false};
 const look = {initials: 'KYL', high: 20000};
 // A go played by the scripted players. The second drops in a second after the day opens.
@@ -87,18 +89,22 @@ function staged(seed, script, {banner = false} = {}) {
   go.timers.heli = go.timers.truck = 1e9;
   let events = [], note = '';
   const tower = go.towers[0], [left, right] = R.holdsOf(tower);
-  const step = (input, draw) => {
+  // Drawn once, at the moment, with the last second's events (the software renderer here is slow): the pose comes
+  // from the go and the glass and dust from the events.
+  const step = input => {
     giant.health = R.HEALTH.max;
+    go.shots.length = 0;
     events.push(...R.stepGo(go, [input, none]));
-    if (draw) { scene.frame(go, events, go.seconds, performance.now()); events = []; }
+    if (events.length > 200) events = events.slice(-100);
   };
   const api = {
     go, giant, tower, left, right,
-    run(input, seconds) { const n = Math.round(seconds / R.STEP_SECONDS); for (let i = 0; i < n; i++) step(input, i >= n - 24 || i % 12 === 0); return api; },
-    until(input, test, limit = 60 * 30) { for (let i = 0; i < limit && !test(go); i++) step(input, i % 12 === 0); if (!test(go)) throw new Error('never came'); return api; },
+    run(input, seconds) { const n = Math.round(seconds / R.STEP_SECONDS); for (let i = 0; i < n; i++) step(input); return api; },
+    until(input, test, limit = 60 * 30) { for (let i = 0; i < limit && !test(go); i++) step(input); if (!test(go)) throw new Error('never came'); return api; },
     note(text) { note = text; return api; },
   };
   script(api);
+  scene.frame(go, events, go.seconds - .05, performance.now());
   return [go, note];
 }
 const fistRow = g => Math.floor((g.h + g.jump + R.MONSTER.fistY) / R.SQUARE);
@@ -107,7 +113,8 @@ const toLeft = (s, row = 6) => s.until(press({move: 1}), () => s.giant.x >= s.le
   .until(press({climb: 1}), () => fistRow(s.giant) >= row);
 const toRoof = s => toLeft(s).until(press({climb: 1}), () => s.giant.roof).run(none, .3);
 const punchNow = s => s.run(press({punch: true}), .06);
-const STRIP = {distance: 300, turn: 0, dy: 10};
+// The strip holds the camera on the building, so the giant moves through it from picture to picture.
+const STRIP = {distance: 470, turn: 0, dy: 30, at: 'tower'};
 const CLIMB_SEED = 11;
 const CLIMB_SHOTS = [
   ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
@@ -115,20 +122,20 @@ const CLIMB_SHOTS = [
   ['Strip 1: takes hold at the left edge', () => staged(CLIMB_SEED, s => s.until(press({move: 1}), () => s.giant.x >= s.left.x - 2).run(press({climb: 1}), .3)), STRIP],
   ['Strip 2: climbs straight up', () => staged(CLIMB_SEED, s => toLeft(s, 9)), STRIP],
   ['Strip 3: up at the top, onto the roof', () => staged(CLIMB_SEED, toRoof), STRIP],
-  ['Strip 4: walks across the roof', () => staged(CLIMB_SEED, s => toRoof(s).run(press({move: 1}), .45)), STRIP],
+  ['Strip 4: walks across the roof', () => staged(CLIMB_SEED, s => toRoof(s).run(press({move: 1}), .3)), STRIP],
   ['Strip 5: over the far end onto the right edge', () => staged(CLIMB_SEED, s => toRoof(s).until(press({move: 1}), () => !s.giant.roof).run(none, .2)), STRIP],
   ['Strip 6: climbs down the right edge', () => staged(CLIMB_SEED, s => toRoof(s).until(press({move: 1}), () => !s.giant.roof).run(press({climb: -1}), 1.1)), STRIP],
   ['Refused: left and right on the wall', () => staged(CLIMB_SEED, s => { toLeft(s, 7); const x = s.giant.x;
-    s.run(press({move: 1}), 1).run(press({move: -1}), .6); s.note('x ' + x.toFixed(1) + ' before, ' + s.giant.x.toFixed(1) + ' after 1.6 s pressed'); }), STRIP],
+    s.run(press({move: 1}), 1).run(press({move: -1}), .6); s.note('x ' + x.toFixed(1) + ' before, ' + s.giant.x.toFixed(1) + ' after 1.6 s pressed'); }), {distance: 300, turn: 0, dy: 10}],
   ['Refused: up in front of the middle', () => staged(CLIMB_SEED, s => { s.until(press({move: 1}), () => s.giant.x >= s.tower.left + s.tower.cols * 5);
-    s.run(press({climb: 1}), 1); s.note('h ' + s.giant.h + ' after 1 s of up'); }), STRIP],
-  ['Punch at the left edge', () => staged(CLIMB_SEED, s => punchNow(toLeft(s, 7))), {distance: 150, turn: 0, dy: 0}],
+    s.run(press({climb: 1}), 1); s.note('h ' + s.giant.h + ' after 1 s of up'); }), {distance: 300, turn: 0, dy: 10}],
+  ['Punch at the left edge', () => staged(CLIMB_SEED, s => punchNow(toLeft(s, 7))), {distance: 250, turn: 0, dy: 6}],
   ['Punch at the right edge', () => staged(CLIMB_SEED, s => { s.giant.x = s.right.x + 30; s.until(press({move: -1}), () => s.giant.x <= s.right.x + 2)
-    .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= 7); punchNow(s); }), {distance: 150, turn: 0, dy: 0}],
-  ['Punch down from the roof', () => staged(CLIMB_SEED, s => { toRoof(s).run(press({move: 1}), .25); punchNow(s); }), {distance: 170, turn: 0, dy: -12}],
-  ['Punch on the street, facing right', () => staged(CLIMB_SEED, s => { s.until(press({move: 1}), () => s.giant.x >= s.tower.left + 15 - R.MONSTER.reach); punchNow(s); }), {distance: 150, turn: 0, dy: -10}],
-  ['Punch on the street, facing left', () => staged(CLIMB_SEED, s => { s.giant.x = R.towerRight(s.tower) + 30; s.until(press({move: -1}), () => s.giant.x <= R.towerRight(s.tower) - 15 + R.MONSTER.reach); punchNow(s); }), {distance: 150, turn: 0, dy: -10}],
-  ['One wall\'s worth of punches from the left edge', () => staged(CLIMB_SEED, s => {
+    .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= 7); punchNow(s); }), {distance: 250, turn: 0, dy: 6}],
+  ['Punch down from the roof', () => staged(CLIMB_SEED, s => { toRoof(s).run(press({move: 1}), .25); punchNow(s); }), {distance: 250, turn: 0, dy: -6}],
+  ['Punch on the street, facing right', () => staged(CLIMB_SEED, s => { s.until(press({move: 1}), () => s.giant.x >= s.tower.left + 15 - R.MONSTER.reach); punchNow(s); }), {distance: 230, turn: 0, dy: 2}],
+  ['Punch on the street, facing left', () => staged(CLIMB_SEED, s => { s.giant.x = R.towerRight(s.tower) + 30; s.until(press({move: -1}), () => s.giant.x <= R.towerRight(s.tower) - 15 + R.MONSTER.reach); punchNow(s); }), {distance: 230, turn: 0, dy: 2}],
+  ["One wall's worth of punches from the left edge", () => staged(CLIMB_SEED, s => {
     s.until(press({move: 1}), () => s.giant.x >= s.left.x - 2).run(press({climb: 1}), .05);
     let punches = 0;
     for (let row = 3; row < s.tower.rows && s.tower.state === 'standing'; row++) {
@@ -155,6 +162,7 @@ const frames = [], failures = [], costs = [];
 for (let [i, [name, make, close]] of SHOTS.entries()) {
   const x = gap + (i % COLS) * (w + gap), y = gap + Math.floor(i / COLS) * (h + bar + gap);
   try {
+    console.log('shot ' + (i + 1) + ' ' + name + ' at ' + Math.round(performance.now()) + ' ms');
     let go = make(), note = '';
     if (Array.isArray(go)) [go, note] = go;
     if (typeof close === 'number') {
@@ -162,7 +170,7 @@ for (let [i, [name, make, close]] of SHOTS.entries()) {
       scene.closeUp({x: m.x + m.facing * 10, y: m.h + m.jump + 40, distance: 180, turn: m.facing * -.3});
     } else if (close) {
       const m = go.monsters[0], t = go.towers[0];
-      const x = close.at === 'tower' ? t.left + t.cols * R.SQUARE / 2 : m.x, y = close.at === 'tower' ? t.rows * R.SQUARE / 2 : m.h + m.jump + 30 + close.dy;
+      const x = close.at === 'tower' ? t.left + t.cols * R.SQUARE / 2 : m.x, y = close.at === 'tower' ? t.rows * R.SQUARE / 2 + close.dy : m.h + m.jump + 30 + close.dy;
       scene.closeUp({x, y, distance: close.distance, turn: close.turn});
     }
     if (note) name = name + ' (' + note + ')';
@@ -190,6 +198,7 @@ while (data.length * .75 > 490000 && quality > .3) { quality -= .03; data = shee
 window.__done = {sheet: data, quality, frames, failures, costs};
 </script>`;
 
+if (process.env.LOOK_DUMP) { writeFileSync(process.env.LOOK_DUMP, page); process.exit(0); }
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json'};
 const server = createServer((request, response) => {
   let path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
@@ -207,8 +216,11 @@ try {
   const tab = await browser.newPage({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
   const problems = [];
   tab.on('pageerror', error => problems.push(error.message));
+  if (process.env.LOOK_TRACE) { tab.on('console', message => console.log('  page: ' + message.text())); tab.on('pageerror', error => console.log('  page error: ' + error.message)); }
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-  await tab.waitForFunction('window.__done', null, {timeout: 1800000});
+  // A page that fails to load says so at once rather than after the half-hour wait.
+  const broken = new Promise((_, fail) => tab.on('pageerror', error => fail(error)));
+  await Promise.race([tab.waitForFunction('window.__done', null, {timeout: 1800000}), broken]);
   const done = await tab.evaluate('window.__done');
   mkdirSync(dirname(output), {recursive: true});
   const jpeg = data => Buffer.from(data.split(',')[1], 'base64');
