@@ -1,7 +1,6 @@
 # Day 4 bedding by the families, round 2 (10 December 2026)
 
-Sheet: `round-2.jpg` (queue camera, the near roll from 3 m, the school scene's own camera with a roll by a person's feet) and
-`round-2-near-roll-3m-full.jpg` (the 3 m view at full size), made by `tools/scenarios/look-day-4-bedding.mjs`, by day.
+Sheet: `round-2.jpg`: left, the near roll from 3 m at full size; right, the queue camera (top) and the school scene's own camera with a roll by a person's feet (bottom), made by `tools/scenarios/look-day-4-bedding.mjs`, by day.
 
 Argus's round 1 asks, all done in `src/world/day-4-look.js`:
 
