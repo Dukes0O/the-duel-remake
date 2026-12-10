@@ -76,10 +76,11 @@ function atGateOffer(walking = false) {
 }
 
 // NIGHT-5-ROADS: Moss talks the East Road. Each line is one whole sentence with one job (Kyle's rule for spoken lines).
-export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ridersLineId: 'night-5-road-riders-on-bess',
+export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', behindAgainLineId: 'night-5-road-behind-again', ridersLineId: 'night-5-road-riders-on-bess',
   ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
 export const ROAD_WATCH_CAPTIONS = Object.freeze({
   [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
+  [ROAD_WATCH.behindAgainLineId]: 'Moss: You are a long way ahead of Bess, so turn round and go back to her.',
   [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
   [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
 });
@@ -154,6 +155,17 @@ const havens = () => ({
   ships: {name: 'the ships', point: LAND.at('ships-in-sand', 8, 18), person: 'captain-imre', figure: 'walker-3'},
   yard: {name: 'the Scrapdome yard', point: NIGHT_1_SITES.yard.position, person: 'cinder'},
 });
+
+// NIGHT-5-LAST-NIGHT-MENDS item 5: a cold night's first picture is a line ahead of its words if the hearth burns while Auntie Solder says it
+// is out. A picture may name the line the hearth is lit from (`hearthLitFromLine`, counted from 1 as the talk shows its lines); before it, and
+// on a still that has no lines, the hearth is cold ash with only the pot's glow, and once the talk is over it is lit.
+export const COLD_HEARTH_LIGHT = 3;
+export function hearthColdNow(step, job) {
+  const from = step?.hearthLitFromLine;
+  if (!from || job?.done) return false;
+  const screen = job?.stepState?.screen;
+  return !screen || (screen.history?.length ?? 0) < from;
+}
 
 // NIGHT-5-COLD-ENDING: the pot's glow for what it holds. One lump is a dull red; a full store is as bright as the kiln.
 export const potGlow = count => Math.min(.92, .2 + .28 * (count - 1));
@@ -262,7 +274,7 @@ function endingPicture(chapter) {
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
   const fire = coldTown ? {deadHearth: true, pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
-    : coldNight ? {hearthEmbers: 2, pot: near(point, -.4, .55), potHeat: .92}
+    : coldNight ? {hearthEmbers: 2, hearthLitFromLine: 2, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
   return talk('last-picture', scene, next, {...fire, ...(coldNight && {greyDawn: true}),
     sceneLight: coldTown ? potLight(near(point, .2, 1.6), coldRoadEmbers(chapter)) : lamp(hearth, coldNight ? 12 : 25),

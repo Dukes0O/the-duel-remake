@@ -4,7 +4,7 @@ import {createJob} from '../src/world/jobs/job-engine.js';
 import {night5Job, BRIDGE_ROAD_METRES} from '../src/world/jobs/night-5.js';
 import {createNight5, night5Midnight} from '../src/world/jobs/night-5-rule.js';
 import {enterLastNight, night5RoadBattle, ROAD_WATCH, ROAD_WATCH_CAPTIONS} from '../src/world/jobs/night-5-last.js';
-import {ROAD_WATCH_AHEAD_METRES, ROAD_WATCH_BACK_METRES, stepEscort} from '../src/world/jobs/steps/escort.js';
+import {ROAD_WATCH_AGAIN_SECONDS, ROAD_WATCH_AHEAD_METRES, ROAD_WATCH_BACK_METRES, ROAD_WATCH_FAR_METRES, stepEscort} from '../src/world/jobs/steps/escort.js';
 import {OLD_SMOKE, furnaceDoorSpot, oldSmokeVentTargets} from '../src/world/jobs/old-smoke.js';
 import {COMBAT_TUNING} from '../src/wasteland-tuning.js';
 
@@ -66,6 +66,43 @@ run = tick(run.state, {carAt: TRUCK + ROAD_WATCH_BACK_METRES - 20});
 assert.equal(marker(run), step.destination);
 run = tick(run.state, {carAt: TRUCK + ROAD_WATCH_AHEAD_METRES + 30});
 assert.deepEqual(says(run), [ROAD_WATCH.behindLineId]);
+// NIGHT-5-LAST-NIGHT-MENDS item 4: a car that keeps going far ahead (more than 300 m) is called back again every 20 s, and a car that is
+// ahead by less than that, or back with her, is not. The call comes long before the road's end, where the car would meet the town's buildings.
+{
+  // A straight road 2,000 m long, as the whole East Road is (the fixture above is its last, short stretch).
+  const long = Array.from({length: 21}, (_, i) => ({id: 'long-' + i, position: {x: 5975, y: 0, z: 2000 - i * 100}, radius: 36}));
+  const longStep = {...step, path: long, destination: long.at(-1), ambushes: []};
+  const bessAt = 100, bess = {id: step.actorId, position: {x: 5975, y: 0, z: 2000 - bessAt}, pathIndex: 2, health: 100, atDestination: false};
+  const go = (state, ahead, dt = .1, options = longStep) => stepEscort(options, state,
+    {player: {position: {x: 5975, y: 0, z: 2000 - bessAt - ahead}}, ridersOnTruck: [], actors: [bess]}, dt);
+  const far = ROAD_WATCH_FAR_METRES + 40;
+  let next = go({}, far);
+  assert.deepEqual(says(next), [ROAD_WATCH.behindLineId], 'the first call is the same line at 150 m');
+  const calls = [];
+  for (let t = .1; t < 61; t += .1) {
+    next = go(next.state, far);
+    if (says(next).length) calls.push([Math.round(t), says(next)[0]]);
+  }
+  assert.deepEqual(calls, [20, 40, 60].map(t => [t, ROAD_WATCH.behindAgainLineId]),
+    'again, in its own line, every ' + ROAD_WATCH_AGAIN_SECONDS + ' s while the car stays far ahead');
+  // Between 150 m and 300 m the car is told once, and the clock does not run.
+  next = go({}, ROAD_WATCH_AHEAD_METRES + 60);
+  const middling = [];
+  for (let t = 0; t < 60; t += .1) { next = go(next.state, ROAD_WATCH_AHEAD_METRES + 60); middling.push(...says(next)); }
+  assert.deepEqual(middling, [], 'ahead but not far: said once, not again');
+  // Back inside 300 m the clock starts over.
+  next = go({}, far);
+  for (let t = 0; t < 15; t += .1) next = go(next.state, far);
+  assert.ok(next.state.farSeconds > 14);
+  next = go(next.state, ROAD_WATCH_AHEAD_METRES + 60);
+  assert.equal(next.state.farSeconds, 0);
+  // A step with no behindAgainLineId (the other escorts) never repeats.
+  const quiet = {...longStep, roadWatch: {...step.roadWatch, behindAgainLineId: undefined}};
+  let still = go({}, far, .1, quiet);
+  const heard = [];
+  for (let t = 0; t < 60; t += .1) { still = go(still.state, far, .1, quiet); heard.push(...says(still)); }
+  assert.deepEqual(heard, []);
+}
 // Behind her is not "falling behind": the car trailing the truck says nothing.
 assert.deepEqual(says(tick({}, {carAt: 0})), []);
 

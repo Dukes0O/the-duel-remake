@@ -396,6 +396,8 @@ export async function run(context) {
     if (ending === 'cold-night') {
       await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'story-wrap')
         .filter(wrap => wrap.visible).length === 3), 'three people wrapped in blankets');
+      // NIGHT-5-LAST-NIGHT-MENDS: the hearth is cold until Cinder's line (hearthColdNow), then lit; measure it lit.
+      await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'Forge flame').some(flame => flame.visible)), 'the hearth lit from Cinder\'s line'); // same final picture as before
       proofs[key].picture = await context.evaluate(js(hearthFire));
       assert.deepEqual(proofs[key].picture, {pot: true, flames: true, glow: true, wraps: 3, caption: null});
     }
