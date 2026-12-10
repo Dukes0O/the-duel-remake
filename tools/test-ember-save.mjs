@@ -5,6 +5,8 @@ import {createProfile, loadPlayers, normalizeProfile, savePlayers} from '../src/
 import {withEmberRead as markEmberRead, withEmberJob as markEmberJob, withEmberEnd as markEmberEnd} from './fixtures/ember-marks.mjs';
 import {emberOf, emberFeud, emberRuns, emberFeudWord, applyArrivedRun, applyBattleEnding, emberFurnaceDead} from '../src/story/ember-save.js';
 import {normalizeWorld, rememberWorldFound, worldOf} from '../src/world/world-save.js';
+import {getProfileWeapons} from '../src/weapon-upgrades.js';
+import {availableCrew} from '../src/crew.js';
 
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
@@ -165,4 +167,15 @@ same(normalizeWorld({found: ['tin-town', 'tin-town', 3, 'future-place']}).found,
   }
 }
 
+
+// EVERBURN-REMOVE-LEFTOVERS (the Director's condition on the removed reward checks): no code grants the flamethrower or
+// Cinder as a job reward any more, but an old save that holds them still has both after it is loaded and normalised.
+{
+  const base = createProfile();
+  const old = {...base, wasteland: {...(base.wasteland ?? {}), version: 1, crew: {unlocked: ['rook', 'cinder'], selected: 'rook'},
+    weapons: {version: 1, unlocked: ['flamethrower'], levels: {}}}};
+  const loadedOld = normalizeProfile(JSON.parse(JSON.stringify(old)));
+  ok(getProfileWeapons(loadedOld).unlocked.includes('flamethrower'), 'an old save holding the flamethrower still has it after loading');
+  ok(availableCrew(loadedOld).some(member => member.id === 'cinder'), 'an old save holding Cinder in its unlocked crew still has Cinder after loading');
+}
 console.log(`test-ember-save: ${checks} checks passed`);
