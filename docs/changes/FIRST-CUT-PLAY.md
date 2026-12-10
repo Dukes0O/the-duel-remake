@@ -302,7 +302,7 @@ why.
 
 ### How it was played
 
-On Medium, in the hand-drive tool's visible Chrome on a private port, with the walk and talk steps from HAND-DRIVE-WALK-ROUTE
+On the QA page's default difficulty, which is Easy (`DEFAULT_CPU_DIFFICULTY` in `src/config.js`; only the named-raid start in the tool sets Medium), in the hand-drive tool's visible Chrome on a private port, with the walk and talk steps from HAND-DRIVE-WALK-ROUTE
 and real key presses for the car and the fighter. The bridge road was driven under 120 km/h. Night 5 was played from the hearth
 once; the later runs jumped to the last night by calling `enterLastNight(night5Midnight(chapter), job)` from the page (the
 hearth set to two burned, the pot delivered), which put the chapter at "last-stand" with the same lines and choices.
@@ -326,8 +326,8 @@ hearth set to two burned, the pot delivered), which put the chapter at "last-sta
 
 | Card | What the player meets |
 |---|---|
-| NIGHT-5-FURNACE-ONE-DOOR | The furnace read dead (health 0, phase "dead") after one door was rammed: `hits` 1 and only the left door broken. The old rule is three doors (`hitsToWin` 3). If the battle is meant to need all three, one ram ends it too soon; if it is meant to end at one, the cue and the card should say so. Needs a read of the battle's door count before the next look. |
-| NIGHT-5-RAID-STANDERS | In the Tin Town raid on Medium the lamps went from three lit to one in about 15 seconds, and Ash Men that stopped 35 to 60 m out (one stood at 5985.5, -37.0 for the rest of the fight) neither came in nor left, so the fight ran to its 300 second dawn timer with six of them alive. The player cannot finish the raid by driving them off, and cannot tell why it is going on. |
+| NIGHT-5-FURNACE-ONE-DOOR | Withdrawn. The furnace stopped after one door because the drive ran on Easy, whose battle needs one door (`doorsToStop` easy 1, medium 3, hard 3). Not a fault. The Night 5 drives of this round were Easy, not Medium, and need playing again on Medium. |
+| NIGHT-5-RAID-STANDERS | In the Tin Town raid on Medium (on Easy) the lamps went from three lit to one in about 15 seconds, and Ash Men that stopped 35 to 60 m out (one stood at 5985.5, -37.0 for the rest of the fight) neither came in nor left, so the fight ran to its 300 second dawn timer with six of them alive. The player cannot finish the raid by driving them off, and cannot tell why it is going on. |
 | NIGHT-5-POCKET | A fighter chasing an Ash Man ended in a dead-end between buildings at about 6002.6, -6.4: the way out is east only, and the walk step reported "every way is closed by a drawn shape" to places west and north of it. Worth a look at the stilt houses and fence there for a gap the outlines close by mistake. |
 | NIGHT-5-OVERRUN-WALL | A car driven well ahead of Big Bess to the end of the road meets Tin Town's east wall at the road's end and cannot be turned round without a long three-point turn: the wall runs along the road and there is no room to turn. Bess then rests and restarts at the far end of the road, so the player drives back about 1.5 km. A turning place at the road's end, or the "get back to her" line sooner, would help. |
 | NIGHT-5-COLD-NIGHT-PICTURE | The first picture of the "cold night" ending has the hearth burning brightly behind Auntie Solder while she says "with the hearth out and all of us wrapped in blankets"; Cinder's next line says the fire was carried over from the kiln. The picture is a line ahead of the words. |
