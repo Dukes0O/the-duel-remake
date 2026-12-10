@@ -25,8 +25,14 @@ The look sheet shows all five ending pages as the player sees them, each with it
 `tools/test-night-5.mjs`, `tools/test-day-3-screens.mjs`, the suites naming the files changed, the four guards and the build pass.
 Night 1's dawn page and the Story Wall's journal keep their look.
 
-## Open design question (settle in writing before code)
+## Settled design (10 December 2026, Claude, cloud line "Night 5 mends")
 
-The dawn page markup is shared with Night 1 and Day 3 (`night2DawnMarkup` in `src/story/ledger-ui.js`). Decide whether the new
-title and panel place apply to every night's page or only to Night 5's (NIGHT-5-SCREENS added a `night-five-dawn` class for the
-name's place), and write the choice here before the code.
+- *Only the Long Cold's page changes.* The dawn page's markup is shared with Night 1 and Day 3, and the judge's asks are about the Night 5 endings, so the new title and place
+  apply to the `night-five-dawn` page only (set where `night2DawnMarkup` is told it is night 5). Night 1's page, Day 3's and the Story Wall's journal keep their look.
+- *The title.* The ending's name (`Shared fire`, `The cold town`, `A cold night`, ...) is the panel's `h3` in the large type; "What people remember" is a small label under it,
+  over the count. The name is no longer a separate chip.
+- *The place.* The panel sits in the lower third (full width up to 760 px, at most 36 percent of the screen high), Continue just under it, so the picture above is clear.
+- *The pictures.* Every ending's last picture is framed so its people and fire stand in the upper two thirds. "Shared fire" ended on the road the guests leave by (an empty
+  plain and one figure); it now ends on a card of its own, `shared-card`: the lit hearth with Auntie Solder and Old Smoke asleep on his stool. The cold town's card is framed up
+  to match.
+- *Built on batch 12.* The EMBERS plate and the gate chip stay where the integrator put them (70 px); the dawn page hides the racing HUD, so they do not meet the panel.

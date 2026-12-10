@@ -277,9 +277,19 @@ function sharedRoad() {
       const spot = near(point, (index - 1) * 1.65, -2.8 - index * 1.2);
       return person(id, spot, heading, {action: 'walk', path: [near(spot, 0, 24)]});
     }), boy(near(point, 2.4, -2), heading - 2.4, 'stand')];
-  return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'done', seconds: 5,
+  return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'shared-card', seconds: 5,
     stationary: true, dawnLamps: TOWN_RAID_SITES.places.map(lamp => lamp.id), camera: cut(raise(near(point, 3, -6), 1.67), raise(point, 1.15)),
     chapterStage: stage(cast)};
+}
+
+// NIGHT-5-ENDING-PAGES: "Shared fire" ends on the shared fire itself, not on the road the town's guests leave by: the lit hearth with Auntie
+// Solder and Old Smoke asleep on his stool in its light. The result panel sits in the lower third, so the picture is framed high: the people and
+// the fire stand in the upper two thirds. The car is parked behind the camera, as at the cold card, because the hearth is drawn only near it.
+function sharedCard(chapter) {
+  return {id: 'shared-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
+    what: 'The fire is shared.', hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0), sceneLight: lamp(hearth, 25),
+    camera: cut(raise(near(hearth, 1.6, 7.2), 1.7), raise(near(hearth, -.2, 1.2), 1.0), 50),
+    chapterStage: stage([auntie(), {...oldSmoke(near(hearth, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 function hisFire(road) {
@@ -366,7 +376,7 @@ function ending(chapter, job) {
     for (const row of coldEscape(chapter)) put(job, row);
     cue(job, 'long-cold-hearth-out', 'story.hearth.out', hearth);
   }
-  if (chapter.lastNight.ending === 'shared-fire') put(job, sharedRoad());
+  if (chapter.lastNight.ending === 'shared-fire') { put(job, sharedRoad()); put(job, sharedCard(chapter)); }
   if (coldTown) go(job, 'last-picture');
   else {
     put(job, {...picture, id: 'last-dawn', kind: 'night-5-action', action: 'still', then: 'last-picture',
