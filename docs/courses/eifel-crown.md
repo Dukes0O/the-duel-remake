@@ -159,7 +159,7 @@ at once.
 flowchart LR
   P[C: C0 this packet] --> C1[X: C1 reference and reuse]
   P --> C2[X: C2 rough road]
-  C1 --> C4[X: C4 scenery, max 3 rounds]
+  C1 --> C4[X: C4 scenery, rounds are a guide]
   C2 --> C3[X: C3 pace and reference lap]
   C2 & C4 --> C5[X: C5 landmarks, lake, sound]
   C3 & C5 --> C6[C: C6 finishing pass]
@@ -277,7 +277,7 @@ dark wet tarmac and a little valley mist like Ardennes' (`dampRoad` and
 `valleyMist`, both existing). Dense spruce close behind the verge, beech groves
 set back like Ardennes' beeches, grey stone, white plaster and dark timber in the
 village, a pale castle of local stone on its crag. Gritty and believable,
-never toy-like. At most three look rounds, one comparison sheet per round under
+never toy-like. Look rounds are a guide, not a stop (SPEC 0.11); one comparison sheet per round under
 `docs/board/looks/eifel-crown/`, judged by Claude on the pictures.
 
 ### 8.3 Reuse list (starting points for C1, nothing new until these fail)
@@ -381,7 +381,7 @@ unless the racing says otherwise), the reference lap rebuilt and inside
 1:40 to 1:46, the new replay recording, and the targets of section 9. No computer
 racer crashes on any difficulty. Done when the tests pass.
 
-**EIFEL-CROWN-C4, scenery (Codex, ART; Claude judges, at most 3 rounds).** The
+**EIFEL-CROWN-C4, scenery (Codex, ART; Claude judges; rounds are a guide, SPEC 0.11).** The
 reused kits placed first (Armco, boards, paddock, beech groves, spruce bands,
 mist, damp road, marshals, tyre wall), then the new kit recipes (drystone wall,
 hedge row) and kit rows through the village and field stretches. Round sheets at

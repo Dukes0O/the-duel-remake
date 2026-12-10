@@ -351,7 +351,7 @@ car goes into the game.
    `sound-bank` for the engine voice; need EARN-SCREEN). One car each: the
    model, its stats, its config entry with its medal rule, its engine voice
    from an existing sample, its weight for the helicopter, and a look test
-   of at most three rounds with Claude's verdict. Car 1 first. Their
+   in rounds (a guide, not a stop; SPEC 0.11) with Claude's verdict. Car 1 first. Their
    models can be built side by side, but they add to the same config and
    sound files, so they merge one at a time.
 4. **EARN-FINISH** (Claude, FINISH, S; needs the three cars). Play the ladder

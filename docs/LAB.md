@@ -265,7 +265,7 @@ the show; the Sea wreck finish stays selectable for good. LAB-RESTORE's single
   `lab-benches.mjs` and its two companions), into `public/assets/models/lab/`;
   Brian from `tools/blender/lab-brian.py`. They reuse Kestrel One, the car models, tyres, the
   fire and smoke effects and the Deep's crust for the rust jars; the
-  Spéirling from `tools/blender/speirling-tries.py`. At most three rounds each;
+  Spéirling from `tools/blender/speirling-tries.py`. Rounds are a guide, not a stop (SPEC 0.11);
   Claude judges; no frame checks for the Lab (rule 9), only for the
   Spéirling in races.
 

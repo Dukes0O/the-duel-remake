@@ -168,7 +168,7 @@ short scorch marks that fade in 5 s. A burning car shows small flames on its
 body for its 1.5 s. Cinder's Hand Flamer uses the same look at 6 m and 35
 degrees. Start from CC0 flame and smoke textures (for example Kenney's
 particle pack) per SPEC 0.11; gritty, never cartoon. One comparison sheet
-per round to Claude, at most three rounds. Round one is approved (10 October);
+per round to Claude; rounds are a guide, not a stop (SPEC 0.11). Round one is approved (10 October);
 frame cost is judged by p95. The noted High mean increase is not a blocker.
 Merge after approved Smoke.
 

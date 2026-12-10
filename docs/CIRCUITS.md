@@ -892,7 +892,7 @@ One sourcing sheet for Kyle with two or three candidates for each:
 - snowman (Kenney's holiday kit is CC0) and yeti (Quaternius monsters, CC0).
 
 Gritty and believable, never toy-like. Kyle picks before building. Each
-track's look gets at most three rounds (SPEC 0.11), with sheets sent to
+track's look is judged in rounds, a guide and not a stop (SPEC 0.11), with sheets sent to
 Claude.
 
 ## 9. Sound (named cues)

@@ -437,7 +437,7 @@ call. Library sounds first (Freesound CC0), tones where noted.
 
 The beeps sit above the rotor (they are the instrument you fly by), the
 ticks under it. Round one of listening goes with RESCUE-RADIO's change note,
-three rounds at most.
+rounds are a guide, not a stop (SPEC 0.11).
 
 ## 10. Save fields
 
@@ -532,7 +532,7 @@ wreck: null | {courseId, carId, x, z, day}
 ## 13. Art cards (can start now)
 
 The main design session makes these as original Blender recipes in
-`tools/blender/`, judged in at most three rounds (SPEC 0.11), one comparison
+`tools/blender/`, judged in rounds, a guide and not a stop (SPEC 0.11), one comparison
 sheet per round (JPG, 500 KB at most) under `docs/board/looks/heli-rescue/`.
 Gritty and real, never toy-like. Nothing here needs a download; animals stay
 with Codex in H3.

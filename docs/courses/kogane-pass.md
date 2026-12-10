@@ -166,7 +166,7 @@ Claude, X is Codex. Arrows mean "must finish first"; stages on one row run at on
 flowchart LR
   P[C: C0 this packet] --> C1[X: C1 reference and reuse]
   P --> C2[X: C2 rough road]
-  C1 --> C4[X: C4 scenery, max 3 rounds]
+  C1 --> C4[X: C4 scenery, rounds are a guide]
   C2 --> C3[X: C3 pace]
   C2 & C4 --> C5[X: C5 landmark, lake, sound, map place]
   C3 & C5 --> C6[C: C6 finishing pass]
@@ -280,7 +280,7 @@ then full night with stars, a moon, and sodium lamps pooling orange light on the
 wet lower road (Harbour Lights' `streetLight` with its `sodium` range, from
 Sodium Hairpin to the finish, plus Summit's `groundLights` for the village far
 below). Cedar trunks tall and straight in the headlights, maple leaves red-gold.
-Gritty and believable, never toy-like. At most three look rounds, one comparison
+Gritty and believable, never toy-like. Look rounds are a guide, not a stop (SPEC 0.11); one comparison
 sheet per round under `docs/board/looks/kogane-pass/`, judged by Claude on the
 pictures. Light path: `lightPath` by distance, `dusk` at 0 m, `dusk` at 1,500 m,
 `night` at 2,600 m (a first draft for C5 to tune).
@@ -417,7 +417,7 @@ recorded in the change note (1:38 to 1:46), the new replay recording, and the
 targets of section 9. No computer racer crashes on any difficulty. There is no
 reference lap file (open road). Done when the tests pass.
 
-**KOGANE-PASS-C4, scenery (Codex, ART; Claude judges, at most 3 rounds).**
+**KOGANE-PASS-C4, scenery (Codex, ART; Claude judges; rounds are a guide, SPEC 0.11).**
 Reused kits placed first (maples, cedars, concrete and white guardrail, boards,
 lantern strings, wet road, mist), then the new kit recipes (torii, tea house,
 vending row, stone lantern, retaining wall, curve mirror, chevron board) and
@@ -576,4 +576,4 @@ stream and a little frog layer, gain .14, within 1 dB of the forest reference.
 Its recipe belongs in `tools/audio/catalog.json`. No matching complete loop
 exists in the checked runtime audio. `landmark.shrine-bell` remains optional,
 not a new sound system. Four new Japan animal models belong to WILD-ART-SRC,
-not this reference card. C4 judges new scenery in at most three rounds.
+not this reference card. C4 judges new scenery in rounds, a guide and not a stop (SPEC 0.11).

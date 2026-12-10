@@ -148,7 +148,7 @@ kit; the altitude tune (`docs/LAB.md` 4.1) adds thrust at every height
   poses: stand, crouch, lean left and right, tuck, air, tumble. Slalom poles,
   giant-slalom panels, the kicker and the drop and pickup pads with flags;
   guests reuse the same figure in other colours. Slope shapes come from the
-  zone recipe. Blender recipe `tools/blender/ski.py`, at most three rounds.
+  zone recipe. Blender recipe `tools/blender/ski.py`, rounds a guide and not a stop (SPEC 0.11).
 
 ## 9. Save
 

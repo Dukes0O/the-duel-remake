@@ -218,7 +218,7 @@ in the game.
   output the game loads, so it is committed). The five signs, the mesa,
   lookout, plane wreck and logbook from a Blender recipe
   (`tools/blender/pilot-map-props.py`), reusing the desert rocks and the
-  fire lookout pieces where they exist; at most three rounds.
+  fire lookout pieces where they exist; rounds are a guide, not a stop (SPEC 0.11).
 - **Save:** `profile.heli.map = {version: 1, seen: [<place>], found:
   [<secret>], table: true}`, optional; old saves read as nothing found.
 

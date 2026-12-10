@@ -507,7 +507,7 @@ Added to the cue tables in `heli-audio.js`. HELI-HOOKS already maps
 
 Loudness: the crackle sits under the rotor (volume 0.5 before distance), the
 alert at the H1 radio click's level. Round one listening goes with
-FIRE-RADIO's change note, three rounds at most.
+FIRE-RADIO's change note; rounds are a guide, not a stop (SPEC 0.11).
 
 ## 12. Save fields
 
@@ -580,7 +580,7 @@ bucket: {damage: 0 | 1 | 2 | 3}
 
 Two are Claude's, built as Blender recipes by the main design session (14
 October 2026); the fire and smoke atlas is Codex's. All three follow SPEC
-0.11: CC0 first, then CC-BY with credit, at most three rounds, one comparison
+0.11: CC0 first, then CC-BY with credit, rounds as a guide and not a stop, one comparison
 sheet per round (JPG, 500 KB at most) under `docs/board/looks/heli-fire/`,
 judged by Claude. Gritty and real, never toy-like. Blender files are rebuilt
 from scripts in `tools/blender/` and never committed.
