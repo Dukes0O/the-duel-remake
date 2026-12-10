@@ -49,6 +49,11 @@ The same lane pick also included `test-radio-home.mjs`, a broad keeper drive not
 alone past the long-suite threshold. Stop it before the chunk reaches 20 minutes and leave it to the night under
 the same section 3 rule. The other 45 checks in that chunk passed. Add it to the classification follow-up.
 
+`test-test-runner.mjs` also remained CPU-active alone for over eight minutes without its completion line. It is not
+named by this card. Stop that lane process and leave it to the night under the same long-suite rule. Windows
+termination returned zero, so the outer runner printed PASS; that is not a completed test and is counted as deferred.
+The other fourteen suites in its batch passed. Include this suite in the Director's classification follow-up.
+
 ## Merge review: saves and pay
 
 | File | Functions or data changed |
