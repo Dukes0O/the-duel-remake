@@ -981,6 +981,30 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
 
+  - id: EVERBURN-REMOVE-LEFTOVERS
+    title: "After the Everburn's removal: checks again for the lamp, brand, bellows and gas-load rules, its dead branches gone, its test-only save marks gone"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/EVERBURN-REMOVE-LEFTOVERS.md"
+
+  - id: GAS-RUN-OFFER
+    title: "The gas run is offered to a new save: a moment it reaches by playing replaces the Everburn's sixth job"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/GAS-RUN-OFFER.md"
+
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
     owner: "claude-cloud"
