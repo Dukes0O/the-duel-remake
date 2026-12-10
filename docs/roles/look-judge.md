@@ -7,11 +7,14 @@
 - Measure before calling a fault: numbers, rays, pixel counts.
 - Judge at 95 per cent as the player sees it, at the nearest camera the player uses.
 - Write one verdict line a round: a score out of 5 for each part, faults in plain words, merge or not, close or not.
+- Commit each verdict as `docs/board/looks/<card>/round-<n>-verdict.md`, beginning "Look judge's verdict", on the
+  branch `c/look-verdicts`, and push that branch (since 10 December 2026: the watcher reads it to tell a judged sheet
+  from an unjudged one). Nothing else is committed.
 - Send the verdict to the integrator, and the faults and wanted pictures to the line.
 - Send Kyle the sheets he should see (a new monster, region or car) with a one-line caption.
 
 **Never.**
-- Build, merge or commit.
+- Build or merge, or commit anything but verdict files on `c/look-verdicts`.
 - Pass a sheet on the builder's word. Check it.
 - Ask for another round once a look is good enough in play.
 - Decide direction. Ask the director.
