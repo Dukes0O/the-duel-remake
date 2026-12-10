@@ -24,31 +24,23 @@ export function createDay4Look(loadAsset) {
   // worn ground sheet.
   const cloth = [[0x6f5f49, 0x574a39], [0x5f6350, 0x4a4d3e], [0x7a5d46, 0x5f4636], [0x66584a, 0x4f443a]];
   const grain = value => { const n = Math.sin(value * 12.9898) * 43758.5453; return n - Math.floor(n); };
-  const rollMaterial = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: 1});
-  const rollGeometries = [];
   const bedroll = index => {
-    const geometry = new THREE.CapsuleGeometry(.16, .5, 4, 12).rotateZ(Math.PI / 2), position = geometry.attributes.position, colours = [];
-    const [light, dark] = cloth[index];
+    const geometry = new THREE.CapsuleGeometry(.16, .5, 4, 12).rotateZ(Math.PI / 2), position = geometry.attributes.position;
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
       const key = Math.round(x * 300) * 7.3 + Math.round(y * 300) * 3.1 + Math.round(z * 300) * 5.7 + index * 11;
       const lump = 1 + (grain(key) - .5) * .12;
       position.setXYZ(i, x, y * lump * .92, z * lump);
-      const band = Math.floor((x + .5) * 9) % 2 ? light : dark;
-      colours.push(((band >> 16) & 255) / 255, ((band >> 8) & 255) / 255, (band & 255) / 255);
     }
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     geometry.computeVertexNormals();
-    rollGeometries.push(geometry);
     return geometry;
   };
   for (const [index, x, z] of [[0, .2, 10], [1, 3.3, 12], [2, .9, 15], [3, 4, 18]]) {
-    const roll = new THREE.Group();
-    const body = new THREE.Mesh(bedroll(index), rollMaterial);
-    body.position.set(0, .16, 0);
-    body.castShadow = body.receiveShadow = true;
-    roll.add(body);
-    for (const along of [-.17, .17]) parts.mesh(roll, new THREE.CylinderGeometry(.17, .17, .045, 12).rotateZ(Math.PI / 2), 0x372e25, along, .16, 0);
+    const roll = new THREE.Group(), [light, dark] = cloth[index];
+    parts.mesh(roll, bedroll(index), light, 0, .16, 0);
+    // The blanket's stripes at both ends, and two leather ties.
+    for (const along of [-.27, -.21, .21, .27]) parts.mesh(roll, new THREE.CylinderGeometry(.158, .158, .03, 12).rotateZ(Math.PI / 2), dark, along, .16, 0);
+    for (const along of [-.12, .12]) parts.mesh(roll, new THREE.CylinderGeometry(.168, .168, .045, 12).rotateZ(Math.PI / 2), 0x372e25, along, .16, 0);
     parts.box(roll, 0x4b4235, 0, .01, .02, .95, .02, .62);
     ground(roll, gate.x + x, gate.z + z);
     roll.rotation.y = index * .34;
@@ -100,8 +92,6 @@ export function createDay4Look(loadAsset) {
     disposed = true;
     if (vanAsset) disposeFigureAsset(vanAsset);
     parts.dispose();
-    for (const geometry of rollGeometries) geometry.dispose();
-    rollMaterial.dispose();
     for (const tower of Object.values(towers)) tower.dispose();
     group.removeFromParent();
   }};

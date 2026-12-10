@@ -19,3 +19,9 @@ People's round 1 sheet on another lane).
   `test-feature-flags`, and `npm run build`.
 - The scene `look-night-2-gate-salt` ran on the laptop under a browser turn; its pictures are the sheet.
 - Left: a hand look at the pile in play at dusk, and whether the look judge wants the salt a little paler or darker.
+
+## Part 2: Day 4's bedding
+
+The cream half-round blocks in Day 4's queue were the "Bedding by the families" in `src/world/day-4-look.js`. They are now
+bedrolls in dusty cloth colours (sheet: `docs/board/looks/day-4-bedding/round-1.jpg`, scene `tools/scenarios/look-day-4-bedding.mjs`).
+The Night 2 salt's top faces are also lifted a little, since the story's "salt" step points at the pile.

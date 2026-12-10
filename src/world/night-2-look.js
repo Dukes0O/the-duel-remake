@@ -69,7 +69,7 @@ export function createNight2Look(course) {
       const edge = Math.max(Math.abs(x) / (width / 2), Math.abs(y) / (height / 2), Math.abs(z) / (depth / 2));
       const lean = edge > .99 ? .018 : .006;
       position.setXYZ(i, x + (grain(key) - .5) * lean * 2, y + (grain(key + 1) - .5) * lean * 2, z + (grain(key + 2) - .5) * lean * 2);
-      const dust = .13 + .07 * grain(Math.floor((x + y * 2 + z * 3) * 9) + seed) + .05 * (y / height + .5);
+      const dust = .17 + .07 * grain(Math.floor((x + y * 2 + z * 3) * 9) + seed) + .12 * (y / height + .5);
       colours.push(dust * .92, dust * .85, dust * .74);
     }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
