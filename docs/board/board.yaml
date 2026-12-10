@@ -1102,6 +1102,32 @@ tasks:
     locks: []
     details: "docs/board/cards/LAPTOP-TURNS-GAPS.md"
 
+  - id: FIVE-COLD-NIGHTS-LINES
+    title: "Five Cold Nights: every line outside Night 2 read again and rewritten as whole sentences with one job each"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/FIVE-COLD-NIGHTS-LINES"
+    needs: []
+    locks: []
+    details: "docs/board/cards/FIVE-COLD-NIGHTS-LINES.md"
+
+  - id: ARCADE-GAMES-LOOK
+    title: "Raider Run and Junk Giant look finished: cars, monsters, shots, explosions, buildings and ground drawn properly"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
