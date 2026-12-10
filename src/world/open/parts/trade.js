@@ -198,6 +198,7 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
     if (edition === 'evening' && world.ledger.marks.includes('radio-hill-voice/two-voices'))
       next.priceQueue.push({parrot: true});
     next.priceWait = 0;
+    events.push(cue(edition === 'evening' ? 'open.news.evening' : 'open.radio.voice'));
     choice('broadcast/' + night + '/' + edition, [{type: 'mark', id: broadcastMark}]);
   }
   next.priceWait = Math.max(0, (next.priceWait ?? 0) - dt);

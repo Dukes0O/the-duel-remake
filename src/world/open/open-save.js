@@ -29,8 +29,10 @@ const failure = (profile, reason) => ({ok: false, changed: false, profile, reaso
 // A saved snapshot has no loose cargo. Refund it in that candidate only; failed saves and retries keep the live world.
 export function withReturnedTradeScrap(world, part) {
   if (!part?.on || part.returned) return world;
+  const id = `trade/return/${world.ledger.night}/${part.serial ?? 0}`;
+  if (world.ledger.marks.includes(id)) return world;
   const effects = tradeReturnEffects(world, part.loads ?? []);
-  return effects.length ? applyEffects(world, {id: `trade/return/${world.ledger.night}/${part.serial ?? 0}`, effects}).world : world;
+  return effects.length ? applyEffects(world, {id, effects: [...effects, {type: 'mark', id}]}).world : world;
 }
 
 function readable(entry) {

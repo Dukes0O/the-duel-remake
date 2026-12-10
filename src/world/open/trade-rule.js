@@ -52,7 +52,7 @@ export function timberEggs(homeState) {
 // its share while it is out, so at the outing's end every egg and litre is where it was.
 export function freeEggs(home, loads, timber = 0) {
   const out = loads.filter(load => load.good === 'eggs' && load.from === 'store').length * TRADE_GOODS.eggs.eggs;
-  return Math.max(0, (home?.eggs ?? 0) - timber - out);
+  return Math.max(0, (home?.eggs ?? 0) - (home?.darkEggs ?? 0) - timber - out);
 }
 export function freeLitres(tank, loads) {
   const out = loads.filter(load => load.good === 'water' && load.from === 'tank').length * TRADE_GOODS.water.litres;
@@ -339,7 +339,7 @@ export function tradeDeal(world, placeId, loads, vehicle, serial = 0, options = 
   if (home && ['store', 'tank'].includes(load.from)) {
     const record = structuredClone(home);
     if (load.from === 'store') {
-      if (record.eggs < 12) return no('The store has no twelve eggs to spare.');
+      if (record.eggs - (record.darkEggs ?? 0) < 12) return no('The store has no twelve eggs to spare.');
       record.eggs -= 12;
     }
     else {
