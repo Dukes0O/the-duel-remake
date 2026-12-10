@@ -1174,6 +1174,7 @@ tasks:
     size: "L"
     status: "review"
     waiting_on: "claude"
+    claimed_by: "Claude (Director, laptop), since 10 December 2026: the hand play in Preview, then Kyle's try"
     needs: []
     locks: []
     flag: "arcade-preview"
