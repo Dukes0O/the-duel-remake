@@ -514,3 +514,66 @@ trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy a
 ### Tools
 
 None changed.
+
+## Round 10: Night 5's furnace fight, the cold ending and the bridge, on Medium after NIGHT-5-DOT-AND-BRIDGE-END (10 December 2026)
+
+### How it was played
+
+On a lane merged with integration at cd9ed22a2 (NIGHT-5-DOT-AND-BRIDGE-END, the last night's mends, the furnace sim driver).
+Medium, read back as `medium medium`. The last night was entered as in round 9 ("Stand on the East Road"). The furnace was driven
+by a page script that follows the method of `tools/night-5-furnace-driver.mjs` (follow Bess at her pace; when the furnace is out,
+match its pace and hold 4.2 m off the next door's side a metre behind its front while it stokes; ram as it glows; break off to
+drive at a rider near Bess), steering the real car with the arrow keys in bursts of 140 to 240 ms. A person has continuous
+control, so this is a slower and clumsier driver than a hand on a keyboard; the sim's own driver runs 60 times a second.
+
+### The furnace fight
+
+| What | Seen |
+|---|---|
+| Doors | Two of the three doors were rammed (the left, then the right). The rear door was never reached. |
+| Bess | She burned out three times (rests 3), and the step was put back along the road after each. The furnace's third rest made it `spent` (state `spent: true`): no door stokes again, and with two doors broken it stayed in "shut" for good, so the fight could not be won from there. |
+| Riders | The script drove at riders near Bess when no door was about to glow. A first version circled a rider at 80 km/h and never hit it; slowing for a big turn fixed that. |
+| What the screen said | Moss's lines ("Bess is falling behind, so get back to her before the furnace finds her.", "There are riders on Bess, so drive at them before they burn her down."). No line on screen said the furnace had burnt out its coal. I found `spent` by reading the furnace's state. |
+| After the third rest | The car was moved from the road's east end (5933, 569) to (542, 193), far to the west, and the game went on to the Tin Town raid. I do not know whether that move is meant. |
+
+Whether it felt fair: the first door is the hard one. Bess lost 100 health in about 20 to 25 seconds once the furnace was on her, and the
+first door only glows 4 seconds out of each 11.5. My script got there with Bess at 7 health on the first try, then needed two
+more rests for the second door. A person should do better than this script, and the card's sim result says Medium can be won, but
+I cannot say from this drive that it felt fair. Two things I would tell a player: that a third burn-out ends the fight, and that
+the furnace is then spent.
+
+### The raid and the cold ending
+
+- The Tin Town raid ran as in round 9: "Ash Men left" counted 8, 7, 6 ... 0 over about 160 seconds with the fighter standing
+  still, ended with "Dawn is close" and "Auntie Solder banks the hearth", then a picture, then "The Long Cold. Take the last ember
+  to the Scrapdome yard." (the cold road, 5.9 km, 74 path points).
+- I drove the cold road (about 150 km/h on the long runs) and reached the yard. The ending card read "The cold town ·
+  WHAT PEOPLE REMEMBER · You have 1 ember and 0 gas in store. That is enough for 1 night." The picture behind it showed Auntie
+  Solder standing at the hearth with the hearth cold (smoke rising, no flame) and the pot glowing red at her feet.
+  Auntie Solder's spoken line was not read, only the card.
+- The heading read "THE LONG COLD" with no dot in the HUD or on the ending picture, on every screen I looked at.
+
+### The bridge
+
+- The bridge road, driven at 185 to 192 km/h for about 1,000 m, reached the deck at 54 to 104 km/h: my path script slowed for
+  the last turn and lost the road there. No truss was hit at 190 km/h, shallow or steep.
+- With the car at 1 to 4 km/h at (3233, 299) on the bridge road and the accelerator held for 7.5 seconds, no "Press R" line
+  was seen in the HUD text, but the game was paused between bursts and I could not read the screen then. That is not a
+  result either way.
+- The missed marker was not tried.
+
+### Faults and cards
+
+| Card | What the player meets |
+|---|---|
+| NIGHT-5-FURNACE-SPENT-NO-WORD (to judge) | After Bess's third burn-out the furnace is spent and the fight is lost, but no line on screen says so. Worth a short word from Moss or Cinder. |
+| NIGHT-5-CAR-MOVED-AFTER-REST (to judge) | The car was moved about 5 km west after the third rest, with no word on screen. |
+
+### Not played
+
+The trusses at 190 km/h (shallow and steep), the missed marker, R, the rear door and a won furnace fight (so "his fire" and the
+other endings), Auntie Solder's cold-night line, Easy and Hard.
+
+### Tools
+
+None changed.
