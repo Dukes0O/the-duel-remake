@@ -202,15 +202,15 @@ function coldEscape(chapter) {
 // NIGHT-5-COLD-ENDING round 3: "The cold town" card stands on the cold town itself, the dead hearth in Tin Town with Auntie
 // Solder beside it and the pot as the count leaves it (the same picture as the ending's own opening still, at night).
 function coldCard(chapter) {
-  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.55, 1.9);
+  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.5, 1.4);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(spot, count), deadHearth: true,
     // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
     // pot all stand in the lower half, under it, with Auntie and the pot to one side so that the hearth's grate of ash is in the open.
-    camera: cut(raise(near(hearth, 2.2, 8.4), 2.0), raise(near(hearth, .6, 1.2), 3.0), 44),
+    camera: cut(raise(near(hearth, 2.2, 10.2), 2.0), raise(near(hearth, .6, 1.2), 3.3), 44),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
-    chapterStage: stage([person('auntie-solder', near(hearth, -2.6, 1.6), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
+    chapterStage: stage([person('auntie-solder', near(hearth, -2.7, 1.5), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
@@ -258,7 +258,7 @@ function endingPicture(chapter) {
   const fire = coldTown ? {deadHearth: true, pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
     : coldNight ? {hearthEmbers: 2, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
-  return talk('last-picture', scene, next, {...fire,
+  return talk('last-picture', scene, next, {...fire, ...(coldNight && {greyDawn: true}),
     sceneLight: coldTown ? potLight(near(point, .2, 1.6), coldRoadEmbers(chapter)) : lamp(hearth, coldNight ? 12 : 25),
     camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
