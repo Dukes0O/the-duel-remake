@@ -490,6 +490,8 @@ root.addEventListener('click',e => {
   if (bowlScreens.handle(button)) { lastScreen = null; renderState(app.duel.state); return; }
   if (chapterById(button.dataset.action)) {
     if (app.startChapter(button.dataset.action)) { lastScreen = null; renderState(app.duel.state); }
+    // WASTE-CARS-IN-CHASES: a chapter that refuses or warns for the Workshop car chosen for it says why in the yard.
+    else if (app.jobCarMessage) { garageMessage = app.jobCarMessage; lastScreen = null; renderState(app.duel.state); }
     return;
   }
   switch (button.dataset.action) {

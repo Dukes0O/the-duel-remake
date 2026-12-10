@@ -238,7 +238,8 @@ class StoryController {
     const flags = app._switches(), ledger = savedLedger(app.profile);
     const replay = row.replayAtYard && !arrived && chapterEnabled(row, flags) && night5ReplayAvailable(app.profile, ledger);
     if (!chapterOffered(row, ledger, flags) && !replay) return false;
-    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0,
+    // WASTE-CARS-IN-CHASES: an arrival's results screen has already said what the chapter thinks of a Workshop car.
+    return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, carWordSaid: !!arrived,
       job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile, ownerId: app.player.id})});
   }
 

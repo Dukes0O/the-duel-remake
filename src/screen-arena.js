@@ -13,6 +13,7 @@ import {EMBER_CAPTIONS} from './story/ember-lines.js';
 import {EMBER_BATTLE_RESULTS, emberFeudSentence} from './story/ember-road.js';
 import {bellowsClosingLineId} from './world/jobs/bellows-rule.js';
 import {CARS} from './config.js';
+import {workshopCarFit} from './world/jobs/workshop-car-fit.js';
 import {arenaVenueAvailable} from './wasteland-access.js';
 import {savedRoamPoint} from './world/open/save-point-places.js';
 
@@ -258,10 +259,13 @@ export function arenaResultsScreen(state, {metric, action, escapeHTML, promptOpt
     const openExit = result.openExit?.to;
     if (openExit === 'story-chapter') {
       const opening = chapterById(result.openExit.id);
+      // WASTE-CARS-IN-CHASES: arriving in a Workshop car, the chapter says before it begins whether the car can win its chase.
+      const carWord = result.openSaveIssue ? null : workshopCarFit(result.openExit.id, state.car, state.cpuDifficulty);
+      const refused = carWord?.verdict === 'refuse', said = carWord && carWord.verdict !== 'suits' ? ' ' + carWord.sentence : '';
       return {eyebrow: 'FIVE COLD NIGHTS', title: escapeHTML((opening?.firstScene.name ?? 'Next chapter').toUpperCase()),
-        description: escapeHTML(result.openSaveIssue || opening?.nextUp || ''),
-        metrics: '', extra: '', actions: action(result.openSaveIssue ? 'TRY SAVING AGAIN' : 'BEGIN THE CHAPTER', 'world-job-retry', true) +
-          action('BACK TO THE YARD', 'arena-yard')};
+        description: escapeHTML((result.openSaveIssue || opening?.nextUp || '') + said),
+        metrics: '', extra: '', actions: (refused ? '' : action(result.openSaveIssue ? 'TRY SAVING AGAIN' : 'BEGIN THE CHAPTER', 'world-job-retry', true)) +
+          action('BACK TO THE YARD', 'arena-yard', refused)};
     }
     if (openExit === 'hearth-bank' || openExit === 'gas-run') {
       const banked = openExit === 'hearth-bank';

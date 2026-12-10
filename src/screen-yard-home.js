@@ -71,6 +71,8 @@ export function yardNextStep(profile, {featureFlags} = {}) {
 export function runOpenRoamAction(app, {choice, vehicle}) {
   const started = choice ? app.chooseOpenRoamReturn(choice) : app.startOpenRoam(vehicle);
   if (started || choice === 'cancel') return '';
+  // WASTE-CARS-IN-CHASES: an outing that refuses or warns for the Workshop car chosen for it says why.
+  if (app.jobCarMessage) return app.jobCarMessage;
   if (app._switches().enabled('save-points') !== true) return null;
   return 'The outing could not start. Try again from the Story Wall.';
 }

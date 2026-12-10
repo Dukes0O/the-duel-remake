@@ -70,6 +70,7 @@ import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
 import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, recoverNight5Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
+import {workshopCarFit} from './world/jobs/workshop-car-fit.js'; // WASTE-CARS-IN-CHASES: a Workshop car before a story chase
 import {emberBattleOpen, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
 import {night2Banked} from './world/jobs/night-2.js';
@@ -2060,8 +2061,9 @@ export class App {
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
   }
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
-    replaceOpenRun = false, restartOwner = null, exileCar}) {
+    replaceOpenRun = false, restartOwner = null, exileCar, carWordSaid = false}) {
     const state = this.duel.state;
+    this.jobCarMessage = '';
     if (!restartOwner) this._refreshPlayer();
     const profile = restartOwner?.profile ?? this.profile;
     const chapter = mode === 'world-job' ? chapterById(job?.id) : null;
@@ -2094,6 +2096,15 @@ export class App {
     if(CARS[car]?.workshop&&!this._switches().enabled('wasteland-cars'))return false;
     // The Workshop's machines go out only on Wasteland outings and jobs, never into an arena event (Kyle, 27 November 2026).
     if(CARS[car]?.workshop&&mode!=='world-job')return false;
+    // WASTE-CARS-IN-CHASES: a story chase says, before it starts, when the Workshop car chosen for it is too slow to win it. It refuses
+    // a car that can never win; it warns once for a car that can only just win, and the same job chosen again in the same car goes.
+    // A restart and an arrival whose results screen has already said it are not asked again (src/world/jobs/workshop-car-fit.js).
+    if(CARS[car]?.workshop&&!restartOwner){
+      const fit=workshopCarFit(job?.id,car,this.cpuDifficulty),said=`${job?.id}|${car}|${this.cpuDifficulty}`;
+      if(fit?.verdict==='refuse'||fit?.verdict==='warn'&&!carWordSaid&&this._jobCarWarned!==said){
+        this._jobCarWarned=fit.verdict==='warn'?said:null;this.jobCarMessage=fit.sentence;return false;
+      }
+    }
     if (this._airOnlyRefused(car, venueId, profile)) return false;
     const level = {easy: 0, medium: 1, hard: 2}[this.cpuDifficulty] ?? 1;
     const field = ARENA_FIELD.filter(key => key !== car).slice(0, count).map((key, index) => ({car: key, upgradeLevel: level,
