@@ -49,7 +49,6 @@ import {createEmberTheft} from './ember-theft-look.js';
 import {createBrandLamps} from './brand-lamps.js';
 import {createBrandAuntie} from './brand-auntie.js';
 import {createCarriedBrand} from './brand-carried.js';
-import {createCarriedValve} from './valve-carried.js';
 import {createBrandAshView} from './brand-ash-view.js';
 import {createBrandThief} from './brand-thief.js';
 import {createBellowsView} from './bellows-view.js';
@@ -837,7 +836,6 @@ export function createScablandsScene(course,options={}){
   const dustHere = {x: 0, y: 0, z: 0};
   const brandAuntie=createBrandAuntie(loadAsset);group.add(brandAuntie.group);
   const carriedBrand=createCarriedBrand();group.add(carriedBrand.group,carriedBrand.stand);
-  const carriedValve=createCarriedValve();group.add(carriedValve.group);
   const brandAshView=createBrandAshView({loadAsset});group.add(brandAshView.group);
   let townRaidAshView;
   let roadRidersView;
@@ -1177,7 +1175,7 @@ export function createScablandsScene(course,options={}){
       const drawnShift=(x,z,support,airborneFeet,object,_actor,footing)=>object?
         group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet,footing):
         group.userData.drawnFeet.shift(x,z,support,airborneFeet,footing);
-      carriedBrand.update(state,drawnShift);carriedValve.update(state,drawnShift);
+      carriedBrand.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
       const storyShift = (x,z,support,air,object,actor,footing) => {
         if (longColdDeck && object?.name === 'story-person-clinker') return longColdDeck(x, z) - support + .03;
@@ -1556,7 +1554,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose(); girderMen?.dispose(); day3Tow?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); dustNight?.dispose();
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();carriedValve.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();

@@ -31,10 +31,6 @@ export const HOLDS = Object.freeze({
   bonnet: {at: [0, .97, .58], turn: [0, 0, 0], grips: {L: [-.3, -.01, -.37], R: [.3, -.01, -.37]}},
   // The town brand (src/world/brand-carried.js): the stick stands up from the group's origin; the hand closes on it.
   // It is held out from the hip: at .3 m the running knee rose into the stick's foot.
-  // The dry pump's spare valve (src/world/valve-carried.js): .31 m across its ends, held against the belly by them like
-  // a tray, the hands along its two ends.
-  valve: {at: [0, 1.22, .5], turn: [0, 0, 0], grips: {L: [-.155, 0, 0], R: [.155, 0, 0]},
-    palms: {L: [1, 0, 0], R: [-1, 0, 0]}, elbow: [.5, -1, -.2]},
   brand: {at: [.35, .86, .33], turn: [0, 0, 0], grips: {R: [0, .14, -.022]}},
   // Night 1's tools (src/first-person-night-1.js): each tool's origin is its grip. The tongs and the burning brand
   // point forward out of the fist; the pot hangs clear of the leg.
