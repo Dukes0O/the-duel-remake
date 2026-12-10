@@ -70,8 +70,13 @@ run here.
 
 ## Checks
 
-On the branch with integration b21b95dc6 merged in, the following pass: `test-arcade-junk-giant` (244, from 216:
-section 18 is FACE-WALL's checks of which fist goes in on each edge). This card's 14 checks are mostly in section 17, which builds and poses the giant in Node with a stand-in canvas:
+On the branch with integration 19a5fce6e merged in, the following pass: `test-arcade-junk-giant` (261, from 216:
+section 18 is FACE-WALL's checks of which fist goes in on each edge). Round 2 adds 17 checks in section 19: in 82 poses
+up each edge, climbing and mid-punch, every fist and boot not punching is within half a point of the building and none
+is inside it; a held hold does not move as he climbs; a hand moves with the opposite foot; a hold retaken is a stride
+higher; from behind the far fist is above his shoulder and beside his head; a hand holding someone stays at his mouth.
+Switching the holds off fails the first of them (the furthest limb 25 points off). Round 1's 14 checks are mostly in
+section 17, which builds and poses the giant in Node with a stand-in canvas:
 - the fist goes up over his head;
 - the fist lands low, in front of him, on the side he faces;
 - the other fist is up and back on the far side;
@@ -89,7 +94,8 @@ Also passing: `test-arcade-games` 604 for three games, `test-arcade-cabinet` 385
 
 ## Left
 
-- The look judge's verdict on round 1.
+- The look judge's verdict on round 2 (round 1 passed).
 - The scene `arcade-games` on the laptop, run headed (Claude's line).
+- The holds follow the building's corner as it stands; while a building shakes, its sway is not followed.
 - Big Henny on a roof now also stands 5 points behind the front edge instead of 9. No picture of her there was taken
   this round.
