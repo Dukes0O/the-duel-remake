@@ -172,3 +172,20 @@ Started Day 3 at the bridge meeting (Night 3 world, two embers, Refuse and fight
 - Burnt banks leave low heaps in the walking grid (cells up to 0.8 m and 0.9 m high, 12 and 16 cells over 0.6 m). A walker cannot step over them; the car is not blocked. Look: whether the rubble drawn there matches those heights.
 
 **Not covered.** I never wrecked a rider on the bridge, so I did not see where a wrecked rider car lies or whether it can fill the deck's width. I did not drive the fight to the ending (the car ran ahead of Bess and her gas reached 9). Pictures: `day3-bridge-car-at-ash-bank-hint.jpg`, `day3-bridge-rider-hint-gas-draining.jpg`.
+
+
+## 9. WALK-SOLIDS-REST: the remaining solids, swept from memory-only saves
+
+Method: each solid set was installed into a fresh open-roam world's walking grid from its own definition (the game's own solid-set functions, in a memory-only save), then a walker swept lines past and into it with the same tool as section 7 (`tools/solid-sweep-walk.mjs`). Maps: `docs/board/looks/walk-solids-hand-walks/rest-*-sweep-map.png`.
+
+**Verdict: no walker passes through any of them.** Every line that met a solid stopped at its edge.
+
+- Mall Road toll gate: six wrecks and the closed pole (27 lines, all stopped; the 0.7 m gaps between wrecks are too narrow to pass, and the pole shuts the middle).
+- Home Ground sawpit: bench, log stack, stove (9 lines, all stopped).
+- Rats' Nest (the raid camp's solids): 13 lines, all stopped.
+- Iron Line dam: wall, buttresses, boiler and tower (26 lines along the dam's front, all stopped).
+- Mrs Vane's kiosk (placed by hand as its own one-box definition): 5 lines. Somebody Else's Flag, drill and table: 3 lines.
+- Ships in the Sand: Good Hope (17 lines), Patience (11), Marigold (16): all stopped at the hulls.
+- Dry Pump (14 boxes): 10 lines, all stopped. Walkers' camp lean-tos and fires: 6 lines.
+
+**What a walk cannot judge.** These were installed from their definitions, so they prove the walker meets each box, not that the box lies where the picture draws it; that stays a look. Not swept: Night 1 barricades and braziers and the mission lookout (they need the Night 1 job or a story save to exist); the Home Ground trench (a dug ditch, not a solid); the Vane depot, tank and fence (their definitions need a finished Vane build); the lighthouse and pilot boat; Tin Town's gate. Things above head height were skipped on purpose.
