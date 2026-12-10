@@ -4,7 +4,7 @@ Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-
 at full size in `look-1.jpg`, notes in `round-1-review.md`.
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-CLIMB`, from `origin/integration/wasteland`
-7a5400b21, with integration a89a13d96 merged in. The card carries Kyle's notes from the play-test: the giant used only
+7a5400b21, with integration d44b7f6e3 merged in. The card carries Kyle's notes from the play-test: the giant used only
 its left hand, climbed anywhere on a building's face and moved across it, no building fell in seven minutes, and
 nothing taught the keys. The design is settled on the card ("The design, settled").
 
@@ -85,10 +85,11 @@ The suite `tools/test-arcade-junk-giant.mjs` has 216 checks (174 before). New an
 - Section 15: the first building down on days 1, 3 and 6, every go, day 1 under 90 s.
 - Section 16: the keys card at three window sizes and the hints in order.
 
-On the branch with integration a89a13d96 merged in, the following pass: the four arcade suites
-(`test-arcade-junk-giant` 216, `test-arcade-games` 449 for two games, `test-arcade-cabinet` 326) and the four guards
-(`core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65); also
-`test-review-evidence` 11, `test-repo-hygiene` and `npm run build`.
+On the branch with integration d44b7f6e3 merged in, the following pass: the arcade suites (`test-arcade-junk-giant`
+216, `test-arcade-games` 604 for three games, `test-arcade-cabinet` 385, `test-arcade-raider-run` 190) and the four
+guards (`core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65); also
+`test-review-evidence` 11, `test-repo-hygiene` and `npm run build`. The merge met integration's pause fix in
+`scene.js`. Both rules stand: no shadow redraw while a go is paused, and otherwise every other frame.
 
 ## The look sheet
 
