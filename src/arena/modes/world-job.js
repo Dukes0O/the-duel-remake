@@ -113,6 +113,9 @@ import {targetIdentity} from '../../arsenal/targeting.js';
 // frames after such a step were 100 to 250 ms (DAY-4-RAID-RENDER-BURSTS). Lower would stand a lone raider still longer than the five
 // seconds tools/test-town-raid-walking.mjs allows (it stood 2.5 s at 1000 and about 4.2 s at 600).
 const RAID_ROUTE_SAMPLES_PER_STEP = 600;
+// The pool is made new whenever the job's clock has moved, that is, in every step that passes time.
+const routePoolOf = worldJob => worldJob.routePool?.at === worldJob.clockSec ? worldJob.routePool
+  : worldJob.routePool = {at: worldJob.clockSec, left: RAID_ROUTE_SAMPLES_PER_STEP};
 
 export const worldJobPosition = (duel, actor) => {
   const at = duel.course.worldAt(actor.s, actor.lateral);
@@ -1884,7 +1887,7 @@ export function applyBrandRequest(duel, worldJob, request) {
       // Bound raid routes by the whole town so opposite-side alleys remain in reach.
       const entries = raid ? step.entries : step.ashEntries ?? [];
       // A raider's route across the whole town is worked out over a few steps, not all in the one the man arrives in.
-      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {pool: worldJob.routePool ??= {left: RAID_ROUTE_SAMPLES_PER_STEP}, giveWay: someoneStanding(worldJob.actors, actor)} : {})};
+      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {pool: routePoolOf(worldJob), giveWay: someoneStanding(worldJob.actors, actor)} : {})};
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
         Object.keys(routeOptions).length ? routeOptions : undefined)};
     }
@@ -2906,7 +2909,6 @@ export function stepWorldJob(duel, dt) {
 
 function runWorldJobStep(duel, worldJob, dt, bopHit) {
   if (worldJob.tinTownEjectionPending) return null;
-  worldJob.routePool = {left: RAID_ROUTE_SAMPLES_PER_STEP};
   const state = duel.state;
   if (worldJob.peopleHarmOn) {
     syncPeopleHarmTown(worldJob);
