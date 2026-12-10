@@ -23,3 +23,16 @@ director can change any of them.
    has added riders to this raid, so a bare ground hears the call as before.
 6. **The heart's bar.** Pick: unchanged. A bigger party is more riders against the same heart, which is the card's "the
    raid stays the same raid".
+7. **The keepers alone cannot win a third while the steady player stays under 75. Open, needs the director.** The card
+   asks for three things at once on Easy at War party: the steady player wins 55 to 70 bare and 55 to 75 with every
+   keeper, and the keepers alone with a braced fence win a third or more. Every table I built and measured put the
+   keepers-alone figure about 45 points under the player's with keepers: the player's own bombs, bolts and car are worth
+   that much, whatever the table adds. The measured pairs, player with keepers and keepers alone braced, at 60 to 100
+   seeds: (74, 25) as first built, (68, 22), (85, 35), (88, 32), (92, 52), (93, 52) and (97, 37). A third for the keepers
+   alone needs the player at about 80 or more, over the card's 75. The table that is built (the one in the code)
+   gives the player 67 and the keepers alone 23. **Pick (a): the player's bands stand, because they are what Kyle asked
+   for ("about six wins in ten"), and the keepers-alone floor is one fifth** (measured 23). Pick (b): the keepers-alone
+   third stands and the player's band with keepers moves up to about 80. Pick (c): the keepers get stronger numbers (the card fixed the cannon
+   and the thrower at 8 s). The test asserts the card's
+   third as written and fails on that one check until you choose; change the 33 in `tools/test-radio-home.mjs`
+   (`alone-braced`, `low`) to 20 for pick (a).
