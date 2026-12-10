@@ -164,8 +164,10 @@ Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
 
 ## What is left
 
-- **The laptop's headed `arcade-games` scene** for Raider Run's frame rate (and Junk Giant's): this container draws in
-  software.
+- **The laptop's headed `arcade-games` scene** for Raider Run's frame rate: this container draws in software. Raider
+  Run loads GLB files, so three.js's GLTF loader fetches their pictures from `blob:` addresses, which the scene counts
+  as network today. The director's laptop card (ARCADE-JUNK-GIANT-LAPTOP) lets `blob:` and `data:` pass in the scene;
+  Raider Run does not work around it in the game, so its scene run follows that card.
 - **The director's play in Preview and Kyle's try**, then `reach` moves on from `'preview'`.
 - **A browser check of the go waiting for its kept record** in a cabinet: section 18 checks it by reading `main.js`.
 - **The raiders' size at this camera** (bikes and buggies read small on a field this wide): for the look judge to say.
