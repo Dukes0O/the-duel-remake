@@ -344,3 +344,69 @@ riders-on-Bess caption was not read on screen.
   line while the choices were up). Test added in `tools/test-hand-drive.mjs`.
 - `tools/hand-drive-walk.mjs`: `walk:marker` uses the step's own place when the marker is not drawn yet (the first moments of a
   step). Test added in `tools/test-hand-drive-walk.mjs`.
+
+## Round 7: Day 4's ships and girders outings and Night 5's East Road, all on Medium (10 December 2026)
+
+### How it was played
+
+`hand-drive.mjs` on a clean merge of integration batches 24 and 25, flags `hidden-road`, `story-choices`, `story-day-4` or
+`story-night-5`, `crew-gear`. Every drive began from the chapter's own start on Medium, with `cpuDifficulty` set to medium
+before the chapter started and read back from the game (`medium medium`) each time, because the QA page's default is Easy.
+The roads were driven by a script that steers at the step's path points and presses the real arrow keys; a per-frame logger
+recorded every frame where speed fell by more than 8 km/h.
+
+### Ember left at the ships (Day 4, 9.27 km road)
+
+| Cap | Result |
+|---|---|
+| 100 km/h | Arrived with both lumps and 9.3 ember (one hit of 27 heat on the way). The car then ran on past the ring and was stopped by a drop from 56 to 6 km/h in one 38 ms frame, which cost the second lump: "The pot did not reach the ships." |
+| 120 km/h | Two runs. One lost a lump at the ridge top (two hits of 27 heat, ember 78 to 18) and reached the ships with one lump and 41 ember: lost. The other had both lumps and 16.7 ember 266 m from the end and was lost the same way as the 100 run. |
+| 110 km/h | Both lumps, no hits, delivered (ember 44 at 1.5 km out, falling about 1.5 a second while the car ran over 88 km/h; the arrival reading was not taken). |
+| 140 km/h (drove 100 to 170, no hard braking, rolled to a stop inside the ring) | Both lumps, 23 ember, no hits at all: delivered, and the ships talk read "two embers have come ashore at last". |
+
+No careful drive arrived with a lump and more than half its ember spare (the cleanest arrivals were 23 at 140 km/h and about
+36 at 100 km/h once its one hit is taken out), so the pot does not look too loose. Over about 88 km/h the pot loses heat
+quickly ("Slow down. The pot is losing heat at this speed."). Delivery needs both lumps alight when the car stops inside the
+ring (speed under 1 km/h), and a stop that sheds more than 8 km/h in a frame counts as a hit.
+
+### Seen and good
+
+- The Day 4 heading reads "WORD GETS ROUND" in the drive, the kiln talk, the rule talk and the raid, with no "STEP n".
+- The sharp-bend word came on the radio 420 to 450 m before the bend at 100 to 128 km/h: "Imre on the radio: There is a
+  sharp bend ahead. Slow down before you take it." At 150 km/h the first sighting was about 280 m out.
+- The light stayed at dusk from the kiln talk through the rule talk, its reply and the raid (sunset sky, fire in the yard);
+  it did not return to day. The light over the kiln count and the ships talk was not photographed.
+- The Boneyard loading ring is clear: the nearest wreck box edge is about 37 m from the pile (ring radius 12), the loaded
+  flatbed faces open ground, "360 kg on the bed" shows and the truck was never pinned there.
+- A loaded flatbed drove from the Boneyard to the forge ring: a girder fell off about 1.1 km short at x 5487, z 1015 at 38 to
+  55 km/h ("A girder fell off. Go back and stop beside it to load it again.", "270 kg on the bed. 90 kg lost.", a
+  DROPPED GIRDER marker), and the truck reached the forge ring (3 m from its middle at 6020, 16) by a straight line from the gate.
+- The Night 5 heading reads "THE LONG COLD" with the EMBERS plate under the SCABLANDS title.
+- Night 5 from the hearth, on Medium: the last night's furnace needs 3 doors (read from the furnace's battle, `doorsToStop`
+  3), as the Medium rule says. The ships talk for a delivered outing runs straight into the day's kiln talk.
+- The riders-on-Bess line was read on screen from the HUD while driving at 78 km/h: "Moss: There are riders on Bess, so drive
+  at them before they burn her down." A later line read "Moss: More riders are on Bess, so drive at them." and another
+  "Moss: Bess is falling behind, so get back to her before the furnace finds her." No still was taken.
+
+### Faults and open questions for cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-RING-STOP (to judge) | The ships step ends only when the car stops inside the ring, and a drop of 50 km/h in one frame (56 to 6 km/h at about x -75, z -4260, 38 ms) took 27 heat and the second lump, so a car that arrived with both lumps was lost at the ring. Nothing was found there to cause it (no solid within 60 m, ground gradient 0.16 against a limit of 0.3). It may be the brake alone; a gentle stop (the 140 km/h run) delivered. Worth deciding whether the arrival stop should count as a hit. |
+| DAY-4-RIDGE-JOLT (not a road fault as far as seen) | At path points 28 to 34 (x 4250, z -2830 to x 3810, z -2840, the ridge top after a turn of about 60 degrees) the pot took hits of 27 heat in 4 of 5 early passes at 100 to 120 km/h and in none at 140 km/h. A last pass at a 110 km/h cap, with a hook on the game's hit events (`scablandsHit`) and a per-frame speed logger, took no hit at all there (jolts 0, ember 62 at path point 56) and delivered both lumps. The ground is smooth (44.3 m) and no solid lies within 40 m. The earlier hits came when the script cut the corner onto the salt flat beside the road (the car was 40 to 70 m from the path point), so they are most likely the car leaving the road, not a fault in it. No card unless a hit shows up again on a line that stays on the road. |
+| DAY-4-GATE-CORNER-PIN | The loaded flatbed coming in from the Boneyard was pinned for about 40 s against the fence at the gate's corner at x 5986, z 71 (61 m from the forge ring) until backed out; from x 5985, z 87 a straight line reached the ring, with one 4 s pin at x 5995, z 71. |
+| DAY-4-GIRDER-SHED | A girder fell off at 38 to 55 km/h on the way back (x 5487, z 1015), a pace the caption's "drive slowly" would call slow. The loss itself is by design; whether 38 km/h is too fast, or the script's steering caused it, was not settled. |
+| NIGHT-5-KICKER-DOT | The heading reads "THE LONG COLD ·" with a lone dot after it, where "· STEP n" used to be. |
+| NIGHT-5-BRIDGE-END-AT-SPEED | The bridge road's last marker lies 56 m into the 176 m deck and its radius (12 m) covers the whole deck width, so a car at 190 km/h crosses it before it can reach a truss, and the step ends while the car is still doing 189 km/h; the "bridge talk" came up with the car still at that speed. The trusses are met only in the first 44 m of the deck. |
+
+### Not played
+
+The trusses at 190 km/h (shallow and steep entries), the missed marker, R from a stuck car (the bridge road gives no chance:
+see above; the R line needs six seconds of accelerator at under 8 km/h on a Night 5 road step), the furnace fight (the car
+followed Bess and the furnace but did not time the door: `fights.road.stopped` stayed false and the night went to the Tin Town
+raid), the endings, the ships surround and breakout (they come only when two riders box a stopped car near the ships), the
+gas runs, Easy and Hard.
+
+### Tools
+
+None changed. Scratch scripts, pictures and the log files were removed.
