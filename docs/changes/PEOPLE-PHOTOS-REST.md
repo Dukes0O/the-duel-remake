@@ -14,3 +14,4 @@ Status: ready to merge
 - Removed: no existing assets; temporary finishing script and empty test folder recycled. Generated originals outside the lane left in place.
 
 - Part 2 underway: Captain Imre's five views completed, first take each. Part 1 assets unchanged; no Part 1 fault received.
+- Mr Penny: five accepted views from six calls; corrected left-body patches, then checked likeness, clothes and keys across views.

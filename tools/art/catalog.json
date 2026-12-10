@@ -4120,6 +4120,36 @@
           "sha256": "6a740ef0a511b5fc5e87b985fd88a4bfe8bfd28d2c134fb9231c255ced8a675a"
         }
       ]
+    },
+    {
+      "id": "mr-penny-borrowers",
+      "character": "Mr Penny",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-front.jpg",
+          "sha256": "89ae96adf77be7f1c3b22d5a1f1acfefd01adcaa9cece84837266b04a00ec4ed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-left.jpg",
+          "sha256": "f25bb8a4c4ae8a4f9ef284c0bbdabd11189169039e098b97e09a1f11ec80b683"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-rear.jpg",
+          "sha256": "bea94a78fd5d093130f68094d6078b638372f945a3ef7841b10b6a983bff91df"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-head-front.jpg",
+          "sha256": "607ef6fed1f2bcb358926bd30e543a11f4b3b4d40ba10df4f0e1cdf188cd2d5a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-head-left.jpg",
+          "sha256": "6438f2d8b47c457f6d8fd5a748ed3007a367d367bb69d12d3e4b5073f793edab"
+        }
+      ]
     }
   ]
 }

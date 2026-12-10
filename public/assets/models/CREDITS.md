@@ -236,3 +236,5 @@ Miss Quill: five fictional studio views generated with Codex built-in image gene
 Old Smoke: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
 
 Captain Imre: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Mr Penny: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.

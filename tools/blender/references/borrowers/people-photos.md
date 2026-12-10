@@ -13,3 +13,9 @@ Use the Night 2 canvas, 1,024 by 1,536. Flatten blue to RGB (32, 88, 213), scale
 Prompt: very old, tall and straight, weathered long face, grey eyes, neatly trimmed long white beard, wispy white hair; dark peaked captain's cap with tarnished anchor badge, grey knitted scarf, navy double-breasted reefer jacket green at seams with six tarnished buttons and salt on cuffs, dark trousers and worn sea boots. Hands empty.
 
 Five calls, first take of each. Compared the five views: face, beard, cap, scarf, lapels, jacket length, trousers and boots agree. Side view opens both sleeves; rear shows backs of hands. All three bodies share adult registration.
+
+## Mr Penny
+
+Prompt: about seventy, thin and neat, narrow clean-shaven lined face, tired brown eyes, sparse short grey hair; plain peaked cap, faded charcoal watchman's four-pocket jacket with epaulettes and a cloth shield badge on his left breast, pale grey shirt, thin dark tie, patched dark trousers, polished worn black lace-up shoes. Keys hang from his right hip. His torch is built later; hands stay empty.
+
+Six calls: left body took two tries to remove invented patches on the near left thigh and lower pocket; other views took one each. Compared face, cap, badge side, keys side, jacket and shoe shapes across all five. Rear left-thigh repair is a separate rear surface; the front right-thigh repair stays on the right. All body heights and baselines match.
