@@ -27,6 +27,9 @@ export function arenaStyleLabel(participant) {
 }
 
 // Everything the in-fight display needs, from the event state alone.
+// The heading over a world job's screen is its name, in capitals, and never the job's internal step count (DAY-4-LIGHT-AND-STEP).
+export const worldJobHeading = arena => arena.modeLabel.toUpperCase();
+
 export function arenaHud(state) {
   const arena = state?.arena;
   // Show Night's Last Truck Rolling runs on the arena's rules with the Bowl's own HUD and pause (BOWL-RIVALS).

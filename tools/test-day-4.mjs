@@ -750,3 +750,16 @@ test('the hearth\u2019s camera keeps the two who speak in the left third, clear 
   const [auntie, cinder] = ['auntie-solder', 'cinder'].map(id => stage.positions.find(person => person.id === id));
   assert(Math.hypot(auntie.position.x - cinder.position.x, auntie.position.z - cinder.position.z) >= 1.5, 'the two do not stand in each other');
 });
+
+// DAY-4-LIGHT-AND-STEP: the evening steps of Day 4 are lit as the raid after them is.
+import {stepEveningAmount, townEveningAmount} from '../src/world-job-camera.js';
+test('the kiln, the rule and the raid\'s call are lit as dusk, as the raid after them is; the day before them is not', () => {
+  const job = day4Job(37, {world: world()});
+  const at = id => ({arena: {mode: 'world-job', worldJob: {job: {...job, stepIndex: job.steps.findIndex(row => row.id === id), stepState: {}}}}});
+  const raid = townEveningAmount(at('town-raid'));
+  assert.equal(raid, 1, 'the raid is lit as dusk from its first moment');
+  for (const id of ['kiln-count', 'kiln', 'ships-broken', 'rule', 'rule-reply', 'raid-intro'])
+    assert.equal(stepEveningAmount(at(id)), raid, id + ' is lit as the raid is');
+  for (const id of ['gate', 'woodpile', 'outing', 'ships-drive', 'haul-girders', 'pie'])
+    assert.equal(stepEveningAmount(at(id)), 0, id + ' stays in daylight');
+});

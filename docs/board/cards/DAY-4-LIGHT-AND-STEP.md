@@ -12,3 +12,13 @@ Written by the director on 9 December 2026 from FIRST-CUT-PLAY round 5.
 Done when a picture of the rule scene and of the raid's first moment shows the same light, the look judge passes it,
 no story heading shows a step number (a check in the story screens' suite finds none), and the story-day-4 scenes, the
 four guards and the build pass.
+
+## Settled, 10 December 2026
+
+Built on `cloud/DAY-4-LIGHT-AND-STEP`; the change note is `docs/changes/DAY-4-LIGHT-AND-STEP.md`, the picks are in
+`docs/board/questions/DAY-4-LIGHT-AND-STEP.md`, the look sheet is `docs/board/looks/day-4-light/round-1.jpg`.
+
+1. **Mended.** The kiln's count, the rule and the raid's call are lit as dusk, as the raid after them is: the rule's sun went from 2.1
+   to 0.71 and the raid's first moment is 0.65. The renderer now reads an `evening` a step can carry.
+2. **Mended.** The heading is the job's name for every world job; the step count is built nowhere. A case in the story screens'
+   suite checks every step of Day 3 and Day 4.
