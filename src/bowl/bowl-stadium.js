@@ -263,7 +263,7 @@ function crowd(course, uniforms) {
         // hard bounce, leans into the run, and about a third scramble up over the seat backs into the row behind.
         float crowdKeen = fract(crowdPhase * 5.13);
         float crowdStride = abs(sin(uCrowdTime * (10.0 + crowdKeen * 3.0) + crowdPhase * 3.0));
-        float crowdFlee = crowdRun * (2.6 + 2.2 * crowdKeen) * (0.55 + 0.45 * smoothstep(0.0, 1.0, crowdRun));
+        float crowdFlee = crowdRun * (2.6 + 2.2 * crowdKeen) * (0.55 + 0.45 * smoothstep(0.0, 1.0, crowdRun)) * crowdSize;
         transformed.xz += crowdAlong * (crowdFlee + uv.y * crowdRun * .7);
         transformed.y += crowdStride * .38 * crowdRun;
         vec2 crowdBack = vec2(crowdSeat.w, -crowdSeat.z);
@@ -696,6 +696,7 @@ export function createBowlStadium(course) {
   const postMesh = new THREE.Mesh(mergeGeometries(posts), new THREE.MeshStandardMaterial({color: 0x5b6063, metalness: .8, roughness: .45}));
   postMesh.name = 'Bowl fence posts';
   const people = crowd(course, uniforms);
+  people.mesh.userData.uniforms = uniforms; // read by the look scene
   group.add(stands, wall, fence, postMesh, people.mesh, flashes(people.heads, uniforms));
   const banner = hintBanner(course);
   group.add(spine(course, centre, wear), tyreWalls(course), banner.sheet);

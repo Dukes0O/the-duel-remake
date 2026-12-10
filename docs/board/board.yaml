@@ -401,33 +401,10 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "backlog"
-    needs: [BOWL-FIREWORKS, BOWL-SHOW-3-LOOK]
+    needs: []
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-SHOW-3.md"
-
-  - id: BOWL-FIREWORKS
-    title: "Show Night's insane mode: fireworks over the Bowl after a won night"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: [bowl-night]
-    flag: "bowl-insane"
-    details: "docs/board/cards/BOWL-FIREWORKS.md"
-
-  - id: BOWL-SHOW-3-LOOK
-    title: "Bowl: the crowd ramp, towed things in the crowd, the missile and its sight drawn, and every round 3 cue listened to"
-    owner: "claude-cloud"
-    lane: "ART"
-    size: "M"
-    status: "backlog"
-    needs: []
-    locks: []
-    flag: "titan-bowl"
-    details: "docs/board/cards/BOWL-SHOW-3-LOOK.md"
 
   - id: BOWL-TOUR
     title: "Bowl: nights 6 to 8, the tour (after the first release)"
