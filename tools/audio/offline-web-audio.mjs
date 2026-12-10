@@ -49,7 +49,8 @@ class Param {
     const from = this.at(event.time, index - 1);
     return event.value + (from - event.value) * Math.exp(-(time - event.time) / Math.max(1e-9, event.constant));
   }
-  steady() { return this.events.length === 0 || (this.events.length === 1 && this.events[0].kind === 'set'); }
+  // Whether the value stays where it is from `time` on.
+  steady(time = 0) { return this.events.length === 0 || (this.events.at(-1).kind === 'set' && this.events.at(-1).time <= time); }
 }
 
 class Node {
@@ -61,7 +62,7 @@ class Gain extends Node {
   constructor(audio) { super(audio); this.gain = new Param(audio, 1); }
   process(input, startSample) {
     const rate = this.audio.sampleRate;
-    if (this.gain.steady()) { const gain = this.gain.at(0); for (let i = 0; i < input.length; i++) input[i] *= gain; return input; }
+    if (this.gain.steady(startSample / rate)) { const gain = this.gain.at(startSample / rate); for (let i = 0; i < input.length; i++) input[i] *= gain; return input; }
     for (let i = 0; i < input.length; i++) input[i] *= this.gain.at((startSample + i) / rate);
     return input;
   }
@@ -75,7 +76,7 @@ class Biquad extends Node {
     this.Q = new Param(audio, 1);
   }
   process(input, startSample) {
-    const rate = this.audio.sampleRate, moving = !this.frequency.steady() || !this.Q.steady();
+    const rate = this.audio.sampleRate, moving = !this.frequency.steady(startSample / rate) || !this.Q.steady(startSample / rate);
     let b0, b1, b2, a0, a1, a2, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
     const set = time => {
       const frequency = Math.min(rate * .49, Math.max(10, this.frequency.at(time))), q = this.Q.at(time);
@@ -128,7 +129,7 @@ class Oscillator extends Source {
 class BufferSource extends Source {
   constructor(audio) { super(audio); this.buffer = null; this.loop = false; this.playbackRate = new Param(audio, 1); }
   render(startSample, count) {
-    if (!this.playbackRate.steady() || this.playbackRate.at(0) !== 1) throw Error('offline sound: a buffer plays at its own speed only');
+    if (!this.playbackRate.steady(startSample / this.audio.sampleRate) || this.playbackRate.value !== 1) throw Error('offline sound: a buffer plays at its own speed only');
     const data = this.buffer.getChannelData(0), out = new Float32Array(count);
     for (let i = 0; i < count; i++) {
       if (i < data.length) out[i] = data[i];

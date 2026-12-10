@@ -44,8 +44,8 @@ that hangs over the street for eight seconds is heard for eight seconds, not for
 
 **Repeats are limited by the cue, not by luck.** Every cue has a shortest gap between two plays. A second play inside
 the gap is dropped, or where the row says so it raises the pitch of the next one. Two copies of one cue never start in
-the same instant: today thirty-two star pick-ups in two seconds add up to a peak 2 dB over full scale, which is
-distortion (measured, section 2.1).
+the same instant: today a special weapon that destroys five raiders plays five copies of one sound at once, and the
+five add up to a peak 16 dB above one copy (measured, section 2.1).
 
 **What the numbers must show before a place's sounds merge.** Each is measured from an offline render of the game's
 own sound code (`tools/audio/offline-web-audio.mjs` for the arcade, `tools/audio/render-lab-cues.mjs` for the sound
@@ -78,14 +78,15 @@ Measured on the code as it stands on 10 December 2026 (each game played for two 
   Run a hit on the car is 2 dB under the rest at the worst.
 - **Copies pile up.** Raider Run plays one tick for every bullet that lands (up to about 50 a second on a boss with two
   players), one beep for every star (10 to 40 a second after a boss) and one for every touch of a shielded car on a
-  boss (up to 120 a second). Copies that start in the same instant add up exactly: the busiest two seconds of the
-  scripted go peaked at +2.1 dB over full scale and measured -11 LUFS, against -30 for the rest of the go.
+  boss (up to 120 a second). Copies that start in the same instant add up exactly: in the scripted go the special
+  weapon destroyed five raiders at once, and the five copies of `arcade.down` with the special's own blast peaked at
+  -3.6 dB, 16 dB above one copy. By arithmetic, nine raiders destroyed at once reach full scale and distort.
 - **The long noises stop early.** The kit's hiss is 0.2 s long and does not repeat, so every "noise" asked to last
   longer (the car wrecked, the boss falling, a tower falling) is 0.2 s of hiss and then nothing until the next tone.
 - **A cue's parts play one after another, never together.** An explosion is a hiss and then a thump, in that order,
   where a real one is both at once.
-- **The games are 10 to 12 dB under the main game.** Ordinary play measures about -30 LUFS, the main game's race mix
-  -17.75. A player who walks up to the cabinet hears the game drop away.
+- **The games are 12 to 16 dB under the main game.** A scripted go measures -33.6 LUFS in Raider Run and -29.9 in
+  Junk Giant, the main game's race mix -17.75. A player who walks up to the cabinet hears the game drop away.
 - **Things that last have no sound.** The boss (20 to 60 s on screen), a helicopter (about 8 s), a truck, low armour,
   a hungry monster, the ten-second count before a monster is gone for good: each has one short beep or none.
 - **There is no music.**
@@ -94,8 +95,10 @@ Measured on the code as it stands on 10 December 2026 (each game played for two 
 
 ### 2.2 What the kit must do (both games, and Hold the Wall)
 
-These are changes to `arcade/kit/beeps.js`. A table of plain sounds written the old way keeps playing as it does
-today, at the World seat, so the kit can merge before either game's `sounds.js` changes.
+These are changes to `arcade/kit/beeps.js`, **built on 10 December 2026** and proved by
+`node tools/test-arcade-sound-kit.mjs`. A table of plain sounds written the old way keeps playing exactly as it does
+today (every cue of the three games and the cabinet renders the same, sample for sample), so the kit merges before
+either game's `sounds.js` changes.
 
 - **Seats.** A cue names its seat. The kit holds the six levels, the "gives way" drops (in over 0.01 s, back over
   0.15 s) and the number of voices each seat may sound at once. The newest voice replaces the oldest of its seat with a
@@ -156,7 +159,7 @@ loudness in LUFS.
 
 | Cue | Plays when | Tells the player | Repeat | Today | Mark |
 | --- | --- | --- | --- | --- | --- |
-| `arcade.star` | A star is picked up (`star`) | You have a star, and the haul is growing: each star within 0.6 s of the last plays a step higher, up to twelve steps | 0.045 s; the rest are dropped | -26.8, -47.7 | **Change.** Today 10 to 40 a second after a boss, each a separate full voice, which is the +2.1 dB peak |
+| `arcade.star` | A star is picked up (`star`) | You have a star, and the haul is growing: each star within 0.6 s of the last plays a step higher, up to twelve steps | 0.045 s; the rest are dropped | -26.8, -47.7 | **Change.** Today 10 to 40 a second after a boss, each a separate full voice |
 | `arcade.part` | A part of the boss is destroyed (`bossPart`) | The boss is coming apart: real progress | 0.2 s | -19.2, -28.9 | **Change.** Blast and a short rising chirp together. Today hiss, a gap, then a falling tone, which reads as bad news |
 | `arcade.card` | A piece of a bonus card is picked up (`card`) | A rare find | 0.2 s | -19.5, -34.1 | **Keep** |
 | `arcade.card-set` | The third piece of a kind (`card` with `done`) | The set is complete and will be used on the next go | 0.5 s | none | **New.** The card's four notes and a held top note |
@@ -179,7 +182,7 @@ loudness in LUFS.
 | `arcade.hit` | A bullet lands on a raider (`enemyHit`) | Your fire is landing | 0.06 s; the rest are dropped | -27.2, -47.7 | **Change** (the limit) |
 | `arcade.boss-hit` | A bullet hurts a part of the boss (`bossHit`) | You are hurting the boss | 0.06 s | shares `arcade.hit` | **New.** The same tick an octave lower with a touch of hiss, so "hurting it" and "not hurting it" (below) are an octave and a half apart |
 | `arcade.ping` | A bullet strikes a part that is still shielded (`ping`) | This does nothing: shoot something else first | 0.09 s | -25.4, -46.4 | **Keep** the high ring. This is the most useful texture in the game, and the limit lets it be heard |
-| `arcade.down` | A raider is destroyed (`enemyDown`) | One down. A truck is lower and longer than a bike | 0.05 s | -19.5, -32.6 | **Change.** Hiss and thump together; the raider's size sets the pitch |
+| `arcade.down` | A raider is destroyed (`enemyDown`) | One down. A truck is lower and longer than a bike | 0.05 s | -19.5, -32.6 | **Change.** Hiss and thump together; the raider's size sets the pitch. Five copies in one instant peak 16 dB above one today |
 | `arcade.boom` | A rocket bursts (`boom`) | The rocket found something | 0.1 s | -19.2, -29.1 | **Change.** Together, and dark |
 | `arcade.shield` | The shield takes a hit (`shieldHit`) | The shield held, and it is being used up | 0.15 s | -24.0, -42.8 | **Change** (the limit: today up to 120 a second against a boss) |
 | `arcade.boss-shot` | A part of the boss fires (`enemyShot`), two to four a second | Shots are coming: an enemy's sound, low and rough, where the player's gun is high | 0.12 s | none | **New.** The boss fires in silence today |
@@ -510,22 +513,23 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 
 ## 4. Recorded sounds, as proposed cards
 
-The story's fires, air, iron and bodies will not sound real made from tones. Each row below is a card for the
-Director. Nine of the ten use recordings that are already in the laptop's sound library
+The story's fires, air, iron and bodies will not sound real made from tones. Each row below is a card. The first nine
+are on the board, in the order they are built, since the Director's word of 10 December 2026; the tenth waits for
+Kyle. Nine of the ten use recordings that are already in the laptop's sound library
 (`C:/Users/kyleb/dev/audio-library/freesound/`), each recorded in `tools/audio/catalog.json` with its author and its
 licence, so they need **no download**. Every one is CC0 1.0 (no credit owed; the game credits them anyway).
 
 | Proposed card | For | Source in the library | Author, licence |
 | --- | --- | --- | --- |
 | `SOUND-STORY-FIRE` | `story.fire.hearth`: the hearth, kiln, forge and braziers | Freesound 868895, "Fireplace_Outside_Fire_3" | SMKoski02, CC0 |
-| `SOUND-STORY-FURNACE` | `story.furnace.roll`, `.cinders`, `.dead` | Freesound 381856 "Fireblast full", 260555 "Basic Fire Whoosh 2", 479296 steam hiss | cribbler, LookIMadeAThing, craigsmith, all CC0 |
-| `SOUND-STORY-AIR` | `story.air.tin-town`, and a night layer for the open land | Freesound 725630, "larrun mountains medwind" | nicotep, CC0 |
+| `SOUND-STORY-BELL` | The town's bell as struck iron, under `town.gate.bell`, `story.raid.bell` and the section 3.3 phrases | Freesound 270588 "anvil hit 2"; 350616 "bell single" (already shipped as the shrine bell) | michorvath, RP1312, both CC0 |
 | `SOUND-STORY-HORN` | A real horn's body under the code-made `story.riders.horn` and `story.bess.horn` | Freesound 131930, "industrial air horn" | mcpable, CC0 |
-| `SOUND-STORY-BELL` | The town's bell as struck iron, under `town.gate.bell`, the raid bell and the section 3.3 phrases | Freesound 270588 "anvil hit 2"; 350616 "bell single" (already shipped as the shrine bell) | michorvath, RP1312, both CC0 |
 | `SOUND-STORY-IRON` | `story.gate.latch`, `world.tintown.gate`, the furnace's doors | Freesound 682775 "metal gate closing", 406557 and 399247 metal gate hits, 453961 lock, slide and chain | thomasanthony321, Anthousai, kyles, all CC0 |
 | `SOUND-STORY-EMBER` | `story.ember.lost`, `night.lamp.gutter`, `story.hearth.out` (steam on coals); `world.brand.catch` (a flare taking) | Freesound 479296 steam hiss, 348767 "road flare ignite burns" | craigsmith, frankelmedico, both CC0 |
+| `SOUND-STORY-AIR` | `story.air.tin-town`, and a night layer for the open land | Freesound 725630, "larrun mountains medwind" | nicotep, CC0 |
 | `SOUND-STORY-BODIES` | `night.ash-man.down`, `story.raid.over-wall` | Freesound 504626, "body fall v hvy dirt" | leonelmail, CC0 |
 | `SOUND-STORY-SCRAP` | `story.scavengers.near`, `story.wood.built` | Freesound 337830 "long metal scrape", 741351 "Metal Clank (Medium)" | newagesoup, Mish7913, both CC0 |
+| `SOUND-STORY-FURNACE` | `story.furnace.roll`, `.cinders`, `.dead` | Freesound 381856 "Fireblast full", 260555 "Basic Fire Whoosh 2", 479296 steam hiss | cribbler, LookIMadeAThing, craigsmith, all CC0 |
 | `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library** (the crowds there are stadium cheers). Candidates on Freesound: 160494 "small crowd outdoors" or 486186 "R08-02-Outdoor Crowd" for the queue; 352870 "Footsteps Dirt Gravel" or 201890 "Footsteps on gravel and sand (2 people)" for the feet | Bansemer, craigsmith, PotatokingXII, Gutek. Each is listed as CC0; the licence is read again on its own page before any download. Needs the Director to ask Kyle first |
 
 The arcade needs no recorded sound: its sounds are made in code on purpose.
@@ -537,12 +541,19 @@ Integrator with a change note.
 
 | Part | Files | Lock |
 | --- | --- | --- |
-| 1. The kit: seats, gaps, parts together, lasting noise, soft starts, pitch and level steps, lasting sounds, music | `arcade/kit/beeps.js`, the kit's page | None on the board. Three games use the kit, so the Director says when |
+| 1. The kit: seats, gaps, parts together, lasting noise, soft starts, pitch and level steps, lasting sounds, music | `arcade/kit/beeps.js`, the kit's page | None on the board. **Built** 10 December 2026 on the Director's word |
 | 2. Raider Run's sounds and tunes | `arcade/games/raider-run/sounds.js`, and its page for the music, the armour warning and the garage | `arcade-raider-run` |
 | 3. Junk Giant's sounds and tunes | `arcade/games/junk-giant/sounds.js`, and its page for the music, the rotor, the count and day 1 | `arcade-junk-giant` |
 | 4. The story's mixer rules: giving way, gaps, noise as written, a cue with no place, the race music off | `src/sound-mixer.js`, `src/audio.js`, the `DUCKING` table | `sound-bank`, and the Director's word on `src/audio.js` |
 | 5. The story's code-made cues, a night at a time: levels by seat, the new cues of sections 3.3 to 3.9 | `src/sound-bank.js`, and the line in each night's rule that names a cue | `sound-bank` with `story-day-4` or `story-night-5` for those two; Nights 1 and 2 and Day 3 have no lock held today |
-| 6. The main game's sound drops while a go is up | `src/arcade/cabinet-screen.js`, `src/audio.js` | The Director's word |
+| 6. The main game's sound drops 12 dB while a go is up | `src/arcade/cabinet-screen.js`, `src/audio.js` | Approved by the Director, 10 December 2026; built with part 4 |
 | 7. The recorded sounds of section 4 | `tools/audio/` recipes, `public/assets/audio/story/` | `sound-bank`, a card each |
+
+**The Director's rulings, 10 December 2026.** Raider Run's `sounds.js` follows the day's Raider Run batch, and keeps
+to `sounds.js` and the lines that play its cues: the arcade's drawing files are being redrawn by another line. Junk
+Giant follows the arcade line's wall of faces and roof. The story's mixer (parts 4 and 5) follows the arcade: the game
+shares those files, so every change sits behind the switches the game already has, and the comparison with the
+switches off in `docs/AUDIO_ITERATION.md` must still pass. The story's music from the bell, the horn and the fire
+(section 3.3) is approved as the starting point, and Kyle may redirect it.
 
 The numbers on this page come from `node tools/audio/cue-report.mjs` (its first lines say how to run it).

@@ -1129,6 +1129,124 @@ tasks:
     locks: []
     details: "docs/board/cards/SOUND-CUE-SHEET.md"
 
+  # The recorded sounds of the cue sheet's section 4, in building order; the Sound line's (the Director, 10 December 2026).
+  - id: SOUND-STORY-FIRE
+    title: "Five Cold Nights: a recorded fire for the hearth, the kiln, the forge and the braziers"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-FIRE.md"
+
+  - id: SOUND-STORY-BELL
+    title: "Five Cold Nights: struck iron for the town's bell"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-BELL.md"
+
+  - id: SOUND-STORY-HORN
+    title: "Five Cold Nights: a real horn under the riders' horn and the tanker's"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-HORN.md"
+
+  - id: SOUND-STORY-IRON
+    title: "Five Cold Nights: iron gates, a latch and the furnace's doors"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-IRON.md"
+
+  - id: SOUND-STORY-EMBER
+    title: "Five Cold Nights: steam on coals for a fire lost, and a flare for a fire lit"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-EMBER.md"
+
+  - id: SOUND-STORY-AIR
+    title: "Five Cold Nights: the air of Tin Town, and of the open land at night"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-AIR.md"
+
+  - id: SOUND-STORY-BODIES
+    title: "Five Cold Nights: a body landing on dirt"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-BODIES.md"
+
+  - id: SOUND-STORY-SCRAP
+    title: "Five Cold Nights: dragged scrap for the scavengers, and a hammer for the tower"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-SCRAP.md"
+
+  - id: SOUND-STORY-FURNACE
+    title: "Five Cold Nights: the roar of Old Smoke's furnace on Night 5"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-FURNACE.md"
+
   - id: WALK-SOLIDS-REST
     title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
     owner: "claude"
