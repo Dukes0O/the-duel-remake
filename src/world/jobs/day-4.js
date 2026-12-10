@@ -26,6 +26,9 @@ const at = (point, dx, dz) => night2Point(point.x + dx, point.z + dz);
 const person = (id, point, dx, dz, extra = {}) => ({id, position: at(point, dx, dz), yaw: 0, ...extra});
 const stage = (point, positions, light = 'day') => ({footStart: {...point, heading: Math.PI},
   vehicle: null, positions, light, resetActors: true});
+// DAY-4-LIGHT-AND-STEP: the kiln's count, the rule at the hearth and the raid's call are at dusk, and the raid after them is lit as
+// dusk, so these steps are lit as dusk from their first frame on (the renderer reads `evening`).
+const DUSK = Object.freeze({evening: 1});
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
 const action = (id, then, properties = {}) => talk(id, null, then, properties);
 const cameraAt = (point, eye, look, fov) => ({
@@ -411,11 +414,11 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       ...copiedGasSteps(day3, ledger),
       action('mesa-interrupt', 'kiln-count'),
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers.', stationary: true,
-        seconds: 3.5, chapterStage: atKiln, sceneCamera: kilnCamera},
-      action('kiln', 'rule'), talk('ships-broken', day4ShipsBroken, 'rule'),
-      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera}),
-      action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera}),
-      talk('raid-intro', day4RaidIntro, 'town-raid', {sceneCamera: hearthCamera}),
+        seconds: 3.5, chapterStage: atKiln, sceneCamera: kilnCamera, ...DUSK},
+      action('kiln', 'rule', DUSK), talk('ships-broken', day4ShipsBroken, 'rule', DUSK),
+      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera, ...DUSK}),
+      action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera, ...DUSK}),
+      talk('raid-intro', day4RaidIntro, 'town-raid', {sceneCamera: hearthCamera, ...DUSK}),
       {...townRaidStep({ledger}), then: 'done'},
       talk('mesa-captured-word', {lines: [{speaker: 'auntie-solder', radio: true,
         words: "The Ash Men have our apprentice and Mabel. We'll have to go and get them."}]}, 'done'),
