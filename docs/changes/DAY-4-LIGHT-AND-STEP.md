@@ -28,7 +28,13 @@ raid's first moment is 0.65 and 0.87, so the two are one light. The look judge's
 - `tools/test-day-4.mjs`: a new case, the six evening steps are lit as the raid is (1), and the day's other steps are at 0.
 - `tools/test-day-3-screens.mjs`: a new case in the story screens' suite, no heading of Day 3 or Day 4 shows a step number at
   any of their steps, and the HUD source builds none from a step count.
-- Lane tier, the four guards and the build: see the end of this note.
+- `tools/test-night-1.mjs` pinned the old text of the heading line in `src/screen-hud.js`; it now pins the new one
+  (`worldJobHeading(arena)`) and the function's result, so Night 1's corner is still its name alone.
+- Lane tier since the card's base with `test-day-4`, `test-day-3-screens` and `test-world-composition` added: 112 suites, 109
+  passed (111 once `test-night-1` is re-run, which passes). The failures were `test-full-check` (needs `pwsh`, missing in the
+  cloud container), `test-salt-flats` (reads a Windows art folder, `C:\Users\...\kenney-car-kit`, that is not here; it fails the same
+  way on integration) and `test-night-1` (the pinned text above, mended). Left to the night: `test-convoy-tanker-art`,
+  `test-field-battle`, `test-opponents`. The four guards and `npm run build` pass with current `integration/wasteland` merged in.
 
 ## Left for the laptop
 
