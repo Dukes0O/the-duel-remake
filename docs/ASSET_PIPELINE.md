@@ -1,10 +1,8 @@
 # Asset pipeline
 
-The remake uses 3D vehicle and environment meshes. Its ten playable cars comprise two free starters, six credit purchases, one garage-completion reward and one medal car (the Ferrari Enzo, an original body in `src/enzo-vehicle.js`, earned at six medals). Falcone F42 and Stuttgart 959-S have separate original bodies in `src/classic-vehicles.js`. Dusthawk Rally, Banshee Muscle, Viper Prototype and Titan Monster use four original bodies in `src/unlock-vehicles.js`. Falcone Heritage preserves the previous F42's sport version of the licensed Car Concept GLB; Aurora GTR uses its GT version. Those eight cars have existing Blender-ready exports. Original cars have articulated wheels, drivers and damage hooks. The rival and personal-best ghost use the selected car's same model. Lightweight procedural sedans serve traffic and police. Image generation supplies modeling references and runtime surface textures.
+This page holds the asset catalog (what each model file is and where it comes from), how to rebuild the portable models, tire contact and model origins, Blender setup, how models load, and the method for models made from photographs. Which tool makes which kind of art is in `docs/ART_LINE.md`, which every art job reads first; where this page and that one differ, ART_LINE wins.
 
-The ninth model is authored directly in `src/koenigsegg-vehicle.js`, using the [manufacturer's Jesko Absolut reference](https://www.koenigsegg.com/model/jesko-absolut) for its long tail, twin vertical fins and rear aero discs. It is original editable geometry, not a downloaded commercial model, texture or logo. The browser review led to a second pass on its carbon roof, dark glazing, fitted light recesses and visible rear cover/diffuser. It measures about 2.11 × 4.97 × 1.25 metres, uses 73,559 triangles and 66 vehicle mesh draws, and supports steering, lighting, paint, impact damage and crushing. No duplicate GLB or temporary raster reference was created for this car; its code factory is the retained source.
-
-The current earned-car source is `src/unlock-vehicles.js`. Run `npm run assets:unlocks` to rebuild `art-build/vehicle-exports/unlocks/` and its manifest. See `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver/damage contract. The vehicle reference is `tools/blender/references/shared/unlock-vehicles.png`; exact prompts for it and the asphalt, brick and gravel maps are in `docs/IMAGE_PROMPTS.md`.
+The game's cars are drawn in code or loaded from Blender files, depending on the car: the earned and purchased cars are built from the helpers in `src/unlock-vehicles.js` and `src/classic-vehicles.js`, the Ferrari Enzo, the Koenigsegg and the McLaren F1 in their own files (`src/enzo-vehicle.js`, `src/koenigsegg-vehicle.js`, `src/mclaren-f1-vehicle.js`), and the Skyline is a Blender loft loaded by `src/skyline-vehicle.js`. A new real car's body is drawn in code with `src/car-body.js` (ART_LINE, "A car, whole, before any detail"). `npm run assets:unlocks` rebuilds `art-build/vehicle-exports/unlocks/`; see `docs/UNLOCK_VEHICLES.md` for dimensions, export checks and the driver and damage contract.
 
 ## Asset catalog
 
@@ -73,15 +71,6 @@ The following tracked first-iteration files were removed after checking all runt
 
 The unused sport/Stuttgart/high-detail branches were also removed from `src/vehicles.js`. Its traffic/police sedan retains exactly the same 39-node geometry, transforms and material values: the measured before/after SHA-256 was `c903126c66e6e52d2c537351be7173d51f5301c48d5c737f82168d5cae386145`. Shared damage helpers remain in place for all eight playable vehicles. `node tools/test-vehicle-assets.mjs` checks all model routes, coalesced loading, absent placeholders, failed-import retry and preservation of race clocks while waiting; render readiness and vehicle paint/grounding suites cover the shared contracts.
 
-## Next asset production steps
-
-1. Import the coupe into Blender and refine wheel wells, body panel transitions and interior.
-2. Create UV layouts; bake high-detail normals and a packed roughness/metalness/occlusion texture.
-3. Make simplified distant variants of cars and buildings, then add distance-based swaps.
-4. Make damage, dust and tire wear material variants that respond to gameplay.
-5. Add a small set of distinctive modular roadside props and landmark buildings.
-6. Validate each exported asset in the game under sunset light, shadows, fog and motion.
-
 Three.js and its existing glTF tools support the current browser game. Blender supplies modeling, baking and rendering. Unreal Engine is not a dependency of this remake; adopting it would be a separate engine migration and would change how the game is built and distributed.
 
 ## Meadow grass material
@@ -114,7 +103,9 @@ node tools/test-shortcut-presets.mjs --verify-solvers
 
 Do not hand-edit the generated file. Increment the affected course's `layoutVersion` when geometry or race distance changes so older personal bests and ghosts remain separate.
 
-## Reference image prompt
+## Reference image prompt (a record)
+
+The two prompts below are kept as records: they show where `alpine-granite.png` and `pine-bough.png`, still used by the renderer, came from. They are not a method to follow.
 
 Mode: built-in image generation. Saved original: `tools/blender/references/shared/redline-horizons-art-direction.png`.
 
@@ -149,12 +140,14 @@ Two faces in the same place flicker, so the underside of a shell needs a real ga
 
 ### Vehicles and anything that curves in every direction
 
-Flat parts come apart at an angle on a cab, bonnet or wing. Use `tools/blender/hull_model.py` instead, with the fire truck in `tools/blender/town-trucks-1.py` as the worked example (`docs/board/looks/town-art-trucks-1/round-9.jpg`):
+Flat parts come apart at an angle on a cab, bonnet or wing. Use `carve_object` in `tools/blender/photo_carve.py` (from 6 November 2026): fill in a table of the object's photographs, measurements and parts, and write no carving code. Worked examples: Dot's Diner in `tools/blender/town-outposts.py` for a building, `tools/blender/bully.py` for a vehicle. `carve_object` already carries the lessons of the first carves (scale from measured spans, arches cut and dark, noses and windscreens, masks saved for a look). Call `tools/blender/hull_model.py` directly only for a head, a far figure or a shape the table cannot describe (`tools/blender/rattler-photo.py`). A car the player drives is not made this way: see `docs/ART_LINE.md`, "A car, whole, before any detail".
+
+The fire truck in `tools/blender/town-trucks-1.py` was carved with the hull kit by hand, the day before `carve_object` existed (`docs/board/looks/town-art-trucks-1/round-9.jpg`); it stays as the recipe for its file and an example for the tow rig, wheels and lamps, not as the way to start a new vehicle. The steps below are what `carve_object`'s table asks for, and the lessons after them still apply:
 
 1. Generate dead-on photos of one object: side, front, rear and overhead. Keep measured and generated source images and their credits in `tools/blender/references/<family>/`. Only game-loaded assets belong in `public/`.
 2. Measure each photo by hand: where the ground is, where the subject starts and ends, and each wheel's centre and radius. Give each view a `pick` function from metres to pixels.
 3. Trim what is not the body from each mask: ground shadow, thin mirrors, and anything you will build as its own moving part.
-4. Keep only voxels above the frame, with room cut for the wheels. Let `carve_hull` do the rest.
+4. Keep only voxels above the frame, with room cut for the wheels. `carve_object` does the rest.
 5. Build wheels, axles and moving parts as round parts at their true world positions, and bleed each photo's background out using a wider colour match that takes in the ground shadow.
 
 Lessons from Wednesday, a small engine carved with the hull kit (Claude, 6 November 2026). `tools/blender/rail-trains.py` has her recipe.
