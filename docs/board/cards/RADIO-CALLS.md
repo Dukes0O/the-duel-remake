@@ -93,3 +93,10 @@ New: `src/world/open/radio-rule.js`, `src/world/open/content/radio-calls.js` (se
 - Read `AGENTS.md`, `docs/HOW_WE_WORK.md` and `docs/story/the-radio.md` first. Never read or write a real player's
   save (checks use memory-only storage), never add network requests, accounts, keys or libraries, never weaken a
   test, never make a world signature again without a reviewed picture.
+
+## Carried from RADIO-WANTS's independent review (the Director, 10 December 2026)
+
+The review passed (`docs/board/reviews/RADIO-WANTS.md` on `c/review-radio-wants`) with four notes for the next radio
+builder: the trade journal's rows never fold together, because their ids carry the night and a tick; the ledger's marks
+grow every night; parts return 10 but cost 15 to buy, as the card set; and "Moss buys back" is a refund when the player
+leaves. The first two grow a save over a long career: settle in this card's design whether they need folding or a cap.
