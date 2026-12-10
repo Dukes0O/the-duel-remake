@@ -2,6 +2,7 @@
 // choice. The reader runs here against a stand-in page; the tool's talk steps are checked as text in its usage lines.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {checkDifficulty, readDifficultySource, setDifficultySource, takeDifficulty} from './hand-drive-difficulty.mjs';
 import {choiceCode, readScreen, readScreenSource, talkKey} from './hand-drive-talk.mjs';
 
 const node = (text, {rects = 1, children = {}} = {}) => ({
@@ -70,4 +71,27 @@ assert.match(tool, /Not sent: the pause screen is up/);
 assert.match(tool, /talkKey\(code\)/);
 assert.match(tool, /Digit0: 48/);
 
-console.log('hand-drive talks: reading, choice keys and pause refusal ok');
+// LAPTOP-TURNS: the difficulty is taken from the arguments, read back from the page, printed, and a different read-back refuses the drive.
+assert.deepEqual(takeDifficulty(['do', 'free:300', '--difficulty', 'hard']), {args: ['do', 'free:300'], difficulty: 'hard'});
+assert.deepEqual(takeDifficulty(['--difficulty=easy', 'raid', 'hunting']), {args: ['raid', 'hunting'], difficulty: 'easy'});
+assert.deepEqual(takeDifficulty(['do']), {args: ['do'], difficulty: null});
+assert.throws(() => takeDifficulty(['do', '--difficulty', 'brutal']), /must be one of easy, medium, hard/);
+assert.throws(() => takeDifficulty(['do', '--difficulty']), /must be one of/);
+assert.deepEqual(checkDifficulty({app: 'medium', game: 'medium', level: 'medium'}, 'medium'), {line: 'difficulty: medium'});
+assert.deepEqual(checkDifficulty({app: 'easy', game: null, level: 'easy'}, null), {line: 'difficulty: easy'}, 'with none asked, it is printed and not refused');
+assert.match(checkDifficulty({app: 'easy', game: 'easy', level: 'easy'}, 'medium').error, /Asked for medium but the page reads easy/);
+assert.match(checkDifficulty({app: 'medium', game: 'easy', level: 'easy'}, null).error, /menu says medium but the running game says easy/);
+assert.match(checkDifficulty({error: 'The QA page has no app yet.'}, 'medium').error, /no app yet/);
+assert.match(checkDifficulty(null, null).line, /unreadable/);
+// The page's readers, run against a stand-in app: the running game's own difficulty wins over the menu's, and a set reaches both.
+const appOf = (menu, state) => ({__qaApp: {cpuDifficulty: menu, duel: {state}}});
+const run = (source, window) => new Function('window', 'return ' + source)(window);
+assert.deepEqual(run(readDifficultySource, appOf('easy', {status: 'running', cpuDifficulty: 'medium'})), {app: 'easy', game: 'medium', level: 'medium'});
+assert.deepEqual(run(readDifficultySource, appOf('hard', {status: 'menu', cpuDifficulty: 'easy'})), {app: 'hard', game: null, level: 'hard'});
+const window = appOf('easy', {status: 'running', cpuDifficulty: 'easy'});
+assert.equal(run(setDifficultySource('medium'), window), true);
+assert.deepEqual([window.__qaApp.cpuDifficulty, window.__qaApp.duel.state.cpuDifficulty], ['medium', 'medium']);
+for (const phrase of ['--difficulty', '--alone', 'laptop-turn.mjs'])
+  assert.ok(tool.includes(phrase), `hand-drive.mjs names ${phrase}`);
+
+console.log('hand-drive talks: reading, choice keys and pause refusal ok; difficulty read-back ok');

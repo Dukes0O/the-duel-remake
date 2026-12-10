@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { takeTurn, release } from './laptop-turn.mjs';
 import { buildQaBundle, removeQaBundle, evidenceOutputDir, resolveEvidenceDir } from './browser-harness.mjs';
 
 export const PROJECT_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -648,6 +649,11 @@ export async function main(args = process.argv.slice(2), {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  // LAPTOP-TURNS: waits for a heavy-job turn (docs/FACTORY.md section 8); frame timing runs take the laptop alone (rule 8).
+  const args = process.argv.slice(2), who = 'run-browser-scenarios-' + process.pid;
+  const turn = args.includes('--list') ? {} : await takeTurn(who, {alone: args.includes('--timing-only'), exempt: process.env.LAPTOP_TURN_EXEMPT === '1'});
   main().then(code => { process.exitCode = code; })
-    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; });
+    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; })
+    .finally(() => (turn.turn ? release(who) : null));
+}

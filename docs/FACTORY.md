@@ -297,30 +297,29 @@ every raider stood still once the nearest lamp was out.
 - **The full check:** once a day, by default while Kyle sleeps, on a copy of
   one commit; only its frame step takes the laptop alone.
 
-## 8. Taking a heavy-job turn (every chat, Claude QA-SHARED-HEAVY-ADMISSION, 15 October 2026)
+## 8. Taking a heavy-job turn (every chat; one command since LAPTOP-TURNS, 10 December 2026)
 
-A heavy job is a lane or full gate, a build, a balance run, a browser check
-or a Blender render. At most two run at once across every chat (AGENTS 7).
-Every session, Claude or Codex, follows the same four steps; no other tool
-or queue exists.
+A heavy job is a lane or full gate, a build, a balance run, a browser check, a hand drive's Chrome or a Blender render. At most
+two run at once across every chat (AGENTS 7). The four steps of the old text (look, start, check again, reserve) are one command,
+`node tools/laptop-turn.mjs`, so no session counts by hand and nobody relays:
 
-1. **Look.** Read the Holds section of `docs/playtest-inbox.md` for a hold
-   (FRAME CHECK, NEXT HEAVY SLOT) and count the jobs
-   already running. A job counts once, by its outermost process; its
-   children are never counted again:
-   `$p = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='blender.exe'" | ? { $_.CommandLine -match 'run-tests|vite build|combat-balance|browser-harness|run-browser|blender' }; $ids = $p.ProcessId; ($p | ? { $ids -notcontains $_.ParentProcessId }).Count`
-2. **Start** only when the count is under two and no hold or slot
-   reservation for someone else is open. Always `--jobs 4` or fewer.
-3. **Check again one minute later.** If the count is now over two, the
-   session whose job started last stops its own job and waits for the next
-   turn. Never stop another session's job. A release's own checks and the 04:00
-   night check are never the job that stops.
-4. **Reserving the next turn.** A session whose green work is only waiting
-   for one short job may write one line under Holds in the inbox:
-   `NEXT HEAVY SLOT: <job>, <session>, <HH:MM>`. The next freed turn is its
-   own; the line expires 20 minutes after its time or when the job starts,
-   and the owner deletes it then. One reservation at a time; a later one
-   waits until it clears.
+- `wait <who> [minutes] [--alone]` looks, waits and takes the turn: it starts only when the heavy jobs running (counted once each,
+  by their outermost process) number under two and no booking for someone else is open. It prints the turn. `--alone` waits until
+  none run and then holds every other start until released: for a frame floor, a recording or a timed scene (rule 8).
+- `book <who> <minutes> [--alone]` reserves the next turn, as "NEXT HEAVY SLOT" did: it holds a place at once, ends 20 minutes
+  after its time or when its owner takes the turn, and only one booking is open at a time.
+- `release <who>` gives the turn (and any booking of that name) back. `status` shows who holds what, since when, and the running count.
+
+The tools that start heavy work take a turn themselves and give it back when they end, so nothing needs saying for them:
+`run-tests.mjs` (every tier except a listing), `run-browser-scenarios.mjs` (`--timing-only` takes the laptop alone) and
+`hand-drive.mjs start` (until `stop`; `--alone` for a recording). A tool a held turn started passes without a second turn.
+`npm run build` has no wrapper: wait for it yourself with `wait build 5` and `release build` when it matters. The 04:00 night check
+(`--tier night`) and a release's own checks (`LAPTOP_TURN_EXEMPT=1`) take a turn that never waits and is never stopped, and still
+counts. `LAPTOP_TURN=off` turns the command off for a machine that has not got it. Never stop another session's job.
+
+The turns are in one small file outside every repository folder, `%LOCALAPPDATA%duel-laptop	urns.json`, changed only under a
+lock and written whole. A turn whose owner's process has gone, or that is older than its stated minutes plus 15, is freed with a note.
+`docs/playtest-inbox.md` holds (FRAME CHECK, RELEASE) still stop a start: read its Holds section before a long job, as before.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is
 `docs/HOW_WE_WORK.md` section 6 (rule 19).

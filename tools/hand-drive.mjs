@@ -35,7 +35,10 @@
 //        node tools/hand-drive.mjs raid watching
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
 //   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
-//   4. node tools/hand-drive.mjs stop       closes that Chrome and deletes its throwaway profile
+//   4. node tools/hand-drive.mjs stop       closes that Chrome, deletes its throwaway profile and gives the laptop turn back
+//   LAPTOP-TURNS: start waits for a heavy-job turn (tools/laptop-turn.mjs; add --alone for a frame floor or a recording, which holds the
+//   laptop to this drive until stop). `--difficulty easy|medium|hard` on raid or do sets the difficulty on the page; every step prints
+//   the one it reads back, and the drive is refused when that is not the one asked for (the QA page starts on Easy).
 // Pictures are saved as .evidence/hand-drive/<name>.jpg under the folder the tool is run from, and are deleted after the review.
 // Two sessions driving at once: each gives its own Chrome a port of its own, HAND_DRIVE_PORT=9341 before every command (the
 // default, 9333, belongs to whoever started first). Never save a source file the page loads while a drive is running: the
@@ -50,6 +53,8 @@ import {join} from 'node:path';
 import {townRaidTrial} from '../src/world/jobs/town-raid.js';
 import {choiceCode, readScreenSource, talkKey} from './hand-drive-talk.mjs';
 import {bounds, nextBurst, planWalk, readWalkSource, trimRoute} from './hand-drive-walk.mjs';
+import {checkDifficulty, readDifficultySource, setDifficultySource, takeDifficulty} from './hand-drive-difficulty.mjs';
+import {adoptTurn, release, takeTurn} from './laptop-turn.mjs';
 
 const here = join(process.cwd(), '.evidence', 'hand-drive'), PORT = Number(process.env.HAND_DRIVE_PORT) || 9333, profile = join(here, 'chrome-profile'), pidFile = join(here, 'chrome.pid');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -89,25 +94,41 @@ async function connect() {
   return {send, evaluate, restore, close: () => socket.close()};
 }
 
-const [command, ...steps] = process.argv.slice(2);
+// --difficulty easy|medium|hard (LAPTOP-TURNS): set on the page, read back from it and printed at every step; the drive is refused when
+// the read-back differs. It is kept beside the profile, so the later commands of the same drive need not repeat it. --alone (on start)
+// takes the laptop alone for the drive (frame floors and recordings, rule 8); without it start waits for an ordinary heavy-job turn.
+const {args: cliArgs, difficulty: askedDifficulty} = takeDifficulty(process.argv.slice(2));
+const alone = cliArgs.includes('--alone');
+const [command, ...steps] = cliArgs.filter(argument => argument !== '--alone');
+const difficultyFile = join(here, 'difficulty');
+const wantedDifficulty = async () => (askedDifficulty ?? (await readFile(difficultyFile, 'utf8').catch(() => '')).trim()) || null;
+const turnName = 'hand-drive-' + PORT;
 if (command === 'start' && /:5174\b/.test(steps[0] ?? '')) throw Error('Port 5174 is the live game. Use a private port.');
 if (command === 'start' || command === 'do') await mkdir(here, {recursive: true});
 if (command === 'start') {
   await mkdir(profile, {recursive: true});
+  if (askedDifficulty) await writeFile(difficultyFile, askedDifficulty);
+  // The Chrome is the heavy job here, so the turn belongs to its process and goes when it does; stop gives it back.
+  const turn = await takeTurn(turnName, {alone, pid: null, minutes: 90});
   const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', ['--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions',
     ...(process.env.HAND_DRIVE_AUDIO === '1' ? [] : ['--mute-audio']),
     `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--window-size=1296,810', steps[0]], {detached: true, stdio: 'ignore'});
-  chrome.unref(); await writeFile(pidFile, String(chrome.pid)); await page(); console.log('chrome', chrome.pid);
+  chrome.unref(); await writeFile(pidFile, String(chrome.pid));
+  // Now the turn follows the Chrome: if it dies, the turn is freed.
+  if (turn.turn) await adoptTurn(turnName, chrome.pid);
+  await page(); console.log('chrome', chrome.pid);
 } else if (command === 'stop') {
   const pid = Number(await readFile(pidFile, 'utf8'));
-  try { const browser = await connect(); await browser.send('Browser.close'); browser.close(); } catch { try { process.kill(pid); } catch { /* gone */ } }
-  await sleep(1500); await rm(profile, {recursive: true, force: true}); await rm(pidFile, {force: true}); console.log('stopped', pid);
+  try { const browser = await connect(); await Promise.race([browser.send('Browser.close'), sleep(3000)]); browser.close(); } catch { try { process.kill(pid); } catch { /* gone */ } }
+  await sleep(1500); await rm(profile, {recursive: true, force: true}); await rm(pidFile, {force: true}); await rm(difficultyFile, {force: true});
+  await release(turnName); console.log('stopped', pid);
 } else if (command === 'raid') {
   const job = townRaidTrial(steps[0] ?? 'watching');
   const browser = await connect();
   try {
-    await browser.evaluate(`(${(async job => {
+    const level = (await wantedDifficulty()) ?? 'medium';
+    await browser.evaluate(`(${(async (job, level) => {
       if (location.port === '5174' || location.pathname !== '/tools/menu-check.html')
         throw Error('Open the memory-only menu on a private port first.');
       for (let i = 0; i < 100 && !window.__qaApp?.visualReady; i++) await new Promise(done => setTimeout(done, 200));
@@ -126,12 +147,14 @@ if (command === 'start') {
       }
       for (let i = 0; i < 100 && !app.isYardHomeActive(); i++) await new Promise(done => setTimeout(done, 200));
       document.querySelector('.qa-temporary-saves')?.removeAttribute('open');
-      app.cpuDifficulty = 'medium';
+      app.cpuDifficulty = level;
       if (!app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job}))
         throw Error('The named raid did not start from the wasteland yard.');
       app.setFootCamera('first-person');
-    }).toString()})(${JSON.stringify(job)})`);
-    console.log('raid', steps[0] ?? 'watching');
+    }).toString()})(${JSON.stringify(job)}, ${JSON.stringify(level)})`);
+    const checked = checkDifficulty(await browser.evaluate(readDifficultySource), level);
+    console.log('raid', steps[0] ?? 'watching', checked.line);
+    if (checked.error) throw Error(checked.error);
   } finally {
     browser.close();
   }
@@ -162,8 +185,18 @@ if (command === 'start') {
   };
   const press = async code => { await key('rawKeyDown', code); await sleep(70); await key('keyUp', code); };
   const printed = seen => console.log(JSON.stringify(seen));
+  // The difficulty is read back from the page before every step, printed, and the drive refused when it is not the one asked for.
+  const wanted = await wantedDifficulty();
+  const difficultyNow = async () => {
+    let read = await browser.evaluate(readDifficultySource);
+    if (wanted && read && !read.error && read.level !== wanted) { await browser.evaluate(setDifficultySource(wanted)); read = await browser.evaluate(readDifficultySource); }
+    const checked = checkDifficulty(read, wanted);
+    console.log(checked.line);
+    if (checked.error) { browser.close(); throw Error(checked.error); }
+  };
   for (const step of steps) {
     await browser.restore();
+    await difficultyNow();
     const [kind, ...rest] = step.split(':');
     if (kind === 'hold' || kind === 'free') {
       const codes = kind === 'hold' ? rest[0].split('+') : [], ms = Number(rest[kind === 'hold' ? 1 : 0]);

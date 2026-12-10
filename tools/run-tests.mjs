@@ -4,6 +4,7 @@ import {resolve,join,dirname,relative} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {sourceState,writeFullTierEvidence} from './build-status.mjs';
 import {parseAst} from 'rolldown/parseAst';
+import {takeTurn,release} from './laptop-turn.mjs';
 
 export const PROJECT_ROOT=resolve(fileURLToPath(new URL('../',import.meta.url)));
 export const CORE_SUITE='src/test.js';
@@ -557,5 +558,12 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
   }
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)
-  process.exitCode=await main();
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+  // LAPTOP-TURNS: a gate waits for its heavy-job turn (docs/FACTORY.md section 8). A listing takes none, and the 04:00 night check
+  // (--tier night) or a release's own check (LAPTOP_TURN_EXEMPT=1) takes one that never waits and is never stopped.
+  const args=process.argv.slice(2),tier=args.find(a=>a.startsWith('--tier='))?.slice(7)??args[args.indexOf('--tier')+1];
+  const quick=args.some(a=>['--list','--help','-h'].includes(a));
+  const who='run-tests-'+process.pid;
+  const turn=quick?{}:await takeTurn(who,{exempt:tier==='night'||process.env.LAPTOP_TURN_EXEMPT==='1'});
+  try{process.exitCode=await main();}finally{if(turn.turn)await release(who);}
+}
