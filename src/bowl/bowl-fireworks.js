@@ -10,6 +10,10 @@
 import * as THREE from 'three';
 import {createStreaks} from './bowl-ribbon.js';
 
+// The colour the burst of the moment throws on the crowd, and where it is: the stadium's crowd reads these two (the crowd
+// is drawn with its own shader, so a light alone would not tint it). Black when there is no burst.
+export const FIREWORK_FLASH = Object.freeze({colour: {value: new THREE.Vector3()}, at: {value: new THREE.Vector3(0, -9999, 0)}});
+
 export const FIREWORKS = Object.freeze({
   // The results card waits this long, so the first shells are seen with a clear screen; they go on behind it.
   before: 4, shells: 24, every: .42, rise: .9, hang: 3, smoke: 4.5,
@@ -20,7 +24,7 @@ export const FIREWORKS = Object.freeze({
   // How far the camera lifts its eyes while they go up, in metres at the point it looks at.
   lift: 11,
 });
-const STARS = 64, OPENER_STARS = 140, SMOKES = 4, DRAG = 1.5;
+const STARS = 88, OPENER_STARS = 240, SMOKES = 4, DRAG = 1.5;
 // The crowd once, then one bang for every shell that bursts.
 export const FIREWORK_CUES = Object.freeze({crowd: 'bowl.firework.crowd', burst: 'bowl.firework.burst'});
 
@@ -77,17 +81,20 @@ export function shellsAlive(since) {
 
 // A star's colour: white-hot at the burst, through its own colour, to a dim red as it dies. `u` is how far through its
 // life it is, 0 to 1.
-const WHITE = [1, .95, .82], DIM = [.62, .13, .05];
+const WHITE = [1, .93, .78], DIM = [.5, .07, .02];
 export function starColour(base, u, into = [0, 0, 0]) {
   const mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t);
-  const toBase = Math.min(1, u / .16), toDim = smooth(Math.min(1, Math.max(0, (u - .4) / .6)));
+  const toBase = Math.min(1, u / .07), toDim = smooth(Math.min(1, Math.max(0, (u - .5) / .5)));
   for (let k = 0; k < 3; k++) into[k] = mix(mix(WHITE[k], base[k], toBase), DIM[k], toDim);
   return into;
 }
 
-const hex = value => [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255];
-const COLOURS = [[0x58ff85, 0x8daaff], [0xffbd49, 0xffe09a], [0xff432b, 0xffd778], [0x6fd8ff, 0xffffff], [0xff6ad5, 0xffd1f0]].map(pair => pair.map(hex));
-const GOLD = hex(0xffc24a);
+// The colours are written as they look on the screen and turned into the linear values the picture is drawn from, so a
+// saturated red stays red and does not wash out to pink.
+const hex = value => [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255].map(v => v ** 2.2);
+// Green, gold, red, blue and white, each with a second shade a few stars take.
+const COLOURS = [[0x18ff58, 0xb8ff4a], [0xffa800, 0xffd873], [0xff1c10, 0xff7a1c], [0x2c6cff, 0x4fd2ff], [0xffffff, 0xffe6a6]].map(pair => pair.map(hex));
+const GOLD = hex(0xffa800);
 
 // Big soft points: the white-hot centres and the smoke. Sized in metres from where they are, so they grow as they come close.
 function softPoints(name, {additive, cap}) {
@@ -122,7 +129,7 @@ function softPoints(name, {additive, cap}) {
 
 export function createBowlFireworksView() {
   const budget = 12 * STARS + OPENER_STARS + 8 * 2;
-  const streaks = createStreaks(budget, {width: .035, pixels: .0017, name: 'Bowl firework streaks'});
+  const streaks = createStreaks(budget, {width: .06, pixels: .0029, name: 'Bowl firework streaks'});
   const CORES = 40, SMOKE_BUDGET = FIREWORKS.shells * SMOKES;
   const cores = softPoints('Bowl firework centres', {additive: true, cap: 110});
   const smoke = softPoints('Bowl firework smoke', {additive: false, cap: 230});
@@ -151,7 +158,7 @@ export function createBowlFireworksView() {
     const alt = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][1 - index % 2];
     const life = lifeOf(index), burst = age - FIREWORKS.rise, stars = isOpener(index) ? OPENER_STARS : STARS;
     if (burst > life) return count;
-    const gravity = shape === 1 ? 3.6 : 2.3, trailing = shape === 1 ? .34 : shape === 2 ? .09 : .075;
+    const gravity = shape === 1 ? 3.6 : 2.3, trailing = shape === 1 ? .5 : shape === 2 ? .14 : .12;
     for (let star = 0; star < stars; star++) {
       let up, across, depth;
       if (shape === 2) {
@@ -172,7 +179,7 @@ export function createBowlFireworksView() {
       };
       const u = burst / life;
       at(burst, head); at(Math.max(0, burst - trailing * (1 - u * .35)), tail);
-      const fade = (1 - u) ** 1.1 * (shape === 1 ? 1.25 : 1.5) * (1 + .25 * Math.sin(burst * 40 + star));
+      const fade = (1 - u) ** 1 * (shape === 1 ? 1.5 : 1.6) * (1 + .15 * Math.sin(burst * 40 + star));
       starColour(star % 5 ? base : alt, u, rgb);
       if (count < budget) streaks.set(count++, head, tail, [rgb[0] * fade, rgb[1] * fade, rgb[2] * fade]);
     }
@@ -188,12 +195,14 @@ export function createBowlFireworksView() {
       const strength = Math.exp(-burst * 6) * shellOffset(index).size;
       if (strength > best) { best = strength; bestIndex = index; }
     }
-    if (bestIndex < 0) { light.intensity = 0; return; }
+    if (bestIndex < 0) { light.intensity = 0; FIREWORK_FLASH.colour.value.set(0, 0, 0); return; }
     placeOf(bestIndex, camera, place);
     light.position.copy(place);
     tint.setRGB(...(isOpener(bestIndex) ? GOLD : COLOURS[bestIndex % COLOURS.length][bestIndex % 2]));
     light.color.copy(tint);
-    light.intensity = 26000 * best;
+    light.intensity = 60000 * best;
+    FIREWORK_FLASH.colour.value.set(tint.r, tint.g, tint.b).multiplyScalar(2.4 * best);
+    FIREWORK_FLASH.at.value.copy(place);
   }
 
   return {group, light, streaks, cores, smoke,
@@ -206,8 +215,8 @@ export function createBowlFireworksView() {
       cores.points.visible = smoke.points.visible = visible;
       if (!visible) streaks.used(0);
       lift += ((visible ? FIREWORKS.lift : 0) - lift) * Math.min(1, (dt || 0) * 2.5);
-      if (since == null) { lift = 0; light.intensity = 0; return 0; }
-      if (!visible) { light.intensity = 0; return lift; }
+      if (since == null) { lift = 0; light.intensity = 0; FIREWORK_FLASH.colour.value.set(0, 0, 0); return 0; }
+      if (!visible) { light.intensity = 0; FIREWORK_FLASH.colour.value.set(0, 0, 0); return lift; }
       let count = 0, coreCount = 0, smokeCount = 0;
       const putCore = (p, rgbIn, size, alpha) => {
         if (coreCount >= CORES) return;
@@ -230,7 +239,8 @@ export function createBowlFireworksView() {
         const burst = age - FIREWORKS.rise, size = shellOffset(index).size;
         if (burst < lifeOf(index)) count = drawStars(index, age, count, way);
         // The white-hot centre, brightest at the burst and gone in half a second.
-        if (burst < .55) putCore(place, [1, .93, .75], (4.5 + 3.5 * size) * (1 - burst / .55) ** .6, 1.5 * (1 - burst / .55) ** 2);
+        const tinted = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][index % 2];
+        if (burst < .55) putCore(place, [.55 + .45 * Math.min(1, tinted[0] * 2), .5 + .45 * Math.min(1, tinted[1] * 2), .4 + .45 * Math.min(1, tinted[2] * 2)], (4.5 + 3.5 * size) * (1 - burst / .55) ** .6, 1.5 * (1 - burst / .55) ** 2);
         // The smoke that stays: a few thin grey puffs round the burst, drifting and spreading, each lit by the next shell.
         const smokeAge = burst, smokeLife = FIREWORKS.smoke;
         if (smokeAge < smokeLife) {
@@ -240,7 +250,7 @@ export function createBowlFireworksView() {
             centreOf.set(place.x + Math.cos(turn) * spread + .9 * smokeAge, place.y + Math.sin(turn * 1.7) * spread * .8 - .7 * smokeAge,
               place.z + Math.sin(turn) * spread + .5 * smokeAge);
             // Lit by every shell that has burst since, nearest and newest brightest.
-            let lit = [.2, .21, .23];
+            let lit = [.09, .09, .11];
             for (let next = index + 1; next < FIREWORKS.shells; next++) {
               const nextAge = since - burstAt(next);
               if (nextAge < 0) break;
@@ -254,7 +264,7 @@ export function createBowlFireworksView() {
             g.position.setXYZ(i, centreOf.x, centreOf.y, centreOf.z);
             g.color.setXYZ(i, Math.min(1, lit[0]), Math.min(1, lit[1]), Math.min(1, lit[2]));
             g.aSize.setX(i, (4.5 + 4 * size) * (.8 + .6 * Math.sqrt(smokeAge / smokeLife)));
-            g.aAlpha.setX(i, .15 * fadeIn * fadeOut);
+            g.aAlpha.setX(i, .11 * fadeIn * fadeOut);
           }
         }
       }

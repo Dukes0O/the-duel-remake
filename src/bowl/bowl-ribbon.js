@@ -38,8 +38,8 @@ export function createSmokeTrail({max = 220, seconds = 2, width = [.22, 1.5], na
       void main(){
         float edge=1.0-smoothstep(.2,1.0,abs(vSide));
         float n=texture2D(uNoise,vec2(vAge*1.7+vSide*.12,vSide*.3+vAge*.6)).r;
-        float a=clamp(edge*(.35+.9*n)*pow(1.0-vAge,1.25)*.8,0.0,1.0);
-        vec3 colour=mix(vec3(1.0,.76,.42),vec3(.6,.585,.56),smoothstep(0.0,.2,vAge));
+        float a=clamp(edge*(.7+.7*n)*pow(1.0-vAge,1.0)*.9,0.0,1.0);
+        vec3 colour=mix(vec3(1.0,.8,.5),vec3(.66,.64,.61),smoothstep(0.0,.2,vAge));
         gl_FragColor=vec4(colour,a);
         #include <colorspace_fragment>
       }`,
