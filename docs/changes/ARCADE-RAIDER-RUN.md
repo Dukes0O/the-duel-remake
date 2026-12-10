@@ -7,8 +7,8 @@ this cloud container, which draws in software).
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
 
-Built by Claude (cloud), 9 December 2026, on `cloud/ARCADE-RAIDER-RUN`, from `origin/integration/wasteland` (last
-merged in at 9851afdb8), with Junk Giant's branch merged in (last at 0bfd5caf5, round 5 with its quicker start) for the
+Built by Claude (cloud), 9 and 10 December 2026, on `cloud/ARCADE-RAIDER-RUN`, from `origin/integration/wasteland`
+(last merged in at 6b3e0c2a4), with Junk Giant's branch merged in (last at 0bfd5caf5, round 5 with its quicker start) for the
 kit's full-window page, the two-player messages and the forge shed's places. **It merges after Junk Giant**: integration
 reverted Junk Giant's round 5 (41fd3cd08), and this branch carries it back the way Junk Giant's branch does. The
 design is on the card, `docs/board/cards/ARCADE-RAIDER-RUN.md` (the director's design, then my "Design details"); the
@@ -150,15 +150,16 @@ proposes is a `continues` field on each registry line, refused in `continueCabin
 
 ## Checks
 
-On the branch with integration 9851afdb8 and Junk Giant 0bfd5caf5 merged in:
+On the branch with integration 6b3e0c2a4 and Junk Giant 0bfd5caf5 merged in (round 2):
 
 - the card's suites: `test-arcade-raider-run` 190 (the rules, the wide field, the scripted players' clears),
-  `test-arcade-cabinet` 383 (with section 18, keeping progress, and Hold the Wall's new use spot), `test-arcade-games`
-  603 for three games, `test-arcade-junk-giant` 174, `test-review-evidence` 11;
+  `test-arcade-cabinet` 385 (with section 18: keeping progress, and a placing second car asked for its own initials;
+  and Hold the Wall's new use spot), `test-arcade-games` 603 for three games, `test-arcade-junk-giant` 174,
+  `test-review-evidence` 11, `test-repo-hygiene` passes;
 - the four guards: `core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65;
-- the lane (`run-tests --tier lane --since origin/integration/wasteland`): 45 passed and 2 failed, neither from this
-  branch. `test-full-check` needs `pwsh`, which this container lacks, and `test-repo-hygiene` fails on integration
-  9851afdb8 itself (`docs/changes/QA-AUDIO-BASELINE-CONTROL.md` has no active card since its card was closed);
+- the lane (`run-tests --tier lane --since origin/integration/wasteland`, run on the round-2 tree just before
+  integration's last move, then the card's suites, the guards and hygiene again after merging it): 46 passed and 1
+  failed, not from this branch: `test-full-check` needs `pwsh`, which this container lacks;
 - `npm run build` passes.
 
 Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
