@@ -59,3 +59,7 @@ Five calls, first take of each. Compared all five: same face, swept hair and low
 Prompt: Stout woman about sixty, round lined face, brown eyes, grey hair under brown knitted cap with small low knot; short brown waxed cape over olive-brown quilted knee coat with tallow drips down front, fingerless wool mittens, dark trousers and worn brown lace boots. Candle satchel at her left hip with strap from right shoulder; hands empty.
 
 Seven calls; rear and head-left each took two tries. Compared all five: face, cap, hair, cape collar and hem, quilted sleeves, front tallow, mittens and boots agree. Satchel stays left and clear of sleeves. Rear retake removed duplicated front buckle; head-left retake removed invented near-shoulder strap. Front, left and head-front first take; rear and head-left two tries each: seven calls total. All body views use rows 72–1,463 and the common adult canvas.
+
+## Batch 2 review sheet
+
+`docs/board/looks/people-photos/borrowers-2.jpg`: Old Tam, Lug, Mrs Vane and Nan Tallow in card order; front, left, rear, head-front and head-left columns. Same 1,500 by 1,940 layout as batch 1, thumbnails 288 by 432. JPEG quality 81, full colour resolution, 498,435 bytes. Claude judges the sheet. Built-in picture tool used for all views; deterministic blue-field flattening and uniform body registration only afterwards. No runtime art or player text.
