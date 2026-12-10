@@ -1013,18 +1013,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
-  - id: ARMOR-KIT-COUNTDOWN-LOAD
-    title: "A fight's kits load during the countdown, so no car runs bare after the start"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "RENDER"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARMOR-KIT-COUNTDOWN-LOAD.md"
-
   - id: SWITCHES-SETTLED-SWEEP
     title: "Remove the off branches of switches that are on for good, the three lesson switches first"
     owner: "codex"

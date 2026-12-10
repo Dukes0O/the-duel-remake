@@ -14,3 +14,7 @@ wrong. What the change does fix is real: the file is now asked for as soon as th
 not 2.7 s later, so a slow disk or a large kit file is much less likely to leave the cars bare after "go".
 
 Builder's verdict: does what the card asked; the look judge has not scored it.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: kit arrival 5/5. In the last second of the countdown (the "1" on screen) and again at 00:00.20, the player and all three opponents wear their fitted kits, with racks, guns and side plating, and no box shows. A correction to my ARMOR-KIT-NO-BOXES verdict: the half second of bare cars after "go" was never seen in the game. The builder's measurement compared real seconds with the game's clock, which stops while the test page prepares frames, and the kits were already on at 3.0 before this change too. This change still asks for the kit file about 2.7 s earlier, at fight start, so a slower machine is less likely to show bare cars. Merge, and the card closes.
