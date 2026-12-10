@@ -11,7 +11,7 @@ import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {GIANT_TURN, createGiant, createHenny} from './monsters.js';
+import {createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
@@ -587,10 +587,10 @@ export function createScene(win, doc) {
       drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
       object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? MONSTER_Z - 1 : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
-      // The Giant (round 5): turned well towards the camera on the street, and on a wall facing it at three quarters,
-      // his back to the building, so his eyes and his figure read from the play camera.
-      const turn = monster.index === 0 ? (wall ? GIANT_TURN.wall : GIANT_TURN.street) : wall ? -.25 : .38;
-      object.rotation.set(0, yawFor(monster.facing) - monster.facing * turn, 0);
+      // The Giant: turned well towards the camera on the street and the roof (round 5), so his eyes and his figure read;
+      // on a wall facing it, his back turned three quarters to the camera (ARCADE-JUNK-GIANT-FACE-WALL).
+      object.rotation.set(0, monster.index === 0 ? giantYaw(monster.facing, wall)
+        : yawFor(monster.facing) - monster.facing * (wall ? -.25 : .38), 0);
       let scale = 1;
       if (monster.state === 'shrink') {
         const t = Math.min(1, monster.seconds / HEALTH.shrink);

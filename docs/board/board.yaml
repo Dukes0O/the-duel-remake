@@ -938,6 +938,18 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
+  - id: ARCADE-JUNK-GIANT-FACE-WALL
+    title: "Junk Giant faces the wall when he climbs: right fist in on the left edge, left fist on the right edge (Kyle)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [ARCADE-JUNK-GIANT-CLIMB]
+    locks: [arcade-junk-giant]
+    details: "docs/board/cards/ARCADE-JUNK-GIANT-FACE-WALL.md"
+
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
     title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
     owner: "claude-cloud"
@@ -946,7 +958,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [ARCADE-JUNK-GIANT-CLIMB]
+    needs: [ARCADE-JUNK-GIANT-FACE-WALL]
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
 
@@ -1059,7 +1071,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-TWO-PLAYER (built on codex/RAIDER-RUN-LOADOUT)"
     needs: [RAIDER-RUN-LOADOUT]
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER.md"

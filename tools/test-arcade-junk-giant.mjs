@@ -799,4 +799,51 @@ function GUARDRANGE() { return 130; }
   if (hadDocument) globalThis.document = before; else delete globalThis.document;
 }
 
+// 18. ARCADE-JUNK-GIANT-FACE-WALL (Kyle): on a wall the giant faces it, his back to the camera, and the fist that goes in
+// is the one nearest the building: his right on a building's left edge, his left on its right edge. The giant is built
+// and posed here (three.js runs without a screen; its few painted textures draw on a stand-in canvas), turned as the
+// scene turns him, and measured in the picture's space: +x to the right, +z towards the camera.
+{
+  const paint = new Proxy({}, {get: (_, key) => key === 'getImageData' ? () => ({data: new Uint8ClampedArray(4)})
+    : key === 'createImageData' ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})
+    : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({addColorStop() {}}) : () => {}, set: () => true});
+  const hadDocument = 'document' in globalThis, before = globalThis.document;
+  globalThis.document = {createElement: () => ({width: 0, height: 0, style: {}, getContext: () => paint})};
+  const THREE = await import('three');
+  const {createGiant, giantYaw, punchingArm} = await import('../arcade/games/junk-giant/monsters.js');
+  const giant = createGiant(null), at = new THREE.Vector3();
+  // arms[0] is the giant's own right arm (he is built facing +z, so his right hand is on -x), arms[1] his left.
+  const RIGHT = 0, LEFT = 1;
+  const place = (facing, wall, punch) => {
+    giant.pose({x: 0, h: wall ? 40 : 0, jump: 0, moving: 0, facing, roof: false, punch, eat: 0, heldFor: 0, hurt: 0, stun: 0,
+      struckProof: 0}, 0, wall);
+    giant.object.rotation.set(0, giantYaw(facing, wall), 0);
+    giant.object.updateMatrixWorld(true);
+  };
+  const where = item => item.getWorldPosition(at).toArray();
+  const fistOf = arm => giant.arms[arm].fist.localToWorld(at.set(0, -3, 0)).toArray();
+  const midPunch = MONSTER.punchSeconds * .6;
+  for (const [edge, facing, fist, other] of [['left', 1, RIGHT, LEFT], ['right', -1, LEFT, RIGHT]]) {
+    check(punchingArm(facing, true) === fist, `on a building's ${edge} edge the punching arm is his ${fist === RIGHT ? 'right' : 'left'}`);
+    place(facing, true, 0);
+    const [, , hz] = where(giant.head);
+    check(giant.eyes.map(where).every(([, , z]) => z < hz - 2), `on the ${edge} edge he faces the wall: his eyes are on the far side of his head from the camera`);
+    place(facing, true, midPunch);
+    const [hx] = where(giant.head);
+    const going = fistOf(fist), free = fistOf(other);
+    check((going[0] - hx) * facing > MONSTER.reach * .8 && (going[0] - free[0]) * facing > 15,
+      `on the ${edge} edge, mid-punch, his ${fist === RIGHT ? 'right' : 'left'} fist goes in to the building, beyond the other (${(going[0] - hx).toFixed(1)} out)`);
+    place(facing, true, 0);
+    const hangs = [fistOf(RIGHT), fistOf(LEFT)];
+    check(hangs.every(([, y]) => y > where(giant.head)[1] - 8), `on the ${edge} edge, climbing, both hands grip above his shoulders`);
+  }
+  for (const facing of [1, -1]) {
+    place(facing, false, 0);
+    const [, , hz] = where(giant.head);
+    check(giant.eyes.map(where).every(([, , z]) => z > hz + 2), `on the street, facing ${facing > 0 ? 'right' : 'left'}, he still turns towards the camera`);
+    check(punchingArm(facing, false) === (facing > 0 ? LEFT : RIGHT), 'and punches with the arm on the side he faces as the player sees it');
+  }
+  if (hadDocument) globalThis.document = before; else delete globalThis.document;
+}
+
 console.log(`Junk Giant rules: ${checks} checks passed.`);
