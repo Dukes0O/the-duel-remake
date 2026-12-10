@@ -26,3 +26,25 @@ already saved is renamed, moved or removed.
 A new save reaches the offer by playing, and an old save with the mark keeps it; both are tested with memory-only
 saves. The gas run's suites, the four guards and the build pass. This changes what a save unlocks, so it needs one
 independent review before it merges.
+
+## Proposal (Claude, 9 December 2026), waiting for the director's answer
+
+**What offers the gas run:** the end of Night 2. A save that has banked Night 2 (the open-roam code already calls this
+`night2Banked(ledger)`: the saved ledger's night is past 2) is offered the gas run, on top of the two things it needs
+today (the `scablands-runs` switch and the Hidden Road gate found).
+
+**Why there.** `docs/story/five-cold-nights.md` has Cinder end Night 2 saying that Big Bess goes out for gas at first
+light, and Day 3 is "Bess goes for gas". Night 2 is also where the open roam already starts to offer the gas run's
+routine (`routineFor` and `routineRoads` in `src/app.js` both wait for `night2Banked`). A new player reaches it by playing
+the opening, with no job from the removed Everburn.
+
+**The change (one place).** `gasRunAvailable` in `src/story/story-controller.js` now needs all six Everburn jobs marked.
+It will need either all six marks (an old save keeps its offer exactly as before) or `night2Banked(savedLedger(profile))`.
+Nothing is renamed, moved or removed in a save. The Everburn's marks stay readable.
+
+**What it does not do.** It does not touch Day 3's own authored gas run (that stays under `story-day-3`), the feud, the
+two roads or their pay.
+
+**Open question for the director:** is the end of Night 2 the right moment, or should the offer wait for Day 3's authored
+gas run to be won first (later, and only if `story-day-3` is on, which is off for players today)? I recommend Night 2,
+because Day 3 is dev-only and would leave new players in the same place.
