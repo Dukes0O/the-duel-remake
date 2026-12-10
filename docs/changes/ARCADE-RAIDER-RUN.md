@@ -1,9 +1,9 @@
 # ARCADE-RAIDER-RUN: Raider Run, the arcade's third game
 
-Status: round 3 built for the look judge (`docs/board/looks/arcade-raider-run/round-3.jpg` and `look-3.jpg`,
-the judge's six round 2 faults fixed); round 2 passed the look judge, and keeping progress and the 10-scrap price each
-passed one independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot
-pass in this cloud container, which draws in software).
+Status: ready to merge. Round 3 passed the look judge (10 December 2026: "Raider Run round 3 passes the look, and
+it merges"; `docs/board/looks/arcade-raider-run/round-3.jpg` and `look-3.jpg`), and keeping progress and the 10-scrap
+price each passed one independent review. It merges after Junk Giant, once the laptop's headed `arcade-games` scene
+passes (it cannot pass in this cloud container, which draws in software).
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
@@ -200,6 +200,10 @@ Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
 
 ## What is left
 
+- **The sandbag rings read as smooth pale discs** (the look judge's one leftover from round 3, no further round
+  wanted): round the ground turret and one of the double rig's mounts, at full size the ring reads as a cream disc
+  with no bags in it. The bags go darker and lumpier, each bag's rounded shape with dark seams between bags, so the
+  ring reads as bags at 0.4 of full size. A leftover card; it does not hold the merge.
 - **The laptop's headed `arcade-games` scene** for Raider Run's frame rate: this container draws in software. Raider
   Run loads GLB files, so three.js's GLTF loader fetches their pictures from `blob:` addresses, which the scene counts
   as network today. The director's laptop card (ARCADE-JUNK-GIANT-LAPTOP) lets `blob:` and `data:` pass in the scene;

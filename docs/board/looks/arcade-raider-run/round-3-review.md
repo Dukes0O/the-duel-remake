@@ -39,3 +39,7 @@ Verdict: built to the judge's six faults, for the look judge to score. What I wo
 rim on the bikes and bunkers is too strong on the dark Everburn, and whether the sandbag ring reads as sandbags at
 0.4 of full size: in the crops, at full size, the ring and its rim read more as a pale plate round the turret than as
 bags. If the judge says so, the bags go darker and lumpier next round.
+
+The look judge's verdict (10 December 2026): round 3 passes the look, and the card merges. Five faults are mended and
+the garage words read; the sandbag rings still read as smooth pale discs at full size, which goes to a leftover card
+(darker, lumpier bags with dark seams between them). No more pictures for this card.
