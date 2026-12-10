@@ -1084,8 +1084,9 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [LANE-TIER-LONG-SUITES]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-GAPS"
+    needs: []
     locks: []
     details: "docs/board/cards/LAPTOP-TURNS-GAPS.md"
 
