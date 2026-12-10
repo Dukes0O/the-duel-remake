@@ -32,7 +32,14 @@ words, so each now names the new words of the same choice. Nothing is loosened.
 **Design pages.** `docs/story/five-cold-nights.md` (the map table, the bridge choices and the tunnel radio rows) and
 `docs/story/day-3-pace.md` (the ford's words) quote the new lines.
 
-**Checks.** CHECKS_HERE
+**Checks.** On `12f8cd62b` (the lane with `integration/wasteland` at `c34272553` merged in), the off-switch set of rule 23:
+`core`, `test-replays`, `test-combat-replays`, `test-world-composition`, `test-day-3`, `test-day-3-mesa`, `test-day-3-looks`,
+`test-day-3-screens`, `test-gas-load-rules`, `test-barricades-walking`, `test-job-solids`, `test-scablands-size`,
+`test-story-talk`, `test-story-talk-input` and `test-story-chapters`: 15 passed, 0 failed. `npm run build` passed. The first run
+failed `test-day-3`: five places in that suite still picked the toll choices by the old words ("Pay." and "Refuse, and
+fight"). They now name the new words of the same choices. `test-run-gas-medium`, `test-old-smoke` and `test-field-battle`
+were not run: they are night suites and none of them compares a changed line. No browser scenario was run: the look judge
+reads the lines on screen.
 
 **Removed.** Nothing: words were replaced in place.
 
