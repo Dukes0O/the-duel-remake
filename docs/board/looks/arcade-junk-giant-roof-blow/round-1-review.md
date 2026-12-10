@@ -3,6 +3,10 @@
 For the look judge, after the climbing sheet's shot 13 scored 2/5 ("he crouches with both fists low and nothing shows a
 blow going down").
 
+Redrawn after ARCADE-JUNK-GIANT-FACE-WALL merged into this branch. On a roof he keeps the street's three-quarter turn
+toward the camera, which is the right stance for hammering the roof's front edge, so the blow is the same; the pictures
+are the game as it now stands.
+
 Sheet: `round-1.jpg`, drawn by `LOOK_SET=roof-blow node tools/junk-giant-look.mjs`. Each picture is the game's own scene
 and HUD at 1920 by 1080, three across at 0.4 of full size, from the same close camera as shot 13. These are staged goes:
 the Junk Giant alone on day 1 in Tin Town (seed 11), driven by fixed inputs through the real rules, with helicopters and

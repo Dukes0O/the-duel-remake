@@ -4,9 +4,14 @@ Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-
 landing at full size in `look-1.jpg`, notes in `round-1-review.md`.
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-ROOF-BLOW`. It is built on
-`cloud/ARCADE-JUNK-GIANT-CLIMB`, which this card needs and which merges first, with integration 0e6f02b39 merged in.
-Merging this branch brings the climb card with it if that has not merged yet. The giant still faces the camera, as the
-Director asked until Kyle answers which hand.
+`cloud/ARCADE-JUNK-GIANT-FACE-WALL`, which is built on `cloud/ARCADE-JUNK-GIANT-CLIMB`. Both merge first, with
+integration b21b95dc6 merged in. Merging this branch brings them with it if they have not merged yet.
+
+Kyle chose the turn from the facing example: on a wall the giant faces it (ARCADE-JUNK-GIANT-FACE-WALL). The Director
+asked for the roof blow drawn with that facing, and round 1 is redrawn on top of it. On a roof he keeps the street's
+turn toward the camera, three quarters to the side he walks. That is the physical stance for this blow: he is
+hammering the roof's front edge, which is in front of him and toward the camera, not a wall he climbs. So the blow's
+pose is unchanged by the merge, and the pictures show it in the game as it now stands.
 
 ## What changed
 
@@ -46,8 +51,8 @@ run here.
 
 ## Checks
 
-On the branch with integration 0e6f02b39 merged in, the following pass: `test-arcade-junk-giant` (232, from 216). It
-gains 14 checks, most in its new section 17, which builds and poses the giant in Node with a stand-in canvas:
+On the branch with integration b21b95dc6 merged in, the following pass: `test-arcade-junk-giant` (244, from 216:
+section 18 is FACE-WALL's checks of which fist goes in on each edge). This card's 14 checks are mostly in section 17, which builds and poses the giant in Node with a stand-in canvas:
 - the fist goes up over his head;
 - the fist lands low, in front of him, on the side he faces;
 - the other fist is up and back on the far side;
