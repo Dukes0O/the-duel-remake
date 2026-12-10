@@ -223,6 +223,8 @@ async function checkForgeWork(context, failures) {
   }
 }
 
+export {start as startDay4};
+
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
   const failures = [];
