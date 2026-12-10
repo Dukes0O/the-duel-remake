@@ -10,3 +10,6 @@ one pure refund hook at App's existing open settlement. Pick: the hook, so quit 
 actual remaining loads. Map icons also need the existing map painter. Old Tam has no registered person; use his
 existing people, traders, for goodwill. Inspection found his existing cast and hut; register Old Tam's name for
 his own promises and dialogue, and place his board beside that hut. This replaces using the group as his speaker.
+
+Eggs from Home Ground: ordinary crates could consume the dark brown eggs reserved for special orders. Options:
+mix them into ordinary crates, or reserve them. Pick: reserve dark eggs; packing and selling use common eggs only.
