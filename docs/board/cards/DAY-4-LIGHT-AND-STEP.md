@@ -12,3 +12,8 @@ Written by the director on 9 December 2026 from FIRST-CUT-PLAY round 5.
 Done when a picture of the rule scene and of the raid's first moment shows the same light, the look judge passes it,
 no story heading shows a step number (a check in the story screens' suite finds none), and the story-day-4 scenes, the
 four guards and the build pass.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-LIGHT-AND-STEP.md` on `cloud/DAY-4-LIGHT-AND-STEP`)
+
+Both picks stand. The light turns to dusk once, over the kiln count, and holds through the rule, its reply and the raid's
+call. The step number goes from every world job's heading, not only the story days.
