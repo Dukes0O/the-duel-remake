@@ -31,3 +31,9 @@ A scripted drive of the road at 120 km/h with three bumps arrives with both lump
 over rough ground loses at least one lump. One at the pot's own speed arrives with a minute to spare. Each runs for
 Easy, Medium and Hard, with the numbers in the note. The story-day-4 suites and scenes, the four guards and the build
 pass. The laptop's hand drive confirms it afterwards.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-POT-FAIR.md` on `cloud/DAY-4-POT-FAIR`)
+
+All five picks stand: tune to the real 9.27 km road; burn times of 960, 780 and 660 s; a bump at 0.3 of Night 1's and rough
+ground at 1.0, both doubled on Hard; the rider's ram left as tuned; and Night 1's numbers unchanged. The laptop's hand
+drive on Medium checks the feel after the merge. If a careful drive there loses a lump, round 2 lowers the bump first.
