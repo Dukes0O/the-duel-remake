@@ -1042,7 +1042,7 @@ export function createScablandsScene(course,options={}){
         bessEffects.fires.forEach((fire,index)=>{fire.scale.y=fire.userData.tall*(.8+.3*Math.abs(Math.sin(seconds*4.7+index*2.3)));});
       }
       clock=seconds;
-      glassMaterial.uniforms.uTime.value=seconds;mistMaterial.uniforms.uTime.value=seconds;
+      mistMaterial.uniforms.uTime.value=seconds;
       if(ashColumn.visible)ashColumn.userData.update(seconds);
       if(forge.group.visible)forge.animate(seconds);
       if(cinderArc.visible&&furnaceRig&&furnaceEffects&&bessRig){
