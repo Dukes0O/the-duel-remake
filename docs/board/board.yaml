@@ -1021,22 +1021,9 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [SOLID-BY-DEFAULT]
+    needs: []
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
-
-  - id: SOLID-BY-DEFAULT
-    title: "Every job vehicle and the furnace are solid to the car in every job unless marked passable, with a check that fails a build when one is not"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/SOLID-BY-DEFAULT"
-    needs: []
-    locks: [story-night-5, job-solids]
-    details: "docs/board/cards/SOLID-BY-DEFAULT.md"
 
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
@@ -1071,7 +1058,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-TWO-PLAYER (built on codex/RAIDER-RUN-LOADOUT)"
     needs: [RAIDER-RUN-LOADOUT]
     locks: [arcade-raider-run]
@@ -1097,8 +1084,9 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [LANE-TIER-LONG-SUITES]
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-GAPS"
+    needs: []
     locks: []
     details: "docs/board/cards/LAPTOP-TURNS-GAPS.md"
 
@@ -1127,6 +1115,69 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK.md"
+
+  - id: SOUND-CUE-SHEET
+    title: "Sound with a clear role: a cue sheet for the arcade games and Five Cold Nights, then the code-made sounds built and measured"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Sound, on branch lane/SOUND-CUE-SHEET"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SOUND-CUE-SHEET.md"
+
+  - id: WALK-SOLIDS-REST
+    title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WALK-SOLIDS-REST.md"
+
+  - id: RAIDER-RUN-TWO-PLAYER-CARDS
+    title: "Raider Run: a second driver starts with his own cards, so held cards are not doubled when player 2 joins"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RAIDER-RUN-TWO-PLAYER]
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
+
+  - id: BOARD-SWEEP
+    title: "Sort every open card on the board: keep, done already, replaced, gone from the game, or a quiet claim"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Board sweep, on branch lane/BOARD-SWEEP"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BOARD-SWEEP.md"
+
+  - id: DAY-3-BURN-WAIT-SHOWN
+    title: "Day 3's bridge fight: show that the flamethrower is recharging while Bess's gas drains; the burnt heaps; a wrecked rider on the deck"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1186,7 +1237,8 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ART-DOCS-TIDY"
     needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"

@@ -13,3 +13,9 @@ but many heavy jobs ran without a turn, so rule 7's count held only for sessions
 
 Lines on checkouts from before batch 37 have no hook at all; the Director tells them to merge integration. Checks:
 `test-laptop-turn`, `test-test-runner`, the suites of any tool changed, the guards and the build.
+
+## Added by the Director (10 December 2026)
+
+4. A booking waited for a minute or so before its start was refused twice with "there is no request 14" while `status`
+   listed booking 14; a later `wait --booking 14` took it. A booking must be takeable from the moment it is listed.
+5. The schedule wipe mend (`lane/LAPTOP-TURNS-WIPE`, merged at ab255b02f) is already in; this card keeps its checks.
