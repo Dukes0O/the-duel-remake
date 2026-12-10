@@ -991,6 +991,19 @@ tasks:
     locks: []
     details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
 
+  - id: BOARD-SLIM
+    title: "Move the 900 closed card ids out of board.yaml and print the board one short line a card"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BOARD-SLIM"
+    needs: []
+    locks: [tools-saves]
+    details: "docs/board/cards/BOARD-SLIM.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
