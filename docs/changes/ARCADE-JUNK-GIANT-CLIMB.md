@@ -1,0 +1,93 @@
+# ARCADE-JUNK-GIANT-CLIMB: climb the edges, cross on the roof, punch from the building's side, teach the keys
+
+Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-climb/round-1.jpg`, the punches close
+at full size in `look-1.jpg`, notes in `round-1-review.md`.
+
+Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-CLIMB`, from `origin/integration/wasteland`
+7a5400b21, with integration a89a13d96 merged in. The card carries Kyle's notes from the play-test: the giant used only
+its left hand, climbed anywhere on a building's face and moved across it, no building fell in seven minutes, and
+nothing taught the keys. The design is settled on the card ("The design, settled").
+
+## What was built
+
+**Rules** (`arcade/games/junk-giant/rules.js`).
+
+- A building has two holds, one beside each edge (`holdsOf`; `MONSTER.edge` 8 points outside the side). Up takes hold
+  only within `MONSTER.cling` (10) of a hold, and sets him on it facing into the building (`holdAt`). In front of a
+  building's middle, up does nothing.
+- On a wall, left and right do nothing. At the top, up or a move into the building steps him onto the roof
+  (`roofEnds`, `roofHeight`). He walks along the roof; off either end, or with down, he climbs over onto that end's
+  hold. Jump leaps off a wall or a roof, away from the building's middle. Big Henny climbs the same way.
+- What a punch reaches (`punchTarget`): from a hold, the edge column's window at the fist's row, then the next column
+  in once that is a hole. From the roof, the top row under the fist on the side he faces, then the row below once
+  that is a hole. On the street, as before.
+- The first day's banner lasts up to eight seconds (`FIRST_BANNER_SECONDS`), and a punch after its first second
+  starts the day. Later days keep two.
+- The go counts holds taken (`stats.holds`) and roofs reached (`stats.roofs`) for the hints. The `harm` event names
+  its window, so the picture can flash at it. `towerAt` is gone; nothing used it any more.
+
+**The picture** (`monsters.js`, `scene.js`, `hud.js`).
+
+- The giant punches with the arm on the side he faces. At a left edge that is the arm on the screen's right, at a
+  right edge the arm on the screen's left; on the street, the same rule. From a roof he bends over and hammers down.
+- On a roof he stands on top of the building, a little back from its front, and is posed as on the street.
+- Breaking glass, dust and harm effects show at the window punched, wherever he punched from.
+- The first day's banner shows a keys card: PLAYER 1 and PLAYER 2 columns for MOVE, CLIMB, PUNCH and JUMP; a line
+  for a pad and a joystick (stick moves and climbs, A or the trigger punches, X or the thumb button jumps, from
+  `docs/ARCADE.md`); the rule in one line (CLIMB A BUILDING AT ITS EDGE, CROSS ON ITS ROOF. EAT PEOPLE AND FOOD TO
+  HEAL); and PUNCH TO START.
+- Hints on the first day only, each until it is done, in a panel at the foot of the screen: CLIMB A BUILDING AT ITS
+  EDGE (until a hold is taken), PUNCH THE WINDOWS IN (until a window is holed), and, while he hangs at the top of a
+  wall before he has stood on a roof, AT THE TOP, PRESS UP AGAIN.
+
+**The scripted player** (`tools/junk-giant-bot.mjs`) plays the new rules as a steady person would: from the holds,
+from the roof (the top two rows, any column) and from the street. It goes for guards first. It settles within five
+points of where it means to stand, because walking turns him.
+
+## Where the card's design notes changed
+
+- **The hand.** Kyle asked for the right hand on a left edge. He meant the hand nearest the building for a giant with
+  his back to the camera. Ours faces the camera three quarters on, from round 5, so his eyes and figure read, and the
+  hand nearest the building is his left. The rule built is "the arm on the building's side of the screen", which is
+  what Kyle described seeing. If Kyle wants the giant turned to face the wall, with his back to the camera and his
+  eyes hidden, that is a small change in `scene.js`.
+- **Difficulty.** Junk Giant has no Easy, Medium or Hard setting; its days grow harder. The times below are for
+  day 1, day 3 and day 6 in place of the three settings.
+- **The hints.** The second hint reads PUNCH THE WINDOWS IN and lasts until a window is holed, not until the first
+  punch, so a punch at the air does not end it. A third hint teaches stepping onto the roof, the one move the keys
+  card cannot show.
+- **Guards.** With the reach narrowed, the old scripted player died to window guards within a minute or two. The
+  game's numbers did not change. The guards were answerable, from an edge, the roof or the street, and a steady
+  player goes for them first.
+
+## How long a building takes
+
+The scripted player, its health kept up so only the time counts (40 goes each, `node tools/test-arcade-junk-giant.mjs`
+holds 20 of them):
+
+| Day | First building shaking (median) | Day cleared (median) |
+| --- | --- | --- |
+| 1 | 14 s | 50 s |
+| 3 | 16 s | 65 s |
+| 6 | 24 s | 120 s |
+
+The card's target was about 90 seconds on Medium. Day 1 is well inside it. Playing for real, with its health running
+down, the scripted player reaches day 3 in 59 of 100 goes (the suite holds 35 to 65), and its best score is 25,815
+(the suite holds under 60,000).
+
+## Checks
+
+The suite `tools/test-arcade-junk-giant.mjs` has 216 checks (174 before). New and rewritten:
+
+- Section 2: no hold away from an edge or in front of the middle; no sideways move or turn on a wall; up the left edge,
+  onto the roof, across and down the right edge; down and a move inward at the top; leaps off a wall and a roof.
+- Section 14: the reach from each hold, from the roof and from the street; the first day's longer banner and its skip.
+- Section 15: the first building down on days 1, 3 and 6, every go, day 1 under 90 s.
+- Section 16: the keys card at three window sizes and the hints in order.
+
+CHECKS_PENDING
+
+## What is left
+
+- A hand drive at the laptop: Kyle or Gratian climbs, crosses and brings a building down on day 1.
+- The headed `arcade-games` scene runs on the laptop at the merge.
