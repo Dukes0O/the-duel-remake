@@ -39,3 +39,8 @@ its valve. This keeps the older job intact while allowing repeatable weather rep
 Repeated outings on one banked night reset the cargo serial and clock. Pick: derive the next outing number from
 the existing trade journal and refund marks, then number that outing's choices. A refund receipt belongs to the
 outing, not its load serial. No new saved field is needed, and packing alone still writes nothing.
+
+The lane runner selected `test-night-1-easy.mjs` in its broad form. HOW_WE_WORK section 3 and CODEX_PLAYBOOK section 7
+reserve this long drive for the night unless the card names it; RADIO-WANTS does not. Stop only that lane process
+before the 20-minute job ceiling, retain the other passes and leave the drive to the night. Do not weaken its
+assertions or change runner policy in this card. Director follow-up: correct this long-suite classification.
