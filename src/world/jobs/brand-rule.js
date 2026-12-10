@@ -53,6 +53,7 @@ export const BRAND_RULE = Object.freeze({
   ashYieldDegrees: 60,
   ashBackStepShare: 0.5,
   alleyCellMetres: 2,
+  alleyFinerGrids: 2,
   alleySampleMetres: 0.25,
   alleyReachMetres: 0.5,
   alleyRepathMetres: 4,
