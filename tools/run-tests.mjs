@@ -7,94 +7,9 @@ import {parseAst} from 'rolldown/parseAst';
 
 export const PROJECT_ROOT=resolve(fileURLToPath(new URL('../',import.meta.url)));
 export const CORE_SUITE='src/test.js';
-// Preserve the established order during migration from package.json. New
-// tools/test-*.mjs files are discovered automatically and appended alphabetically;
-// adding a suite does not require editing this historical list or package.json.
-export const LEGACY_SUITE_ORDER=Object.freeze([
-  CORE_SUITE,
-  'tools/test-progression.mjs',
-  'tools/test-progression-integration.mjs',
-  'tools/test-terrain.mjs',
-  'tools/test-circuits.mjs',
-  'tools/test-shortcuts.mjs',
-  'tools/test-effects.mjs',
-  'tools/test-audio.mjs',
-  'tools/test-route-map.mjs',
-  'tools/test-arena-props.mjs',
-  'tools/test-rally-detail.mjs',
-  'tools/test-mountain-landscape.mjs',
-  'tools/test-ghost.mjs',
-  'tools/test-ghost-vehicle.mjs',
-  'tools/test-camera-clearance.mjs',
-  'tools/test-road-furniture.mjs',
-  'tools/test-prepared-surface.mjs',
-  'tools/test-terrain-style.mjs',
-  'tools/test-stunt-trial.mjs',
-  'tools/test-milestones.mjs',
-  'tools/test-paint-presets.mjs',
-  'tools/test-paint-integration.mjs',
-  'tools/test-vehicle-paint.mjs',
-  'tools/test-tunnel-detail.mjs',
-  'tools/test-npc-route.mjs',
-  'tools/test-police-route-reset.mjs',
-  'tools/test-route-variants.mjs',
-  'tools/test-route-variants-integration.mjs',
-  'tools/test-race-integrity.mjs',
-  'tools/test-desert-detail.mjs',
-  'tools/test-course-preview.mjs',
-  'tools/test-city-interiors.mjs',
-  'tools/test-vegetation-cells.mjs',
-  'tools/test-drift-scoring.mjs',
-  'tools/test-harbor-batches.mjs',
-  'tools/test-drift-trial.mjs',
-  'tools/test-drift-integration.mjs',
-  'tools/test-city-road-paint.mjs',
-  'tools/test-road-surface.mjs',
-  'tools/test-drift-leaderboard.mjs',
-  'tools/test-render-reuse.mjs',
-  'tools/test-landscape-cells.mjs',
-  'tools/test-city-skyline.mjs',
-  'tools/test-turn-sign-cells.mjs',
-  'tools/test-checkpoint-rush.mjs',
-  'tools/test-checkpoint-integration.mjs',
-  'tools/test-checkpoint-gates.mjs',
-  'tools/test-app-lifecycle.mjs',
-  'tools/test-chicken-pool.mjs',
-  'tools/test-polyline-index.mjs',
-  'tools/test-course-nearest.mjs',
-  'tools/test-shortcut-presets.mjs',
-  'tools/test-polyline-terrain-integration.mjs',
-  'tools/test-city-pavement.mjs',
-  'tools/test-city-decoration-placement.mjs',
-  'tools/test-city-parking.mjs',
-  'tools/test-city-parking-gameplay.mjs',
-  'tools/test-lighting-moods.mjs',
-  'tools/test-lighting-integration.mjs',
-  'tools/test-render-warmup.mjs',
-  'tools/test-render-readiness.mjs',
-  'tools/test-meadow-material.mjs',
-  'tools/test-completion-screen.mjs',
-  'tools/test-pine-material.mjs',
-  'tools/test-vehicle-grounding.mjs',
-  'tools/test-driving-rewards.mjs',
-  'tools/test-vehicle-assets.mjs',
-  'tools/test-classic-vehicles.mjs',
-  'tools/test-layout-archives.mjs',
-  'tools/test-police-fines.mjs',
-  'tools/test-busted-quit.mjs',
-  'tools/test-race-settings.mjs',
-  'tools/test-heritage-driving.mjs',
-  'tools/test-reverse.mjs',
-  'tools/test-reverse-presentation.mjs',
-  'tools/test-contact-damage.mjs',
-  'tools/test-npc-vehicle-damage.mjs',
-  'tools/test-cactus-fall.mjs',
-  'tools/test-jump-height.mjs',
-  'tools/test-jump-height-hud.mjs',
-]);
 
 const HELP=[
-  'Usage: node tools/run-tests.mjs [--list] [--filter NAME] [--jobs N] [--keep-going] [--tier lane|merge|full|wide|night] [--changed] [--since COMMIT] [--json]',
+  'Usage: node tools/run-tests.mjs [--list] [--filter NAME] [--jobs N] [--keep-going] [--tier lane|full|night] [--changed] [--since COMMIT] [--also SUITE] [--json]',
   '',
   'Each suite runs in its own Node process. Full tier splits the long campaign matrix into eight shards and the any-car instructor suite into four.',
   '  --list          Show the selected suites without running them.',
@@ -102,17 +17,16 @@ const HELP=[
   '                  Use "core" to select src/test.js.',
   '  --jobs N        Run up to N suites at once (1-32; default 1).',
   '  --keep-going    Run every selected suite after failures.',
-  '  --tier NAME     lane: near imports and reads of changed files, smoke and replay guards; merge: all short suites; full: all suites.',
+  '  --tier NAME     lane: near imports and reads of changed files, smoke and replay guards; full: all suites.',
   '  --changed       Select suites affected by Git changes and the smoke set.',
-  '                  wide: the partial night\'s pick, every suite that reaches a changed file at any depth, long suites included; needs --since.',
-  '                  night: the usual night pick (QA-NIGHT-TIME-LIMIT): the lane reach, plus the long suites that reach a changed file, the smoke set and the replay guards; needs --since.',
-  '  --since COMMIT  Compare lane, wide or night changes with a commit, including working-tree and untracked files.',
-  '  --also SUITE    Add a named suite (tools/test-x.mjs) to a lane, wide or night pick. Repeat for more; a name no suite has is an error.',
+  '                  night: the smoke set, the replay guards and what reaches the files changed since --since, long suites included; needs --since.',
+  '                         The usual night passes HEAD on a clean copy, so it runs the smoke set, the guards and what it names with --also.',
+  '  --since COMMIT  Compare lane or night changes with a commit, including working-tree and untracked files.',
+  '  --also SUITE    Add a named suite (tools/test-x.mjs) to a lane or night pick. Repeat for more; a name no suite has is an error.',
   '  --json          Emit one machine-readable result object, including captured suite output.',
   '  --help, -h      Show this help.',
   '',
-  'The lane tier implies --changed. --changed cannot narrow merge or full gates.',
-  'DUEL_SKIP_CAMPAIGNS still skips the direct campaign script for older workflows.'
+  'The lane tier implies --changed. --changed cannot narrow the full tier.'
 ].join('\n');
 
 export function parseArguments(args){
@@ -144,26 +58,24 @@ export function parseArguments(args){
       options.also.push(value.trim().replaceAll('\\','/'));
     }else if(argument==='--tier'||argument.startsWith('--tier=')){
       const value=argument==='--tier'?args[++index]:argument.slice('--tier='.length);
-      if(!['lane','merge','full','wide','night'].includes(value))throw Error('--tier requires lane, merge, full, wide or night.');
+      if(!['lane','full','night'].includes(value))throw Error('--tier requires lane, full or night.');
       options.tier=value;
     }else throw Error('Unknown argument: '+argument+'. Use --help for options.');
   }
-  if(options.since&&!['lane','wide','night'].includes(options.tier))throw Error('--since requires --tier lane, wide or night.');
-  if(['wide','night'].includes(options.tier)&&!options.since)throw Error('--tier '+options.tier+' requires --since COMMIT.');
-  if(options.changed&&['merge','full'].includes(options.tier))throw Error('--changed cannot narrow a merge or full tier.');
-  if(options.also.length&&!(options.changed||['lane','wide','night'].includes(options.tier)))
-    throw Error('--also requires a lane, wide or night pick; the other runs already hold every suite.');
+  if(options.since&&!['lane','night'].includes(options.tier))throw Error('--since requires --tier lane or night.');
+  if(options.tier==='night'&&!options.since)throw Error('--tier night requires --since COMMIT.');
+  if(options.changed&&options.tier==='full')throw Error('--changed cannot narrow the full tier.');
+  if(options.also.length&&!(options.changed||['lane','night'].includes(options.tier)))
+    throw Error('--also requires a lane or night pick; the other runs already hold every suite.');
   return options;
 }
 const isFile=path=>{try{return statSync(path).isFile();}catch{return false;}};
 export function discoverSuites({projectRoot=PROJECT_ROOT,readDirectory=readdirSync,hasFile=isFile}={}){
-  const missing=LEGACY_SUITE_ORDER.filter(suite=>!hasFile(join(projectRoot,suite)));
-  if(missing.length)throw Error(`Required test suites are missing: ${missing.join(', ')}`);
-  const known=new Set(LEGACY_SUITE_ORDER);
-  const extras=readDirectory(join(projectRoot,'tools'),{withFileTypes:true})
+  if(!hasFile(join(projectRoot,CORE_SUITE)))throw Error(`Required test suites are missing: ${CORE_SUITE}`);
+  const suites=readDirectory(join(projectRoot,'tools'),{withFileTypes:true})
     .filter(entry=>entry.isFile()&&/^test-.+\.mjs$/.test(entry.name))
-    .map(entry=>`tools/${entry.name}`).filter(suite=>!known.has(suite)).sort();
-  return [...LEGACY_SUITE_ORDER,...new Set(extras)];
+    .map(entry=>`tools/${entry.name}`).sort();
+  return [CORE_SUITE,...new Set(suites)];
 }
 
 export function selectSuites(suites,filters=[]){
@@ -173,31 +85,6 @@ export function selectSuites(suites,filters=[]){
 }
 
 const seconds=milliseconds=>`${(milliseconds/1000).toFixed(2)}s`;
-export function runSuites(suites,{cwd=PROJECT_ROOT,spawn=spawnSync,execPath=process.execPath,env=process.env,
-  log=console.log,error=console.error,now=()=>performance.now()}={}){
-  const started=now(),results=[];let exitCode=0,failed=null;
-  if(!suites.length){error('No test suites selected.');return {exitCode:2,passed:0,failed:null,total:0,durationMs:0,results};}
-  for(const [index,suite]of suites.entries()){
-    log(`\n[${index+1}/${suites.length}] ${suite}`);
-    const suiteStarted=now();let child;
-    try{child=spawn(execPath,[join(cwd,suite)],{cwd,env,stdio:'inherit',shell:false,windowsHide:true});}
-    catch(cause){child={error:cause,status:null};}
-    const durationMs=Math.max(0,now()-suiteStarted),passed=child.status===0&&!child.error&&!child.signal;
-    const code=passed?0:Number.isInteger(child.status)&&child.status>0?child.status:1;
-    results.push({suite,passed,exitCode:code,durationMs,signal:child.signal||null});
-    if(passed)log(`PASS ${suite} (${seconds(durationMs)})`);
-    else{
-      exitCode=code;failed=suite;
-      const reason=child.error?.message||(child.signal?`signal ${child.signal}`:`exit ${code}`);
-      error(`FAIL ${suite} (${seconds(durationMs)}; ${reason})`);break;
-    }
-  }
-  const durationMs=Math.max(0,now()-started),passed=results.filter(result=>result.passed).length;
-  if(failed)error(`Stopped after ${seconds(durationMs)}: ${passed} passed, 1 failed, ${suites.length-results.length} not run.`);
-  else log(`\nPassed ${passed}/${suites.length} suites in ${seconds(durationMs)}.`);
-  return {exitCode,passed,failed,total:suites.length,durationMs,results};
-}
-
 export const CAMPAIGN_SUITE='tools/test-campaigns.mjs';
 export const CAMPAIGN_SHARDS=8;
 export const INSTRUCTOR_SUITE='tools/test-lesson-instructor-any-car.mjs';
@@ -222,7 +109,7 @@ export const LANE_GUARDS=Object.freeze([
 // explicit: importing a browser/balance helper does not make a pure test heavy.
 export const NIGHT_ONLY_SUITES=Object.freeze([
   // QA-CHECKS-BY-CARD (16 November 2026): suites taking at least three minutes.
-  'tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs',
+  'tools/test-run-gas-medium.mjs',
   'tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
   'tools/test-audio-crash-peak.mjs',
   'tools/test-convoy-tanker-art.mjs',
@@ -527,13 +414,12 @@ export function wideSuitesForChanges(suites,paths,{dependencyCache=new Map(),gra
 export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[],also=[]}={}){
   let selected;
   // QA-NIGHT-TIME-LIMIT: the night tier picks the way a lane does (see suitesForChanges) and keeps the long suites it picks.
-  const wide=tier==='wide'||tier==='night';
-  if(tier==='lane'||changed||wide){
+  const night=tier==='night';
+  if(tier==='lane'||changed||night){
     const selectedNames=new Set([...SMOKE_SUITES,...LANE_GUARDS,...affected]);
     // The night runs its long suites too; a lane leaves them to the night.
-    selected=suites.filter(suite=>selectedNames.has(suite)&&(wide||!NIGHT_ONLY_SUITES.includes(suite)));
+    selected=suites.filter(suite=>selectedNames.has(suite)&&(night||!NIGHT_ONLY_SUITES.includes(suite)));
   }else selected=[...suites];
-  if(tier==='merge')selected=selected.filter(suite=>suite!==CAMPAIGN_SUITE);
   if(filters.length)selected=selectSuites(selected,filters);
   // A suite named with --also joins the pick in its usual place, whatever the filters and the night-only list say.
   if(also.length){const named=new Set([...selected,...also]);selected=suites.filter(suite=>named.has(suite));}
@@ -541,7 +427,7 @@ export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[
   const shards=(suite,count)=>Array.from({length:count},(_,index)=>({
     suite,label:suite+' ['+(index+1)+'/'+count+']',args:['--shard='+(index+1)+'/'+count]
   }));
-  const sampled=(tier==='lane'||changed)&&!wide;
+  const sampled=(tier==='lane'||changed)&&!night;
   return selected.flatMap(suite=>suite===CAMPAIGN_SUITE?shards(suite,CAMPAIGN_SHARDS)
     // Every instructor car runs as parallel shards; lane plans sample two cars in one run.
     :suite===INSTRUCTOR_SUITE&&!sampled?shards(suite,INSTRUCTOR_SHARDS)
@@ -606,7 +492,7 @@ export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=proce
 }
 
 export async function main(args=process.argv.slice(2),{discover=discoverSuites,run=runSuitesConcurrent,
-  getChanges=changedFiles,affected=suitesForChanges,wideAffected=wideSuitesForChanges,
+  getChanges=changedFiles,affected=suitesForChanges,
   log=console.log,error=console.error,projectRoot,now=()=>new Date()}={}){
   let options;
   try{
@@ -616,15 +502,14 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     const suites=discover({projectRoot:root});
     const unknown=options.also.filter(suite=>!suites.includes(suite));
     if(unknown.length)throw Error('--also names no suite: '+unknown.join(', ')+'.');
-    const wide=options.tier==='wide';
-    const paths=options.tier==='lane'||options.changed||wide||options.tier==='night'?getChanges({cwd:root,since:options.since}):[];
+    const paths=options.tier==='lane'||options.changed||options.tier==='night'?getChanges({cwd:root,since:options.since}):[];
     const dependencyCache=new Map(),graphCache=new Map();
-    const impacted=paths.length?(wide?wideAffected:affected)(suites,paths,{projectRoot:root,dependencyCache,graphCache}):[];
+    const impacted=paths.length?affected(suites,paths,{projectRoot:root,dependencyCache,graphCache}):[];
     if(impacted.unmapped?.length&&!options.json)
       log('No suite imports or reads '+impacted.unmapped.join(', ')+'; the night full tier covers it.');
     const plan=selectPlan(suites,{...options,affected:impacted});
     const deferred=[];
-    if((options.tier==='lane'||options.changed)&&!wide){
+    if(options.tier==='lane'||options.changed&&options.tier!=='night'){
       const candidates=selectSuites(suites.filter(suite=>NIGHT_ONLY_SUITES.includes(suite)&&impacted.includes(suite)&&
         !options.also.includes(suite)),options.filters);
       for(const suite of candidates){

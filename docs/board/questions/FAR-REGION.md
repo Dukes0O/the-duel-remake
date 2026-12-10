@@ -26,4 +26,5 @@ Pick 1 stands: the valley's open meadow goes back to a 4 m ground, with 2 m kept
 **Answered** (the director, 9 December 2026): pick 1 stands. Slice 5 keeps 2 m ground where it shows detail and goes
 back to 4 m on the open meadow, with no cracks where the two meet; the note gives the triangles per frame before and
 after, and the look sets each valley picture beside round 4's. Then the reeds sway (3); other cars in a bore (2) only if
-it is small. Done in slice 5 (pick 1) and slice 6 (3, and 2 if small).
+it is small. Done in slice 5 (pick 1) and slice 6 (3, and 2 if small). Item 2 was not
+small and stays under What is left in the change note.

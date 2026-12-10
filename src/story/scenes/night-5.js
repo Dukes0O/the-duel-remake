@@ -35,6 +35,7 @@ export function night5Gate(state) {
   const {ledger, bo} = state;
   const embers = ledger.stocks.embers;
   return {
+    actionsFirst: true,
     lines: [
       boy("I'm not a raider, and I haven't got anything on me. Look."),
       boy("My dad is Clinker. He's lying on the bridge and he can't get up. He's cold right through, and he keeps saying he's fine."),

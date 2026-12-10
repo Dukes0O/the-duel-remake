@@ -11,7 +11,7 @@ import {createScablandsDrawnFeet} from '../src/world/scablands-drawn-feet.js';
 import {NEAR_GROUND} from '../src/world/near-ground.js';
 import {createGroundTunnels} from '../src/world/ground-tunnels.js';
 import {HOT_DELIVERY_WAYS, routeFor, sampleLine} from '../src/world/scablands-ways.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {RIVER_LAND} from '../src/world/scablands-regions.js';
 import {ROAD_NET} from '../src/world/scablands-road.js';
 import {LAND} from '../src/world/scablands-names.js';

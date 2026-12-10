@@ -17,7 +17,7 @@ import {newHome} from '../../src/world/open/home-rule.js';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-const FLAGS = 'hidden-road,story-everburn,story-choices,home-ground,scablands-radio';
+const FLAGS = 'hidden-road,scablands-runs,story-choices,home-ground,scablands-radio';
 
 // The ground with a finished shed and thirty eggs, staged in node from the page's memory-only profile and handed back.
 async function stageHome(context) {

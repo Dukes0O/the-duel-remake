@@ -4,6 +4,8 @@ import {join} from 'node:path';
 import {wavFromPcm} from './audio-race.mjs';
 import {ffmpeg} from '../audio/codec.mjs';
 
+// The player's car is found through its fitted kit: src/armor-kit-meshes.js numbers each kit by actor, 0 the player.
+const PLAYER_KIT = "(()=>{let kit;window.__render.scene.traverse(node=>{if(node.userData.kitActor===0)kit=node;});return kit;})()";
 const cars = ['viper_proto', 'falcone_f42'];
 const views = ['side', 'three-quarter', 'top'];
 
@@ -78,12 +80,12 @@ async function prepare(context, quality, key) {
   })()`);
   await context.waitFor(`(() => {const r=window.__render,app=window.__qaApp;
     app.onFrame?.(app.duel.state,0);r.renderFrame();
-    const car=r.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
+    const car=${PLAYER_KIT}?.parent?.parent;
     return car?.userData.vehicleKey===${JSON.stringify(key)}&&!!car.getObjectByName('chrome-crown-spikes')&&
       document.querySelector('#view3d')?.dataset.vehicleAsset==='ready'&&document.querySelector('#renderer-loading')?.hidden;
   })()`, 'actual authored Crown parts', 60000);
   return context.evaluate(`(() => {
-    const app=window.__qaApp,r=window.__render,d=app.duel,car=r.scene.getObjectByName('armor-kit-0-front').parent.parent;
+    const app=window.__qaApp,r=window.__render,d=app.duel,car=${PLAYER_KIT}.parent.parent;
     const seen=n=>{for(let p=n;p;p=p.parent)if(!p.visible)return false;return !!n;};
     const equipped=d.state.combatArmorKit;
     if(d.state.combatRoofLook!=='chrome-crown')throw Error('Native Crown option not forwarded');
@@ -115,7 +117,7 @@ async function prepare(context, quality, key) {
 
 async function capture(context, quality, key, view) {
   await context.evaluate(`(() => {
-    const app=window.__qaApp,r=window.__render,car=r.scene.getObjectByName('armor-kit-0-front').parent.parent;
+    const app=window.__qaApp,r=window.__render,car=${PLAYER_KIT}.parent.parent;
     car.updateMatrixWorld(true);const points=[],low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
     car.traverseVisible(n=>{const a=n.geometry?.attributes?.position;if(!a)return;
       for(let i=0;i<a.count;i++){const p=car.position.clone().fromBufferAttribute(a,i).applyMatrix4(n.matrixWorld);

@@ -61,7 +61,7 @@ const PICTURES = [
 
 export async function run(c) {
   await c.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await c.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-runs&harness=look-furnace-chase');
+  await c.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards&harness=look-furnace-chase');
   await c.waitFor('window.__qaApp?.duel.state.status==="menu"', 'menu', 90000);
   const ember = `a.profile={...a.profile,wasteland:{...a.profile.wasteland,version:1,discoveredGate:true},story:{...a.profile.story,ember:{...(a.profile.story?.ember||{}),read:true,jobs:${SIX},feud:4,runs:3}}};a.cpuDifficulty='medium';a._saveProfile();`;
   await c.evaluate(`(()=>{const a=window.__qaApp;if(!window.name.startsWith('__duel_qa_tab_v2:'))throw Error('memory-only storage missing');a.audio.setMuted?.(true);${ember}})()`);
@@ -69,9 +69,7 @@ export async function run(c) {
   await click(c, '#wasteland-visit');
   await c.waitFor('window.__qaApp?.isYardHomeActive?.()', 'yard', 90000);
   await c.evaluate(`(()=>{const a=window.__qaApp;${ember}})()`);
-  await click(c, '[data-action="yard-cards"]');
-  await c.waitFor('document.querySelector("[data-ember-run=\\"boneyard\\"]")', 'the battle on the wall');
-  await click(c, '[data-ember-run="boneyard"]');
+  if (!await c.evaluate("window.__qaApp.gasRun('boneyard')")) throw Error('The battle did not start.');
   await c.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job"&&window.__qaApp.duel.state.status==="racing"', 'the battle racing', 120000);
   await c.waitFor(`(()=>{let root=null;window.__render.scene.traverse(n=>{if(n.name==='The Scablands')root=n;});return root?.userData.assetStatus==='ready';})()`, 'the Scablands art', 120000);
   // Big Bess is put 30 m short of where the furnace comes out (as field-battle does), and the game runs until it is out.

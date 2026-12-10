@@ -76,24 +76,7 @@ After either, the story map's choice stands: make peace, or drive them off.
 
 ## 5. What this changes in the Everburn, the story being finished now
 
-> **Retired.** Kyle rejected this fixed route on 18 November 2026 and on 8 December asked for its jobs to be removed
-> (card `RETIRED-EVERBURN-REMOVE`). The current story is `docs/story/five-cold-nights.md`; its section 6 lists the
-> parts it reuses.
-
-The six jobs stay. Three small changes make Old Smoke pass the three rules.
-
-1. **He is seen earlier.** Job 1: the furnace on the skyline beside the smoke. Job 3: the thief is carrying the
-   bellows to it, and it rolls out of the Boneyard's far end as the thief is caught. Job 4: it paces Big Bess along a
-   ridge for the middle of the run and turns away at the safe road. These are sightings only, with lines Cinder
-   already nearly has.
-2. **The last fight is a run at Tin Town, not a loop.** When the well's defence holds, Old Smoke gives up the well
-   and drives for the forge the player lit in job 2: "If I can't have the fire, nobody has it." The same three grounds
-   and three doors: the open flats (left door), the Boneyard (right door), then the road to Tin Town (rear door). Ash
-   Men ride beside the furnace on each stretch. If a door is still shut when the furnace reaches Tin Town's gate, the
-   gate burns (the town repairs it) and Old Smoke turns back for the well with the player behind him. The fight ends,
-   as written, when the third door breaks and the furnace rolls into the well.
-3. **Bess comes back.** After the story, the Everburn's gas goes to Tin Town in Big Bess as the first recurring run,
-   through what is left of the Ash Men, whose feud starts at Raiding.
+Kyle rejected the fixed six-job route and it was removed on 8 December 2026. The current story is `docs/story/five-cold-nights.md`; the parts it reuses are listed in its section 6.
 
 ## 6. Art follows play
 

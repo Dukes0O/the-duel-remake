@@ -1,0 +1,13 @@
+# BOWL-SHOW-3-FINISH, fireworks and sign (Claude, 9 December 2026)
+
+`round-5.jpg` is the sky at 2 s with the blue burst and at 3 s with the green burst, each with the big screen enlarged beside it, then the late show and the results card. Chase camera, test panel and badge hidden.
+
+**Verdict: the lettering reads in the brightest burst.** The slab was two things. The sign's metal frame and its picture stood at exactly the same depth, so the burst's light on the frame fought the lettering and the picture broke into stripes; the picture now stands a little in front. And the picture is now drawn after the fireworks and only tinted towards the burst's colour (never made brighter), so in the 2 s frame the lettering is gold on a dark blue face with a blue rim, and in the 3 s frame it is the same on a dark green face with a green rim.
+
+**Green bursts:** the green shells are now bigger (1.7 times) and 12 m nearer the camera, and fly 5 degrees higher so the sign is not in front of them. In the 3 s frame the green burst is now about the size of the white one at its right, and clear of the sign. It is still the smaller of the colours at the far edge of the picture, since green is a ring.
+
+**Frame time with eight trucks: not measured.** It needs Performance on the HDMI Dell alone, which I cannot switch to from this session, and the scene cannot stage eight trucks (a night has up to five). The headless scene reports a mean near 17.6 ms with two trucks, but that run is tied to the screen's 60 Hz refresh, so it says little. No particle counts were cut. This stays on the card.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: billboard 5/5, green bursts 4/5, launch flame 4/5, hit-truck smoke 4/5. The billboard now stays readable: gold "THE BOWL" lettering on a dark face that is only tinted blue or green, with the frame glowing the burst's colour. The green burst is now as large as the white one and clear of the sign. The flat launch triangle is gone, and the missile leaves the tube with a soft glow. The pale sheet by the hit truck is gone. One faint pale streak is left at the lower left of the 0.6 s fireball crop, and it is too small to matter. One note, which does not hold the merge: the green burst lights the crowd and the floor much harder than the other colours do. The crowd's mean colour is (98, 145, 93) at 3 s against (66, 65, 81) for blue at 2 s, and the arena floor turns green. Merge, and the card's look work is done. The frame time with eight trucks is still unmeasured. It needs Kyle's frame check setup (the HDMI Dell alone, on Performance), so it belongs with the frame check, not with another look round.

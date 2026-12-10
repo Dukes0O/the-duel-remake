@@ -75,7 +75,6 @@ const PLACES = new Map(Object.entries({
   'style.css|.test-driver': 'not-play',
   'style.css|#overlay > .controls-help': 'opened',
   'world/world-hud.css|.world-hud-line': 'top',
-  'world/world-hud.css|.world-hud-line.is-long-cold': 'top',
   'world/world-hud.css|.world-hud-map': 'opened',
   'world/world-hud.css|.world-hud-name': 'choice',
   'world/world-hud.css|.mission-pocket': 'top',

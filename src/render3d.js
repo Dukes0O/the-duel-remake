@@ -1,5 +1,5 @@
 import {promptControlOptions} from './controls-help.js';
-import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
+import {scablandsActorFeet, scablandsActorHeightAt, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
@@ -92,7 +92,6 @@ import { updateArenaTells, updateArenaMarkers } from './arena/arena-tell-view.js
 import { ARENA_FEEL } from './arena/arena-brains.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createWorkVehicleView} from './vehicles/view/work-vehicle-view.js'; // TOWN-VEHICLES
-import {createTownJobThingsView} from './town/view/town-job-things-view.js'; // TOWN-JOBS-2-LOOK
 import {createTankerModel} from './arena/tanker-model.js';
 import {trackSnapshotPose, SNAPSHOT_FOV, buildTrackDossier} from './track-analysis.js';
 import {referenceLap} from './reference-laps.js';
@@ -504,7 +503,6 @@ export function attachRenderer(host, app) {
   // load (SALT-MILE-AND-TOLL: Nan's Rattler at the toll while `wasteland-cars` is off).
   const jobVehicleLook = actor => {const key=vehicleLook(actor,actor.renderCar);return vehicleAssets.source(key)?key:'falcone_heritage';};
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
-  const townJobThings=createTownJobThingsView(); // TOWN-JOBS-2-LOOK: the wrecks, fence bundles and towed van of a town job
   function prepareVehicle(key,{retry=false,finish}={}) {
     if(disposed)return false;
     let status=vehicleAssets.status(key,{finish});
@@ -782,6 +780,11 @@ export function attachRenderer(host, app) {
     const selectedCar=(menu&&app.menuCar)||st.car,carKey=Object.hasOwn(CARS,selectedCar)?selectedCar:'falcone_f42';
     const selectedFinish=app.getPaintPreset?.(carKey,{menu})?.id;
     const modelFinish=carKey==='falcone_sirena'&&app._switches?.().enabled('lab')===true&&selectedFinish==='sea-wreck'?'sea-wreck':null;
+    // Start each armour kit file loading now: the gates below can hold the first fight frame for most of the countdown.
+    // A convoy's rival is the tanker, which wears no kit.
+    if(!menu)combatScene.preloadArmorKits(app.duel,[carKey,
+      st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid'?null:vehicleLook(st.rival,st.rival?.car)||carKey,
+      ...(st.opponents||[]).slice(1).map(opponent=>vehicleLook(opponent,opponent.car))]);
     if(!prepareVehicle(carKey,{finish:modelFinish})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!prepareKitWorld(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     const selectedRoof=app.getRoofLook?.(carKey,{menu})??null;
@@ -1346,7 +1349,7 @@ export function attachRenderer(host, app) {
       if(driver&&actor.empty===true){driver.visible=false;entry.mesh.userData.emptyHidden=true;}
       else if(driver&&entry.mesh.userData.emptyHidden){driver.visible=true;entry.mesh.userData.emptyHidden=false;}}
       actorMeshes.set(actor,entry.mesh);
-      placeWorldJobVehicle(entry.mesh,actor,course,st.s);
+      placeWorldJobVehicle(entry.mesh,actor,course,st.s,course.def?.scablands?scablandsActorHeightAt:null);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh,undefined,ON_TYRES);
       entry.mesh.userData.updateWorldRide?.(drawnGround);
       // DAY-3-SCOUT: a bike whose rider was thrown falls on its side (its roll about its own length).
@@ -1591,7 +1594,6 @@ export function attachRenderer(host, app) {
       if(!warmup.canDraw(warmupKey)){rearView.hide();frameMetrics.suspend();adaptiveResolution.reset();return;}
     }
     if(workVehicleView.update({scene,player,camera,state:st,flags:app._switches?.()??app.duel.featureFlags})){sceneRevision++;ambientShading.refresh();}
-    if(townJobThings.update({scene,player,state:st,flags:app._switches?.()??app.duel.featureFlags})){sceneRevision++;ambientShading.refresh();}
     renderer.info.autoReset=false;renderer.info.reset();
     const updateEnded=phaseProbe?phaseProbe.now():0;
     const loadingFrame=firstWorldFrame||metricsChanged;

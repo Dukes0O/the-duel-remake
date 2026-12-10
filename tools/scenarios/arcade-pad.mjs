@@ -36,7 +36,7 @@ export async function run(context) {
     window.__pretendPads.axis('standard', index, value), index, value));
   const tap = async (index, ms = 900) => { await button(index, true); await sleep(ms); await button(index, false); await sleep(ms); };
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,tin-town-arcade,arcade-preview&harness=arcade-pad');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,tin-town-arcade,arcade-preview&harness=arcade-pad');
   await context.waitFor(forge('ready'), 'menu', 90000);
   const setupOff = await context.evaluate("window.__qaApp._switches().enabled('controls-setup') === false");
   if (!setupOff) throw Error('This scene plays with the controls setup off.');

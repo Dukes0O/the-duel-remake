@@ -126,9 +126,9 @@ export function ledgerReplayMarkup({differences, confirming, issue, discoveryPen
 
 // STORY-NIGHT-2-FLOW: the end of a night in the world. One line of what people remember at the top of the screen and a
 // Continue at the foot; the dawn over the hearth stays in view between them.
-export function night2DawnMarkup({remembered, issue = '', page, retry = false}, escapeHTML) {
+export function night2DawnMarkup({remembered, issue = '', page, retry = false, night}, escapeHTML) {
   // DAY-3-SCREENS: every dawn that shows the page has its paper panel, as Night 1's always had.
-  return '<section class="story-dawn' + (page ? ' story-dawn-page' : '') + (page?.night === 1 ? ' night-one-dawn' : '') +
+  return '<section class="story-dawn' + (page ? ' story-dawn-page' : '') + (page?.night === 1 ? ' night-one-dawn' : '') + (page && night === 5 ? ' night-five-dawn' : '') +
     '" aria-label="Dawn">' +
     (page ? ledgerPageMarkup(page, escapeHTML) : '') +
     (remembered ? '<p class="story-dawn-note" role="status">' + escapeHTML(remembered) + '</p>' : '') +

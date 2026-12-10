@@ -76,8 +76,6 @@ export const FEATURE_STATES = Object.freeze({
   'controls-setup': 'dev',
   'control-courses': 'dev',
   belt: 'dev',
-  // Everburn story screens and Scablands jobs, retired. Off for players since 14 November 2026; on 8 December 2026 Kyle asked for the jobs to be removed (docs/board/cards/RETIRED-EVERBURN-REMOVE.md). The current story is docs/story/five-cold-nights.md.
-  'story-everburn': 'dev',
   'road-riders': 'dev',
   // Five Cold Nights and the shared Wasteland ledger.
   'story-choices': 'dev', 'story-day-3': 'dev', 'story-day-4': 'dev', 'story-night-5': 'dev',
@@ -85,7 +83,7 @@ export const FEATURE_STATES = Object.freeze({
   'mission-board': 'dev',
   'save-points': 'dev',
   'people-harm': 'dev',
-  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run and the Ash Men's feud. Today it is reached through the retired Everburn and needs story-everburn; the gas run stays when those jobs go. Off for players since 14 November 2026.
+  // RUN-GAS (docs/board/cards/RUN-GAS.md): the gas run once Everburn job 6 is won in the save, and the Ash Men's feud. It also holds the Wasteland jobs' own sounds and lets a job outside the chapters start (the Everburn's own switch, story-everburn, went with the Everburn on 8 December 2026). Off for players since 14 November 2026.
   'scablands-runs': 'dev',
   // SCABLANDS-LAND, "Kyle on realism": the realism trial on the Scablands (light and air first, then photographed surfaces, then things at every size). Off in the game.
   'scablands-realism': 'dev',
@@ -101,7 +99,9 @@ export const FEATURE_STATES = Object.freeze({
   // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
   // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
   'far-side-open': 'dev',
-  // The stand-alone town screen (docs/WASTELAND_TOWN.md), which has ended: only the screen still reads this switch.
+  // The stand-alone town screen (docs/WASTELAND_TOWN.md) is gone (TOWN-SCREEN-REMOVE). This switch still gates the parts that
+  // had no switch of their own: the lent job vehicle (jobForRun), the outposts and Vane site walks, the town trucks' models and
+  // the town's sound cues. It goes when each of them has its own.
   'wasteland-town': 'dev',
   // TOWN-SWITCH-SPLIT: the garage's Wasteland paint finishes, bought with scrap. They had the town's switch before.
   'wasteland-paints': 'dev',

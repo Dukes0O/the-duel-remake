@@ -224,7 +224,8 @@ FAC-01, FAC-06 and FAC-07 can start at once. FAC-04 and FAC-05 need the
 - **FAC-02 Merge on green (Codex, OPS).** Change AGENTS and the playbook to
   drop the re-run on a conflict-free merge and the one-at-a-time queue wait.
   Integrator script merges, runs the janitor and writes the run-log line from
-  the test result. Acceptance: two green lanes merge within five minutes.
+  the test result. Acceptance: two green lanes merge within five minutes. (That script was removed in December 2026;
+  `docs/HOW_WE_WORK.md` section 4 describes the merge.)
 - **FAC-03 The full check (Codex, TOOL).** `tools/full-check.mjs`: full tier
   `--jobs 4`, frame check (both qualities, busiest view, eight cars),
   combat balance (`--check`, current rules), browser scenarios; writes
@@ -323,3 +324,8 @@ or queue exists.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is
 `docs/HOW_WE_WORK.md` section 6 (rule 19).
+
+The factory's status for Kyle's Command Center is `node tools/factory-status.mjs` (FACTORY-STATUS-FEED). It reads the board, 
+the staff roster, the run log, the switches, the bulletin and the hand-back branches, writes nothing, and prints one JSON 
+document in under five seconds. Its output is never committed: the repository is public. It does not fetch, so the reader 
+that runs it fetches `origin` first when it wants fresh branches.
