@@ -2670,6 +2670,50 @@ export function recoverDay3Road(duel) {
   return true;
 }
 
+// NIGHT-5-BRIDGE-WEDGE: R on one of Night 5's roads puts the car back on the road at the last marker it drove, facing along the road to the next,
+// upright and at rest. Before the first marker it is the first marker's place; on the road battle (Bess's route, no markers of its own) it is the
+// nearest point of her route to the car. Its armour is kept as it was. Offered after six seconds with the accelerator held and the car under 8 km/h (a stuck car creeps at 0 to 4).
+export const NIGHT_5_RECOVER = Object.freeze({slowKmh: 8, stillSeconds: 6});
+const night5Road = step => step?.kind === 'night-5-road' || step?.kind === 'night-5-escape' || step?.id === 'last-road';
+export function night5RecoverPlace(step, stepState, car) {
+  const path = (step.path ?? []).map(point => point.position ?? point);
+  if (path.length < 2) return null;
+  let index;
+  if (step.kind === 'night-5-road' || step.kind === 'night-5-escape') index = Math.max(0, Math.min(path.length - 1, (stepState?.reached ?? 0) - 1));
+  else {
+    let best = Infinity;
+    path.forEach((point, i) => { const d = Math.hypot(point.x - car.x, point.z - car.z); if (d < best) { best = d; index = i; } });
+  }
+  const here = path[index], to = path[Math.min(path.length - 1, index + 1)], from = to === here ? path[index - 1] : here;
+  return {x: here.x, z: here.z, heading: Math.atan2(to.x - from.x, to.z - from.z)};
+}
+export function recoverNight5Road(duel) {
+  const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
+  if (!world || !night5Road(step) || state.onFoot || state.paused || state.status !== 'racing' || state.combatWrecking) return false;
+  const place = night5RecoverPlace(step, world.job.stepState, position(duel, state));
+  if (!place) return false;
+  placeNight1Car(duel, place);
+  Object.assign(state, {knock: null, pushVelocity: 0, crashSpin: 0});
+  world.lastKmh = 0;
+  world.riderHitKmh = world.riderContactShedKmh = 0;
+  world.carContacts = [];
+  world.night5Still = null;
+  world.night5Lost = false;
+  syncJobCarSolids(world);
+  duel._callout('You are back on the road at the last marker, facing the way on.', 2);
+  night2Cue(duel, 'gate.latch');
+  duel.emit({recovered: true});
+  return true;
+}
+function watchNight5Car(duel, worldJob, dt) {
+  const state = duel.state, step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (!night5Road(step) || state.onFoot) { worldJob.night5Still = null; worldJob.night5Lost = false; return; }
+  const driving = (state.input?.throttle ?? 0) > 0, slow = Math.abs(state.speedMph || 0) * 1.609344 < NIGHT_5_RECOVER.slowKmh;
+  const still = worldJob.night5Still ??= {seconds: 0};
+  if (driving && slow) still.seconds += Math.max(0, dt); else still.seconds = 0;
+  worldJob.night5Lost = still.seconds >= NIGHT_5_RECOVER.stillSeconds;
+}
+
 // Whether the road's line offers the recover key: the car is down in the channel below the deck, far from Bess's road,
 // or has not moved 2 m in six seconds with the accelerator held. The brake is left out: a car held on the brake behind
 // Bess at an ash bank is waiting, not stuck.
@@ -3644,6 +3688,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     worldJob.actors = worldJob.actors.filter(actor => !actor.missionDeparted);
   updateJobActors(duel, worldJob, dt);
   watchDay3Car(duel, worldJob, dt);
+  watchNight5Car(duel, worldJob, dt);
   if (next.stepIndex !== previousStep) {
     worldJob.clearedWaves = [];
     // EVERBURN-PLAY-FIXES: when a defence ends the raiders still standing are removed, so none is left piled at the well.
