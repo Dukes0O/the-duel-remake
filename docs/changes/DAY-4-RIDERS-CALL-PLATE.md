@@ -25,3 +25,14 @@ Lane tier since the card's base with `test-day-4` and `test-review-evidence` add
 `test-full-check` (needs `pwsh`, missing in the cloud container). The four guards (`core`, `test-replays`, `test-combat-replays`,
 `test-world-composition`) and `npm run build` pass with current `integration/wasteland` merged in. Left to the night:
 `test-convoy-tanker-art` (picked by the style sheet).
+
+## The ember that read 29 before the surround and 73 after the breakout
+
+Meant, not a fault. The pot holds two lumps, and the ember bar shows only the lump that is burning (`src/world/jobs/night-1-rule.js`, the
+pot rule: when its heat reaches zero the lump is spent and the next is lit at a full 100, `pot.lumps--` then `heat += EMBER_RULE.start`).
+A bar at 29 is the first lump nearly out; the surround and the breakout take it the rest of the way (the rams before the box, and
+any during the run, cost heat, and the pot cools on its own), the second lump is lit at 100 and cools to 73 by the end. So the 73
+is the second lump, and the two dots over the bar fall from two to one. My own drives showed the same thing (a bar at 14, then 0,
+then 100 with one lump left). It is the rule the ships step is judged by: delivery counts only if both lumps are alight, so a surround
+that costs a lump costs the delivery, as the story's choice intends. If the line wants the bar to say so, that is a card of its own
+(a word on screen when a lump goes out).
