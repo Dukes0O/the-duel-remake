@@ -39,7 +39,7 @@ export const ARCADE_GAMES = Object.freeze([
   // mechanics. Ten scrap a go; it stands between the other two with its screen to the east, and its player stands
   // between it and the east wall.
   line({id: 'raider-run', title: 'Raider Run', price: 10, best: 25000,
-    how: ['ARROWS STEER GUNS FIRE', 'SPACE IS THE BIG ONE', 'STOP OVER PEOPLE TO SAVE', 'PLAYER 2 IJKL AND U'],
+    how: ['ARROWS STEER GUNS FIRE', 'SPACE IS THE BIG ONE', 'STOP OVER PEOPLE TO SAVE', 'PLAYER 2 USES JOYSTICK'],
     cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [1.45, 0.55], facing: 'east', reach: 'preview'}),
 ]);
 
