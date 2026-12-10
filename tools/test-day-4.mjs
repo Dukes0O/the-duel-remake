@@ -48,7 +48,7 @@ test('the opening word controls the queue, and a promise admits Dot at zero', ()
   const position = day4FirstScene();
   assert.deepEqual(chapterById('story-day-4').firstScene.position, {x: position.x, z: position.z});
   const chapter = day4Job(37, {world: fact(world(), road(3))});
-  assert(chapter.steps[0].chapterStage.positions.some(row => row.id === 'miss-quill' && row.figure === 'walker-6'));
+  assert(chapter.steps[0].chapterStage.positions.some(row => row.id === 'miss-quill' && !row.figure));
   assert(chapter.steps[0].chapterStage.positions.some(row => row.id === 'bo' && !row.figure && Number.isFinite(row.lookAt?.x)));
   // Bo stands on his own body (PEOPLE-REBUILD-LATER-NIGHTS) and keeps looking at the player's car.
   assert.equal(chapter.steps[0].chapterStage.positions.filter(row => row.id.startsWith('day-4-family-')).length, 4);
