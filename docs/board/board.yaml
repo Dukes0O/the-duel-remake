@@ -1128,6 +1128,19 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK.md"
 
+  - id: SOUND-CUE-SHEET
+    title: "Sound with a clear role: a cue sheet for the arcade games and Five Cold Nights, then the code-made sounds built and measured"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Sound, on branch lane/SOUND-CUE-SHEET"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SOUND-CUE-SHEET.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
