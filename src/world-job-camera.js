@@ -96,6 +96,13 @@ export function townEveningAmount(state) {
   return before + (1 - before) * share * share * (3 - 2 * share);
 }
 
+// DAY-4-LIGHT-AND-STEP: a story step can put its own scene at the evening (`evening`, 0 day to 1 dusk), so a talk that the story
+// sets at dusk is lit as dusk and meets the dusk raid after it in the same light. 0 for every step that does not say.
+export function stepEveningAmount(state) {
+  const job = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.job : null, step = job?.steps?.[job.stepIndex];
+  return Number.isFinite(step?.evening) ? Math.max(0, Math.min(1, step.evening)) : 0;
+}
+
 // OPEN-T-SALT-MILE round 2: with story-choices on, the open roam's light follows its own day clock, so dusk on the
 // Salt Mile looks like dusk (src/world/open/day-rule.js). 0 in every other job and with the switch off, as before.
 export function openEveningAmount(state) {

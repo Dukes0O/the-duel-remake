@@ -27,6 +27,9 @@ export function arenaStyleLabel(participant) {
 }
 
 // Everything the in-fight display needs, from the event state alone.
+// The heading over a world job's screen is its name, in capitals, and never the job's internal step count (DAY-4-LIGHT-AND-STEP).
+export const worldJobHeading = arena => arena.modeLabel.toUpperCase();
+
 export function arenaHud(state) {
   const arena = state?.arena;
   // Show Night's Last Truck Rolling runs on the arena's rules with the Bowl's own HUD and pause (BOWL-RIVALS).
@@ -413,9 +416,8 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
       };
     }
     const name = worldJob?.definition?.name ?? 'The job';
-    const place = worldJob?.definition?.id === 'everburn-hot-delivery' ? ', the Scablands' : '';
     return {eyebrow: 'THE SCABLANDS / PAUSED', title: 'JOB<br>ON HOLD.',
-      description: escapeHTML(step?.what ? `${name}${place}. ${step.what}` : `${name}${place}.`),
+      description: escapeHTML(step?.what ? `${name}. ${step.what}` : `${name}.`),
       metrics: metric('TIME ON THE JOB', time(Math.max(0, state.stageTimeSec ?? 0)), true),
       extra: chapter?.pauseHelp ? `<p>${chapter.pauseHelp}</p>` : '',
       ...(chapter?.pauseHelp ? {showPauseHelp: false} : {}),

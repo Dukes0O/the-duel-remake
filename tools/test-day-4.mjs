@@ -779,6 +779,76 @@ test('the hearth\u2019s camera keeps the two who speak in the left third, clear 
   assert(Math.hypot(auntie.position.x - cinder.position.x, auntie.position.z - cinder.position.z) >= 1.5, 'the two do not stand in each other');
 });
 
+// DAY-4-LIGHT-AND-STEP: the evening steps of Day 4 are lit as the raid after them is.
+import {stepEveningAmount, townEveningAmount} from '../src/world-job-camera.js';
+test('the kiln, the rule and the raid\'s call are lit as dusk, as the raid after them is; the day before them is not', () => {
+  const job = day4Job(37, {world: world()});
+  const at = id => ({arena: {mode: 'world-job', worldJob: {job: {...job, stepIndex: job.steps.findIndex(row => row.id === id), stepState: {}}}}});
+  const raid = townEveningAmount(at('town-raid'));
+  assert.equal(raid, 1, 'the raid is lit as dusk from its first moment');
+  for (const id of ['kiln-count', 'kiln', 'ships-broken', 'rule', 'rule-reply', 'raid-intro'])
+    assert.equal(stepEveningAmount(at(id)), raid, id + ' is lit as the raid is');
+  for (const id of ['gate', 'woodpile', 'outing', 'ships-drive', 'haul-girders', 'pie'])
+    assert.equal(stepEveningAmount(at(id)), 0, id + ' stays in daylight');
+});
+
+// DAY-4-ROAD-AND-RINGS: the hairpin where the ridge spur meets the salt road is signed.
+import {DAY_4_SHIPS_BEND as BEND_SIGN, sharpestBend as sharpestBendOf, stepDay4Ships as stepShipsBend} from '../src/world/jobs/day-4-outing.js';
+test('the ships road signs its hairpin once, to a car going fast, 450 m short of it', () => {
+  const step = day4ShipsStep(world().ledger), bend = step.bend;
+  assert.equal(sharpestBendOf(step.path.map(row => row.position)).turn > 1.4, true, 'the sharpest corner of the marked road is a bend of over 80 degrees');
+  assert(Math.hypot(bend.position.x - 1213, bend.position.z + 1953) < 150, 'the sign is at the spur\'s join with the salt road');
+  assert(step.path.some(row => row.name === BEND_SIGN.name), 'the marker names the bend');
+  const before = step.path.filter(row => Math.hypot(row.position.x - bend.position.x, row.position.z - bend.position.z) < bend.warnMetres);
+  const spot = before[0].position;
+  const at = (kmh, state = {}, position = spot) => stepShipsBend(step, state, {carPosition: position, speedKmh: kmh, actors: [],
+    safeKmh: Infinity}, .1);
+  const fast = at(120);
+  assert.deepEqual(fast.events.filter(event => event.type === 'day4Bend').map(event => event.text), [BEND_SIGN.text]);
+  assert.equal(fast.state.bendWarned, true);
+  assert.equal(at(120, fast.state).events.some(event => event.type === 'day4Bend'), false, 'it speaks once');
+  assert.equal(at(40).events.some(event => event.type === 'day4Bend'), false, 'a careful car is not nagged');
+  assert.equal(at(150, {}, step.path[2].position).events.some(event => event.type === 'day4Bend'), false, 'it is silent far from the bend');
+  assert.doesNotMatch(BEND_SIGN.text, /—/);
+});
+
+// DAY-4-ROAD-AND-RINGS: the loading ring is clear of the wrecks, and the lane to the forge ring is wider than a flatbed and a half.
+import {SOLID_GRID as BASE_SOLIDS} from '../src/world/scablands-solids.js';
+const distanceToSolid = (solid, x, z) => {
+  let best = Infinity;
+  for (const sign of [1, -1]) {
+    const cos = Math.cos(solid.heading ?? 0), sin = Math.sin(solid.heading ?? 0) * sign, dx = x - solid.x, dz = z - solid.z;
+    const u = dx * cos - dz * sin, v = dx * sin + dz * cos;
+    best = Math.min(best, Math.hypot(Math.max(Math.abs(u) - solid.halfX, 0), Math.max(Math.abs(v) - solid.halfZ, 0)));
+  }
+  return best;
+};
+const clearanceAt = (x, z) => Math.min(...BASE_SOLIDS.near(x - 80, z - 80, x + 80, z + 80, 5)
+  .filter(solid => (solid.height ?? 9) > .9).map(solid => distanceToSolid(solid, x, z)));
+const FLATBED_WIDTH = 2 * 1.35;
+
+test('the Boneyard loading ring leaves the truck room to drive away forwards, clear of every wreck', () => {
+  const step = day4GirdersStep(), ring = step.pile;
+  assert.equal(step.path.at(-1).position.x, ring.position.x, 'the road ends in the ring');
+  const clear = clearanceAt(ring.position.x, ring.position.z);
+  assert(clear >= ring.radius + 20, `the nearest wreck is ${clear.toFixed(1)} m from the ring's centre: a truck stopped anywhere in it has 20 m ahead`);
+  // The wreck the truck used to face stands where the ring was.
+  assert(clearanceAt(4274, 3062) < 5, 'the old place was against the wreck (3.6 m)');
+});
+
+test('the lane from the town gate to the forge ring is wider than a flatbed and a half', () => {
+  const ring = day4GirdersStep().drop.position, gate = {x: 5975, z: 62};
+  let narrowest = Infinity;
+  const steps = Math.ceil(Math.hypot(ring.x - gate.x, ring.z - gate.z));
+  for (let i = 0; i <= steps; i++) {
+    const x = gate.x + (ring.x - gate.x) * i / steps, z = gate.z + (ring.z - gate.z) * i / steps;
+    narrowest = Math.min(narrowest, 2 * clearanceAt(x, z));
+  }
+  assert(narrowest >= 1.5 * FLATBED_WIDTH, `the lane is ${narrowest.toFixed(1)} m wide at its narrowest, a flatbed is ${FLATBED_WIDTH} m`);
+  const gateWidth = Math.hypot(5981 - 5969, 0) - 2.2;
+  assert(gateWidth >= 1.5 * FLATBED_WIDTH, 'the gate opening is wider than a flatbed and a half');
+});
+
 test('the hud shows the pot\u2019s heat and its lumps on the ships road, so a lump can be seen fading', () => {
   const step = day4ShipsStep(world().ledger), pot = {ember: 31, lumps: 2, rate: 0, joltCount: 1, out: false};
   const model = worldHudModel({worldJob: {job: {steps: [step], stepIndex: 0, stepState: {pot}}}, controlOptions: {}});
