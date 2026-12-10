@@ -1,12 +1,12 @@
 # FACTORY-STATUS-FEED
 
-Status: ready to merge
+Status: done, Command Center half merged to master on 9 December; live on the Desk when its checkout returns to master
 
 ## What changed
 
 The Duel half of the card only. The Command Center half is a later job in that repository and is not touched here.
 
-- `tools/factory-status.mjs` prints the factory's status as one JSON document on standard output. It reads and never writes: `docs/board/board.yaml`, `docs/roles/README.md`, `docs/board/run-log.md`, `src/feature-flags.js`, the bulletin (the `bulletin` branch as this checkout last saw it, or a file given with `--bulletin`) and the hand-back branches' change notes, using git inspection only with `GIT_OPTIONAL_LOCKS=0`. It does not fetch; the reader that runs it fetches `origin` first when it wants fresh branches. It reuses `parseBoard`, `workSplit`, `parseBulletin` and `liveMessages` from `tools/board.mjs`.
+- `tools/factory-status.mjs` prints the factory's status as one JSON document on standard output. It reads and never writes: `docs/board/board.yaml`, `docs/roles/README.md`, `docs/board/run-log.md`, `src/feature-flags.js`, the bulletin (the `bulletin` branch as this checkout last saw it, or a file given with `--bulletin`) and the hand-back branches' change notes, using git inspection only with `GIT_OPTIONAL_LOCKS=0`. It does not fetch, and neither does the Command Center reader that runs it (that reader may make no network request), so the branches are as fresh as the last fetch made in the integration folder. It reuses `parseBoard`, `workSplit`, `parseBulletin` and `liveMessages` from `tools/board.mjs`.
 - The document holds `generated_at`, `staff` (each seat's role, seat name, who holds it, model, sheet and newest check-in on the bulletin), `lines` (each card being built with its branch, the time of its last commit, the Status line of its change note and whether that says ready and the branch is not merged), `merge_queue` (branches whose change note says "ready to merge" and are not in integration, once per card, and the newest published batch from the run log), `waiting_on_kyle` (cards that wait and bulletin messages to him), `five_nights` (cards still open under a `story-*` lock, with each card's switch and its state), `notices` (bulletin messages still in date) and `problems` (a plain sentence for anything it could not read, so a missing piece never crashes it).
 - A card that the board or the run log already shows as closed is left out of the merge queue, and a note that a branch only inherited from the branch it was cut from counts for the branch with the card's own name.
 - Options for a test or another checkout: `--root`, `--bulletin`, `--integration`, `--now`.
