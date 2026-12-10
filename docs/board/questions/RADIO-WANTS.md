@@ -8,4 +8,5 @@ view hooks. The card's Design records expiry, damaged eggs, Home Ground consumpt
 Outing refunds: the part sees hearth exits, but App alone settles a quit. Options: refund only hearth exits, or add
 one pure refund hook at App's existing open settlement. Pick: the hook, so quit and save retries return exactly the
 actual remaining loads. Map icons also need the existing map painter. Old Tam has no registered person; use his
-existing people, traders, for promises and goodwill, with Old Tam named on his board and captions.
+existing people, traders, for goodwill. Inspection found his existing cast and hut; register Old Tam's name for
+his own promises and dialogue, and place his board beside that hut. This replaces using the group as his speaker.
