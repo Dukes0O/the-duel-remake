@@ -1,7 +1,7 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: in progress. Part 1, Clinker's boy, is built and handed to the look judge alone; Bo, Miss Quill, Old Smoke on
-foot, the line of four families and Clinker sitting follow once his sheet is judged.
+Status: ready to merge, part 1 (Clinker's boy). The card stays open: Bo, Miss Quill, Old Smoke on foot, the line of four
+families and Clinker sitting follow on this lane.
 
 ## Clinker's boy
 
