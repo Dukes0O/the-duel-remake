@@ -49,6 +49,7 @@ import {createEmberTheft} from './ember-theft-look.js';
 import {createBrandLamps} from './brand-lamps.js';
 import {createBrandAuntie} from './brand-auntie.js';
 import {createCarriedBrand} from './brand-carried.js';
+import {createCarriedValve} from './valve-carried.js';
 import {createBrandAshView} from './brand-ash-view.js';
 import {createBrandThief} from './brand-thief.js';
 import {createBellowsView} from './bellows-view.js';
@@ -139,10 +140,11 @@ function createLongColdView(group) {
         const fade = Math.max(0, Math.min(1, (distance - 60) / 100));
         if (fade > 0) {
           const shownAt = Math.min(1500, distance), share = shownAt / distance;
-          const flicker = Math.sin(clock * 1.7) * .1 + Math.sin(clock * 2.9 + 1) * .06;
+          // A slow, fire-like breath: two slow swells and a faint quick one, so it never reads as a blinking lamp.
+          const flicker = Math.sin(clock * .8) * .1 + Math.sin(clock * 1.9 + 1) * .06 + Math.sin(clock * 5.3 + 2) * .025;
           farLampSprite.position.set(viewer.x + dx * share, (lamp.y ?? 0) + 1.2, viewer.z + dz * share);
-          farLampSprite.material.opacity = (.9 + flicker) * fade;
-          farLampSprite.scale.setScalar(shownAt * .034 * (1 + flicker));
+          farLampSprite.material.opacity = Math.min(1, (.95 + flicker) * fade);
+          farLampSprite.scale.setScalar(shownAt * .068 * (1 + flicker));
           farLampSprite.visible = true;
         }
       }
@@ -169,7 +171,8 @@ function createLongColdView(group) {
       if (lamp.visible) {
         const {x, y, z, intensity, color, distance} = chapter.sceneLight;
         lamp.position.set(x, y, z);
-        lamp.intensity = intensity;
+        // The same slow breath as the far halo, so the light on the deck moves like a fire's.
+        lamp.intensity = intensity * (1 + Math.sin(clock * .8) * .1 + Math.sin(clock * 1.9 + 1) * .06);
         // A light may name its own colour and reach (the ember pot's glow follows its count); otherwise the lamp's warm default.
         lamp.color.setHex(color ?? 0xffb168);
         lamp.distance = distance ?? 17;
@@ -834,6 +837,7 @@ export function createScablandsScene(course,options={}){
   const dustHere = {x: 0, y: 0, z: 0};
   const brandAuntie=createBrandAuntie(loadAsset);group.add(brandAuntie.group);
   const carriedBrand=createCarriedBrand();group.add(carriedBrand.group,carriedBrand.stand);
+  const carriedValve=createCarriedValve();group.add(carriedValve.group);
   const brandAshView=createBrandAshView({loadAsset});group.add(brandAshView.group);
   let townRaidAshView;
   let roadRidersView;
@@ -1173,7 +1177,7 @@ export function createScablandsScene(course,options={}){
       const drawnShift=(x,z,support,airborneFeet,object,_actor,footing)=>object?
         group.userData.drawnFeet.shiftFor(object,clock,x,z,support,airborneFeet,footing):
         group.userData.drawnFeet.shift(x,z,support,airborneFeet,footing);
-      carriedBrand.update(state,drawnShift);
+      carriedBrand.update(state,drawnShift);carriedValve.update(state,drawnShift);
       if (worldJob?.storyPeople) peopleSeconds += Math.max(0, presentationDt);
       const storyShift = (x,z,support,air,object,actor,footing) => {
         if (longColdDeck && object?.name === 'story-person-clinker') return longColdDeck(x, z) - support + .03;
@@ -1552,7 +1556,7 @@ export function createScablandsScene(course,options={}){
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose(); girderMen?.dispose(); day3Tow?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
     storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); dustNight?.dispose();
-    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
+    barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();carriedValve.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();
