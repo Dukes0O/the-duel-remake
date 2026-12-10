@@ -602,7 +602,7 @@ or the riders' call plate (DAY-4-RIDERS-CALL-PLATE is on the board).
 
 ### Night 5: the trusses at 190 km/h
 
-The car was held at 185 to 192 km/h along the bridge road to the deck. In both runs the step ended (the last marker, 28 to 57 m short of the deck's end)
+The car was held at 185 to 192 km/h along the bridge road to the deck. In both runs the step ended (the car was 28 to 57 m from the road's end point when it did)
 with the car still at speed, and the talk with Clinker began with the car moving.
 
 | Run | Result |
