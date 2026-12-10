@@ -3,6 +3,9 @@
 Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-climb/round-1.jpg`, the punches close
 at full size in `look-1.jpg`, notes in `round-1-review.md`.
 
+The Director's request for a list of what would make Junk Giant fuller to play is answered at the end of the card,
+`docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md`, under "What would make Junk Giant much fuller to play".
+
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-CLIMB`, from `origin/integration/wasteland`
 7a5400b21, with integration d44b7f6e3 merged in. The card carries Kyle's notes from the play-test: the giant used only
 its left hand, climbed anywhere on a building's face and moved across it, no building fell in seven minutes, and

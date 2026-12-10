@@ -67,3 +67,50 @@ Built on the Director's design above, with these changes and numbers:
    shows both players' keys in plain words, with a line for a pad and a joystick (the game cannot tell whether one is
    in, so the line is always there). In the first seconds of day 1, until he has done it, the screen says CLIMB A
    BUILDING AT ITS EDGE, then PUNCH THE WINDOWS.
+
+## What would make Junk Giant much fuller to play (Claude, 10 December 2026, for the Director to turn into cards)
+
+The Director asked for this list once the climb was done. It is a proposal: which of these to build, and in what
+order, is direction and waits for Kyle. Each item keeps Kyle's line from the first card (the mechanics and progression
+of the 1980s city-smashing machines, with our own names, pictures and sounds), so none adds a new kind of game. They
+run roughly from the most play for the least work to the most work.
+
+1. **Grab and throw.** Today a monster can only punch and eat. Let PUNCH held on a walker, a guard, a car or a truck's
+   driver pick it up, and a punch while holding throw it along the street or up at a helicopter. A thrown car that hits
+   a helicopter or a truck counts as a hit. This is the verb the street is missing, and Gratian will find it at once.
+   It touches rules, both monsters' poses and the bot; no save or pay.
+2. **Things in the windows that change a go.** Rare window prizes beside food and harm: a can of fuel that sends the
+   monster into a short rage (a faster punch that breaks steel windows for ten seconds), a battery that tops up health
+   and gives a spark punch, a lamp that blinds the guards on that building for a while, and a bonus thing worth points
+   only (a radio, a jukebox). The days already set how often harm shows; the prizes would ride the same mix. Small:
+   rules, one picture each, the hints.
+3. **Leap between buildings.** When two buildings stand close, JUMP from one's edge or roof carries the monster to the
+   next building's near hold instead of to the street. It makes the city one climbing frame and saves the long walk
+   down and up. Rules and the bot; the scene needs no new pictures.
+4. **Buildings that do something.** A few kinds among The Duel's buildings, one or two a day: a water tower on a roof
+   (punch it and it floods the street, washing the cars and walkers away), a fuel depot that blows up when it falls and
+   knocks a hole in the building beside it, a market that holds more food and no guards, a radio mast that zaps a
+   monster who climbs it but takes the helicopters out of the sky when it falls. A falling building that leans into its
+   neighbour knocks windows out of it. This is what makes one day differ from the next.
+5. **A stomp and a roar.** A jump landing on a car or a walker squashes it; a full rage meter, filled by smashing
+   without being hit, lets the monster roar, which shakes every guard out of the windows of the building he is on. Two
+   more things to do with the keys the players already have (down while in the air, and up and down together).
+6. **Each place its own trouble.** Tin Town as now; the Dead Mall with a roof sign that falls on whoever is under it;
+   Ratchet's wall with a wall-mounted gun that must be punched out first; the Boneyard with wrecks on the street to
+   pick up and throw (once item 1 is in). Plus night days every few days, with lit windows, searchlights that call the
+   guards, and folk easier to see. The four places stop being only a name on the banner.
+7. **Two players together.** A shared bonus when both monsters punch the same building down, a cheer when one eats
+   what was about to hit the other, and a "steal the food" squabble (the monster nearer the window gets it, the other
+   can punch it out of his hand). Big Henny's flap already strikes both sides; the duel between the two stays a joke,
+   never a way to lose.
+8. **A goal for the run.** A map between days showing the Scablands with the four places lit as they are wrecked, a
+   small goal on some days ("eat three guards", "bring down the depot first") for a bonus, and an end after the last
+   place on a set day count, with a picture of the two monsters on the ruins before the days go round again harder.
+   This gives a go a shape to finish rather than only a score.
+9. **A third monster.** Kyle and Gratian would choose it and name it, as they did the first two. It is the biggest
+   single piece of work (its own model, climb, punch, eat and shrink) and the joystick only gives two players, so it
+   is a later card at most.
+
+What I would not add without Kyle: a boss helicopter or anything with a story for the gunship (the helicopter's story
+waits on Kyle and Gratian), a choice of difficulty (the days already rise), and anything that spends the player's scrap
+beyond the continue that exists.
