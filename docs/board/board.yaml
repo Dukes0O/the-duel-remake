@@ -1166,6 +1166,18 @@ tasks:
     locks: []
     details: "docs/board/cards/BOARD-SWEEP.md"
 
+  - id: DAY-3-BURN-WAIT-SHOWN
+    title: "Day 3's bridge fight: show that the flamethrower is recharging while Bess's gas drains; the burnt heaps; a wrecked rider on the deck"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
