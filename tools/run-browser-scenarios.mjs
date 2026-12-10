@@ -102,6 +102,7 @@ export const SCENARIO_AREAS = [
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
   {prefixes:['look-furnace-chase'], paths:['src/world/furnace-fight-look.js','src/world/scablands-scene.js','tools/scenarios/look-furnace-chase.mjs']},
+  {prefixes:['look-day-4-bedding'], paths:['src/world/day-4-look.js','src/world/day-4-tower-look.js','tools/scenarios/look-day-4-bedding.mjs']},
   {prefixes:['look-night-2-gate-salt'], paths:['src/world/night-2-look.js','tools/scenarios/look-night-2-gate-salt.mjs']},
   {prefixes:['look-wash-sand'], paths:['src/world/night-1-wash.js','tools/scenarios/look-wash-sand.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
