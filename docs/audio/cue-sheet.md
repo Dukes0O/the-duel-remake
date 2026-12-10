@@ -465,7 +465,7 @@ Nothing plays today when the throwers come out of the dark at the gate lamp: the
 | Cue | Plays when | Tells the player | Seat | Today | Mark |
 | --- | --- | --- | --- | --- | --- |
 | `story.day.begins` | The gate, first light | A day's work | Turn | none | **New** |
-| `story.queue` | While the askers wait at the gate | How many came: the longer the Word on the road, the more voices | Bed | none | **New**, recorded (section 4, needs a download) |
+| `story.queue` | While the askers wait at the gate | How many came: the longer the Word on the road, the more voices | Bed | none | **New**, recorded (section 4, the one download) |
 | `world.ember.scoop` | An ember is given to Dot, Miss Quill or Odessa | Section 3.4 | Reward | | **Change.** The school's and Odessa's asks are silent today |
 | `story.wood.burned` and `story.wood.built` | The woodpile choice | Wood into the kiln (a rush of flame), or wood into a tower (saw and hammer) | Own | none | **New** |
 | `world.bellows.load` | A girder is loaded | Loaded | Own | -27.5, -42.1 | **Change** (the level) |
@@ -513,13 +513,13 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 
 ## 4. Recorded sounds, as proposed cards
 
-The story's fires, air, iron and bodies will not sound real made from tones. Each row below is a card. The first nine
-are on the board, in the order they are built, since the Director's word of 10 December 2026; the tenth waits for
-Kyle. Nine of the ten use recordings that are already in the laptop's sound library
-(`C:/Users/kyleb/dev/audio-library/freesound/`), each recorded in `tools/audio/catalog.json` with its author and its
-licence, so they need **no download**. Every one is CC0 1.0 (no credit owed; the game credits them anyway).
+The story's fires, air, iron and bodies will not sound real made from tones. Each row below is a card on the board, in
+the order they are built, since the Director's word of 10 December 2026. Nine of the ten use recordings that are already
+in the laptop's sound library (`C:/Users/kyleb/dev/audio-library/freesound/`), each recorded in
+`tools/audio/catalog.json` with its author and its licence, so they need **no download**. Every one is CC0 1.0 (no
+credit owed; the game credits them anyway).
 
-| Proposed card | For | Source in the library | Author, licence |
+| Card | For | Source in the library | Author, licence |
 | --- | --- | --- | --- |
 | `SOUND-STORY-FIRE` | `story.fire.hearth`: the hearth, kiln, forge and braziers | Freesound 868895, "Fireplace_Outside_Fire_3" | SMKoski02, CC0 |
 | `SOUND-STORY-BELL` | The town's bell as struck iron, under `town.gate.bell`, `story.raid.bell` and the section 3.3 phrases | Freesound 270588 "anvil hit 2"; 350616 "bell single" (already shipped as the shrine bell) | michorvath, RP1312, both CC0 |
@@ -529,8 +529,8 @@ licence, so they need **no download**. Every one is CC0 1.0 (no credit owed; the
 | `SOUND-STORY-AIR` | `story.air.tin-town`, and a night layer for the open land | Freesound 725630, "larrun mountains medwind" | nicotep, CC0 |
 | `SOUND-STORY-BODIES` | `night.ash-man.down`, `story.raid.over-wall` | Freesound 504626, "body fall v hvy dirt" | leonelmail, CC0 |
 | `SOUND-STORY-SCRAP` | `story.scavengers.near`, `story.wood.built` | Freesound 337830 "long metal scrape", 741351 "Metal Clank (Medium)" | newagesoup, Mish7913, both CC0 |
+| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library** (the crowds there are stadium cheers). Candidates on Freesound: 160494 "small crowd outdoors" or 486186 "R08-02-Outdoor Crowd" for the queue; 352870 "Footsteps Dirt Gravel" or 201890 "Footsteps on gravel and sand (2 people)" for the feet | Bansemer, craigsmith, PotatokingXII, Gutek. Each is listed as CC0; the licence is read again on its own page before the download. Kyle, 10 December 2026, through the Director: "Yes, download it." One recording for each of the two sounds, and nothing else |
 | `SOUND-STORY-FURNACE` | `story.furnace.roll`, `.cinders`, `.dead` | Freesound 381856 "Fireblast full", 260555 "Basic Fire Whoosh 2", 479296 steam hiss | cribbler, LookIMadeAThing, craigsmith, all CC0 |
-| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library** (the crowds there are stadium cheers). Candidates on Freesound: 160494 "small crowd outdoors" or 486186 "R08-02-Outdoor Crowd" for the queue; 352870 "Footsteps Dirt Gravel" or 201890 "Footsteps on gravel and sand (2 people)" for the feet | Bansemer, craigsmith, PotatokingXII, Gutek. Each is listed as CC0; the licence is read again on its own page before any download. Needs the Director to ask Kyle first |
 
 The arcade needs no recorded sound: its sounds are made in code on purpose.
 

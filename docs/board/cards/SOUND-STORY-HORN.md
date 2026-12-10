@@ -5,7 +5,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 **Builder:** the Sound line (Claude, laptop session). The line sets the cut, the seat and the level from the cue sheet;
 a Sonnet helper at medium effort may run the recipe.
 
-Number 3 of nine recorded sounds for Five Cold Nights, in building order (`docs/audio/cue-sheet.md` section 4,
+Number 3 of ten recorded sounds for Five Cold Nights, in building order (`docs/audio/cue-sheet.md` section 4,
 SOUND-CUE-SHEET, 10 December 2026; the Director asked for these cards the same day).
 
 **The sound.** A real horn's body under the code-made `story.riders.horn` (Alarm) and `story.bess.horn` (Turn, a tone

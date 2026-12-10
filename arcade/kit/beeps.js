@@ -179,14 +179,19 @@ export function createBeeps(win, audible = () => true) {
     return source;
   }
 
-  // Sets a seat's level now and at each moment something it gives way to ends.
+  // Sets a seat's level now, and at each moment something it gives way to starts or ends.
   function giveWay(ctx, seat) {
     const now = ctx.currentTime, param = buses[seat].gain;
-    const live = ducking[seat] = ducking[seat].filter(duck => duck.until > now).sort((a, b) => a.until - b.until);
-    const lowest = list => Math.min(1, ...list.map(duck => duck.to));
+    const live = ducking[seat] = ducking[seat].filter(duck => duck.until > now);
+    const levelAt = time => Math.min(1, ...live.filter(duck => duck.from <= time && duck.until > time).map(duck => duck.to));
+    const times = [...new Set([now, ...live.flatMap(duck => [duck.from, duck.until]).filter(time => time > now)])].sort((a, b) => a - b);
     param.cancelScheduledValues(now);
-    param.setTargetAtTime(lowest(live), now, DUCK_IN);
-    live.forEach((duck, index) => param.setTargetAtTime(lowest(live.slice(index + 1)), duck.until, DUCK_OUT));
+    let before = null;
+    for (const time of times) {
+      const to = levelAt(time);
+      if (to !== before) param.setTargetAtTime(to, time, to < (before ?? 1) ? DUCK_IN : DUCK_OUT);
+      before = to;
+    }
   }
 
   function playSeated(ctx, def, {pitch = 1, db = 0} = {}, at = ctx.currentTime + .005) {
@@ -204,7 +209,7 @@ export function createBeeps(win, audible = () => true) {
     out.connect(buses[def.seat]);
     voices.push({out, until: at + seconds, sources: placed.map(({part, at: after}) => playPart(ctx, part, at + after, pitch, out))});
     for (const [other, drop] of Object.entries(seat.ducks ?? {})) {
-      ducking[other].push({until: at + seconds, to: ratio(drop)});
+      ducking[other].push({from: at, until: at + seconds, to: ratio(drop)});
       giveWay(ctx, other);
     }
     return true;
@@ -269,7 +274,8 @@ export function createBeeps(win, audible = () => true) {
       if (entry.next < now) entry.next = now + .005;
       while (entry.next < now + AHEAD) { playSeated(ctx, entry.def, entry.how, entry.next); entry.next += entry.def.every; }
     }
-    if (music && music.time == null) music.time = now + .03;
+    // After a pause, or a gap with no frames (a hidden window), the tune carries on from now: it does not catch up.
+    if (music && (music.time == null || music.time < now)) music.time = now + .03;
     while (music && music.time < now + AHEAD) {
       const {tune: playing} = music;
       for (const voice of playing.voices)

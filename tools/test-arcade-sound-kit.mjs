@@ -160,6 +160,20 @@ const TABLE = {
   const sounding = at => peak(samples, at, at + .1) > .01;
   check([0, .5, 1, 1.5].every(at => sounding(at + .005)) && !sounding(.3) && !sounding(.8), 'a held warning repeats at its own pace');
   check(peak(samples, 1.9, 2.6) === 0, 'and stops when it is let go');
+  // A held warning is asked for a little ahead of time: the music gives way when it sounds, not when it is asked for.
+  const under = kit();
+  const bedFrom = under.audio.sources;
+  under.beeps.play('bed', {bed: sound('bed', [tone(330, 330, 2.5, 'triangle')])});
+  const bedTo = under.audio.sources;
+  under.run(.3);
+  under.beeps.hold('warn', TABLE, true);
+  under.run(1.2);
+  const bed = under.audio.render(1.5, index => index >= bedFrom && index < bedTo);
+  const plain = kit();
+  plain.beeps.play('bed', {bed: sound('bed', [tone(330, 330, 2.5, 'triangle')])});
+  const alone = plain.audio.render(1.5);
+  const dip = (from, to) => level(bed, from, to) - level(alone, from, to);
+  check(Math.abs(dip(.36, .44) + 12) < 1.5 && Math.abs(dip(.7, .78)) < .5 && Math.abs(dip(.86, .94) + 12) < 1.5, 'music gives way to each beat of a held warning, and is back between them');
   beeps.hold('gun', TABLE, true);
   const before = audio.sources;
   run(.5);
@@ -208,6 +222,13 @@ const TABLE = {
   check(audio.sources === held, 'the tune holds while the game is paused');
   run(.5);
   check(audio.sources > held, 'and picks up again');
+  // A window that was hidden draws no frames: the tune and a held cue carry on from now, with no burst to catch up.
+  beeps.hold('rotor', TABLE, true);
+  run(.5);
+  audio.advance(5);
+  const gap = audio.sources;
+  run(.1);
+  check(audio.sources - gap <= 8, `after five seconds with no frames nothing catches up (${audio.sources - gap} sounds start)`);
 }
 
 // 8. The proof the sheet asks for: everything at once, with music, stays under -3 dB, and an alarm in the middle of it

@@ -1234,6 +1234,19 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-SCRAP.md"
 
+  - id: SOUND-STORY-PEOPLE
+    title: "Five Cold Nights: a waiting crowd for Day 4's queue and many feet for Night 2's Walkers (the one download, Kyle's yes of 10 December)"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "S"
+    status: "backlog"
+    needs: []
+    locks: [sound-bank]
+    flag: "story-choices"
+    details: "docs/board/cards/SOUND-STORY-PEOPLE.md"
+
   - id: SOUND-STORY-FURNACE
     title: "Five Cold Nights: the roar of Old Smoke's furnace on Night 5"
     owner: "claude"
