@@ -244,24 +244,43 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
   smoke.userData.walkThrough = 'smoke';
   smoke.position.set(FORGE.chimney.x, FORGE.chimney.y, FORGE.chimney.z); smoke.visible = false; group.add(smoke);
 
-  // NIGHT-5-COLD-ENDING round 5: a hearth that has gone out (the cold town's pictures) is a grate of grey ash with blackened stones
-  // round it and one thin thread of smoke, so that it can be picked out from the crates and the bench beside it.
+  // NIGHT-5-COLD-ENDING round 5, POLISH: a hearth that has gone out (the cold town's pictures) is a low grey heap of ash with dark coals
+  // showing through it and blackened stones round it, and one thin, soft, grey thread of smoke that thins and drifts as it rises.
   const ashGroup = new THREE.Group(); ashGroup.name = 'Cold ash on the hearth'; ashGroup.visible = false; group.add(ashGroup);
   {
-    const grey = new THREE.MeshStandardMaterial({color: 0x6a6761, roughness: 1, emissive: 0x201f1d}), pale = new THREE.MeshStandardMaterial({color: 0x7b7770, roughness: 1, emissive: 0x292826});
-    const black = new THREE.MeshStandardMaterial({color: 0x1a1816, roughness: .95});
+    const grey = new THREE.MeshStandardMaterial({color: 0x4a4743, roughness: 1, emissive: 0x100f0e}), pale = new THREE.MeshStandardMaterial({color: 0x57534e, roughness: 1, emissive: 0x151413});
+    const black = new THREE.MeshStandardMaterial({color: 0x161412, roughness: .95}), coal = new THREE.MeshStandardMaterial({color: 0x2a1d17, roughness: .9, emissive: 0x120804});
     const floor = FORGE.pit.y - .03;
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), grey); bed.rotation.x = -Math.PI / 2; bed.position.set(0, floor + .02, .25); ashGroup.add(bed);
-    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1.15, .6, 1.15); mound.position.set(x, floor + .04, z); ashGroup.add(mound); };
-    [[-.5, .05, .5], [.45, .3, .44], [0, .7, .38], [-.2, -.35, .34], [.7, -.25, .3]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
-    // Blackened stones: a ring round the bed, and a few that have rolled out over the front sill.
+    const heap = (x, z, r, material) => { const mound = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), material); mound.scale.set(1.25, .4, 1.1); mound.position.set(x, floor + .03, z); ashGroup.add(mound); };
+    [[-.5, .05, .46], [.45, .3, .4], [0, .7, .34], [-.2, -.35, .3], [.7, -.25, .26]].forEach(([x, z, r], i) => heap(x, z, r, i % 2 ? pale : grey));
+    // Dark coals poking out of the heaps, and blackened stones: a ring round the bed, and a few rolled out over the front sill.
+    [[-.55, .2, .1], [-.2, .02, .08], [.25, .38, .09], [.5, .12, .07], [0, .8, .08], [-.4, -.3, .07], [.15, -.15, .06], [.75, -.2, .07]].forEach(([x, z, r], i) => {
+      const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), coal); lump.scale.set(1.2, .8, 1); lump.rotation.set(i, i * 1.7, 0); lump.position.set(x, floor + .1 + r * .2, z); ashGroup.add(lump);
+    });
     [[-1.05, -.4, .22], [-1.1, .3, .2], [-.8, 1.0, .17], [1.05, -.35, .2], [1.1, .4, .21], [.85, 1.0, .16], [-.3, -.95, .19], [.4, -.95, .18],
       [-.45, 1.25, .1], [.25, 1.4, .09]].forEach(([x, z, r], i) => {
       const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), black); stone.scale.set(1.3, 1, 1.4); stone.rotation.set(i * .7, i * 1.3, 0);
       stone.position.set(x, floor + r * .7, z); ashGroup.add(stone);
     });
-    const thread = createSmokeColumn({height: 3.4, foot: .08, top: .5, strength: .8, colour: 0x6a6660, pale: 0x9d978e}); thread.name = 'Thread of smoke from the cold hearth';
-    thread.position.set(.05, floor + .1, .3); ashGroup.add(thread);
+    // The thread: a column of soft grey puffs one behind another, each rising, widening and fading, so there is no edge to see.
+    const puffs = 64, seeds = new Float32Array(puffs);
+    for (let i = 0; i < puffs; i++) seeds[i] = (i + .37 * ((i * 7) % 5)) / puffs;
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(puffs * 3), 3)); geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 6);
+    const material = new THREE.ShaderMaterial({transparent: true, depthWrite: false, uniforms: {uTime: {value: 0}, uHeight: {value: 3.6}, uScale: {value: 900}},
+      vertexShader: `uniform float uTime;uniform float uHeight;uniform float uScale;attribute float aSeed;varying float vFade;
+        void main(){
+          float t=fract(aSeed+uTime*.055);
+          vec3 p=vec3(sin(t*5.3+aSeed*40.)*.1*t+.28*t*t,t*uHeight,cos(t*4.1+aSeed*25.)*.06*t);
+          vec4 view=modelViewMatrix*vec4(p,1.);
+          gl_PointSize=uScale*(.22+.75*t)/-view.z;
+          vFade=smoothstep(0.,.1,t)*pow(1.-t,1.5)*.34;
+          gl_Position=projectionMatrix*view;}`,
+      fragmentShader: `varying float vFade;
+        void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*3.2)*step(r,1.)*vFade;gl_FragColor=vec4(vec3(.5,.49,.47),a);}`});
+    const thread = new THREE.Points(geometry, material); thread.name = 'Thread of smoke from the cold hearth'; thread.frustumCulled = false; thread.renderOrder = 4;
+    thread.position.set(.05, floor + .12, .3); ashGroup.add(thread);
     ashGroup.userData.thread = thread;
   }
 
@@ -396,7 +415,7 @@ export function createForge({heightAt = () => 0, plan = forgePlan(), documentLik
       sparks.visible = burst || (grade === 'bright' && eased > .5);
       if (sparks.visible) { sparks.geometry.setDrawRange(0, burst ? 36 : 14); sparks.userData.place(seconds, {x: FORGE.pit.x, y: FORGE.pit.y + .3, z: FORGE.pit.z}, {x: 0, z: 1}, 0); }
       ashGroup.visible = deadHearth && !fire;
-      if (ashGroup.visible) ashGroup.userData.thread.userData.update(seconds);
+      if (ashGroup.visible) ashGroup.userData.thread.material.uniforms.uTime.value = seconds;
       smoke.visible = !!fire && eased > .05;
       if (smoke.visible) { smoke.material.uniforms.uStrength.value = eased * (.45 + .55 * fire.size); smoke.userData.update(seconds); }
     },

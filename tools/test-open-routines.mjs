@@ -5,7 +5,7 @@ import {peoplePart} from '../src/world/open/parts/people.js';
 import {createRoutineRouteStep, followRoutine, routinePose, ROUTINE_ROUTE_RULE} from '../src/world/open/routine-rule.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
-import {createJobSolidGrid, SOLID_GRID} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, pushOutOfSolids, SOLID_GRID} from '../src/world/scablands-solids.js';
 import {advanceStoryPeople, createStoryPeople, STORY_FIGURES} from '../src/world/jobs/story-people.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {BUILDINGS} from '../src/world/open/content/buildings.js';
@@ -17,7 +17,7 @@ import {installSiteGround} from '../src/world/open/site-ground.js';
 import {townDoorHeld, wallTownSchedule, wallTownWayTo} from '../src/world/open/wall-town-people-rule.js';
 import {installRatchetWalking} from '../src/world/ratchet-walking.js';
 import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
-import {brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
+import {alleyRouteSearch, brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
 import {PEOPLE} from '../src/world/open/content/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../src/world/open/content/people-town.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
@@ -115,6 +115,50 @@ assert.equal(oneWay[0].action, 'stand');
   assert.equal(routeStep.lookups, 0);
 }
 
+// RATCHET-WALKS-BODY: a walker standing in a band narrower than a route cell still finds his way out. The band is an
+// L of two lanes, each 1.2 m between its walls, so a 0.4 m body has a strip 0.4 m wide, centred on half a metre. The
+// 2 m cell and the 1 m cell have no grid point in it; the half metre cell has. The search for a town walker halves the
+// cell when it finds no route, and Ash's search, which has no limits, keeps the one cell and its pinned route.
+{
+  const wall = (x0, x1, z0, z1) => ({id: 'wall-' + [x0, x1, z0, z1], kind: 'wall', shape: 'box', heading: 0,
+    x: (x0 + x1) / 2, z: (z0 + z1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2});
+  const walls = [wall(-2.5, 9.1, -.15, -.05), wall(-2.5, 7.9, 1.05, 1.15), wall(7.85, 7.95, 1.1, 10),
+    wall(9.05, 9.15, -.1, 10), wall(-2.55, -2.45, -.1, 1.1)];
+  const grid = {near: () => walls};
+  const start = {x: 0, y: 0, z: .5}, goal = {x: 8.5, y: 0, z: 9};
+  const run = options => {
+    const search = alleyRouteSearch(start, goal, [], options);
+    let result = search.next();
+    while (!result.done) result = search.next(grid);
+    return result.value.route;
+  };
+  assert.equal(run({radius: .4}).length, 0, 'the 2 m cell finds no way out of the band');
+  const found = run({radius: .4, limits: {cells: 4000, samples: 40000}});
+  assert(found.length >= 2, 'the finer cell finds the way out of the band');
+  let here = start;
+  for (const turn of found) {
+    for (let i = 1; i <= 40; i++) {
+      const x = here.x + (turn.x - here.x) * i / 40, z = here.z + (turn.z - here.z) * i / 40;
+      assert(!pushOutOfSolids(x, z, .4, grid, 0).hit, 'the route through the band keeps a body clear of its walls');
+    }
+    here = turn;
+  }
+  assert(distance(here, goal) < 1e-9, 'the route ends at the goal');
+}
+// A turn is counted as reached half a metre short of it. If the next leg is blocked from there, he goes on to the turn he
+// has just passed, as he did before the leg that followed it was planned, instead of standing at the corner.
+{
+  const position = {...centre, y: 0};
+  const goal = {...position, x: position.x + 10, task: 'stand'};
+  const waypoint = {...position, z: position.z + 5};
+  const blocker = {id: 'block', kind: 'wall', shape: 'box', x: position.x, z: position.z + .9, halfX: 1, halfZ: .5, heading: 0};
+  const passed = {...position, x: position.x - 3};
+  const walk = extra => followRoutine({id: 'corner', position, distance: 0, returnRoute: {goal, route: [waypoint, goal], ...extra}},
+    goal, .05, {pace: 1, radius: .4, returnBounds: [goal], grid: {near: () => [blocker]}, routeStep: createRoutineRouteStep(0)});
+  assert(walk({}).position.x >= position.x - 1e-9, 'with no turn behind him he does not go back');
+  assert(walk({passed}).position.x < position.x, 'a blocked leg takes him back toward the turn he has just passed');
+}
+
 // The live Ratchet view selects twelve nearby people. Exercise the entire schedule
 // together so a blocked post outside that view also appears in the report.
 function checkTownPaths() {
@@ -157,14 +201,26 @@ function checkTownPaths() {
   // The third count, Ratchet on its walking outlines, was recorded by RATCHET-WALKS-OUTLINES with the people who
   // arrive there through the gate's wider gap, along the clear lane through the Nest's clutter, through the kept doors
   // held open for them, past the back guard and the relief guard on their moved posts and to Sump's moved porch post
-  // (RATCHET-WALKS-LEFT measured 29, 40, 31, 40 and 31 there before this card). The people still stopped are
-  // named on RATCHET-WALKS-BODY: their steps meet corners that their routes, planned for a round body, call clear.
+  // (RATCHET-WALKS-LEFT measured 29, 40, 31, 40 and 31 there before this card). RATCHET-WALKS-OUTLINES left 33, 40, 38,
+  // 40 and 35 there. RATCHET-WALKS-BODY raised it to 38, 40, 39, 40 and 39 with the people who arrive now that
+  //  - a route is searched again on a cell half the size, and again on a quarter of it, when the search finds none, so
+  //    Spanner and Tappet in the Flat Tyre's first row of seats (a band 1.8 m between the counter and the benches, with no
+  //    2 m grid point in it) and the stallholders by their stalls find the way out;
+  //  - a route is planned for the body that steps it, a body wider than 0.4 m planning wider (the buggy-line worker at the
+  //    tyre shop's corner);
+  //  - a step that a corner pushes out too far to take slides along one axis, and a man whose next leg is blocked from where
+  //    he stands goes on to the turn he has just passed, or to the place his search began, and takes the leg again from
+  //    there (the people who stood at a bench's end and a wall's corner).
+  // The Tin Town count rose from 15 to 16 on day to dusk with the sliding step. The box-solid Ratchet count is where it was.
+  // Still short at 120 s: Sump, whose way to his shack is 221 m and which 1.6 m/s covers in 138 s, and the lamp guard on his
+  // way from the buggy line, whose first search spends its samples and is tried again five seconds later. At dusk, one
+  // worker in the Flat Tyre cannot get past Bonnet Bill at his post. They are named on RATCHET-WALKS-BODY.
   for (const [from, to, clock, baseline] of [
-    ['dark', 'dawn', 0, [38, 16, 33]],
+    ['dark', 'dawn', 0, [38, 16, 38]],
     ['dawn', 'day', 120, [40, 16, 40]],
-    ['day', 'dusk', DUSK_START, [40, 15, 38]],
+    ['day', 'dusk', DUSK_START, [40, 16, 39]],
     ['dusk', 'dark', DARK_START, [40, 16, 40]],
-    ['dusk', 'day', 120, [39, 16, 35]],
+    ['dusk', 'day', 120, [39, 16, 39]],
   ]) {
     const fromClock = from === 'dusk' && to === 'day' ? DUSK_START : clock;
     const schedule = (partOfDay, elapsed) => wallTownSchedule(town, {partOfDay, seed,

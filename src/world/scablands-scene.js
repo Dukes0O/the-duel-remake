@@ -1218,6 +1218,8 @@ export function createScablandsScene(course,options={}){
       brandThief.update(worldJob,drawnShift,walker);
       bellowsView.update(state,drawnShift,walker);
       const gasStep = worldJob?.job?.steps?.[worldJob.job.stepIndex];
+      // The result card is shown after the last step, over the picture that step left: a dead hearth stays ash, and a lit one stays lit, behind the card.
+      const pictureStep = gasStep ?? (worldJob?.job?.done ? worldJob.job.steps.at(-1) : null);
       const day4Enabled = featureFlags.enabled('story-day-4') === true;
       if (day4Enabled && !day4Look) {
         day4Look = createDay4Look(loadAsset);
@@ -1228,9 +1230,8 @@ export function createScablandsScene(course,options={}){
       // NIGHTS-THINGS: Night 5's ending pictures name the embers on the hearth (`hearthEmbers`, src/world/jobs/night-5-last.js),
       // so the town's fire burns behind the people at the end.
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
-        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? gasStep?.hearthEmbers;
-      // The result card is shown after the last step, over the picture that step left: a dead hearth stays ash behind the card.
-      forge.ash((gasStep ?? (worldJob?.job?.done ? worldJob.job.steps.at(-1) : null))?.deadHearth === true);
+        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? pictureStep?.hearthEmbers;
+      forge.ash(pictureStep?.deadHearth === true);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
