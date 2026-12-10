@@ -200,7 +200,7 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       lastWorldJob=worldJob;
     }
     if(worldJob || lastJobHeading!=='CIRCUIT / LIVE') {
-      const heading=worldJob ? (s.arena.worldJob.definition?.name ?? 'WORLD JOB').toUpperCase() : 'CIRCUIT / LIVE';
+      const heading=worldJob ? worldJobHeading({modeLabel: s.arena.worldJob.definition?.name ?? 'WORLD JOB'}) : 'CIRCUIT / LIVE';
       if(heading!==lastJobHeading) { if(mapHeading) mapHeading.textContent=heading; lastJobHeading=heading; }
     }
     // Controls are shown only on request (the H key), never by themselves.

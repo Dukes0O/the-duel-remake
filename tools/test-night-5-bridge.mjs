@@ -108,6 +108,83 @@ for (const degrees of [3, 12, 30, 45]) for (const direction of [1, -1]) {
   assert.ok(run.speedAtEnd > 170, `${degrees} degrees, ${direction}: at 190 km/h the car runs the truss's length without sticking (${run.speedAtEnd?.toFixed(0)} km/h at its end)`);
 }
 
+// ---- 2b. After the road step has ended (NIGHT-5-DOT-AND-BRIDGE-END) -----------------------------------------------------------------------
+// The road's last marker is Clinker's place, 56 m into the 176 m deck, and the step ends there: a car at 190 km/h that crosses it ends the step
+// (the player gets out and the talk opens) before it can meet a truss. The end stays at Clinker (his pot and his talk are drawn there; at the deck's
+// far end the held car would stand 120 m beyond him in the talk's picture). What is held here is what the car does after the step: it is held
+// where it is through the talk, then brakes to rest on the deck, and a car that does meet a truss on the way (at 190 km/h, 6 and 12 degrees,
+// both trusses, both ways) is turned along the rail by the same sliding rule as on the road step, never inside it, and does not stick at speed.
+function toStep(target) {
+  const duel = startAtBridgeRoad(), s = duel.state, world = s.arena.worldJob;
+  const road = world.job.steps[world.job.stepIndex], last = road.path.at(-1).position;
+  world.job.stepState.reached = road.path.length - 1;
+  const at = duel.course.nearest(last.x, last.z);
+  placeActor(duel, s, {s: at.s, lateral: at.lateral, headingError: 0}, 40 / MPH);
+  for (let i = 0; i < 20000 && world.job.steps[world.job.stepIndex].id !== target; i++) {
+    const step = world.job.steps[world.job.stepIndex];
+    if (step.kind === 'talk') {
+      const screen = world.job.stepState.screen;
+      if (screen?.phase === 'options') world.talkAction = {type: 'select', index: Math.max(0, screen.options.findIndex(option => option.kind === 'say' && !option.disabled))};
+      else if (screen) world.talkAction = {type: 'advance'};
+    }
+    duel.step(1 / 60);
+  }
+  assert.equal(world.job.steps[world.job.stepIndex].id, target, 'the job reached ' + target);
+  assert.equal(duel.state.onFoot, true, 'the player is out of the car once the road step has ended');
+  return duel;
+}
+const deckMiddle = {x: (truss.x + other.x) / 2, z: (truss.z + other.z) / 2};
+const alongDeck = p => (p.x - deckMiddle.x) * alongV.x + (p.z - deckMiddle.z) * alongV.z;
+{
+  const road = startAtBridgeRoad().state.arena.worldJob.job.steps.find(step => step.id === 'bridge-road'), last = road.path.at(-1);
+  assert.ok(Math.abs(alongDeck(last.position) - 32) < 1 && last.radius === 12, "the road's last marker is Clinker's place, 32 m past the deck's middle");
+}
+// A car held through the talk does not move; after it, it brakes to rest on the deck, straight on from the marker at 190 km/h.
+for (const target of ['bridge-talk', 'walk-hearth']) {
+  const duel = toStep(target), s = duel.state, road = s.arena.worldJob.job.steps.find(step => step.id === 'bridge-road');
+  const marker = road.path.at(-1).position, at = duel.course.nearest(marker.x, marker.z);
+  placeActor(duel, s, {s: at.s, lateral: at.lateral, headingError: 0}, 190 / MPH);
+  const first = duel.course.worldAt(s.s, s.lateral);
+  for (let n = 0; n < (target === 'bridge-talk' ? 2 : 8) * 60; n++) { duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false}); duel.step(1 / 60); }
+  assert.equal(road && s.arena.worldJob.job.steps[s.arena.worldJob.job.stepIndex].id, target, 'still at ' + target);
+  const end = duel.course.worldAt(s.s, s.lateral);
+  if (target === 'bridge-talk') assert.ok(Math.hypot(end.x - first.x, end.z - first.z) < 1, 'the car is held where it is through the talk');
+  else {
+    assert.ok(Math.abs(s.speedMph) * MPH < 1, 'the car comes to rest');
+    assert.ok(Math.abs(alongDeck(end)) < truss.halfZ, 'and rests on the deck, between its ends (' + alongDeck(end).toFixed(0) + ' m from its middle)');
+  }
+}
+// After the step: a car at 190 km/h that meets either truss slides along it.
+for (const [one, two] of [[truss, other], [other, truss]]) {
+  const across1 = {x: Math.cos(one.heading), z: -Math.sin(one.heading)};
+  const side1 = Math.sign((one.x - two.x) * across1.x + (one.z - two.z) * across1.z) || 1, inward1 = {x: -side1 * across1.x, z: -side1 * across1.z};
+  const inside1 = (x, z) => { const dx = x - one.x, dz = z - one.z; return Math.abs(dx * across1.x + dz * across1.z) < one.halfX && Math.abs(dx * alongV.x + dz * alongV.z) < one.halfZ; };
+  for (const degrees of [6, 12]) for (const direction of [1, -1]) {
+    const duel = toStep('walk-hearth'), s = duel.state, a = degrees * Math.PI / 180;
+    const reach = Math.min(40, 3.6 / Math.tan(a)), gap = 1.32 + reach * Math.tan(a);
+    const heading = Math.atan2(alongV.x * direction * Math.cos(a) - inward1.x * Math.sin(a), alongV.z * direction * Math.cos(a) - inward1.z * Math.sin(a));
+    const from = {x: one.x + inward1.x * (one.halfX + gap) - alongV.x * direction * (reach + 15), z: one.z + inward1.z * (one.halfX + gap) - alongV.z * direction * (reach + 15)};
+    const at = duel.course.nearest(from.x, from.z);
+    placeActor(duel, s, {s: at.s, lateral: at.lateral, headingError: wrapHeading(heading - duel.course.at(at.s).heading)}, 190 / MPH);
+    let minGap = 99, inside = false, speedAtContact = null, travelled = 0, previous = duel.course.worldAt(s.s, s.lateral);
+    for (let n = 0; n < 4 * 60; n++) {
+      duel.setInput({throttle: 0, brake: 0, steer: 0, boost: false, interact: false});
+      duel.step(1 / 60);
+      const q = duel.course.worldAt(s.s, s.lateral);
+      if (inside1(q.x, q.z)) inside = true;
+      travelled += Math.hypot(q.x - previous.x, q.z - previous.z); previous = q;
+      const gapNow = Math.abs((q.x - one.x) * across1.x + (q.z - one.z) * across1.z) - one.halfX;
+      if (gapNow < minGap) minGap = gapNow;
+      if (speedAtContact === null && gapNow < 1.7) speedAtContact = Math.abs(s.speedMph) * MPH;
+    }
+    const label = `${one.id}, ${degrees} degrees, ${direction}`;
+    assert.equal(inside, false, label + ': the car is never inside the truss');
+    assert.ok(speedAtContact !== null, label + ': the car does meet the truss (closest ' + minGap.toFixed(2) + ' m, ' + travelled.toFixed(0) + ' m run)');
+    // A car that stuck would stop against it within metres (20 m run at 12 degrees with the rail off); one that slides runs on for as long as it rolls (62 to 64 m).
+    assert.ok(travelled > 50, label + ': the car runs on along the truss (' + travelled.toFixed(0) + ' m)');
+  }
+}
+
 // ---- 3. R puts a stuck car back on the road --------------------------------------------------------------------------------------------------
 {
   // Square into the truss: more than the rail slides, so the car stops against it. It stays there with the accelerator held.
