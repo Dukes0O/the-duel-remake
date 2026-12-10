@@ -19451,6 +19451,23 @@
         ]
       },
       "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "455773",
+      "cue": "story.queue",
+      "title": "footsteps medium crowd ext gravel park good detail.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/455773/",
+      "download": "https://cdn.freesound.org/previews/455/455773_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 170.333,
+      "file": "freesound/455773-footsteps-medium-crowd-ext-gravel-park-good-detail-flac.ogg",
+      "sha256": "7c0ad8bbeb386cba1258a75ee2b8b25cd839ae9b80986818b71a4356afb87008",
+      "bytes": 4283637,
+      "fetched": "2026-12-10"
     }
   ]
 }

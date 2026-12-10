@@ -514,10 +514,10 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 ## 4. Recorded sounds, as proposed cards
 
 The story's fires, air, iron and bodies will not sound real made from tones. Each row below is a card on the board, in
-the order they are built, since the Director's word of 10 December 2026. Nine of the ten use recordings that are already
-in the laptop's sound library (`C:/Users/kyleb/dev/audio-library/freesound/`), each recorded in
-`tools/audio/catalog.json` with its author and its licence, so they need **no download**. Every one is CC0 1.0 (no
-credit owed; the game credits them anyway).
+the order they are built, since the Director's word of 10 December 2026. Nine of the ten use recordings that were
+already in the laptop's sound library (`C:/Users/kyleb/dev/audio-library/freesound/`); the tenth was downloaded on
+Kyle's yes. Each is recorded in `tools/audio/catalog.json` with its author, its licence and its checksum. Every one is
+CC0 1.0 (no credit owed; the game credits them anyway).
 
 | Card | For | Source in the library | Author, licence |
 | --- | --- | --- | --- |
@@ -529,7 +529,7 @@ credit owed; the game credits them anyway).
 | `SOUND-STORY-AIR` | `story.air.tin-town`, and a night layer for the open land | Freesound 725630, "larrun mountains medwind" | nicotep, CC0 |
 | `SOUND-STORY-BODIES` | `night.ash-man.down`, `story.raid.over-wall` | Freesound 504626, "body fall v hvy dirt" | leonelmail, CC0 |
 | `SOUND-STORY-SCRAP` | `story.scavengers.near`, `story.wood.built` | Freesound 337830 "long metal scrape", 741351 "Metal Clank (Medium)" | newagesoup, Mish7913, both CC0 |
-| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | **Not in the library** (the crowds there are stadium cheers). Candidates on Freesound: 160494 "small crowd outdoors" or 486186 "R08-02-Outdoor Crowd" for the queue; 352870 "Footsteps Dirt Gravel" or 201890 "Footsteps on gravel and sand (2 people)" for the feet | Bansemer, craigsmith, PotatokingXII, Gutek. Each is listed as CC0; the licence is read again on its own page before the download. Kyle, 10 December 2026, through the Director: "Yes, download it." One recording for each of the two sounds, and nothing else |
+| `SOUND-STORY-PEOPLE` | `story.queue` (a small crowd waiting and talking low) and `story.walkers.arrive` (many feet on dirt) | Freesound 455773, "footsteps medium crowd ext gravel park good detail", one recording that holds both. **The one download,** made on 10 December 2026 on Kyle's yes ("Yes, download it", through the Director) | kyles, CC0 (read on its own page first) |
 | `SOUND-STORY-FURNACE` | `story.furnace.roll`, `.cinders`, `.dead` | Freesound 381856 "Fireblast full", 260555 "Basic Fire Whoosh 2", 479296 steam hiss | cribbler, LookIMadeAThing, craigsmith, all CC0 |
 
 The arcade needs no recorded sound: its sounds are made in code on purpose.
