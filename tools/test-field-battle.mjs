@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {Duel} from '../src/game.js';
 import '../src/story/ember-lines.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {OLD_SMOKE, createFurnace, stepFurnace, furnaceHit, furnaceHealth, furnaceDoorSpot, furnaceFallBack, furnacePace, furnaceRested} from '../src/world/jobs/old-smoke.js';
 import {GAS_RUN_PATHS, GAS_RUN_ROADS, FIELD_BATTLE, fieldBattleAmbushes, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunLength, gasRunPay, isFieldBattle, isGasRun} from '../src/world/jobs/gas-run.js';
 import {LAND} from '../src/world/scablands-names.js';
@@ -21,9 +21,8 @@ import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {finishArenaEvent} from '../src/arena/arena-event.js';
 import {arenaResultsScreen} from '../src/screen-arena.js';
-import {EMBER_JOBS, markEmberJob, markEmberRead, emberFeud, emberRuns, emberFurnaceDead, emberOf} from '../src/story/ember-save.js';
-import {EMBER_BATTLE_BUTTON, EMBER_BATTLE_RESULTS, EMBER_BATTLE_SENTENCE, emberStoryProps} from '../src/story/ember-road.js';
-import {emberWallMarkup} from '../src/story/ember-ui.js';
+import {EMBER_JOBS, markEmberJob, markEmberRead, emberFeud, emberRuns, emberFurnaceDead, emberOf, emberBattleOpen} from '../src/story/ember-save.js';
+import {EMBER_BATTLE_RESULTS} from '../src/story/ember-road.js';
 import {EMBER_CAPTIONS} from '../src/story/ember-lines.js';
 
 let checks = 0;
@@ -567,11 +566,11 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     removeItem: key => values.delete(String(key))};
   globalThis.cancelAnimationFrame ??= () => {};
   const metric = (label, value) => `<m>${label}:${value}</m>`, action = (label, verb, primary = false) => `<button data-action="${verb}"${primary ? ' data-primary="true"' : ''}>${label}</button>`;
-  function yard({jobs = 6, on = ['story-everburn', 'scablands-runs'], extra = {}, difficulty = 'medium'} = {}) {
+  function yard({jobs = 6, on = ['scablands-runs'], extra = {}, difficulty = 'medium'} = {}) {
     values.clear();
     const app = new App(); app.audio.unlock = () => {};
     // Both Everburn switches are on in the game since 13 November 2026, so a switch not in `on` is asked to be off.
-    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'story-everburn': false, 'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
+    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
     let profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
     profile = markEmberRead(profile).profile;
     for (const id of EMBER_JOBS.slice(0, jobs)) profile = markEmberJob(profile, id).profile;
@@ -583,36 +582,27 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     assert.equal(app.isYardHomeActive(), true); checks++;
     return app;
   }
-  const wallOf = app => emberWallMarkup(app.storyProps('ember'));
-  const boneyardButton = wall => wall.match(/data-ember-run="boneyard"><span>([^<]*)<\/span><small>([^<]*)<\/small>/);
 
   // The battle is offered only at War party on the Boneyard road, while the furnace is alive.
   for (const feud of [1, 2, 3]) {
-    const app = yard({extra: {feud, runs: 2}}), wall = wallOf(app);
-    check(!wall.includes('dragged the furnace') && !wall.includes('THE BATTLE'), `feud ${feud}: no battle on the wall`);
+    const app = yard({extra: {feud, runs: 2}});
+    check(!emberBattleOpen(app.profile), `feud ${feud}: no battle is open`);
     check(app.gasRun('boneyard') && worldOf(app.duel).definition.id === 'gas-run-boneyard' && !worldOf(app.duel).definition.battle, `feud ${feud}: the Boneyard road is an ordinary run`);
     app.dispose?.();
   }
   {
-    const app = yard({extra: {feud: 4, runs: 2}}), wall = wallOf(app);
-    check(wall.includes(EMBER_BATTLE_SENTENCE) && EMBER_BATTLE_SENTENCE === 'The Ash Men have dragged the furnace out of the well. They are waiting on the Boneyard road.', 'at War party the wall says the furnace is out of the well and the Ash Men are waiting');
-    check(!wall.includes('have gathered a war party'), 'in place of the War party line');
-    same(boneyardButton(wall)?.slice(1), ['BONEYARD ROAD: THE BATTLE', '384 scrap'], 'the Boneyard road button reads BONEYARD ROAD: THE BATTLE with the pay of four shares (384 on Medium)');
-    check(EMBER_BATTLE_BUTTON === 'BONEYARD ROAD: THE BATTLE', 'and that is the card\'s word for word');
-    check(wall.includes('data-ember-run="long"><span>LONG ROAD</span><small>96 scrap</small>'), 'the long road keeps its button and its one share');
-    same((wall.match(/data-ember-run="/g) || []).length, 2, 'two road buttons');
-    same(app.storyProps('ember').run.battle, true, 'the wall\'s props say it is the battle');
-    const easy = yard({extra: {feud: 4}, difficulty: 'easy'});
-    same(boneyardButton(wallOf(easy))?.slice(1), ['BONEYARD ROAD: THE BATTLE', '320 scrap'], 'on Easy the pay is 320');
-    easy.dispose?.();
+    const app = yard({extra: {feud: 4, runs: 2}});
+    check(emberBattleOpen(app.profile) === true, 'at War party, with the furnace alive, the battle is open');
+    same(fieldBattlePay('medium'), 384, 'the battle pays four shares (384 on Medium)');
+    same(fieldBattlePay('easy'), 320, 'on Easy the pay is 320');
     // The long road is still an ordinary run, and still lowers the feud on arrival.
     check(app.gasRun('long') && worldOf(app.duel).definition.id === 'gas-run-long' && !worldOf(app.duel).definition.battle, 'the long road is an ordinary run at War party');
     app.dispose?.();
   }
   {
-    const app = yard({extra: {feud: 4, runs: 2, furnaceDead: true}}), wall = wallOf(app);
-    check(wall.includes('The Ash Men have gathered a war party.') && !wall.includes('THE BATTLE'), 'with the furnace dead, War party reads as it did before');
-    same(boneyardButton(wall)?.slice(1), ['BONEYARD ROAD', '192 scrap'], 'and the Boneyard button is the ordinary one (192 on Medium)');
+    const app = yard({extra: {feud: 4, runs: 2, furnaceDead: true}});
+    check(!emberBattleOpen(app.profile), 'with the furnace dead, no battle is open');
+    same(gasRunPay('boneyard', 'medium'), 192, 'and the Boneyard run is the ordinary one (192 on Medium)');
     check(app.gasRun('boneyard') && worldOf(app.duel).definition.id === 'gas-run-boneyard' && !worldOf(app.duel).definition.battle, 'a Boneyard run is the ordinary War party run');
     same(worldOf(app.duel).definition.steps[0].ambushes.map(item => item.count), [3, 3, 4], 'with the three raids of 3, 3 and 4, and no furnace');
     check(!worldOf(app.duel).definition.steps[0].furnaceActor, 'no furnace is sent against it');
@@ -621,8 +611,8 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     app.dispose?.();
   }
   {
-    const off = yard({on: ['story-everburn'], extra: {feud: 4}});
-    check(!/BATTLE|GAS RUN/.test(wallOf(off)) && off.gasRun('boneyard') === false, 'with the runs switch off there is no battle and no run');
+    const off = yard({on: [], extra: {feud: 4}});
+    check(off.gasRun('boneyard') === false, 'with the runs switch off there is no battle and no run');
     off.dispose?.();
   }
 
@@ -664,7 +654,7 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     check(app._settleArenaResult({result}, app.duel.state) === false && app.profile.wasteland.scrap === paid && emberRuns(app.profile) === 6, 'a second settle changes nothing');
     check(JSON.stringify(app.profile.story.ember) !== before, 'the save did change');
     // Afterwards: no battle until the feud climbs back; the next Boneyard run is the ordinary one with the wreck.
-    check(!wallOf(app).includes('THE BATTLE'), 'the wall no longer offers the battle');
+    check(!emberBattleOpen(app.profile), 'the battle is no longer open');
     app.dispose?.();
   }
   {
@@ -693,7 +683,7 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
     const screen = arenaResultsScreen(app.duel.state, {metric, action, escapeHTML: String});
     same(screen.description, EMBER_BATTLE_RESULTS.arrived, 'the result screen says which ending it was');
     check(screen.description === 'Big Bess is in Tin Town, but the furnace is still rolling and will be back on the next Boneyard run.', 'in one sentence');
-    check(wallOf(app).includes(EMBER_BATTLE_SENTENCE) && boneyardButton(wallOf(app))[1] === 'BONEYARD ROAD: THE BATTLE', 'and the wall offers the battle again');
+    check(emberBattleOpen(app.profile) === true, 'and the battle is open again');
     check(app.gasRun('boneyard') && worldOf(app.duel).definition.battle === true, 'the furnace is back on the next Boneyard run');
     app.dispose?.();
   }
@@ -760,7 +750,7 @@ const noRaiders = difficulty => { const job = fieldBattleJob({runs: 0, difficult
   {
     // The save with a damaged furnaceDead reads as false: the battle is offered.
     const app = yard({extra: {feud: 4, furnaceDead: 'yes'}});
-    check(wallOf(app).includes(EMBER_BATTLE_SENTENCE) && app.gasRun('boneyard') && worldOf(app.duel).definition.battle === true, 'a damaged furnaceDead reads as false: the battle is offered');
+    check(emberBattleOpen(app.profile) === true && app.gasRun('boneyard') && worldOf(app.duel).definition.battle === true, 'a damaged furnaceDead reads as false: the battle is offered');
     app.dispose?.();
   }
 }

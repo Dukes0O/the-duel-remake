@@ -3,7 +3,10 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {crowdTexture} from '../stadium-crowd.js';
 import {createScrapWear} from '../world/scrap-look.js';
 import {BOWL_FLOOR, BOWL_STADIUM, bowlBankHeight, bowlCentre} from './bowl-course.js';
+import {inTheCrowd} from './bowl-tow.js';
+import {createBowlTowView} from './bowl-tow-view.js';
 import {createBowlOutsideView} from './bowl-outside-view.js';
+import {FIREWORK_FLASH} from './bowl-fireworks.js';
 import {secretHint} from './bowl-secrets.js';
 
 // The Bowl's stadium, drawn in code round the course's own floor (BOWL-EXPAND,
@@ -27,7 +30,7 @@ const CUT_ROWS = 4, LINTEL = 4.8;
 // The crowd's cleared ring round a truck in the stands, and the band beyond it where people run (BOWL-SHOW-2 section 3).
 // BOWL-LOOK-FIX: the band is wide enough to see people running in it, and the ring leads the truck by up to LEAD
 // metres, so people ahead scatter before it arrives.
-const CLEAR = 6, RUN = 9, LEAD = 6;
+const CLEAR = 6, RUN = 9, LEAD = 6, THING_SIZE = .45;
 export const BOWL_STAND = Object.freeze({face: FACE, walk: WALK, first: FIRST, back: BACK, outer: OUTER, low: LOW, top: TOP,
   depth: DEPTH, rows: ROWS, cutRows: CUT_ROWS, lintel: LINTEL, rowY});
 
@@ -230,23 +233,37 @@ function crowd(course, uniforms) {
       .replace('#include <common>', `#include <common>
         attribute float crowdPhase; attribute vec4 crowdSeat;
         uniform float uCrowdTime; uniform float uCrowdCheer; uniform vec3 uCrowdTruck; uniform float uCrowdScatter;
-        uniform vec2 uCrowdCentre; varying float vCrowdRun; varying float vCrowdV;`)
+        uniform vec3 uCrowdThings[3];
+        uniform vec2 uCrowdCentre; uniform vec3 uFireAt; varying float vCrowdRun; varying float vCrowdV; varying float vCrowdFlash;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float crowdBeat = sin(uCrowdTime * (2.1 + fract(crowdPhase * 7.3) * 1.6) + crowdPhase);
         transformed.y += max(crowdBeat, 0.0) * max(crowdBeat, 0.0) * (0.08 + 0.32 * uCrowdCheer);
         // Round a truck in the stands: inside CLEAR metres everyone has gone from their places, and out to CLEAR + RUN
         // people run along their rows away from it, the nearest fastest, and lean into the run. Nobody is hit.
         vec2 crowdAway = crowdSeat.xy - uCrowdTruck.xz;
+        // BOWL-TOW: something dragged up there clears the people round it too. Each seat answers to the nearest of the
+        // truck and those things (x and z of each, and how far its ring has opened).
+        float crowdPower = uCrowdScatter;
+        float crowdNear = crowdPower > 0.0 ? length(crowdAway) : 100000.0;
+        // BOWL-SHOW-3-ROUND-2: a dragged car clears a gap only a little bigger than the car, not a truck's, and the
+        // edge of every gap is ragged: each person stands their ground a different distance from it.
+        float crowdSize = 1.0;
+        for (int i = 0; i < 3; i++) {
+          if (uCrowdThings[i].z <= 0.0) continue;
+          vec2 crowdFrom = crowdSeat.xy - uCrowdThings[i].xy;
+          if (length(crowdFrom) < crowdNear) { crowdNear = length(crowdFrom); crowdAway = crowdFrom; crowdPower = uCrowdThings[i].z; crowdSize = ${THING_SIZE.toFixed(2)}; }
+        }
+        float crowdEdge = (${CLEAR.toFixed(1)} - 1.6 + 2.2 * fract(crowdPhase * 9.17)) * crowdSize;
         // Measured across the ground from the seat, so all four corners of a card move together.
         float crowdDistance = length(crowdAway);
-        float crowdGone = (1.0 - smoothstep(${(CLEAR - .4).toFixed(1)}, ${CLEAR.toFixed(1)}, crowdDistance)) * uCrowdScatter;
-        float crowdRun = (1.0 - smoothstep(${CLEAR.toFixed(1)}, ${(CLEAR + RUN).toFixed(1)}, crowdDistance)) * uCrowdScatter * (1.0 - crowdGone);
+        float crowdGone = (1.0 - smoothstep(crowdEdge - .4, crowdEdge, crowdDistance)) * crowdPower;
+        float crowdRun = (1.0 - smoothstep(crowdEdge, crowdEdge + ${RUN.toFixed(1)} * crowdSize, crowdDistance)) * crowdPower * (1.0 - crowdGone);
         vec2 crowdAlong = crowdSeat.zw * (dot(crowdAway, crowdSeat.zw) < 0.0 ? -1.0 : 1.0);
         // BOWL-LOOK-FIX: people run, not slide. Each runner gets well along the row, the nearest furthest; strides with a
         // hard bounce, leans into the run, and about a third scramble up over the seat backs into the row behind.
         float crowdKeen = fract(crowdPhase * 5.13);
         float crowdStride = abs(sin(uCrowdTime * (10.0 + crowdKeen * 3.0) + crowdPhase * 3.0));
-        float crowdFlee = crowdRun * (2.6 + 2.2 * crowdKeen) * (0.55 + 0.45 * smoothstep(0.0, 1.0, crowdRun));
+        float crowdFlee = crowdRun * (2.6 + 2.2 * crowdKeen) * (0.55 + 0.45 * smoothstep(0.0, 1.0, crowdRun)) * crowdSize;
         transformed.xz += crowdAlong * (crowdFlee + uv.y * crowdRun * .7);
         transformed.y += crowdStride * .38 * crowdRun;
         vec2 crowdBack = vec2(crowdSeat.w, -crowdSeat.z);
@@ -260,10 +277,16 @@ function crowd(course, uniforms) {
         vCrowdRun = crowdRun; vCrowdV = uv.y;
         // Those who have gone drop out of sight behind the row in front, whole and upright, never lying down.
         transformed.xz = mix(transformed.xz, crowdSeat.xy, crowdGone * .6);
-        transformed.y -= 2.6 * crowdGone;`);
+        transformed.y -= 2.6 * crowdGone;
+        // BOWL-SHOW-3-ROUND-3: how much of a firework's flash reaches this seat, from how far the burst is.
+        vec3 crowdWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vec3 crowdFlashAway = crowdWorld - uFireAt;
+        vCrowdFlash = 1.0 / (1.0 + dot(crowdFlashAway, crowdFlashAway) / 4900.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying float vCrowdRun; varying float vCrowdV;`)
+        varying float vCrowdRun; varying float vCrowdV; varying float vCrowdFlash; uniform vec3 uFireFlash;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uFireFlash * diffuseColor.rgb * vCrowdFlash;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         if (vCrowdV < .42 * smoothstep(.05, .35, vCrowdRun)) discard;`);
   };
@@ -376,7 +399,7 @@ function spine(course, centre, wear) {
 // dirt, so a truck that hits a wall is seen to hit rubber. Their backs are flush with the walls' faces, where the
 // rules turn a truck back (src/bowl/bowl-course.js, BOWL_FLOOR).
 function tyreWalls(course) {
-  const places = [];
+  const places = [], ramp = course.features.bowl.crowdRamp;
   const row = (from, to, off, side) => {
     let last = null, along = 0;
     for (let s = from; s <= to; s += .1) {
@@ -386,6 +409,8 @@ function tyreWalls(course) {
       if (along < 1.72 && s > from) continue;
       along = 0;
       if (side > 0 && gateDistance(course, s) < throatHalf(course) + 1) continue;
+      // BOWL-TOW: none across the head of an insane night's crowd ramp, where the wall is open.
+      if (side > 0 && ramp && Math.abs(s - ramp.s) < ramp.halfWidth + ramp.flank) continue;
       places.push({p, side, k: places.length});
     }
   };
@@ -633,7 +658,9 @@ export function createBowlStadium(course) {
   const group = new THREE.Group();
   group.name = 'Bowl stadium, floodlights and crowd';
   const centre = bowlCentre(course), uniforms = {uCrowdTime: {value: 0}, uCrowdCheer: {value: .35},
-    uCrowdTruck: {value: new THREE.Vector3(0, -999, 0)}, uCrowdScatter: {value: 0}, uCrowdCentre: {value: new THREE.Vector2(centre.x, centre.z)}};
+    uCrowdTruck: {value: new THREE.Vector3(0, -999, 0)}, uCrowdScatter: {value: 0}, uCrowdCentre: {value: new THREE.Vector2(centre.x, centre.z)},
+    uCrowdThings: {value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]},
+    uFireFlash: FIREWORK_FLASH.colour, uFireAt: FIREWORK_FLASH.at};
   const wear = createScrapWear({dust: 0x5f4b36, dustTop: 1.2});
   // The stands.
   const concrete = new THREE.MeshStandardMaterial({map: photo('/assets/textures/tunnel-concrete.png'), vertexColors: true, roughness: .96, side: THREE.DoubleSide});
@@ -648,7 +675,10 @@ export function createBowlStadium(course) {
   wall.receiveShadow = true;
   // The catch fence on top of the wall, and its posts.
   // The fence stands at the wall's front edge, in front of the flame jets on the wall top.
-  const fence = new THREE.Mesh(sweep(course, s => [{d: .08, y: wallTop(s), v: 0}, {d: .08, y: wallTop(s) + FENCE - WALL, v: FENCE - WALL}], 1, throat),
+  // BOWL-TOW: the fence is down across the head of an insane night's crowd ramp.
+  const crowdRamp = course.features.bowl.crowdRamp;
+  const rampHead = s => !!crowdRamp && Math.abs(s - crowdRamp.s) < crowdRamp.halfWidth + crowdRamp.flank;
+  const fence = new THREE.Mesh(sweep(course, s => [{d: .08, y: wallTop(s), v: 0}, {d: .08, y: wallTop(s) + FENCE - WALL, v: FENCE - WALL}], 1, s => throat(s) || rampHead(s)),
     new THREE.MeshStandardMaterial({map: chainLink(), color: 0xb5b8b4, metalness: .7, roughness: .45, alphaTest: .35, side: THREE.DoubleSide}));
   if (fence.material.map) { fence.material.map.wrapS = fence.material.map.wrapT = THREE.RepeatWrapping; fence.material.map.repeat.set(1.2, 1.2); }
   fence.name = 'Bowl catch fence';
@@ -660,12 +690,13 @@ export function createBowlStadium(course) {
     last = p;
     if (along < 3.2 && s) continue;
     along = 0;
-    if (throat(s - .3) || throat(s + .3)) continue;
+    if (throat(s - .3) || throat(s + .3) || rampHead(s)) continue;
     posts.push(new THREE.CylinderGeometry(.06, .07, FENCE - WALL + .2, 6).translate(p.x, wallTop(s) + (FENCE - WALL) / 2, p.z));
   }
   const postMesh = new THREE.Mesh(mergeGeometries(posts), new THREE.MeshStandardMaterial({color: 0x5b6063, metalness: .8, roughness: .45}));
   postMesh.name = 'Bowl fence posts';
   const people = crowd(course, uniforms);
+  people.mesh.userData.uniforms = uniforms; // read by the look scene
   group.add(stands, wall, fence, postMesh, people.mesh, flashes(people.heads, uniforms));
   const banner = hintBanner(course);
   group.add(spine(course, centre, wear), tyreWalls(course), banner.sheet);
@@ -696,6 +727,9 @@ export function createBowlStadium(course) {
   // BOWL-OUT-LOOK: the tunnels, the arches, the car park and the marker back to a gate (src/bowl/bowl-outside-view.js).
   const outside = createBowlOutsideView(course, {photo, drawn, hash, glow, stand: BOWL_STAND});
   group.add(outside.group);
+  // BOWL-TOW: the cable, the hook's mark and the ramp of an insane night (src/bowl/bowl-tow-view.js).
+  const towView = crowdRamp ? createBowlTowView(course, {photo}) : null;
+  if (towView) group.add(towView.group);
   let raceGates, lastNow = null;
   const lead = new THREE.Vector2(), leadGoal = new THREE.Vector2();
   group.userData.update = (now, cheer = .35, state) => {
@@ -719,6 +753,15 @@ export function createBowlStadium(course) {
     const scatter = uniforms.uCrowdScatter;
     scatter.value = inStands ? Math.min(1, scatter.value + dt * 4) : Math.max(0, scatter.value - dt * .5);
     outside.update(now, state, dt);
+    towView?.update(now, state);
+    const tow = state?.bowlTow;
+    const up = tow ? [...new Set([tow.phase === 'towing' ? tow.id : null, ...tow.delivered.slice(-3)])]
+      .map(id => id && tow.things[id]).filter(thing => inTheCrowd(course, thing)).slice(-3) : [];
+    uniforms.uCrowdThings.value.forEach((slot, index) => {
+      const thing = up[index];
+      if (thing) slot.set(thing.x, thing.z, Math.min(1, slot.x === thing.x && slot.y === thing.z ? slot.z + dt * 4 : .5));
+      else slot.z = 0;
+    });
     banner.update(state);
     const event = state?.bowlNight?.event;
     const sideBySide = event?.type === 'sideBySide';

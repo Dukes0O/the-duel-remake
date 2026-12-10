@@ -17,8 +17,14 @@ games still to make.
 - **The kit**, `arcade/kit/`, holds what games share: the block letters and colours of an old arcade screen, beeps made
   in code, the link to the cabinet, and a page that steps a game at a fixed rate. A game fills the whole window at the
   window's own resolution: the player is not looking at a small screen inside the window (Kyle, 9 December 2026). A
-  game may still choose an old blocky look on purpose, drawn sharp at full size. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
+  game may still choose an old blocky look on purpose, drawn sharp at full size. The kit's page has two ways: a 2D
+  canvas of a game's own size for a blocky game, or `fill: true` for a game that draws for itself (Junk Giant, in
+  Three.js), whose `prepare` loads its files before the first step and before `ready`. A game may use the kit or not. The kit imports nothing from outside `arcade/kit/`. The cabinet in `src/`
   reads the registry and draws its own screens with the kit's letters.
+- **The crisp screen**, `arcade/kit/crisp.js`, is how a blocky game fills the window (`fill: true`): the game draws in
+  its own points, and the screen rounds every block to whole pixels of the real window, so the blocks stay sharp and
+  seamless at any size. The window's other shape is filled with the game's background colour, not black bars. Hold the
+  Wall draws on it, a field of 640 by 360 points. The launcher's own screens stay on the cabinet's tube, 224 by 288.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
   launcher that opens a game (`src/arcade/cabinet-screen.js`) and the high-score boards (`src/arcade/cabinet-rule.js`).
@@ -178,7 +184,7 @@ name, characters, pictures, sounds, music and levels are our own. The titles are
 when Kyle chooses it.
 
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
-  those mechanics (card `ARCADE-HOLD-THE-WALL-MECHANICS`).
+  those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.
 - **A top-down scrolling shooter in the style of Sky Force Reloaded: Raider Run.** Card `ARCADE-RAIDER-RUN`.
 - **A side-scrolling platformer: Long Haul.** A scavenger runs and jumps west across the Scablands, over wrecks, salt

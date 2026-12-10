@@ -18,7 +18,7 @@ import {pathToFileURL} from 'node:url';
 // direct hit within 0.6 m and 55 times (1 less its share of 8 m) in the splash, aim off by a seeded ±0.15 rad) and gets
 // back in (0.6 s within 3.5 m), which fills the launcher again. In a breath he mends when the heart is below 60%. He
 // takes the pick-ups he passes over, and a shove pushes his car.
-import {build, newHome, markBuild, raiseBuild, groundPoint, buildInLand, groundCentre} from '../src/world/open/home-rule.js';
+import {build, newHome, markBuild, raiseBuild, groundPoint, buildInLand, groundCentre, greenhousePots, buildRefusal} from '../src/world/open/home-rule.js';
 import {homeBounds} from '../src/world/open/content/home-bounds.js';
 import {startHomeRaid, stepHomeRaid} from '../src/world/open/home-raid-rule.js';
 import {holdoutDraw, holdoutPowers, fromHeart} from '../src/world/open/holdout-rule.js';
@@ -38,7 +38,8 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 // The probe of tools/test-home-ground.mjs with a shed beside it: a finished coop at (3, 5), a shed at (10, 4), a
-// tower at (13, 7), a gate at (8, 0) kept shut and a panel on every other edge of the ground.
+// tower at (13, 7) and a panel on every edge of the ground. No gate stands: the shed's lane blocks one at (8, 0), so `build` leaves
+// it out. `keeperHome` gives the keepers a gate.
 export function probeHome() {
   let home = newHome('Probe');
   home = markBuild(home, {kind: 'coop', i: 3, j: 5, turn: 0, stage: 0});
@@ -53,12 +54,42 @@ export function probeHome() {
   return {...home, raids: {...home.raids, testDone: true, sittings: 5}};
 }
 
+// RADIO-HOME-KEEPERS: the probe with its people moved in and their pieces standing: every keeper in `folk` (each with a hut of his own), a
+// second tower for Rook and Wren, a full tank beside the cannon's post and a greenhouse for the growers. With
+// `braced` every panel is braced with timber (level 2), as the card's measurement of the keepers alone asks.
+export const KEEPER_FOLK = Object.freeze(['finch', 'slack', 'mr-penny', 'growers', 'dace', 'hetty', 'lug']);
+export function keeperHome(start = probeHome(), {folk = KEEPER_FOLK, braced = false, second = true, litres = 1000, gate = true} = {}) {
+  // Each person who has moved in has a hut of his own (a saved ground reads no other way): the first at (8, 14), the rest on the
+  // first free cells in a fixed scan.
+  let home = {...start,
+    builds: [...start.builds, {kind: 'tank', i: 16, j: 3, turn: 0, stage: 4, litres, filled: 0},
+      {kind: 'greenhouse', i: 3, j: 13, turn: 0, stage: 4}, ...(second ? [{kind: 'tower', i: 16, j: 12, turn: 0, stage: 4}] : [])],
+    pots: [...(start.pots ?? []), ...greenhousePots({i: 3, j: 13})],
+    pieces: braced ? start.pieces.map(piece => piece.kind === 'panel' ? {...piece, level: 2} : piece) : start.pieces};
+  const huts = [];
+  for (const id of folk) {
+    let spot = null;
+    if (!huts.length) spot = {i: 8, j: 14};
+    else for (let i = 1; i < 20 && !spot; i++) for (let j = 1; j < 20 && !spot; j++) if (!buildRefusal(home, {kind: 'hut', i, j, turn: 0, stage: 4})) spot = {i, j};
+    huts.push({id, hut: spot});
+    home = {...home, builds: [...home.builds, {kind: 'hut', ...spot, turn: 0, stage: 4}]};
+  }
+  home = {...home, folk: huts.map(row => ({id: row.id, hut: {...row.hut}, arrived: true}))};
+  if (!gate) return home;
+  // The only edge the shed, tower, tank and huts leave a lane for is the west fence at j 16: four panels come out, the gate goes in.
+  const open = {...home, pieces: home.pieces.filter(piece => !(piece.kind === 'panel' && piece.axis === 'z' && piece.i === 0 && piece.j >= 16 && piece.j < 20))};
+  return build(open, {kind: 'gate', i: 0, j: 16, axis: 'z'});
+}
+
 // The rows of the raid a body stands for: wave 1's riders, the later waves' mirrored riders and any sneaks.
 const bodies = raid => [...raid.riders, ...(raid.sneaks ?? [])];
 const standing = (raid, hurt) => bodies(raid).filter(row => !row.fled && Math.min(row.health, hurt.get(row.id) ?? row.health) > 0);
 
 // `until(raid, seconds)` stops the raid part-way, for a picture of a moment in it (tools/scenarios/open-home-holdout.mjs).
-export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(), log = null, until = null} = {}) {
+// `keepers` turns the radio's switch on for the keepers' rule, `alone` leaves the raid to them (no car, no weapons), `warned`
+// has them at their posts before the first wave and `van` is Dot's van.
+export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(), log = null, until = null, keepers = false,
+  alone = false, warned = true, van = false} = {}) {
   const P = HOME_PLAYER, rng = holdoutDraw(seed, 'measurement/home-player');
   const b = homeBounds(start), low = groundPoint(b.i0, b.j0), high = groundPoint(b.i1, b.j1);
   const yard = {x0: low.x + P.wallInset, z0: low.z + P.wallInset, x1: high.x - P.wallInset, z1: high.z - P.wallInset};
@@ -84,7 +115,9 @@ export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(),
     if (!(h?.breath && h.heart < h.bar)) mending = false;
     if (h?.breath && h.heart < h.bar * P.mendBelow) mending = true;
     const wantFoot = prying.length > 0 || mending;
-    if (!onFoot) {
+    if (alone) {
+      // The player leaves the raid to the keepers.
+    } else if (!onFoot) {
       let target, park = false;
       if (wantFoot) {
         const foe = prying.sort((a, c) => gap(car, a.position) - gap(car, c.position))[0];
@@ -201,7 +234,8 @@ export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(),
     const fighter = onFoot ? {position: {...player}, health: 100, knockedDown: false} : null;
     const before = raid.holdout?.stack.rockets ?? 0;
     const step = stepHomeRaid(home, raid, {onFoot, fighter, carPosition: {x: car.x, z: car.z}, difficulty,
-      partOfDay: 'dusk', actors, gateOpen: false, mending: onFoot && mending && !prying.length}, DT, seed);
+      partOfDay: 'dusk', actors, gateOpen: false, mending: onFoot && mending && !prying.length,
+      ...(keepers ? {homeRadio: true, homeWarned: warned, homeVan: van} : {})}, DT, seed);
     home = step.home; raid = step.raid; seconds += DT;
     if (raid.holdout && tally.wave1 === null) tally.wave1 = seconds;
     // A rocket crate fills the launcher at once, as the arena's adapter does.
@@ -216,12 +250,12 @@ export function playHomeRaid(seed, word, difficulty, {home: start = probeHome(),
     }
   }
   const h = raid.holdout;
-  return {outcome: raid.outcome ?? 'unfinished', seconds, waves: raid.waves ?? 1, reached: h ? h.wave + 2 : 1,
+  return {outcome: raid.outcome ?? 'unfinished', seconds, waves: raid.waves ?? 1, reached: h ? h.wave + 2 : 1, hand: !!raid.hand,
     heart: h ? h.heart : null, bar: h ? h.bar : null, stack: h ? {...h.stack} : null, tally, home, raid};
 }
 
-export function measureHome(word, difficulty, seeds = 100) {
-  const rows = Array.from({length: seeds}, (_, n) => playHomeRaid(n + 1, word, difficulty));
+export function measureHome(word, difficulty, seeds = 100, options = {}) {
+  const rows = Array.from({length: seeds}, (_, n) => playHomeRaid(n + 1, word, difficulty, options));
   const wins = rows.filter(row => row.outcome === 'won').length;
   const mean = key => (rows.reduce((sum, row) => sum + row.tally[key], 0) / rows.length).toFixed(1);
   const lengths = rows.map(row => row.seconds).sort((a, c) => a - c);

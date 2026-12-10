@@ -425,7 +425,7 @@ export const SOUND_BANK = {
     loop: true,
   }),
   'ambience.scablands': cue('ambience', {
-    flag: 'story-everburn', biome: 'scablands', gain: .2, loop: true,
+    flag: 'scablands-runs', biome: 'scablands', gain: .2, loop: true,
     layers: [noise(330, 2, .65, 'lowpass'), noise(1700, 2, .18, 'bandpass')],
   }),
   'ambience.kogane': cue('ambience', {flag: 'kogane-pass', biome: 'kogane',
@@ -679,22 +679,22 @@ export const SOUND_BANK = {
   'world.ground.burn': cue('vehicle', {filter: ['lowpass', 500], duration: .3, tail: .35, noiseVolume: .2, priority: 45, limit: 2, layers: [tone(60, .3, .08, 'sine', 0, 40)]}),
   'world.ember.scoop': cue('interface', {priority: 70, limit: 1, volume: .5,
     layers: [{...noise(500, .5, .5, 'lowpass'), endFrequency: 1800, attack: .3}, tone(220, .5, .2, 'triangle', .05, 440)]}),
-  'world.ashmen.horn': cue('impacts', {flag: 'story-everburn', priority: 85, limit: 1, volume: .6,
+  'world.ashmen.horn': cue('impacts', {flag: 'scablands-runs', priority: 85, limit: 1, volume: .6,
     layers: [tone(165, .7, .35, 'sawtooth', 0, 158), tone(247, .7, .2, 'triangle', 0, 237)]}),
   'night.one.rider.warning': cue('impacts', {flag: 'story-choices', priority: 85, limit: 2, volume: .6,
     layers: [tone(165, NIGHT_1_RIDER_WARNING_SECONDS, .35, 'sawtooth', 0, 158),
       tone(247, NIGHT_1_RIDER_WARNING_SECONDS, .2, 'triangle', 0, 237)]}),
   'world.furnace.horn': cue('impacts', {priority: 85, limit: 1, volume: .6,
     layers: [tone(110, 1.4, .35, 'sawtooth', 0, 105), tone(165, 1.4, .2, 'triangle', 0, 158)]}),
-  'world.salt.horn': cue('impacts', {flag:'story-everburn', priority:85, limit:1, volume:.6,
+  'world.salt.horn': cue('impacts', {flag:'scablands-runs', priority:85, limit:1, volume:.6,
     layers:[tone(145, .9, .35, 'sawtooth', 0, 138), tone(217, .9, .2, 'triangle', 0, 207)]}),
-  'world.bridge.ash': cue('impacts', {flag:'story-everburn', priority:70, limit:1, volume:.5,
+  'world.bridge.ash': cue('impacts', {flag:'scablands-runs', priority:70, limit:1, volume:.5,
     layers:[noise(800, 1.8, .3, 'lowpass'), tone(70, .4, .1, 'triangle', 0, 40)]}),
-  'world.gas.flash': cue('impacts', {flag:'story-everburn', priority:80, limit:1, volume:.6,
+  'world.gas.flash': cue('impacts', {flag:'scablands-runs', priority:80, limit:1, volume:.6,
     layers:[noise(900, .35, .5, 'lowpass'), tone(80, .2, .2, 'sawtooth', 0, 40)]}),
-  'world.bess.plug': cue('impacts', {flag:'story-everburn', priority:70, limit:1, volume:.5,
+  'world.bess.plug': cue('impacts', {flag:'scablands-runs', priority:70, limit:1, volume:.5,
     layers:[noise(700, .22, .3, 'lowpass'), tone(180, .12, .2, 'triangle', 0, 90)]}),
-  'world.bess.leak': cue('impacts', {flag:'story-everburn', priority:70, limit:3, volume:.5,
+  'world.bess.leak': cue('impacts', {flag:'scablands-runs', priority:70, limit:3, volume:.5,
     layers:[noise(2400, .6, .35, 'highpass'), tone(160, .12, .15, 'triangle', 0, 80)]}),
   'world.tintown.gate': cue('impacts', {priority: 70, limit: 1, volume: .5,
     layers: [{...noise(400, 1, .3, 'lowpass'), endFrequency:180}, tone(90, 1, .15, 'triangle', 0, 55)]}),
@@ -914,20 +914,24 @@ export const SOUND_BANK = {
   ...Object.fromEntries(Object.entries({
     weapons: ['hammer.rise', 'hammer.hit', 'hammer.miss', 'saw.spin', 'saw.cut', 'saw.hot', 'launcher.tell', 'launcher.fire',
       'launcher.fill', 'rhino.horn', 'dragon.fire', 'weapon.pick', 'hook.fire', 'hook.bite', 'hook.clang', 'hook.tight',
-      'hook.jerk', 'hook.letgo'],
+      'hook.jerk', 'hook.letgo', 'tow.fire', 'tow.bite', 'tow.snap', 'tow.letgo', 'missile.fire', 'missile.fly'],
     impacts: ['knockout', 'wall.bounce', 'wall.hard', 'wall.big', 'wall.scrape', 'trick.land', 'trick.slam', 'rival.jump',
       'rival.jump.fallback', 'best.rival.slam', 'health.hit', 'rex.scorch', 'rex.bump', 'rex.throw.land', 'rex.fall',
-      'rex.box.out', 'rex.box.drag', 'out.stands', 'gate.shut', 'gate.open'],
+      'rex.box.out', 'rex.box.drag', 'out.stands', 'gate.shut', 'gate.open', 'tow.drag', 'missile.hit', 'missile.miss',
+      'rex.bomb.land', 'rex.bomb.burst', 'rex.stagger'],
     vehicle: ['trick.wheelie', 'trick.go', 'best.rival', 'rex.throw'],
     // The beast's own voice and fire: the tells a driver must hear over the engine.
     weapons_: ['rex.roar', 'rex.fire', 'rex.fire.end', 'rex.box.open', 'rex.lift', 'rex.burst', 'rex.sag', 'rex.rise',
-      'rex.sweep', 'rex.brace', 'rex.gate'],
+      'rex.sweep', 'rex.brace', 'rex.gate', 'rex.eyes.aim', 'rex.eyes.lock', 'rex.beam', 'rex.beam.over', 'rex.bomb.hatch',
+      'rex.bomb.launch', 'rex.bomb.whistle', 'rex.bomb.tick'],
     interface: ['out.of.the.bowl', 'trick.new', 'trick.cyclone', 'trick.late', 'secret.start', 'secret.found', 'secret.cheer',
       'secret.armed', 'secret.hint', 'health.danger', 'card.open', 'school.tick', 'school.next', 'school.why', 'school.done',
       'crush.chain', 'crush.hint', 'crush.fullhouse', 'free.rival', 'free.lead', 'free.behind', 'free.beaten', 'free.bar',
       'out.over', 'out.leap', 'out.gate', 'out.back', 'race.lights', 'race.finish',
       'go.ready', 'long.clear', 'high.clear', 'high.fail', 'best.round.won', 'best.round.lost', 'night.open', 'night.new',
-      'mo', 'crowd.rise', 'event.won', 'event.lost', 'purse', 'turn.up', 'turn.winner'],
+      'mo', 'crowd.rise', 'event.won', 'event.lost', 'purse', 'turn.up', 'turn.winner', 'tow.bonus', 'crowd.delivered',
+      'missile.sight', 'missile.seek', 'missile.lock', 'missile.loaded', 'replay.start', 'replay.end', 'firework.burst',
+      'firework.crowd'],
   }).flatMap(([bus, names]) => names.map(name => [`bowl.${name}`, cue(bus.replace('_', ''), {flag: 'titan-bowl', volume: 4.2,
     priority: bus === 'interface' ? 62 : 74, limit: 2, files: [`bowl/${name.replaceAll('.', '-')}.ogg`]})]))),
   'combat.explosion-fallback': cue('impacts', {
@@ -985,7 +989,7 @@ export const SOUND_BANK = {
 // Race camps reuse the existing person knockdown thud without requiring story mode.
 for (const [id, source] of [['world.everburn.brand.swing', 'world.brand.swing'],
   ['world.everburn.ash-man.poof', 'night.ash-man.poof']]) {
-  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-everburn'};
+  SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'scablands-runs'};
 }
 
 SOUND_BANK['world.harm.warning.radio'] = cue('interface', {flag: 'people-harm', priority: 80, limit: 1,
@@ -996,8 +1000,11 @@ SOUND_BANK['world.harm.mission-failed'] = cue('interface', {flag: 'people-harm',
   volume: .42, loop: false,
   layers: [tone(146, .62, .52, 'triangle', 0, 55), tone(110, .48, .23, 'sine', .12, 43)]});
 
-SOUND_BANK['raider.down'] = {...SOUND_BANK['night.ash-man.down'],
-  aliasOf: 'night.ash-man.down', flag: 'wasteland2'};
+// Raiders are part of the released Wasteland race, so this cue waits on no switch (RAIDER-DOWN-SOUND).
+{
+  const {flag: _storySwitch, ...sound} = SOUND_BANK['night.ash-man.down'];
+  SOUND_BANK['raider.down'] = {...sound, aliasOf: 'night.ash-man.down'};
+}
 SOUND_BANK['raider.thump'] = cue('impacts', {flag: 'raider-flight-seen', priority: 75, limit: 3,
   layers: [tone(100, .16, .7, 'sine', 0, 38), noise(540, .09, .45, 'lowpass')]});
 SOUND_BANK['raider.launch'] = {...SOUND_BANK['weapon.bomb.flight'],

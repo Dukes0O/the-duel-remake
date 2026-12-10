@@ -222,15 +222,11 @@ export const LANE_GUARDS=Object.freeze([
 // explicit: importing a browser/balance helper does not make a pure test heavy.
 export const NIGHT_ONLY_SUITES=Object.freeze([
   // QA-CHECKS-BY-CARD (16 November 2026): suites taking at least three minutes.
-  'tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs',
+  'tools/test-run-gas-medium.mjs',
   'tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
   'tools/test-audio-crash-peak.mjs',
   'tools/test-convoy-tanker-art.mjs',
-  'tools/test-first-person-contact.mjs',
-  'tools/test-first-person-cloth.mjs',
-  'tools/test-first-person-polish.mjs',
   'tools/test-rustwall-p2-relief.mjs',
-  'tools/test-rook-p2-candidate.mjs',
   'tools/test-rustwall-p2.mjs',
   'tools/test-rustwall-atlas-isolation.mjs',
   // QA-TEST-AUDIT (24 October 2026): 90 s or more each and no real fault caught in

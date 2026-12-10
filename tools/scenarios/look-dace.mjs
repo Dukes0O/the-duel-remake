@@ -20,8 +20,9 @@ import {join} from 'node:path';
 import {DACE_PLACES as places} from '../../src/world/open/content/dace-goes-looking-places.js';
 import {DACE_LOOK_BUDGET, DACE_STAND} from '../../src/world/open/looks/dace-goes-looking-look.js';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
 import {pageFunctions as hill} from './look-radio-hill.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const EYE = 1.6, CAR_HEIGHT = 1.2;
 const way = Math.atan2(places.hill.x - places['his-tracks'].x, places.hill.z - places['his-tracks'].z), along = {x: Math.sin(way), z: Math.cos(way)};
@@ -99,13 +100,13 @@ export async function run(context) {
   const report = {card: 'OPEN-LOOK-DACE', round: 2, quality: 'performance', budget: DACE_LOOK_BUDGET, pictures: [], failures: []};
   const persist = () => writeFile(join(context.outputDir, 'look-dace.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism,story-choices&harness=look-dace&open-look-stand=1');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism,story-choices&harness=look-dace&open-look-stand=1');
     await context.waitFor(pageSource('ready'), 'memory-only menu with the look stand', 90000);
     await context.evaluate(pageSource('prepare'));
     await context.waitFor(job2('yard'), 'yard', 90000);
-    await context.evaluate(job2('start'));
+    await context.evaluate(job2('start', EVERBURN_JOBS[1]));
     await context.evaluate('window.__qaApp.advance(4)');
-    await context.waitFor(job2('loaded'), 'Light the Town and the Scablands art', 120000);
+    await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Light the Town and the Scablands art', 120000);
     await context.evaluate(pageSource('hideInterface'));
     let standing = null, duskSet = false;
     for (const picture of PICTURES) {

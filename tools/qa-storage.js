@@ -8,6 +8,11 @@ function memoryBackupStore(records=new Map(),sync=()=>{}){
       records.set(record.id,detachedCopy(record));sync();
     },
     async load(id){return detachedCopy(records.get(String(id)));},
+    // Like the real database: the first row the test accepts, or nothing.
+    async findBackup(matches){
+      for(const record of records.values()){const copy=detachedCopy(record);if(matches(copy))return copy;}
+      return undefined;
+    },
   });
 }
 

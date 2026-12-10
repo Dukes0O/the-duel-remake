@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 // The same memory-only menu offers all three difficulties and the optional five-car roadblock by hand.
-export const reviewPath='/tools/menu-check.html?flags=hidden-road,story-everburn,road-riders,arsenal,arsenal-wave3,scablands-realism&road-riders-review=1';
+export const reviewPath='/tools/menu-check.html?flags=hidden-road,scablands-runs,road-riders,arsenal,arsenal-wave3,scablands-realism&road-riders-review=1';
 export const readySource=`window.__qaApp?.duel.state.status === 'menu' && !!document.querySelector('[data-wash-fight]')`;
 export const prepareSource = `document.querySelector('[data-wash-player]').click()`;
 export const visitReadySource = `!!document.querySelector('#wasteland-visit') && !document.querySelector('#wasteland-visit').disabled`;

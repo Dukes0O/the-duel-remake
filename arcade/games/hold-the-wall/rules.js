@@ -1,4 +1,4 @@
-// HOLD THE WALL, the first game in Tin Town's arcade (docs/board/cards/ARCADE-HOLD-THE-WALL-MECHANICS.md; the contract
+// HOLD THE WALL, the first game in Tin Town's arcade (docs/arcade-hold-the-wall.md; the contract
 // between cabinet and game is docs/ARCADE.md). Pure rules: no DOM and no Three.js, so a headless suite can play a
 // whole go. The game's page (main.js) steps a go at a fixed rate, draws it (screen.js) and plays the sounds its events
 // name.
@@ -17,31 +17,61 @@
 // same seed and the same inputs always play the same go. Our assets are only a look: the raiders are Scablands raiders
 // on rigs, buggies and bikes, the gun is Tin Town's cart, the bunkers are heaps of the wall's planks, and the mystery
 // raider is a gunship (screen.js).
+//
+// Round 2 (the card's round-2 section, "the wide screen"): the field is a wide screen, 640 by 360 points, filling the laptop's
+// screen. The formation, the bunkers and every piece are spread and sized to it, and the march's steps are timed so the
+// full formation crosses in the old machine's time; the four-note beat keeps the old pace.
 import {makeRng} from '../../kit/seeded.js';
 
 export const GAME_ID = 'hold-the-wall';
 export const GAME_TITLE = 'HOLD THE WALL';
-// The screen, in screen points: 224 across and 288 down, like an old upright cabinet's tube turned on its side.
-export const FIELD = Object.freeze({width: 224, height: 288, top: 30, ground: 276});
+// The screen, in points: a wide screen, 640 across and 360 down (round 1's was the old upright tube, 224 by 288).
+export const FIELD = Object.freeze({width: 640, height: 360, top: 34, ground: 344});
 
 // The formation: five rows of eleven, one kind to each pair of rows (the top row alone, then two and two).
-export const FORMATION = Object.freeze({rows: 5, cols: 11, gapX: 16, gapY: 14, stepX: 4, drop: 8, margin: 8, top: 52,
-  lowestStart: 8, halfWidth: 6, halfHeight: 5});
+// Spread across the width as the old formation was across its screen: the old layout widened by the field's width
+// (16 points between columns become 48), 504 points across of the 608 inside the margins. A raider is drawn at two
+// points a pixel.
+// The formation starts as high on the screen as on the old one (its bottom row about two fifths down), and needs 18
+// drops to reach the cart, as there.
+export const FORMATION = Object.freeze({rows: 5, cols: 11, gapX: 48, gapY: 22, stepX: 8, drop: 8.5, margin: 16, top: 64,
+  halfWidth: 12, halfHeight: 10});
 export const KINDS = Object.freeze(['rig', 'buggy', 'buggy', 'bike', 'bike']);
 export const POINTS = Object.freeze({rig: 30, buggy: 20, bike: 10});
-// Seconds between steps of the march: a full formation takes MARCH_FULL seconds to step all its raiders once, and the
-// last one steps every MARCH_LEAST seconds, so it races.
-export const MARCH = Object.freeze({full: .9, least: .03});
+// The four-note beat keeps the old machine's pace: a note every 0.9 seconds with the full formation, every 0.03 with
+// the last raider, in between in proportion to the raiders left. The raiders' legs move on the beat.
+export const BEAT = Object.freeze({full: .9, least: .03});
+// The old field had room for 9 steps of the full formation before its first drop; this one has room for 13 (the room
+// inside the margins, less the formation, over a step). Each step's time is the beat's scaled by 9/13, so the full
+// formation crosses in the old time, 8.1 seconds, and the march still speeds up as raiders fall, to the last one racing.
+// As the layout is the old one widened, a narrower formation's room grows by about the same share, so every crossing
+// keeps the old time (a lone raider's, 1.5 seconds), and the formation drifts past the cart at the old rate of columns
+// a second.
+export const OLD_CROSSING_STEPS = 9;
+export const CROSSING_STEPS = Math.round((FIELD.width - 2 * FORMATION.margin - (FORMATION.cols - 1) * FORMATION.gapX -
+  2 * FORMATION.halfWidth) / FORMATION.stepX);
+// Where the first column starts: the formation centred to the nearest whole step, so that at each side it reaches the
+// margin exactly and every crossing is CROSSING_STEPS steps.
+export const START_X = FORMATION.margin + FORMATION.halfWidth + FORMATION.stepX * Math.floor(CROSSING_STEPS / 2);
+export const MARCH = Object.freeze({full: BEAT.full * OLD_CROSSING_STEPS / CROSSING_STEPS,
+  least: BEAT.least * OLD_CROSSING_STEPS / CROSSING_STEPS});
 
-export const GUN = Object.freeze({y: 262, halfWidth: 7, halfHeight: 5, speed: 80, guns: 3, downSeconds: 1.6, shield: 1.2,
-  left: 8, right: 216});
-export const SHOT = Object.freeze({speed: 230, halfHeight: 4});
-export const BOMBS = Object.freeze({most: 3, pot: Object.freeze({speed: 76}), rolling: Object.freeze({speed: 92}),
-  zigzag: Object.freeze({speed: 70, wobble: 2.5, rate: 9})});
-// Bunkers: four, each a grid of 2-point cells with a notch cut out of the bottom, standing above the gun.
-export const BUNKER = Object.freeze({count: 4, cols: 12, rows: 8, cell: 2, top: 214, centreFirst: 28, centreGap: 56});
-export const MYSTERY = Object.freeze({y: 36, speed: 44, firstSeconds: 12, gapSeconds: 25, fewest: 8, halfWidth: 9,
-  halfHeight: 4, bonuses: Object.freeze([50, 100, 150, 300])});
+// The cart: twice its old size, and as fast across the wide field as it was across the old one (2.6 seconds from side
+// to side), so it keeps up with the racing last raider as it did.
+export const GUN = Object.freeze({y: 324, halfWidth: 14, halfHeight: 10, speed: 230, guns: 3, downSeconds: 1.6, shield: 1.2,
+  left: 16, right: 624});
+// From the formation's bottom row to the cart is 152 points here and was 144 on the old screen, so a shot and the
+// bombs are about a twentieth faster than round 1's and take the old times: a shot reaches the formation in about
+// 0.6 seconds and crosses the screen in about 1.1; a bomb falls to the cart in about 1.8.
+export const SHOT = Object.freeze({speed: 255, halfHeight: 8, halfWidth: 1});
+export const BOMBS = Object.freeze({most: 3, halfWidth: 6, halfHeight: 6, pot: Object.freeze({speed: 80}),
+  rolling: Object.freeze({speed: 97}), zigzag: Object.freeze({speed: 74, wobble: 5, rate: 9})});
+// Bunkers: four, each a grid of 4-point cells with a notch cut out of the bottom, standing above the gun and spread
+// evenly across the width.
+export const BUNKER = Object.freeze({count: 4, cols: 12, rows: 8, cell: 4, top: 266, centreFirst: 80, centreGap: 160});
+// The gunship crosses the 640 points in the old 5.5 seconds.
+export const MYSTERY = Object.freeze({y: 44, speed: 123, firstSeconds: 12, gapSeconds: 25, fewest: 8, halfWidth: 18,
+  halfHeight: 8, bonuses: Object.freeze([50, 100, 150, 300])});
 export const EXTRA_GUN_AT = 1500;
 export const BANNER_SECONDS = 2.2;
 export const MOST_SCORE = 999999;
@@ -62,8 +92,10 @@ export function wavePlan(wave) {
   });
 }
 
-// The seconds one step of the march takes with `alive` raiders left.
-export const marchSeconds = alive => alive <= 0 ? MARCH.full : Math.max(MARCH.least, MARCH.full * alive / (FORMATION.rows * FORMATION.cols));
+// The seconds one step of the march takes with `alive` raiders left, and the seconds between notes of the beat.
+const paced = (pace, alive) => alive <= 0 ? pace.full : Math.max(pace.least, pace.full * (alive / (FORMATION.rows * FORMATION.cols)));
+export const marchSeconds = alive => paced(MARCH, alive);
+export const beatSeconds = alive => paced(BEAT, alive);
 
 // One bunker: its cells (1 where a bit of plank still stands), kept as a flat list of 0 and 1 by row.
 function newBunker(index) {
@@ -114,7 +146,7 @@ export function newGo(seed = 1) {
     wave: 1, plan: wavePlan(1), phase: 'banner', phaseSeconds: BANNER_SECONDS, nextWave: 1,
     gun: {x: FIELD.width / 2, downSeconds: 0, shieldSeconds: 0},
     formation: null, raiders: [], bunkers: [], shot: null, bombs: [], mystery: null,
-    timers: {bomb: 0, mystery: MYSTERY.firstSeconds}, march: {seconds: 0, note: 0, frame: 0}, popup: null,
+    timers: {bomb: 0, mystery: MYSTERY.firstSeconds}, march: {seconds: 0, beat: 0, note: 0, frame: 0}, popup: null,
     stats: {shots: 0, hits: 0, bombs: 0, wavesCleared: 0, raiders: 0, mystery: 0, mysteryCrossings: 0, bunkerCells: 0},
     nextId: 1,
   };
@@ -129,14 +161,13 @@ function startWave(go, wave) {
   go.raiders = [];
   for (let row = 0; row < FORMATION.rows; row++) for (let col = 0; col < FORMATION.cols; col++)
     go.raiders.push({id: go.nextId++, row, col, kind: KINDS[row]});
-  const span = (FORMATION.cols - 1) * FORMATION.gapX;
-  go.formation = {x: (FIELD.width - span) / 2, y: FORMATION.top + go.plan.startRows * FORMATION.drop, dir: 1, seconds: 0};
+  go.formation = {x: START_X, y: FORMATION.top + go.plan.startRows * FORMATION.drop, dir: 1, seconds: 0};
   go.bunkers = Array.from({length: BUNKER.count}, (_, index) => newBunker(index));
   go.shot = null;
   go.bombs = [];
   go.mystery = null;
   go.timers = {bomb: go.plan.bombGap, mystery: MYSTERY.firstSeconds};
-  go.march = {seconds: 0, note: 0, frame: 0};
+  go.march = {seconds: 0, beat: 0, note: 0, frame: 0};
   go.phase = 'banner';
   go.phaseSeconds = BANNER_SECONDS;
   go.nextWave = wave;
@@ -213,9 +244,7 @@ function marchStep(go, events) {
     f.dir = -f.dir;
     events.push({type: 'drop'});
   } else f.x += next;
-  go.march.frame = 1 - go.march.frame;
-  events.push({type: 'march', note: go.march.note, frame: go.march.frame});
-  go.march.note = (go.march.note + 1) % 4;
+  events.push({type: 'march'});
   // Marching into the bunkers.
   for (const raider of go.raiders) {
     const at = raiderRect(go, raider);
@@ -252,14 +281,14 @@ function hitRaider(go, raider, events) {
 function stepShot(go, dt, events) {
   const shot = go.shot;
   if (!shot) return;
-  const travel = SHOT.speed * dt, pieces = Math.max(1, Math.ceil(travel / 2));
+  const travel = SHOT.speed * dt, pieces = Math.max(1, Math.ceil(travel / 3));
   for (let i = 0; i < pieces && go.shot; i++) {
     shot.y -= travel / pieces;
     const tip = {x: shot.x, y: shot.y - SHOT.halfHeight};
     if (tip.y <= FIELD.top) { go.shot = null; events.push({type: 'shotSpent'}); return; }
     // A mystery raider, a raider, a bomb, then the bunkers' planks.
     const mystery = go.mystery;
-    if (mystery && Math.abs(tip.x - mystery.x) <= MYSTERY.halfWidth && Math.abs(tip.y - MYSTERY.y) <= MYSTERY.halfHeight + 2) {
+    if (mystery && Math.abs(tip.x - mystery.x) <= MYSTERY.halfWidth && Math.abs(tip.y - MYSTERY.y) <= MYSTERY.halfHeight + 4) {
       go.mystery = null;
       go.shot = null;
       go.stats.mystery++;
@@ -273,7 +302,7 @@ function stepShot(go, dt, events) {
       return Math.abs(tip.x - at.x) <= FORMATION.halfWidth && Math.abs(tip.y - at.y) <= FORMATION.halfHeight;
     });
     if (raider) { go.shot = null; hitRaider(go, raider, events); return; }
-    const bomb = go.bombs.find(item => Math.abs(tip.x - item.x) <= 3 && Math.abs(tip.y - item.y) <= 5);
+    const bomb = go.bombs.find(item => Math.abs(tip.x - item.x) <= BOMBS.halfWidth && Math.abs(tip.y - item.y) <= BOMBS.halfHeight + SHOT.halfHeight / 2);
     if (bomb) {
       go.bombs.splice(go.bombs.indexOf(bomb), 1);
       go.shot = null;
@@ -293,21 +322,21 @@ function stepShot(go, dt, events) {
 function stepBombs(go, dt, events) {
   for (const bomb of go.bombs.slice()) {
     const speed = BOMBS[bomb.kind].speed;
-    const travel = speed * dt, pieces = Math.max(1, Math.ceil(travel / 2));
+    const travel = speed * dt, pieces = Math.max(1, Math.ceil(travel / 3));
     bomb.age += dt;
     let gone = false;
     for (let i = 0; i < pieces && !gone; i++) {
       bomb.y += travel / pieces;
       if (bomb.kind === 'zigzag') bomb.x = bomb.startX + Math.sign(Math.sin(bomb.age * BOMBS.zigzag.rate)) * BOMBS.zigzag.wobble;
       if (bomb.kind === 'rolling') bomb.x = bomb.startX;
-      const wall = bunkerHitAt(go, bomb.x, bomb.y + 3);
+      const wall = bunkerHitAt(go, bomb.x, bomb.y + BOMBS.halfHeight);
       if (wall) {
         go.stats.bunkerCells += bite(go, wall.bunker, wall.hit, 2);
         go.bombs.splice(go.bombs.indexOf(bomb), 1);
         events.push({type: 'bunkerHit', from: 'raiders'});
         gone = true;
-      } else if (go.gun.downSeconds <= 0 && go.gun.shieldSeconds <= 0 && Math.abs(bomb.x - go.gun.x) <= GUN.halfWidth + 1 &&
-        Math.abs(bomb.y + 3 - GUN.y) <= GUN.halfHeight + 3) {
+      } else if (go.gun.downSeconds <= 0 && go.gun.shieldSeconds <= 0 && Math.abs(bomb.x - go.gun.x) <= GUN.halfWidth + 2 &&
+        Math.abs(bomb.y + BOMBS.halfHeight - GUN.y) <= GUN.halfHeight + BOMBS.halfHeight) {
         go.bombs.splice(go.bombs.indexOf(bomb), 1);
         loseGun(go, events, 'bomb');
         gone = true;
@@ -366,7 +395,15 @@ export function stepGo(go, input = {}, dt = STEP_SECONDS) {
     events.push({type: 'shot'});
   }
   stepShot(go, dt, events);
-  // The march.
+  // The march, and its beat: a note of the four, and the raiders' legs moving.
+  go.march.beat += dt;
+  const beat = beatSeconds(go.raiders.length);
+  if (go.march.beat >= beat && go.raiders.length) {
+    go.march.beat %= beat;
+    go.march.frame = 1 - go.march.frame;
+    events.push({type: 'beat', note: go.march.note, frame: go.march.frame});
+    go.march.note = (go.march.note + 1) % 4;
+  }
   go.march.seconds += dt;
   const every = marchSeconds(go.raiders.length);
   while (go.march.seconds >= every && go.raiders.length && !go.over) {

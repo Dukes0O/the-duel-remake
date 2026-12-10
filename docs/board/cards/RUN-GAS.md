@@ -5,7 +5,7 @@ November 2026: "escorting cargo could be a kind of recurring mission in the scab
 battles."
 
 Owner: Claude (design, lines, verdict by playing). Built by a Sonnet helper. New switch: `scablands-runs` (dev, off).
-It needs `story-everburn`.
+It needed `story-everburn`, which was removed with the Everburn on 8 December 2026.
 
 ## What the player gets
 

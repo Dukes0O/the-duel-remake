@@ -1,10 +1,12 @@
 import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
-import {bestsOf} from '../show-board.js';
+import {bestsOf, insaneBestsOf} from '../show-board.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
-import {BOWL_SOUND_CUES} from './bowl-lines.js';
+import {BOWL_INSANE_LINES, BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
-import {bowlSchoolRecord, foundBowlTricks, holdsBowlRecord, recordBowlSchool, recordBowlSecret} from './bowl-save.js';
+import {insaneSwitchOn} from './bowl-insane.js';
+import {bowlInsaneChoice, bowlSchoolRecord, bowlTowBonusPaid, foundBowlTricks, holdsBowlRecord, payBowlTowBonus, recordBowlSchool, recordBowlSecret,
+  setBowlInsane} from './bowl-save.js';
 import {beginGo, createTurnShow, currentTurn, noteSettled, passKeyboard, recordGo,
   settleTurnGo, turnScoreboard, turnShowNights} from './bowl-turns.js';
 
@@ -22,6 +24,8 @@ class BowlController {
     this._showNightMessage = '';
     this._pendingSecrets = new Map();
     this._pendingBowlSchool = new Map();
+    this._pendingInsane = new Map();
+    this._pendingTowBonus = new Map();
   }
 
   // Show Night opens with the Wasteland's easter egg (SHOW-NIGHT-EGG-LOCK). The active player must have found the gate,
@@ -45,14 +49,54 @@ class BowlController {
       return {night, state: night === 1 || won.has(night - 1) ? 'open' : 'locked'};
     });
     const school = this._bowlSchoolForDriver();
+    this._flushInsane(host.player.id);
     return {
       nights, lent: !isCarUnlocked(host.profile, SHOW_TRUCK), level: host.cpuDifficulty,
       message: this._showNightMessage || '', offerSchool: !won.size && !school.offered,
+      ...(this.insaneAvailable() ? {insane: this.showNightInsane()} : {}),
     };
+  }
+
+  // BOWL-INSANE-MODE: the switch on the Show Night screen, one choice for each player.
+  insaneAvailable() {
+    return this.showNightAvailable() && insaneSwitchOn(this.host._switches());
+  }
+
+  showNightInsane() {
+    if (!this.insaneAvailable()) return false;
+    return this._pendingInsane.get(this.host.player.id) ?? bowlInsaneChoice(this.host.profile);
+  }
+
+  setShowNightInsane(on) {
+    const host = this.host;
+    if (!this.insaneAvailable() || this._turnShow || host.duel.state.bowlNight || typeof on !== 'boolean' ||
+        (host.duel.state.status !== 'menu' && !host.isYardHomeActive())) return false;
+    this._pendingInsane.set(host.player.id, on);
+    this._showNightMessage = this._flushInsane(host.player.id) ? '' : BOWL_INSANE_LINES.unsaved;
+    return true;
+  }
+
+  _flushInsane(id) {
+    if (!this._pendingInsane.has(id)) return true;
+    const on = this._pendingInsane.get(id);
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    const edit = setBowlInsane(owner.profile, on);
+    if (!edit.ok) return false;
+    const saved = this.host._saveProfile({
+      registry: edit.changed ? replacePlayerProfile(registry, id, edit.profile) : registry,
+      changed: edit.changed,
+      mergeUnsaved: profile => setBowlInsane(profile, on).profile,
+    });
+    if (!saved) return false;
+    this._pendingInsane.delete(id);
+    return true;
   }
 
   clearShowNightMessage() {
     this._showNightMessage = '';
+    this.retryTowBonus();
   }
 
   skipBowlSchoolOffer() {
@@ -88,16 +132,19 @@ class BowlController {
   }
 
   // One run for the active player, either a whole night or one Turn Show go.
-  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false} = {}) {
+  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false, insane = null} = {}) {
     const host = this.host;
     host._refreshPlayer();
     const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
     host._prepareBowlRace(SHOW_TRUCK);
+    this._flushTowBonus(host.player.id);
     const started = host.duel.startBowlNight({
       night, owned, foundTricks: this.foundTricksForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
       playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
       seed: 1989, eventIndex, turn, school: school ? this._bowlSchoolForDriver() : null,
+      insane: insane ?? this.showNightInsane(),
+      towBonusPaid: bowlTowBonusPaid(host.profile, night) || !!this._pendingTowBonus.get(host.player.id)?.has(night),
     });
     if (!started) return false;
     this._bowlRun = {
@@ -123,6 +170,49 @@ class BowlController {
     return true;
   }
 
+  // BOWL-TOW: Big Mo's bonus for a rival dragged into the crowd, saved to the driver's own wallet as it is earned.
+  // A save that fails is kept and tried again; bowl-save.js pays each night's bonus once.
+  payTowBonus(state, bonus) {
+    const host = this.host, run = this.showNightRun(), night = state?.bowlNight;
+    if (!night?.insane || night.school || !run || run.school || run.runId !== host.runId || state !== host.duel.state ||
+        state.playerId !== run.playerId || night.towBonus?.rival !== bonus?.rival) return false;
+    const pending = this._pendingTowBonus.get(run.playerId) ?? new Set();
+    this._pendingTowBonus.set(run.playerId, pending.add(night.night));
+    run.towBonusUnsaved = !this._flushTowBonus(run.playerId);
+    return true;
+  }
+
+  _flushTowBonus(id) {
+    const nights = [...(this._pendingTowBonus.get(id) ?? [])];
+    if (!nights.length) return true;
+    const durable = this._durableBowlOwner(id);
+    if (!durable) return false;
+    const {registry, owner} = durable;
+    let updated = owner.profile;
+    for (const night of nights) {
+      const edit = payBowlTowBonus(updated, night);
+      if (!edit.ok) return false;
+      updated = edit.profile;
+    }
+    const saved = this.host._saveProfile({
+      registry: replacePlayerProfile(registry, id, updated),
+      changed: updated !== owner.profile,
+      mergeUnsaved: profile => nights.reduce((current, night) => payBowlTowBonus(current, night).profile, profile),
+    });
+    if (!saved) return false;
+    this._pendingTowBonus.delete(id);
+    if (this._bowlRun?.playerId === id) this._bowlRun.towBonusUnsaved = false;
+    return true;
+  }
+
+  // Only the player at the wheel can be written to, so a bonus still waiting is tried again for whoever that is.
+  retryTowBonus() {
+    const id = this.host.player?.id;
+    if (this._pendingTowBonus.has(id)) this._flushTowBonus(id);
+  }
+
+  towBonusPending(id) { return this._pendingTowBonus.has(id); }
+
   // Save the purse and records once for the run that earned them.
   _settleShowNight(result, state) {
     const host = this.host;
@@ -130,6 +220,7 @@ class BowlController {
     if (!run || run.settled || run.runId !== host.runId || state !== host.duel.state ||
         state.playerId !== host.player.id || run.playerId !== host.player.id ||
         result?.playerId !== host.player.id) return false;
+    this._flushTowBonus(host.player.id);
     host._refreshPlayer();
     const {profile, ...outcome} = settleShowNight(host.profile, result);
     let saved = true;
@@ -146,8 +237,9 @@ class BowlController {
   // SHOW-LEADERBOARD: the player's saved bests go to the board everyone on this laptop shares. A failure is no loss: the
   // next save or the next opening of the board sends the whole set again.
   _shareBests(saved) {
-    const host = this.host, bests = bestsOf(host.profile);
-    if (saved !== false && host.showBoard && Object.keys(bests).length) host.showBoard.submit(host.player.name, bests).catch(() => {});
+    const host = this.host, bests = bestsOf(host.profile), insane = insaneBestsOf(host.profile);
+    if (saved !== false && host.showBoard && (Object.keys(bests).length || Object.keys(insane).length))
+      host.showBoard.submit(host.player.name, bests, insane).catch(() => {});
   }
 
   _showNightCue(id) {
@@ -166,7 +258,8 @@ class BowlController {
     const players = host.players.players.map(player => ({id: player.id, name: player.name}));
     const picked = (Array.isArray(pickedIds) ? pickedIds : []).filter(id => players.some(player => player.id === id));
     const profiles = picked.map(id => host.players.players.find(player => player.id === id).profile);
-    return {players, picked, nights: turnShowNights(profiles), level: host.cpuDifficulty};
+    return {players, picked, nights: turnShowNights(profiles), level: host.cpuDifficulty,
+      ...(this.showNightInsane() ? {insane: true} : {})};
   }
 
   turnShowView() {
@@ -186,7 +279,7 @@ class BowlController {
       .map(player => ({id: player.id, name: player.name, profile: player.profile}));
     if (players.length !== ids.length) return false;
     const created = createTurnShow({
-      night, players, hostId: host.player.id,
+      night, players, hostId: host.player.id, insane: this.showNightInsane(),
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
     });
     if (!created.ok) return false;
@@ -220,6 +313,7 @@ class BowlController {
     if (!started.ok) return false;
     if (!this._launchBowlNight(show.night, {
       cpuDifficulty: show.cpuDifficulty, eventIndex: turn.eventIndex, turn: {driver: turn.name},
+      insane: show.insane === true,
     })) return false;
     this._turnShow = started.show;
     return true;
@@ -231,6 +325,7 @@ class BowlController {
     if (!show || show.phase !== 'driving' || !run?.turn || run.runId !== host.runId ||
         state !== host.duel.state || !turn || state.playerId !== turn.playerId ||
         host.player.id !== turn.playerId || run.playerId !== turn.playerId) return false;
+    this.retryTowBonus();
     const recorded = recordGo(show, {...result, lent: state.bowlNight.lent === true});
     if (!recorded.ok) return false;
     this._turnShow = recorded.show;
@@ -397,6 +492,7 @@ class BowlController {
   }
 
   clearRun() {
+    this.retryTowBonus();
     this._bowlRun = null;
     if (this._turnShow && !this._turnPassing) this._turnShowLeft = true;
   }

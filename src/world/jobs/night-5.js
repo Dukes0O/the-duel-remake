@@ -182,7 +182,7 @@ function prepareStep(state, job) {
   }
   const farFires = ['tower-view', 'tower-tin-town'].includes(step.id) ? state.tower.fires : null;
   job.steps[job.stepIndex] = {...step, scene};
-  return {...state, camera: step.camera ?? null, farFires, farLamp: step.farLamp ?? null, pot: step.pot ?? null, potHeat: step.potHeat ?? null, blanket: step.blanket ?? null,
+  return {...state, camera: step.camera ?? null, farFires, farLamp: step.farLamp ?? null, pot: step.pot ?? null, potHeat: step.potHeat ?? null, potEmbers: step.potEmbers ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
     ...(step.id === 'last-dawn' && {night: false, dawn: true})};

@@ -25,7 +25,7 @@ export async function run(context) {
   const report = {card: 'WASH-SAND-SEEN-ALWAYS', recipe: 'look-wash-sand', quality: QUALITY, pictureOnly: true, views: []};
   const persist = () => writeFile(join(context.outputDir, 'look-wash-sand.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards&harness=look-wash-sand');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards&harness=look-wash-sand');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await context.evaluate(`(() => {
       const a = window.__qaApp, select = document.querySelector('#graphics-quality');

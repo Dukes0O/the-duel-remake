@@ -9,6 +9,7 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
+import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
 import {JOINTS} from '../../tools/people-limits.mjs';
@@ -1607,6 +1608,15 @@ export function createStoryPeopleView(loadAsset) {
     }));
   };
   return {group,
+    // A palm's world position (the middle of the drawn hand), for what the owner of this view lets a person hold
+    // (PEOPLE-MOTION-HOME-SHEET); null while that person is not drawn.
+    palm(id, side, out) {
+      const figure = figures.get(id);
+      if (!figure?.root.visible) return null;
+      figure.palmSockets ??= {};
+      const socket = figure.palmSockets[side] ??= handSocket(figure, side);
+      return socket ? socket.getWorldPosition(out) : null;
+    },
     update(worldJob, viewer, clock, drawnShift, gazeTarget = null) {
       if (disposed) return;
       const people = worldJob?.storyPeople ?? EMPTY;
@@ -1669,6 +1679,7 @@ export function createStoryPeopleView(loadAsset) {
         poseFigure(figure, posed, wave ? player : speaking ? player : speakerAt, speaking, clock, dt,
           window ? 0 : shift, !!worldJob.open, wave);
         if (figure.cart?.root.visible) tipCart(figure, person.cart);
+        showStoryWrap(figure, posed.wrap);
         if (figure.rake) fitSaltRake(figure, posed.action);
         if (figure.lantern) fitLantern(figure, posed.action, clock, worldNight(worldJob));
         if (figure.mossTools) fitMossTools(figure, posed.action, clock);

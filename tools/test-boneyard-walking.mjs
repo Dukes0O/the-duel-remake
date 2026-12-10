@@ -7,7 +7,7 @@ import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
 import {canUseFrom} from '../src/world/jobs/steps/reach.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_PATHS} from '../src/world/jobs/gas-run.js';
 import {MULE_TWO_PLACES} from '../src/world/open/content/home-mule-jobs.js';
 import {savedRoamPoint} from '../src/world/open/save-point-places.js';

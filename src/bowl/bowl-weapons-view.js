@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {SHOW_WEAPONS} from './bowl-weapons.js';
 import {createFlameMaterial, createScrapWear, createSmokeMaterial, createSparks, scrapNoise} from '../world/scrap-look.js';
 import {createSpray} from './bowl-fx.js';
+import {createBowlMissileView} from './bowl-missile-view.js';
 
 // BOWL-WEAPONS-LOOK: the show weapons bolted on the trucks in Last Truck Rolling (the hammer, the saw and the
 // launcher), each rival's own bolt-ons, and the damage a truck shows. Drawing only: it reads each truck's
@@ -357,6 +358,26 @@ function buildSaw(root, m) {
 // The launcher: a wide steel wedge hinged ahead of the front tyres, thrown up by two air rams, with an air tank on the
 // bed and a gauge on the tank that faces the driver's camera.
 const LAUNCH_HINGE = [0, .62, 2.62], LAUNCH_LENGTH = 1.35;
+// BOWL-SHOW-3-LOOK: a length of drain pipe made into a launcher: rusty bands, a flared tail, a gunsight on a stalk
+// and two welded saddles bolted through the cab roof.
+function buildMissileTube(root, m) {
+  const fixed = batch(), y = 3.62, along = [Math.PI / 2, 0, 0];
+  for (const z of [-.75, .35]) {
+    fixed.box(m.dark, [.92, .06, .2], [0, 3.34, z], [0, 0, 0], .015);
+    for (const side of [-1, 1]) fixed.box(m.rust, [.07, .26, .14], [side * .2, 3.46, z], [0, 0, side * D(18)], .01);
+    fixed.add(m.dark, new THREE.TorusGeometry(.215, .035, 6, 20), [0, y, z]);
+  }
+  fixed.add(m.steel, new THREE.CylinderGeometry(.2, .2, 1.9, 18, 1, true), [0, y, -.15], along);
+  fixed.add(m.dark, new THREE.CylinderGeometry(.17, .17, 1.88, 18, 1, true), [0, y, -.15], along);
+  fixed.add(m.rust, new THREE.TorusGeometry(.19, .04, 8, 24), [0, y, .8]);
+  fixed.add(m.rust, new THREE.CylinderGeometry(.2, .3, .3, 18, 1, true), [0, y, -1.24], along);
+  for (const z of [-.2, .02]) fixed.add(m.brass, new THREE.TorusGeometry(.205, .018, 6, 24), [0, y, z]);
+  fixed.box(m.dark, [.05, .2, .06], [.2, y + .18, .15], [0, 0, D(-30)], .01);
+  fixed.box(m.dark, [.12, .12, .22], [.28, y + .3, .15], [0, 0, 0], .02);
+  fixed.tube(m.hose, [[-.18, y - .05, -.9], [-.45, 3.36, -.7], [-.5, 3.32, -.1]], .025, 12, 6);
+  fixed.finish(root, 'Bowl missile tube');
+}
+
 function buildLauncher(root, m) {
   const fixed = batch();
   fixed.box(m.dark, [1.3, .22, .3], [0, 1.38, 1.95], [0, 0, 0], .04);
@@ -613,6 +634,7 @@ function buildRig(look, mesh) {
     rig.sparks = createSpray(120, 'Saw sparks'); rig.sparks.visible = false;
   }
   if (look.weapon === 'launcher') rig.built.launcher = buildLauncher(root, m);
+  if (look.weapon === 'missile') buildMissileTube(root, m); // BOWL-MISSILE
   // Fire: the dragon's breath, and tongues of flame for a burning truck.
   rig.flame = createFlameMaterial();
   rig.breath = look.weapon === 'fire' ? [false, true].map(hot => {
@@ -701,10 +723,11 @@ function createFlash() {
 
 export function createBowlWeaponsView({retire = release => release()} = {}) {
   const group = new THREE.Group(); group.name = 'Bowl weapons and damage';
-  const puffs = createPuffs(240), rings = createRings();
+  const puffs = createPuffs(340), rings = createRings();
   const hitSparks = createSparks(64); hitSparks.name = 'Hammer hit sparks'; hitSparks.visible = false;
   const flash = createFlash();
-  group.add(puffs.group, rings.group, hitSparks, flash);
+  const missileView = createBowlMissileView({puffs}); // BOWL-MISSILE
+  group.add(puffs.group, rings.group, hitSparks, flash, missileView.group);
   const rigs = new Map();
   let lastNow = null, hitUntil = 0, hitStart = 0, hitAt = new THREE.Vector3(), hitOut = new THREE.Vector3();
   group.userData.builds = 0;
@@ -969,12 +992,14 @@ export function createBowlWeaponsView({retire = release => release()} = {}) {
         flash.scale.setScalar(3 + 3.5 * easeOut(t));
         flash.material.uniforms.uFade.value = (1 - t) ** 1.2;
       }
+      missileView.update(state, trucks, dt, fightOn && fight);
       if (!fightOn) { puffs.clear(); rings.clear(); }
       puffs.step(dt); rings.step(dt);
     },
     dispose() {
       for (const [mesh, rig] of rigs) disposeRig(rig, mesh);
       rigs.clear();
+      missileView.dispose();
       group.removeFromParent();
       group.traverse(node => { if (node.isPoints) { node.geometry.dispose(); node.material.dispose(); } });
       puffs.material.dispose(); puffs.card.dispose(); rings.geometry.dispose(); flash.geometry.dispose(); flash.material.dispose();
@@ -1002,6 +1027,11 @@ const sawTeeth = (() => {
   return points.join(' ');
 })();
 export const WEAPON_PICTURES = Object.freeze({
+  // BOWL-MISSILE: a tube on the roof and a missile just out of it; BOWL-SHOW-3-LOOK draws both properly.
+  missile: frame('missile', `<g stroke="#15120f" stroke-width="1.4"><circle cx="18" cy="55" r="11" fill="#1d1b1a"/><circle cx="50" cy="55" r="11" fill="#1d1b1a"/>
+<path d="M4 46v-9h16l5 -12h20l6 12h13v9z" fill="#5d3d8e"/><rect x="22" y="15" width="30" height="9" rx="3" fill="#55595a"/>
+<path d="M68 16h18l9 4l-9 4h-18z" fill="#8d918f"/><path d="M68 17l-12 3l12 3z" fill="#ffa030" stroke="none"/></g>
+<circle cx="100" cy="20" r="11" fill="none" stroke="#ffe27a" stroke-width="1.5"/><path d="M100 5v10M100 25v10M85 20h10M105 20h10" stroke="#ffe27a" stroke-width="1.5"/>`),
   hammer: frame('hammer', `${truck}<path d="M58 37l2 -9h6l2 9z" fill="#26221f" stroke="#15120f"/>
 <path d="M44 10a40 40 0 0 1 58 30" stroke="#d8c7a4" stroke-width="1.2" fill="none" stroke-dasharray="3 3" opacity=".7"/>
 <path d="M63 28l30 26" stroke="#15120f" stroke-width="8" stroke-linecap="round"/><path d="M63 28l30 26" stroke="#7a4a2c" stroke-width="5" stroke-linecap="round"/>

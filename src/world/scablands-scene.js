@@ -158,7 +158,7 @@ function createLongColdView(group) {
       if (pot.visible) {
         const {x, y, z} = chapter.pot;
         pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
-        pot.userData.update(clock, chapter.potHeat ?? .92);
+        pot.userData.update(clock, chapter.potHeat ?? .92, chapter.potEmbers ?? undefined);
       }
       blanket.visible = !!chapter?.blanket;
       if (blanket.visible) {
@@ -168,10 +168,13 @@ function createLongColdView(group) {
       }
       lamp.visible = !!chapter?.sceneLight;
       if (lamp.visible) {
-        const {x, y, z, intensity} = chapter.sceneLight;
+        const {x, y, z, intensity, color, distance} = chapter.sceneLight;
         lamp.position.set(x, y, z);
         // The same slow breath as the far halo, so the light on the deck moves like a fire's.
         lamp.intensity = intensity * (1 + Math.sin(clock * .8) * .1 + Math.sin(clock * 1.9 + 1) * .06);
+        // A light may name its own colour and reach (the ember pot's glow follows its count); otherwise the lamp's warm default.
+        lamp.color.setHex(color ?? 0xffb168);
+        lamp.distance = distance ?? 17;
       }
     },
     dispose() {
@@ -894,7 +897,7 @@ export function createScablandsScene(course,options={}){
   cinder.visible = false;
   group.add(cinder);
   const gasLoadView=createGasLoadView();group.add(gasLoadView.group);
-  const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group);
+  const brandLamps=createBrandLamps({surface:()=>barricadeMaterial});group.add(brandLamps.group,brandLamps.stand);
   let chapterLamp, longCold;
   const storyPeople = createStoryPeopleView(loadAsset);
   group.add(storyPeople.group);
@@ -906,7 +909,7 @@ export function createScablandsScene(course,options={}){
   let dustNight = null, stormLook = null, dustSeconds = 0;
   const dustHere = {x: 0, y: 0, z: 0};
   const brandAuntie=createBrandAuntie(loadAsset);group.add(brandAuntie.group);
-  const carriedBrand=createCarriedBrand();group.add(carriedBrand.group);
+  const carriedBrand=createCarriedBrand();group.add(carriedBrand.group,carriedBrand.stand);
   const brandAshView=createBrandAshView({loadAsset});group.add(brandAshView.group);
   let townRaidAshView;
   let roadRidersView;
@@ -1328,7 +1331,9 @@ export function createScablandsScene(course,options={}){
       townRaidAshView?.view.update(inRaid ? worldJob : null, drawnShift, brandLamps.firstLantern, walker);
       // NIGHTS-THINGS: each ember carried off from the store, in tongs, and its light going over the wall (src/world/ember-theft-look.js).
       const raidRoster = worldJob?.job?.stepState?.roster;
-      emberTheft.update(raidRoster ? (worldJob.actors ?? []).filter(actor => raidRoster[actor.id]?.phase === 'carrying') : [], clock);
+      emberTheft.update(raidRoster ? (worldJob.actors ?? []).filter(actor => raidRoster[actor.id]?.phase === 'carrying') : [], clock,
+        // The ember lights join the lamps' as the job that holds a raid begins, so the first thief does not add three.
+        Boolean(worldJob?.job?.steps?.some(step => step.kind === 'town-raid')));
       if (worldJob?.riderFight && !roadRidersView) {
         roadRidersView = createBrandAshView({road:true,loadAsset});
         group.add(roadRidersView.group);
@@ -1370,6 +1375,8 @@ export function createScablandsScene(course,options={}){
       // so the town's fire burns behind the people at the end.
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
         (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? gasStep?.hearthEmbers;
+      // The result card is shown after the last step, over the picture that step left: a dead hearth stays ash behind the card.
+      forge.ash((gasStep ?? (worldJob?.job?.done ? worldJob.job.steps.at(-1) : null))?.deadHearth === true);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
@@ -1386,7 +1393,8 @@ export function createScablandsScene(course,options={}){
       if(!delivered&&forgeGiven){forgeGiven=false;forge.reset();}
       // The crane and the fire keep the job's own count of its hold, so a pause stops them with the game and the cue lands with the ember.
       if(forgeGiven)forge.hold(worldJob.arrivalHold?.elapsed??null,state.paused===true);
-      if(worldJob?.definition?.yard){
+      // NIGHT-5-COLD-ENDING round 3: a step may ask for the yard to be drawn (`showYard`), as the cold road's end at the Scrapdome does.
+      if(worldJob?.definition?.yard||worldJob?.job?.steps?.[worldJob.job.stepIndex]?.showYard===true){
         if(!yard){
           yard=createYard({heightAt:(x,z)=>scablandsSurfaceHeightAt(LAND.yard.x+x,LAND.yard.z+z)});
           yard.position.set(LAND.yard.x,0,LAND.yard.z);

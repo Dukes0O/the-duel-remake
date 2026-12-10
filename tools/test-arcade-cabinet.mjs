@@ -358,7 +358,10 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
     'between goes the cabinet shows its title page, then its board');
   drawBoard(ctx, startingBoard(GAME), {highlight: 2, game: GAME, foot: ['A NEW HIGH SCORE!', 'FIRE: BACK TO TIN TOWN']});
   drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR SCRAP COMES BACK']);
-  check(fills > 2000 && SCREEN.width === FIELD.width && SCREEN.height === FIELD.height, 'the launcher\'s screens draw, on the game\'s size');
+  // The launcher draws on the upright cabinet's own tall tube, whatever the game; the game's page then fills the window
+  // on its own field (Hold the Wall's round 2: a wide field, no longer the tube's size).
+  check(fills > 2000 && SCREEN.width === 224 && SCREEN.height === 288 && FIELD.width > FIELD.height,
+    'the launcher\'s screens draw, on the cabinet\'s tube, and the game on its own wide field');
   check(Object.values(EVENT_CUES).every(cue => SOUNDS[cue]) && !Object.keys(SOUNDS).some(cue => CABINET_CUES[cue]),
     'the game\'s events play its own beeps, apart from the cabinet\'s');
   // A second game keeps its own board, and a second cabinet stands where its line says.

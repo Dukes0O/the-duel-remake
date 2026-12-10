@@ -896,6 +896,7 @@ def paint(person):
     # A side photograph shows one glove in front of the coat: the coat never takes its colour from there.
     avoid = {name: box for name, box in spec['hands']['photo'].items() if not isinstance(box, dict)}
     pad = 4
+    boots = []
     for part in parts:
         x, y, w, h = cells[part['name']]
         positions, normals, uv = triangles(part['object'])
@@ -942,6 +943,9 @@ def paint(person):
             weight[:] = 1.
         seen = weight > .08
         colour = total / np.maximum(weight, 1e-6)[:, None]
+        if part['name'].startswith('leg'):
+            # The boots' own colour, from the lowest 12 cm of each leg: the sole's rubber is taken from it below.
+            boots.append(colour[seen & (points[:, 2] < .12)])
         if part['name'] == 'top' and spec.get('coat_flank'):
             # The sack and sleeve hide this flank in the profile photograph. Lay
             # adjacent photographed coat cloth across the hidden area in two axes.
@@ -981,12 +985,29 @@ def paint(person):
     dark = atlas[done].mean(axis=0) * .22
     atlas[size - 14:, size - 14:] = dark
     done[size - 14:, size - 14:] = True
+    rubber = None
+    if spec.get('sole_rubber'):
+        # CREW-BOOT-SOLES: a sole is the bottom of a leg's shell, and no photograph sees it. It takes a patch of its own
+        # beside the dark one: the boot's photographed colour, darker, worn rubber and never black.
+        photographed = np.concatenate(boots) if boots else np.zeros((0, 3), np.float32)
+        boot = photographed.mean(axis=0) if len(photographed) else dark / .22
+        rubber = np.maximum(boot * .62, 34.) * np.array([1.04, 1., .94])
+        atlas[size - 14:, size - 28:size - 14] = rubber
+        done[size - 14:, size - 28:size - 14] = True
+        print(f'  soles: boot colour {np.round(boot).astype(int).tolist()}, rubber {np.round(rubber).astype(int).tolist()}')
     spread(atlas, done, 6)
     atlas[~done] = dark
     store = person.caps
     names = sorted({bone for row in store['weights'] for bone in row})
     weights = {bone: np.array([row.get(bone, 0) for row in store['weights']]) for bone in names}
     corner = np.tile(((size - 7) / size, 7 / size), (sum(len(face) for face in store['faces']), 1))
+    if rubber is not None:
+        # A sole's faces lie at the ground; every collar, cuff and hem lies far above it and keeps the dark patch.
+        height, at = np.array(store['verts'])[:, 2], 0
+        for face in store['faces']:
+            if all(height[i] < .02 for i in face):
+                corner[at:at + len(face)] = ((size - 21) / size, 7 / size)
+            at += len(face)
     caps = make_object('caps', np.array(store['verts']), store['faces'], weights, corner)
     image = bpy.data.images.new(person.key + '-b', size, size, alpha=False)
     pixels = np.ones((size, size, 4), np.float32)

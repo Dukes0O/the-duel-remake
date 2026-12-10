@@ -113,7 +113,7 @@ if (qaParams.has('road-riders-review')) {
         const job=washRiderJob({count:encounter.count,boxIn:encounter.boxIn});
         const started=app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job});
         if (started) panel.open=false;
-        else note.textContent='Enter the Wasteland yard with the road-riders and story-everburn switches, then choose a fight.';
+        else note.textContent='Enter the Wasteland yard with the road-riders switch, then choose a fight.';
       };
       if (app.duel.state.status==='menu') {
         if (!gateFound.disabled) gateFound.click();
@@ -150,14 +150,11 @@ night2.onclick = () => {
   panel.open = false;
 };
 panel.append(night2);
-const {EMBER_JOBS}=await import('../src/story/ember-save.js');
-const {EMBER_JOB_NAMES}=await import('../src/story/ember-road.js');
-for(const index of [1,2,3]){
-  const ready=document.createElement('button');ready.textContent=`Create temporary player ready for job ${index+1}: ${EMBER_JOB_NAMES[index]}`;ready.onclick=()=>{
+{
+  const ready=document.createElement('button');ready.textContent='Create temporary player in the Wasteland';ready.onclick=()=>{
     if(app.duel.state.status!=='menu')return;
-    app.addPlayer(`Everburn ${index+1} QA`);
-    app.profile={...app.profile,credits:50000,wasteland:{...app.profile.wasteland,version:1,discoveredGate:true},
-      story:{version:1,...app.profile.story,ember:{read:true,jobs:EMBER_JOBS.slice(0,index)}}};app._saveProfile();
+    app.addPlayer('Wasteland QA');
+    app.profile={...app.profile,credits:50000,wasteland:{...app.profile.wasteland,version:1,discoveredGate:true}};app._saveProfile();
     refreshRaceSetup();ready.disabled=true;panel.open=false;
   };panel.append(ready);
 }

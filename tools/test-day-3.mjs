@@ -524,7 +524,7 @@ function worldWithMesaTrouble() {
 
 test('an invalid gas load keeps the rescue and an owed favour available', () => {
   withDay3(worldWithMesaTrouble, ({app, flags}) => {
-    flags.add('story-everburn');
+    flags.add('scablands-runs');
     flags.add('scablands-runs');
     const profile = {...app.profile, story: {...app.profile.story, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
     const applyRun = (load, mesaRadioAnswer, mesaReached) => {
@@ -544,7 +544,7 @@ test('an invalid gas load keeps the rescue and an owed favour available', () => 
 
 test('the Day 4 radio interrupts Bess and saves the solo delivery with the chosen rescue', () => {
   withDay3(worldWithMesaTrouble, ({app, world, stepId, flags, tell, choose, tick, endRoad}) => {
-    flags.add('story-everburn');
+    flags.add('scablands-runs');
     flags.add('scablands-runs');
     app.profile = {...app.profile, story: {...app.profile.story, ember: {read: true, jobs: EMBER_JOBS, feud: 1}}};
     assert(app._saveProfile());
