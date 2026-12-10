@@ -75,7 +75,7 @@ const generators = [
   // woman the camera stand shows beside her, who stays in the trial folder.
   // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, one recipe each.
   ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']],
-    ['clinkers-boy', ['clinkers-boy']]]
+    ['clinkers-boy', ['clinkers-boy']], ['bo', ['bo']]]
     .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
       glb:ids.map(id => 'public/assets/models/wasteland/' + (id.includes('/') ? id : 'people/' + id) + '.glb')})),
   armPlans[0],

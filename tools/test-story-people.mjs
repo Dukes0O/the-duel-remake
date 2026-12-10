@@ -205,7 +205,7 @@ const approvedBorrowers = {
   'walker-6-old': 'gasket miss-quill',
   'walker-7-old': 'pim tally', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-8-old': 'mr-penny old-tam',
-  'wim-old': 'bo jinx',
+  'wim-old': 'jinx', // Bo has his own body since PEOPLE-REBUILD-LATER-NIGHTS
 };
 const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {

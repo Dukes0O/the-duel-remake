@@ -51,6 +51,7 @@ export const PROFILES = Object.freeze([
   ['ned-spoke', 'walker-h', 1.6, .9, 1.38],
   // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5 on bodies of their own.
   ['clinkers-boy', 'clinkers-boy', 1.35, 1, 1.32],
+  ['bo', 'bo', 1.31, 1, 1.30],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -176,7 +177,7 @@ export const NIGHT_2_BODIES = Object.freeze({
   'walker-3': 'walker-3', 'walker-7': 'walker-3', 'walker-4': 'walker-4', 'walker-8': 'walker-4',
 });
 // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, each on a body of his or her own in `people/`.
-export const LATER_NIGHTS_BODIES = Object.freeze({'clinkers-boy': 'clinkers-boy'});
+export const LATER_NIGHTS_BODIES = Object.freeze({'clinkers-boy': 'clinkers-boy', bo: 'bo'});
 const dressedTinBodies = {
   'moss-town': body(tin, 'skin-moss', 'walker-4'),
   'tin-cook': body(tin, 'skin-tin-cook', 'walker-2'),
@@ -230,7 +231,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['gasket', 'sump', 'Somebody Else’s Flag when the Bus Ring brings the rope'],
   ['pim', 'walker-1-old', 'Rail Halt outpost'],
   ['pim', 'walker-7-old', 'Home Ground’s Iron Mule halt'],
-  ['bo', 'wim-old', 'Miss Quill’s school outpost'],
   ['miss-quill', 'walker-6-old', 'School outpost'],
   ['old-tam', 'walker-8-old', 'Hermit Camp outpost'],
   ['lug', 'road-rat-lamp', 'Market Day'],

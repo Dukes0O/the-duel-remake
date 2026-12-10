@@ -127,7 +127,8 @@ export function night5Remembered(ledger) {
 function gatePeople(state) {
   return [
     person('clinkers-boy', boyAtGate, facing(boyAtGate, gateMeeting.position), {action: 'show-hands'}),
-    ...(state.bo ? [person('bo', boAtGate, facing(boAtGate, gateMeeting.position), {figure: 'wim'})] : []),
+    // Bo looks at the player's car, where the player left it on the road, and not at whoever speaks.
+    ...(state.bo ? [person('bo', boAtGate, facing(boAtGate, gateMeeting.position), {lookAt: carStart})] : []),
   ];
 }
 
