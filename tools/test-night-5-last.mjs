@@ -11,7 +11,7 @@ import {potLight} from '../src/world/jobs/night-5-last.js';
 import {chooseNight5, createNight5, night5Midnight, seeNight5Lights} from '../src/world/jobs/night-5-rule.js';
 import {stepTownRaid} from '../src/world/jobs/town-raid-rule.js';
 import {chooseLastNightEnding, decideLastNight, finishLastNight, startLastNight} from '../src/world/jobs/night-5-last-rule.js';
-import {enterLastNight, night5RoadBattle, night5TownBattle, potGlow} from '../src/world/jobs/night-5-last.js';
+import {enterLastNight, hearthColdNow, night5RoadBattle, night5TownBattle, potGlow} from '../src/world/jobs/night-5-last.js';
 
 const mark = id => ({type: 'mark', id});
 const word = (person, set) => ({type: 'word', person, set});
@@ -133,6 +133,18 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     assert.equal(rows['last-dawn'].hearthEmbers, 2, 'the dawn shows a fire caught in the hearth, enough for the forge to light its named flames');
     assert.equal(picture.hearthEmbers, 2);
     assert.equal(picture.deadHearth, undefined, 'the relit hearth is not drawn as ash');
+    // NIGHT-5-LAST-NIGHT-MENDS item 5: Auntie Solder says the hearth is out (line 1) and Cinder says the fire was carried over from the kiln
+    // (line 2), so the hearth is cold ash for her line and the dawn still before it, and lit from Cinder's.
+    assert.deepEqual(picture.scene.lines.map(line => line.speaker), ['auntie-solder', 'cinder']);
+    assert.match(picture.scene.lines[0].words, /hearth out/);
+    assert.match(picture.scene.lines[1].words, /carried fire over from the kiln/);
+    assert.equal(picture.hearthLitFromLine, 2, 'the hearth is lit from the second line');
+    const live = (row, history) => ({done: false, stepState: history === null ? {} : {screen: {history: Array.from({length: history})}}});
+    assert.equal(hearthColdNow(rows['last-dawn'], live(rows['last-dawn'], null)), true, 'the dawn still before the words shows the cold hearth');
+    assert.equal(hearthColdNow(picture, live(picture, 1)), true, 'the hearth is cold for Auntie Solder\'s line');
+    assert.equal(hearthColdNow(picture, live(picture, 2)), false, 'and lit from Cinder\'s');
+    assert.equal(hearthColdNow(picture, {...live(picture, 2), done: true}), false, 'it stays lit behind the card');
+    assert.equal(hearthColdNow({hearthEmbers: 4}, live({}, 1)), false, 'a picture that names no line keeps its fire the whole time');
     assert.equal(picture.greyDawn, true, 'a cold night is lit as a grey dawn, not midday');
     assert.equal(rows['last-dawn'].greyDawn, true, 'so is its dawn still');
     // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is

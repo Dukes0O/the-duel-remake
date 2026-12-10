@@ -8,6 +8,9 @@ import {canUseFrom} from './steps/reach.js';
 export const TOWN_RAID = Object.freeze({
   seconds: 240, warningSeconds: 20, quietSeconds: 4, wallToll: 2, fighters: [4, 6, 8, 10],
   entrySpacing: 34, lastArrival: 136, lightRange: 34, exitReach: 2.5, retreatSeconds: 9,
+  // NIGHT-5-LAST-NIGHT-MENDS: a man who has stood in one place this long with nothing thrown, struck or worked (a body between him
+  // and his lamp, a lamp he cannot reach) first comes in for the player and, if he stands off again, rides away.
+  standoffSeconds: 20, chargeSeconds: 14, standoffRadius: 2.5,
 });
 
 export const TOWN_RAID_LINES = Object.freeze({
@@ -145,6 +148,7 @@ function startClosing(step, next, outcome, events) {
 }
 
 function chooseTarget(step, next, man, actor, fighter) {
+  if (man.charging && fighter?.position) return fighter.position;
   const lamps = litLamps(step, next);
   if (step.lastNight && hearthLit(next) && (!lamps.length || man.kind === 'ash-smotherer')) return step.hearth;
   if (lamps.length) {
@@ -200,6 +204,7 @@ function runFighters(step, next, view, dt, events, requests) {
 
   for (const actor of boys) {
     const man = next.roster[actor.id];
+    if (man.phase === 'in') watchStandoff(next, man, actor, fight, events, dt);
     if (step.lastNight && hearthLit(next) && man.phase === 'in' && man.kind === 'ash-smotherer') {
       if (canUseFrom(actor.position, step.hearth, 2, view.walkingGrid)) {
         next.hearthWork = (next.hearthWork ?? 0) + dt;
@@ -241,6 +246,28 @@ function runFighters(step, next, view, dt, events, requests) {
     }
   }
   return fight;
+}
+
+// A man who throws, winds up a blow or is mid-throw is fighting. One who has not moved from his place for standoffSeconds is
+// standing off: he comes in for the player, and if that stalls too he turns for the gate like a man driven out.
+function watchStandoff(next, man, actor, fight, events, dt) {
+  const fighting = fight.state.men[actor.id]?.ash || fight.state.men[actor.id]?.strike !== null ||
+    fight.events.some(event => event.id === actor.id && (event.type === 'ashThrow' || event.type === 'footStrikeWindup'));
+  const here = {x: actor.position.x, z: actor.position.z};
+  if (fighting || !man.anchor || footFightGap(here, man.anchor) > TOWN_RAID.standoffRadius) {
+    man.anchor = here;
+    man.standSeconds = 0;
+    return;
+  }
+  man.standSeconds += dt;
+  if (man.standSeconds + 1e-9 < (man.charging ? TOWN_RAID.chargeSeconds : TOWN_RAID.standoffSeconds)) return;
+  man.anchor = here;
+  man.standSeconds = 0;
+  if (!man.charging) man.charging = true;
+  else {
+    man.phase = 'turned';
+    events.push({type: 'raidStandoffEnds', id: actor.id, position: here});
+  }
 }
 
 function walkOff(step, next, view, requests) {
