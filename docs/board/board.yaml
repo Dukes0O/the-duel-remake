@@ -1176,19 +1176,6 @@ tasks:
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
 
-  # The radio's sixteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
-  # answers and notes of 8 December. The first two wait until the director has taken the revised summary to Kyle.
-  - id: RADIO-SOUNDS-WIRE
-    title: "The radio's sounds heard: its own alias files joined to the sound bank once"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [sound-bank]
-    details: "docs/board/cards/RADIO-SOUNDS-WIRE.md"
-
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
     owner: "claude-cloud"
