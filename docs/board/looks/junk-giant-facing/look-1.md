@@ -1,6 +1,6 @@
 # Junk Giant: which way he faces on a wall, an example for Kyle (10 December 2026)
 
-`example.jpg`: the Junk Giant on a building's left edge (top) and right edge (bottom), mid-punch. On the left of each
+`look-1.jpg`: the Junk Giant on a building's left edge (top) and right edge (bottom), mid-punch. On the left of each
 pair he is as the game draws him now: facing the camera, his back to the wall. On the right he is turned to face the
 wall, his back to the camera. Nothing in the game is changed: this is a picture only.
 
@@ -15,3 +15,7 @@ his reach, and the fist going in becomes his other hand: his right on the left e
 What turning him would cost: his ember eyes face the wall, so from the camera only a little of their glow shows past his
 head. The look judge chose the three-quarter turn towards the camera in round 5 so his eyes and figure read. The other
 monster, Big Henny, is not part of this question.
+
+The Director asked for `example.jpg`. The repository's placement check takes a picture in `docs/board/looks/` only
+under a name like `round-1.jpg` or `look-1.jpg`, so it is `look-1.jpg`, to keep the check passing without adding an
+exception to it.
