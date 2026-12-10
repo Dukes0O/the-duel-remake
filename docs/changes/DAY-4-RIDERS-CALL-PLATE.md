@@ -17,3 +17,8 @@ sky, about 2.1 to 1, weaker on salt. Day 4 stays behind `story-day-4`; nothing i
 `tools/test-day-4.mjs` is 35 tests: the new one reads the plate and the letters out of the style sheet and holds 4.5 to 1 and a nearly
 opaque plate. Pictures: `docs/board/looks/day-4-riders-call-plate/round-1.jpg` over the dusk ridge and over the white salt (the brightest
 ground on the road), before and after. The lane tier, the four guards and the build are listed below.
+
+Lane tier since the card's base with `test-day-4` and `test-review-evidence` added: 60 suites, 59 passed; the one failure is
+`test-full-check` (needs `pwsh`, missing in the cloud container). The four guards (`core`, `test-replays`, `test-combat-replays`,
+`test-world-composition`) and `npm run build` pass with current `integration/wasteland` merged in. Left to the night:
+`test-convoy-tanker-art` (picked by the style sheet).
