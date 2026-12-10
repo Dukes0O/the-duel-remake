@@ -921,6 +921,23 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
+  # Kyle, 8 December 2026: find every old way that can interfere with the ways we now use, so he can decide what to remove.
+  # Kyle, 8 December 2026: people come out with tube arms, no hands and knees that bend backward, because nothing built
+  # or checked a person whole. docs/ART_LINE.md, "A person, whole, before any detail", and tools/people-limits.mjs.
+  # Left from PEOPLE-MOTION-CREW, 8 December 2026: the valve and the lamp are not drawn in the player's hands.
+  - id: PEOPLE-CARRY-VALVE-LAMP
+    title: "The dry pump's valve, and the lamp, drawn in the player's hands and placed from them like the crate"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-CARRY-VALVE-LAMP"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
+
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
