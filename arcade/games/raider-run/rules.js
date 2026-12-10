@@ -277,7 +277,7 @@ export function applyProgress(go, raw) {
 export const secondScore = go => go.joined ? go.scores[1] : null;
 export const luckyOn = progress => progress.cards.lucky >= CARD_PIECES;
 export const carsAlive = go => go.cars.filter(car => car.alive);
-const nearestCar = (go, x, y) => carsAlive(go).reduce((best, car) => !best || Math.hypot(car.x - x, car.y - y) < Math.hypot(best.x - x, best.y - y) ? car : best, null);
+const nearestCar = (go, x, y, accepts = () => true) => carsAlive(go).filter(accepts).reduce((best, car) => !best || Math.hypot(car.x - x, car.y - y) < Math.hypot(best.x - x, best.y - y) ? car : best, null);
 
 function keep(go, events, now = false) {
   if (now) { go.keepIn = KEEP_SECONDS; go.keepDue = false; events.push({type: 'keep', progress: copyProgress(go.progress)}); } else go.keepDue = true;
@@ -665,8 +665,8 @@ function stepPlay(go, inputs, dt, events) {
   // Stars and cards drift down with the ground; a magnet draws stars in.
   const lucky = luckyOn(go.progress);
   for (const star of go.stars.slice()) {
-    const car = nearestCar(go, star.x, star.y);
-    if (car && Math.hypot(car.x - star.x, car.y - star.y) <= carWeapons(go, car).magnet) {
+    const car = nearestCar(go, star.x, star.y, item => Math.hypot(item.x - star.x, item.y - star.y) <= carWeapons(go, item).magnet);
+    if (car) {
       const d = Math.hypot(car.x - star.x, car.y - star.y) || 1;
       star.x += (car.x - star.x) / d * STAR.pull * dt; star.y += (car.y - star.y) / d * STAR.pull * dt;
     } else star.y += star.vy * dt;

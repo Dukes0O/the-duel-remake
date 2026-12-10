@@ -743,6 +743,14 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const timed = poweredGo(95, go.progress); steps(timed, 60); steps(timed, 60 * 31);
   check(timed.phase === 'banner' || timed.phase === 'play', 'loadout garage still rides out when left idle');
 
+  const pair = poweredGo(95, {systems: {pull: 5}, equipment: {defence0: 2}});
+  startStage(pair, 1, 0); pair.phase = 'play'; pair.script = [];
+  stepGo(pair, [{}, {join: true}]);
+  pair.cars[0].x = 200; pair.cars[1].x = 210;
+  pair.stars.push({x: 250, y: pair.cars[0].y, vy: SCROLL});
+  stepGo(pair);
+  check(pair.stars[0].x < 250, 'a teammate outside their own magnet reach never blocks the stronger magnet');
+
   const equippedStage = (name, level) => {
     const slot = R.SLOTS.find(s => R.EQUIPMENT[s].includes(name));
     const p = newProgress(); p.systems[name] = level; p.equipment[slot + '0'] = R.EQUIPMENT[slot].indexOf(name);

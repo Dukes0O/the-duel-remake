@@ -110,6 +110,15 @@ digits and dashes, values whole numbers from 0 to 99,999,999 or more such record
 characters written out; anything else is ignored and nothing is written. An entry holds records for at most eight sets
 of initials; the one written longest ago goes first.
 
+Raider Run also keeps `systems` (shared owned levels, 0–5) and `equipment` (each driver's numeric choice for `main`,
+`special` and `defence`, with keys such as `main0` and `main1`). Missing fields give the original car; unowned choices
+fall back to it. Stars, the eight old upgrades, medals and cards keep their values and effects. SCATTER GUN adds two
+fan shots; RIG BREAKER trades half the raider damage for twice the boss damage; ARMOUR PLATE, STAR MAGNET and HIT
+SHIELD add health, star reach or blocked hits. Each costs 60 stars at level 1, then 80, 160, 240 and 340. Owned systems
+equip for free, and levels stay with the item. In-go weapon crates stay separate and unchanged. The garage opens
+before every go. Each driver chooses with their own keys or joystick; only player 1 chooses the stage and rides out.
+Thirty idle seconds rides out. The garage is under Raider Run's existing `arcade-preview` access switch.
+
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
 no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
