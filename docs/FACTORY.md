@@ -128,7 +128,7 @@ flowchart LR
   P[C: V0 packet] --> REF[X: V1 photo set and donor]
   P --> NUM[X: V4 handling numbers]
   P --> SND[X: V5 engine sound]
-  REF --> SHAPE[X: V2 shape, max 3 rounds; C judges on photos]
+  REF --> SHAPE[X: V2 shape, rounds are a guide; C judges on photos]
   SHAPE --> PAINT[X: V3 detail, lights, paint, damage]
   NUM & SND & PAINT --> EARN[X: V6 price or earn rule, garage and shop]
   EARN --> REL[C: V7 drive it, frames, release]
@@ -138,7 +138,7 @@ flowchart LR
 |---|---|---|
 | V0 packet | `docs/cars/<id>.md`: what the car is, class, top speed and acceleration targets against the current cars, price or earn rule, sound character | Claude |
 | V1 photos and donor | At least six reference photos (front, rear, sides, three-quarter, interior glimpse) noted by source; the closest existing model or recipe to start from | Claude |
-| V2 shape | Blender recipe; side, front, top and three-quarter compared against the photos on one sheet; about six rounds (a guide, SPEC 0.11) | Claude, against photos |
+| V2 shape | The body drawn in code with `src/car-body.js`, whole first (ART_LINE "A car, whole, before any detail"), measured by `tools/test-car-whole.mjs`; side, front, top and three-quarter compared against the photos on one sheet; about six rounds (a guide, SPEC 0.11) | Claude, against photos |
 | V3 detail | Lights, wheels, mirrors, paint options, damage and dirt; triangle and texture budgets met | Claude |
 | V4 handling | Car numbers in config; lap times against two current cars on two courses inside the packet targets; replay fingerprints of other cars unchanged | Tests |
 | V5 sound | Engine and shift sounds from the sound catalog recipe; loudness matched | Claude, by listening tool numbers |

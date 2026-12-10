@@ -163,7 +163,7 @@ flowchart LR
   P[C: V0 this packet] --> V1[X: V1 photo set and donor]
   P --> V4[X: V4 handling numbers]
   P --> V5[X: V5 engine sound]
-  V1 --> V2[X: V2 shape, max 3 rounds; C judges on photos]
+  V1 --> V2[X: V2 shape, rounds are a guide; C judges on photos]
   V2 --> V3[X: V3 detail, lights, paint, damage]
   V4 & V5 & V3 --> V6[X: V6 price, garage and shop]
   V6 --> V7[C: V7 drive it, frames, release]
@@ -290,7 +290,7 @@ glass, squared shoulders over wide flared arches, rectangular headlamps with
 a wide lower intake and a small bonnet vent, four round tail lamps (two each
 side), a boot-lid wing, twin round exhaust tips, five double-spoke wheels with
 red brake calipers. Judged against photographs, never a description (FACTORY car
-line). At most three rounds; one comparison sheet per round (JPG, 500 KB at most);
+line). Rounds are a guide, not a stop (SPEC 0.11: about six); one comparison sheet per round (JPG, 500 KB at most);
 evidence is deleted after the verdict.
 
 ## 9. How it is checked
@@ -346,32 +346,44 @@ copied into the game or the repository), the closest existing body named
 6. An interior glimpse through the driver's window or windscreen: seats,
    steering wheel, the gauge cluster (for the driver and cockpit shape).
 
-**The donor (settled here).** Tools and files checked: `tools/blender/` holds no
-car recipe (only `car-review.py`, which renders review pictures of a car, and
-`armor-kits.py` for the Mad Max kits), and the GLB files in
-`art-build/vehicle-exports/classics` and `unlocks` are exports of the code builders
-(`tools/export-classic-vehicles.mjs`, `tools/export-unlock-vehicles.mjs`), not
-art sources. So cars are built in code. The closest existing model is the
-**Stuttgart 959-S** (`stuttgart()` in `src/classic-vehicles.js`): a two-door coupe
-with a closed cabin, six gears, all-wheel drive in its own description, and
-an open cockpit tub for the driver, built from the shared helpers
-(`originalVehicleParts` in `src/unlock-vehicles.js`: `materials`, `batch`, `body`,
-`panel`, `cylinder`, `cockpit`, `wheels`, `exhaust`, `rearPlate`,
-`fitSurfacePatch`). The V2 builder starts from its body sections and cockpit
-and reshapes them boxier. The contract wiring (steering, wheels, lights, damage,
-paint, sockets, reset) is copied from the newest accepted car, `src/mclaren-f1-vehicle.js`
-with its test `tools/test-mclaren-f1-vehicle.mjs`, which is the template for
-the Skyline's own test. For review pictures, `tools/art/car-review-export.mjs` and
-`tools/blender/car-review.py` make the four standard views.
+**How the body was built, and how the next car's body is built (settled 10 December 2026).** The Skyline's body is a Blender loft
+(`tools/blender/cars/nissan-skyline-gtr-r34.py`, 28 October): in its fourth round the shell was lofted from outlines measured
+off the reference pictures (`tools/art/skyline-outlines.py` writes `tools/blender/cars/r34-outlines.json`), the wheel arches
+were cut, and the glasshouse and the nose and tail openings were added. `src/skyline-vehicle.js` loads that file and adds
+the moving parts from the shared helpers (`originalVehicleParts` in `src/unlock-vehicles.js`). Its first plan, to start from
+the Stuttgart 959-S's code-built body, was not what was built.
+
+CAR-RECIPE (8 December 2026) then settled the way a new real car's body is made, and this is the way to follow for the next one:
+
+- Draw the body in code with `src/car-body.js`: `loftSkin` lofts the skin through stations along the car's length, cut with
+  real wheel wells and closed ends, and glass, lamps, vents and grilles are `region`s and `pocket`s on it. The newest cars
+  (`src/mclaren-f1-vehicle.js`, `src/falcone-f42-vehicle.js`) are made that way. `docs/ART_LINE.md`, "A car, whole, before
+  any detail", is the recipe: build and judge the whole car first (proportions, stance, ride height, wheels, glass, lights),
+  at the menu's three-quarter view and the chase camera, against photographs of the real car; surfaces next; small parts last.
+- The published sizes are the target. `tools/test-car-whole.mjs` measures length, height, width, wheelbase, both tracks and
+  each wheel's diameter against them; a car not yet rebuilt is on its list of expected failures with the card that rebuilds it.
+- Someone other than the builder scores the car from the pictures alone, and the car is done at 95 per cent as the player
+  sees it.
+- `carve_object` (`tools/blender/photo_carve.py`) is for vehicles and buildings that are fixed pieces of scenery or story
+  (Dot's Diner, a step van), not for a car the player drives. A Blender recipe is still how a car's armour kit is made
+  (`tools/blender/armor-kits.py`).
+- The Skyline itself has not been rebuilt on the recipe. Until its own card does, its Blender loft is the body.
+
+The closest existing model to start from is the newest car on the recipe, not the Stuttgart 959-S. The contract wiring
+(steering, wheels, lights, damage, paint, sockets, reset) is copied from the newest accepted car, `src/mclaren-f1-vehicle.js`,
+with its test `tools/test-mclaren-f1-vehicle.mjs`. For review pictures, `tools/art/car-review-export.mjs` and
+`tools/blender/car-review.py` make the four standard views, and `tools/scenarios/car-whole-look.mjs` takes the five whole-car
+pictures.
 
 **NISSAN-SKYLINE-GTR-R34-V2, shape (Codex, ART; Claude judges against photos).**
 `src/skyline-vehicle.js` and its test, nominal size 1.96 by 4.60 by 1.38 m (the
 F1 carries about 0.18 m over its real width, and the Skyline's real width is 1.785
 m), wheel radius about 0.34 m, driver in the left seat as the other cars,
 +Z forward, ground at y = 0. A single comparison sheet per round: side, front,
-top and three-quarter views of the model beside the V1 photos. At most three
-rounds. Stop rule: if three rounds do not meet the look target, stop, write why in
-the change note and ask Kyle; never ship a stand-in car.
+top and three-quarter views of the model beside the V1 photos. Rounds are a guide,
+not a stop (SPEC 0.11): about six, another while each improves the car. Stop rule: if
+the rounds stop gaining before the look target is met, stop, write why in the change
+note and ask Kyle; never ship a stand-in car.
 
 **NISSAN-SKYLINE-GTR-R34-V3, detail (Codex, ART).** Headlamps and tail lamps that
 read from the driving cameras, brake and reverse lights, wheels with spokes and
