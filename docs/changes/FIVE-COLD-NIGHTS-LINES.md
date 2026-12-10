@@ -32,7 +32,11 @@ word, in twelve places. Each now compares the new words in full.
 sees them, and a saved game may hold them. The land's own name for black rock, "Scab plates", which the map shows, and
 Odessa's line in the Long Dry about "the plates" belong to the land and to another story.
 
-**Checks.** ANSWER_CHECKS
+**Checks.** On `a5f1ea2aa` (the lane with `integration/wasteland` at `19a5fce6e` merged in): `core`, `test-replays`,
+`test-combat-replays`, `test-world-composition`, `test-night-1`, `test-night-walking`, the four `test-day-3` suites,
+`test-gas-load-rules`, `test-story-talk`, `test-story-talk-input` and `test-story-chapters`: 14 passed, 0 failed.
+`npm run build` passed. `test-night-1-easy` (30 minutes) was not run again for the one changed Night 1 line: the
+Integrator's booked Night 1 merge run includes it. No browser scenario was run.
 
 ## Day 4
 
