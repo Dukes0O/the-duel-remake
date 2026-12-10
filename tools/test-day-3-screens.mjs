@@ -102,6 +102,13 @@ test('every dawn page has the panel, and the ending lines say whether the bridge
   // NIGHT-5-SCREENS: the Long Cold's dawn page pins the ending's name above the picture.
   assert.match(night2DawnMarkup({remembered: 'x', page, night: 5}, escapeHTML), /story-dawn story-dawn-page night-five-dawn/);
   assert.doesNotMatch(night2DawnMarkup({remembered: 'x', page, night: 4}, escapeHTML), /night-five-dawn/, 'other nights keep the note in the stack');
+  // NIGHT-5-ENDING-PAGES: the ending's name is the page's title and "What people remember" the small label over the count.
+  const ending = night2DawnMarkup({remembered: 'Shared fire', page, night: 5}, escapeHTML);
+  assert.match(ending, /<h3 id="ledger-title">Shared fire<\/h3><p class="ledger-label">What people remember<\/p>/);
+  assert.doesNotMatch(ending, /story-dawn-note/, 'the name is the title, not a second note');
+  const other = night2DawnMarkup({remembered: 'x', page, night: 4}, escapeHTML);
+  assert.match(other, /<h3 id="ledger-title">What people remember<\/h3>/);
+  assert.match(other, /story-dawn-note/, 'other nights keep the name as a note');
   const css = readFileSync(new URL('../src/story/talk-view.css', import.meta.url), 'utf8');
   assert.match(css, /\.story-dawn-page \.story-ledger, \.yard-home-panel\.story-replay\.story-tin-ledger \{/);
   assert.match(css, /body:has\(\.story-dawn-page\) \.story-talk \{ display: none \}/);
