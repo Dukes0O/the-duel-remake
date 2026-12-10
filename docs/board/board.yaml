@@ -1021,22 +1021,9 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [SOLID-BY-DEFAULT]
+    needs: []
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
-
-  - id: SOLID-BY-DEFAULT
-    title: "Every job vehicle and the furnace are solid to the car in every job unless marked passable, with a check that fails a build when one is not"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/SOLID-BY-DEFAULT"
-    needs: []
-    locks: [story-night-5, job-solids]
-    details: "docs/board/cards/SOLID-BY-DEFAULT.md"
 
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
