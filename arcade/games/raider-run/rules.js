@@ -145,9 +145,13 @@ export function cleanProgress(raw) {
   }
   for (const kind of CARD_KINDS) out.cards[kind] = whole(raw.cards?.[kind], 0, 99);
   for (const name of Object.keys(SYSTEMS)) out.systems[name] = whole(raw.systems?.[name], 0, MOST_LEVEL);
+  if (raw.second && typeof raw.second === 'object' && !Array.isArray(raw.second)) {
+    const second = cleanProgress({...raw.second, second: null});
+    out.second = {stars: second.stars, up: second.up, systems: second.systems, cards: second.cards};
+  }
   for (const slot of SLOTS) for (const index of [0, 1]) {
     const choice = whole(raw.equipment?.[slot + index], 0, EQUIPMENT[slot].length - 1);
-    if (choice === 0 || out.systems[EQUIPMENT[slot][choice]] > 0) out.equipment[slot + index] = choice;
+    if (choice === 0 || (index === 1 && out.second ? out.second : out).systems[EQUIPMENT[slot][choice]] > 0) out.equipment[slot + index] = choice;
   }
   return out;
 }
@@ -183,9 +187,10 @@ export function weapons(up, levels = newPower()) {
 }
 
 export function carWeapons(go, car) {
-  const w = weapons(go.progress.up, car.power), p = go.progress;
-  const level = slot => p.systems[EQUIPMENT[slot][p.equipment[slot + car.index]]] || 0;
-  const defence = EQUIPMENT.defence[p.equipment['defence' + car.index]];
+  const p = driverProgress(go, car.index), w = weapons(p.up, car.power);
+  const equipment = go.progress.equipment;
+  const level = slot => p.systems[EQUIPMENT[slot][equipment[slot + car.index]]] || 0;
+  const defence = EQUIPMENT.defence[equipment['defence' + car.index]];
   const scatter = level('main');
   w.scatterDamage = w.damage * (.45 + .1 * scatter);
   w.scatter = scatter ? 2 : 0;
@@ -245,22 +250,24 @@ export function stageScript(stage, difficulty = 0) {
 // A go.
 
 function newCar(go, index) {
-  const w = carWeapons(go, {index, power: newPower()}), boost = go.boost;
+  const w = carWeapons(go, {index, power: newPower()}), boost = index === 1 && go.twoPlayer ? go.secondBoost : go.boost;
   const maxHealth = w.maxHealth + (boost.thick ? 25 : 0);
   return {index, x: (index === 0 ? 112 : 132) * ACROSS, y: CAR.startY, health: maxHealth, maxHealth, alive: true, invulnerable: 0,
     shield: w.shield, blocks: w.blocks, charges: w.charges + (boost.bang ? 2 : 0), fire: 0, sideFire: .1, rocketIn: 1, vx: 0, vy: 0, hurt: 0,
     power: newPower(), powerHistory: [], powerFlash: 0, powerKind: 'speed'};
 }
 
-export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = true} = {}) {
+export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = true, twoPlayer = false} = {}) {
   const go = {
     seed: seed >>> 0, rng: makeRng(seed), powerUps, loadouts, seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
     phase: 'wait', phaseSeconds: WAIT_SECONDS, progress: cleanProgress(progress), applied: progress != null,
     boost: {thick: false, bang: false}, stage: 1, difficulty: 0, stageTime: 0, scroll: 0, garage: null, cars: [], enemies: [], bullets: [],
     shots: [], stars: [], cards: [], pickups: [], powerDrops: 0, people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
+    twoPlayer: false, secondBoost: {thick: false, bang: false}, starFractions: [0, 0], earnedStars: [0, 0], collected: [0, 0],
     keepDue: false, keepIn: KEEP_SECONDS, popup: null, nextId: 1,
     stats: {hits: 0, spawned: 0, downed: 0, escaped: 0, people: 0, rescued: 0, stars: 0, shots: 0, specials: 0, stagesCleared: 0, bosses: 0},
   };
+  if (twoPlayer) enableTwoPlayer(go);
   go.cars = [newCar(go, 0)];
   return go;
 }
@@ -269,9 +276,21 @@ export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = tr
 export function applyProgress(go, raw) {
   if (go.phase !== 'wait' || go.applied) return false;
   go.progress = cleanProgress(raw);
+  if (go.twoPlayer) enableTwoPlayer(go);
   go.applied = true;
   go.cars = [newCar(go, 0)];
   return true;
+}
+
+// Separate ownership in the offered two-player round. Old records keep all their fields.
+export const driverProgress = (go, index) => index === 1 && go.twoPlayer ? go.progress.second : go.progress;
+export function enableTwoPlayer(go) {
+  go.twoPlayer = true;
+  go.wantSecond = go.joined = true;
+  if (!go.progress.second) {
+    const p = copyProgress(go.progress);
+    go.progress.second = {stars: 0, up: p.up, systems: p.systems, cards: p.cards};
+  }
 }
 
 export const secondScore = go => go.joined ? go.scores[1] : null;
@@ -314,25 +333,32 @@ function openGarage(go, events, stage) {
   events.push({type: 'garage'});
 }
 
+function useCards(go, index, events) {
+  const cards = driverProgress(go, index).cards, boost = index === 0 ? go.boost : go.secondBoost;
+  for (const kind of ['thick', 'bang']) if (cards[kind] >= CARD_PIECES && !boost[kind]) {
+    cards[kind] -= CARD_PIECES; boost[kind] = true;
+    events.push({type: 'cardUsed', kind, player: index});
+  }
+}
+
 // The go's first moment after the wait: a one-go card is used up; with stars to spend the go opens in the garage.
 function begin(go, events) {
-  const cards = go.progress.cards;
-  if (cards.thick >= CARD_PIECES) { cards.thick -= CARD_PIECES; go.boost.thick = true; events.push({type: 'cardUsed', kind: 'thick'}); }
-  if (cards.bang >= CARD_PIECES) { cards.bang -= CARD_PIECES; go.boost.bang = true; events.push({type: 'cardUsed', kind: 'bang'}); }
+  useCards(go, 0, events);
+  if (go.twoPlayer) useCards(go, 1, events);
   go.cars = [newCar(go, 0)];
-  if (go.boost.thick || go.boost.bang) keep(go, events, true);
+  if (go.boost.thick || go.boost.bang || go.secondBoost.thick || go.secondBoost.bang) keep(go, events, true);
   const stage = firstStage(go.progress);
   if (go.loadouts || go.progress.stars >= cheapest(go.progress)) { go.stage = stage; openGarage(go, events, stage); } else startStage(go, stage, 0, events);
 }
 
 function stepGarage(go, inputs, dt, events) {
-  const g = go.garage, p = go.progress;
+  const g = go.garage, equipment = go.progress.equipment;
   const rows = go.loadouts ? GARAGE_ROWS : 2 + UPGRADES.length;
   g.seconds -= dt;
   let touched = false;
-  const open = []; for (let s = 1; s <= MOST_STAGE; s++) if (stageOpen(p, s)) open.push(s);
+  const open = []; for (let s = 1; s <= MOST_STAGE; s++) if (stageOpen(go.progress, s)) open.push(s);
   for (const index of [0, 1]) {
-    const input = inputs[index];
+    const input = inputs[index], p = driverProgress(go, index);
     if (!input || (index === 1 && !go.wantSecond)) continue;
     if (index === 1) g.cursor = g.cursors[1];
     if (input.up) { g.cursor = (g.cursor + rows - 1) % rows; touched = true; }
@@ -340,16 +366,16 @@ function stepGarage(go, inputs, dt, events) {
     const slot = SLOTS[g.cursor - 2 - UPGRADES.length];
     if (slot) {
       const choices = EQUIPMENT[slot], key = slot + index;
-      let choice = g.browsing[index][slot] ?? p.equipment[key];
+      let choice = g.browsing[index][slot] ?? equipment[key];
       if (input.left || input.right) { choice = (choice + choices.length + (input.right ? 1 : -1)) % choices.length; touched = true; events.push({type: 'move'}); }
       g.browsing[index][slot] = choice;
       if (input.buy) {
         touched = true;
         const name = choices[choice], level = p.systems[name] || 0;
-        if (choice === 0 || (level && p.equipment[key] !== choice)) {
-          p.equipment[key] = choice; events.push({type: 'equip', player: index, name}); keep(go, events, true);
+        if (choice === 0 || (level && equipment[key] !== choice)) {
+          equipment[key] = choice; events.push({type: 'equip', player: index, name}); keep(go, events, true);
         } else if (level < MOST_LEVEL && p.stars >= systemCost(level)) {
-          const cost = systemCost(level); p.stars -= cost; p.systems[name] = level + 1; p.equipment[key] = choice;
+          const cost = systemCost(level); p.stars -= cost; p.systems[name] = level + 1; equipment[key] = choice;
           events.push({type: 'buy', name, cost, level: level + 1}); keep(go, events, true);
         } else events.push({type: 'refused', name});
       }
@@ -663,7 +689,6 @@ function stepPlay(go, inputs, dt, events) {
     }
   }
   // Stars and cards drift down with the ground; a magnet draws stars in.
-  const lucky = luckyOn(go.progress);
   for (const star of go.stars.slice()) {
     const car = nearestCar(go, star.x, star.y, item => Math.hypot(item.x - star.x, item.y - star.y) <= carWeapons(go, item).magnet);
     if (car) {
@@ -672,13 +697,16 @@ function stepPlay(go, inputs, dt, events) {
     } else star.y += star.vy * dt;
     if (car && Math.hypot(car.x - star.x, car.y - star.y) <= STAR.pickup) {
       go.stars.splice(go.stars.indexOf(star), 1);
-      go.starFrac += lucky ? STAR.lucky : 1;
-      const whole1 = Math.floor(go.starFrac);
-      go.starFrac -= whole1;
-      go.progress.stars = Math.min(99999999, go.progress.stars + whole1);
+      const p = driverProgress(go, car.index);
+      const fraction = go.twoPlayer ? go.starFractions[car.index] : go.starFrac;
+      const value = fraction + (luckyOn(p) ? STAR.lucky : 1), whole1 = Math.floor(value);
+      if (go.twoPlayer) go.starFractions[car.index] = value - whole1;
+      else go.starFrac = value - whole1;
+      p.stars = Math.min(99999999, p.stars + whole1);
+      go.earnedStars[car.index] += whole1;
       go.stats.stars += whole1;
       keep(go, events);
-      events.push({type: 'star'});
+      events.push({type: 'star', player: car.index});
     } else if (star.y > FIELD.height + 6) go.stars.splice(go.stars.indexOf(star), 1);
   }
   for (const card of go.cards.slice()) {
@@ -686,10 +714,11 @@ function stepPlay(go, inputs, dt, events) {
     const car = nearestCar(go, card.x, card.y);
     if (car && Math.hypot(car.x - card.x, car.y - card.y) <= 11) {
       go.cards.splice(go.cards.indexOf(card), 1);
-      go.progress.cards[card.kind] = Math.min(99, go.progress.cards[card.kind] + 1);
+      const p = driverProgress(go, car.index);
+      p.cards[card.kind] = Math.min(99, p.cards[card.kind] + 1);
       go.popup = {text: CARD_NAMES[card.kind], seconds: 1.6};
       keep(go, events, true);
-      events.push({type: 'card', kind: card.kind, done: go.progress.cards[card.kind] % CARD_PIECES === 0});
+      events.push({type: 'card', player: car.index, kind: card.kind, done: p.cards[card.kind] % CARD_PIECES === 0});
     } else if (card.y > FIELD.height + 6) go.cards.splice(go.cards.indexOf(card), 1);
   }
   // Weapon crates must be driven over. Unlike stars, the magnet never pulls them.
@@ -707,6 +736,7 @@ function stepPlay(go, inputs, dt, events) {
         car.powerHistory.push(kind);
         car.fire = 0; car.rocketIn = 0;
       }
+      go.collected[car.index]++;
       car.powerFlash = .8; car.powerKind = kind ?? pickup.kind;
       go.popup = {text: `PLAYER ${car.index + 1}: ${kind ? `${POWER_NAMES[kind]} LEVEL ${car.power[kind]}` : 'FULL POWER'}`, seconds: 2};
       events.push({type: kind ? 'powerUp' : 'powerFull', kind: car.powerKind, level: kind ? car.power[kind] : POWER.levels, player: car.index, x: car.x, y: car.y});
@@ -766,6 +796,10 @@ export function stepGo(go, inputs = [], dt = STEP_SECONDS) {
   if (go.over) return events;
   go.seconds += dt;
   if (inputs[1]?.join && !go.wantSecond) {
+    if (inputs[1].independent) {
+      enableTwoPlayer(go);
+      if (go.phase !== 'wait') { useCards(go, 1, events); keep(go, events, true); }
+    }
     go.wantSecond = true;
     if (go.phase === 'play' || go.phase === 'banner') { go.cars.push(newCar(go, 1)); go.joined = true; events.push({type: 'join'}); }
     else go.joined = true;

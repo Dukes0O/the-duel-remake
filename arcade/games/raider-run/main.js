@@ -6,41 +6,19 @@
 // the cabinet the stars, upgrades and medals to keep whenever they change, and takes the kept record back before the go
 // opens (docs/ARCADE.md, "Keeping progress").
 import {startGamePage} from '../../kit/page.js';
-import {STEP_SECONDS, applyProgress, newGo, secondScore, stepGo} from './rules.js';
+import {STEP_SECONDS, applyProgress, enableTwoPlayer, newGo, secondScore, stepGo} from './rules.js';
 import {SOUNDS, cueFor} from './sounds.js';
 import {createScene} from './scene.js';
 import {createHud} from './hud.js';
+import {KEYS, any, inputsFor, joystickKeys} from './input.js';
 
 const scene = createScene(window, document), hud = createHud(document);
 // The events of the steps since the last frame, for the picture's blasts.
 let events = [];
 
-// Player 1 steers with the arrows or W, A, S, D and sets off the special weapon with Space; in the garage the arrows
-// choose and Space buys (or rides out, on the first row). Player 2 steers with I, J, K, L and sets off the special with
-// U, and joins with any of them: on 25 December the joystick comes through the same keys (docs/ARCADE.md, "Keys").
-const KEYS = Object.freeze([
-  {left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
-    special: ['Space', 'Enter', 'NumpadEnter', 'KeyF']},
-  {left: ['KeyJ'], right: ['KeyL'], up: ['KeyI'], down: ['KeyK'], special: ['KeyU']},
-]);
-// How long GAME OVER shows before the cabinet hears the final scores.
+// Two-player results stay long enough for both drivers to read them.
 const OVER_SECONDS = 3;
-const any = (keys, codes) => codes.some(code => keys.has(code));
-
-function inputsFor(go, held, pressed) {
-  return KEYS.map((set, index) => {
-    const input = {dx: (any(held, set.right) ? 1 : 0) - (any(held, set.left) ? 1 : 0), dy: (any(held, set.down) ? 1 : 0) - (any(held, set.up) ? 1 : 0),
-      special: any(pressed, set.special)};
-    if (go.phase === 'garage') {
-      const fire = any(pressed, set.special);
-      const cursor = index === 0 ? go.garage.cursor : go.garage.cursors[1];
-      Object.assign(input, {special: false, up: any(pressed, set.up), down: any(pressed, set.down), left: any(pressed, set.left),
-        right: any(pressed, set.right), buy: fire && cursor !== 0, ride: index === 0 && fire && cursor === 0});
-    }
-    if (index === 1) input.join = Object.values(set).some(codes => any(pressed, codes));
-    return input;
-  });
-}
+let previousPad = new Set();
 
 // In a cabinet the go waits at its start until the cabinet has sent the record kept for these initials (it always
 // sends one after `ready`, null for new initials), and keeps nothing until then: a go started without its record and
@@ -49,7 +27,8 @@ function inputsFor(go, held, pressed) {
 const HOLD_SECONDS = 3;
 let current = null, listening = false;
 function begin(page, seed, progress = null) {
-  current = {go: newGo(seed, progress), endSeconds: 0, heard: !page.link.inCabinet, held: 0};
+  current = {go: newGo(seed, progress), endSeconds: 0, heard: !page.link.inCabinet, held: 0, menu: {players: 1, seconds: 12}};
+  previousPad = new Set();
   events = [];
   scene.reset();
   if (!listening) {
@@ -66,6 +45,27 @@ startGamePage({
   step(state, {held, pressed}, seconds, page) {
     const go = state.go;
     if (!state.heard && go.phase === 'wait' && state.held < HOLD_SECONDS) { state.held += seconds; return state; }
+    if (!page.link.inCabinet) {
+      const pad = Array.from(page.win.navigator?.getGamepads?.() ?? []).find(item => item?.connected);
+      const keys = joystickKeys(pad);
+      held = new Set([...held, ...keys]); pressed = new Set(pressed);
+      for (const code of keys) if (!previousPad.has(code)) pressed.add(code);
+      previousPad = keys;
+    }
+    if (state.menu) {
+      const menu = state.menu;
+      menu.seconds -= seconds;
+      if (any(pressed, [...KEYS[0].up, ...KEYS[0].down, ...KEYS[0].left, ...KEYS[0].right])) {
+        menu.players = menu.players === 1 ? 2 : 1; page.play('arcade.move');
+      }
+      const padFire = any(pressed, KEYS[1].special);
+      if (padFire) menu.players = 2;
+      if (menu.seconds <= 0 || any(pressed, KEYS[0].special) || padFire) {
+        if (menu.players === 2) enableTwoPlayer(go);
+        state.menu = null; page.play(menu.players === 2 ? 'arcade.join' : 'arcade.go');
+      }
+      return state;
+    }
     if (!go.over) {
       const before = go.garage?.cursors.join(',');
       for (const event of stepGo(go, inputsFor(go, held, pressed), seconds)) {
@@ -78,7 +78,7 @@ startGamePage({
       return state;
     }
     state.endSeconds += seconds;
-    if (state.endSeconds >= OVER_SECONDS) page.link.over(go.scores[0], secondScore(go));
+    if (state.endSeconds >= (go.joined ? 8 : OVER_SECONDS)) page.link.over(go.scores[0], secondScore(go));
     // Opened alone in a tab, Space plays another go once this one is over, keeping its stars and upgrades.
     if (page.link.ended && any(pressed, KEYS[0].special) && page.link.again()) return begin(page, (go.seed + 1) >>> 0, go.progress);
     return state;
@@ -88,6 +88,6 @@ startGamePage({
     events = [];
     const {width, height, ratio} = scene.stats();
     hud.size(width, height, ratio);
-    hud.draw(state.go, {initials: page.address.initials, high: page.address.high}, clock);
+    hud.draw(state.go, {initials: page.address.initials, high: page.address.high, menu: state.menu}, clock);
   },
 });

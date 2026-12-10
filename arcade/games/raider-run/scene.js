@@ -8,7 +8,7 @@
 // field) along the world's z, towards the camera. A model faces +z, so a raider coming down the field is not turned and
 // the player's car, driving up it, is turned half round.
 import * as THREE from 'three';
-import {BOSSES, CAR, FIELD, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
+import {driverProgress, BOSSES, CAR, FIELD, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
 import {createAssets} from './assets.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -903,7 +903,8 @@ export function createScene(win, doc) {
       if (!object) continue;
       object.visible = !!car && (car.alive || garage) && !(i === 1 && garage);
       if (!object.visible) continue;
-      dressCar(object, {...go.progress.up, rockets: Math.max(go.progress.up.rockets, car.power.rocket)});
+      const up = driverProgress(go, car.index).up;
+      dressCar(object, {...up, rockets: Math.max(up.rockets, car.power.rocket)});
       if (garage) {
         object.position.set(0, 0, 0);
         object.rotation.set(0, Math.PI + clock * .5, 0);

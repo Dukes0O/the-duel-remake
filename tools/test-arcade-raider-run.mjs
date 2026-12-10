@@ -9,6 +9,8 @@ import {bot, crateHunter, humanly} from './raider-run-bot.mjs';
 import {ARCADE_GAMES} from '../arcade/registry.js';
 import {keepProgress, readProgress, plainProgress} from '../src/arcade/cabinet-rule.js';
 import {cueFor, SOUNDS} from '../arcade/games/raider-run/sounds.js';
+import {inputsFor, joystickKeys} from '../arcade/games/raider-run/input.js';
+import {padKeys} from '../src/arcade/cabinet-screen.js';
 import * as R from '../arcade/games/raider-run/rules.js';
 import {BOSSES, BOSS_SHOT_DAMAGE, CAR, CARD_PIECES, ENEMIES, FIELD, GARAGE_SECONDS, MEDAL_BITS, MEDAL_POINTS, MOST_LEVEL, RAM, RESCUE, SCROLL,
   SHOT_DAMAGE, SPECIAL, STAGES, STAR, STEP_SECONDS, UPGRADES, applyProgress, cleanProgress, hardOpen, medalKey, newGo as poweredGo, newProgress, secondScore,
@@ -797,6 +799,96 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   equal(fresh.cars[0].power, {speed: 0, fan: 0, power: 0, rocket: 0}, 'a new go still resets only the in-go power-ups');
   equal(fresh.progress.equipment.main0, 1, 'a new go keeps the equipped system');
   for (const type of ['equip', 'move', 'buy', 'refused']) check(SOUNDS[cueFor({type})]?.length > 0, `${type}: garage event has an audible cue`);
+}
+
+// 21. Offered keyboard + joystick round: separate progress and a repeatable whole go.
+{
+  const old = cleanProgress({stars: 100, up: {gun: 1}, systems: {scatter: 1}, equipment: {main1: 1}, cards: {thick: 3}});
+  const pair = poweredGo(101, old, {twoPlayer: true});
+  equal(pair.progress.stars, 100, 'enabling two never splits or removes the old purse');
+  equal(pair.progress.second.stars, 0, 'a new second purse starts empty');
+  equal(pair.progress.second.up, old.up, 'old owned upgrades remain available for the second driver');
+  check(pair.progress.second.up !== pair.progress.up, 'the drivers never share mutable upgrades');
+  steps(pair, 60);
+  pair.progress.second.stars = 500;
+  pair.garage.cursors[1] = 2;
+  stepGo(pair, inputsFor(pair, new Set(['GamepadFire']), new Set(['GamepadFire'])));
+  equal([pair.progress.up.gun, pair.progress.second.up.gun, pair.progress.stars, pair.progress.second.stars],
+    [1, 2, 100, 420], 'joystick purchase spends only its purse and improves only its gun');
+  pair.garage.cursors[1] = 2 + UPGRADES.length;
+  stepGo(pair, [{}, {buy: true}]);
+  equal([pair.progress.systems.scatter, pair.progress.second.systems.scatter], [1, 2], 'system levels belong to each driver');
+  const clean = cleanProgress(pair.progress);
+  equal(clean, pair.progress, 'second-only ownership survives cleaning with both equipment choices');
+  const soloOwn = cleanProgress({second: {stars: 12, systems: {scatter: 2}}, equipment: {main1: 1}});
+  equal(soloOwn.equipment.main1, 1, 'second equipment validates against second ownership');
+  const memory = new Map(), store = {getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v)};
+  const game = ARCADE_GAMES.find(g => g.id === 'raider-run');
+  check(plainProgress(pair.progress) !== null && JSON.stringify(pair.progress).length < 1500, 'two-driver progress fits the unchanged storage contract');
+  check(keepProgress(store, game, 'TST', pair.progress), 'two-driver progress kept in memory only');
+  equal(cleanProgress(readProgress(store, game, 'TST')), pair.progress, 'both purses, upgrades, cards and choices round trip');
+  const full = cleanProgress(pair.progress);
+  for (const p of [full, full.second]) {
+    p.stars = 99999999;
+    Object.keys(p.up).forEach(k => p.up[k] = 5);
+    Object.keys(p.systems).forEach(k => p.systems[k] = 5);
+    Object.keys(p.cards).forEach(k => p.cards[k] = 99);
+  }
+  for (const st of STAGES) for (const hard of [0, 1]) full.medals[`${st.id}-${hard}`] = 31;
+  check(plainProgress(full) !== null, 'even a fully progressed pair fits the cabinet limit');
+  stepGo(pair, inputsFor(pair, new Set(['Space']), new Set(['Space'])));
+  pair.phase = 'play'; pair.script = [];
+  const [first, second] = pair.cars;
+  first.x = 100; second.x = 350;
+  equal([first.maxHealth, second.maxHealth], [175, 175], 'each driver uses their own one-go health card');
+  equal([pair.progress.cards.thick, pair.progress.second.cards.thick], [0, 0], 'each card is consumed only from its own record');
+  const move = padKeys({left: true, fire: true}, 'play', 'raider-run');
+  const before = first.x;
+  stepGo(pair, inputsFor(pair, move, move));
+  check(first.x === before && second.x < 350 && first.charges === 2 && second.charges === 1, 'cabinet joystick moves and fires only the second car');
+  const ignored = inputsFor(pair, new Set(['KeyI', 'KeyJ', 'KeyU']), new Set(['KeyU']));
+  equal([ignored[1].dx, ignored[1].dy, ignored[1].special, ignored[1].join], [0, 0, false, false], 'a second player never shares the keyboard');
+  const hardware = joystickKeys({connected: true, axes: [-1, 0], buttons: [{pressed: true}]});
+  equal([...hardware].sort(), [...move].sort(), 'standalone joystick and cabinet controls agree');
+  equal([...joystickKeys(null)], [], 'disconnect releases standalone joystick controls');
+  pair.stars.push({x: second.x, y: second.y, vy: 0});
+  const purses = [pair.progress.stars, pair.progress.second.stars];
+  const events = stepGo(pair);
+  equal([pair.progress.stars, pair.progress.second.stars], [purses[0], purses[1] + 1], 'only the collector earns a star');
+  check(events.some(e => e.type === 'star' && e.player === 1), 'star cue names its collector');
+  pair.pickups.push({x: second.x - 1.5, y: second.y, kind: 'power'});
+  stepGo(pair, [{}, {dx: -1}]);
+  equal(pair.cars.map(c => c.power.power), [0, 1], 'the joystick car alone gains its weapon level');
+  first.health = 1; first.shield = 0;
+  pair.shots.push({x: first.x, y: first.y, vx: 0, vy: 0, dmg: 8}); stepGo(pair);
+  check(!first.alive && second.alive && !pair.over, 'one wreck leaves the teammate playing');
+  second.health = 1; second.invulnerable = 0; second.shield = 0;
+  pair.shots.push({x: second.x, y: second.y, vx: 0, vy: 0, dmg: 8}); stepGo(pair);
+  check(pair.over && secondScore(pair) === pair.scores[1], 'both wrecked end and report both scores');
+  const late = poweredGo(102, {second: {cards: {thick: 3, bang: 3}}});
+  startStage(late, 1, 0); late.phase = 'play'; late.script = [];
+  stepGo(late, inputsFor(late, new Set(['GamepadFire']), new Set(['GamepadFire'])));
+  equal([late.cars[1].maxHealth, late.cars[1].charges, late.progress.second.cards.thick, late.progress.second.cards.bang],
+    [175, 3, 0, 0], 'late joystick join uses only its own health and bomb cards, then fires once');
+  const points = poweredGo(103, null, {twoPlayer: true}); startStage(points, 1, 0); points.phase = 'play'; points.script = [];
+  const target = enemy(points, 'bike', 50, 50);
+  stepGo(points, [{}, {special: true}]);
+  equal(points.scores, [0, ENEMIES.bike.points], 'the second driver alone scores their kill');
+  const replay = () => {
+    const go = poweredGo(2026, null, {twoPlayer: true}); steps(go, 60);
+    stepGo(go, [{ride: true}]);
+    for (let tick = 0; tick < 60 * 180 && !go.over; tick++) {
+      const keys = tick < 600 ? new Set([tick % 240 < 120 ? 'ArrowLeft' : 'ArrowRight', tick % 300 < 150 ? 'GamepadRight' : 'GamepadLeft']) : new Set();
+      stepGo(go, inputsFor(go, keys, new Set()));
+    }
+    check(go.over && go.cars.length === 2, 'a whole two-player round ends with both cars');
+    return JSON.stringify({cars: go.cars, scores: go.scores, progress: go.progress, collected: go.collected});
+  };
+  equal(replay(), replay(), 'same seed and keyboard/joystick inputs repeat both lives, scores and pickups');
+  const solo = poweredGo(101, old), untouched = poweredGo(101, old, {twoPlayer: false});
+  steps(solo, 60); steps(untouched, 60);
+  equal(JSON.stringify(solo), JSON.stringify(untouched), 'one-player default stays unchanged');
+  check(!solo.joined && !solo.progress.second && secondScore(solo) === null, 'solo neither creates a second purse nor reports a second score');
 }
 
 console.log(`Raider Run rules: ${checks} checks passed.`);
