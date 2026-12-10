@@ -88,6 +88,94 @@ independent review with memory-only storage, and the contract in `docs/ARCADE.md
 - A scripted player clears stage 1 on a first go about half the time.
 - The four guards and the build pass.
 
+## Design details (Claude, cloud arcade line, 9 December 2026)
+
+Built on the branch `cloud/ARCADE-RAIDER-RUN`, which carries Junk Giant's cabinet work (the second score, the continue
+messages) because Raider Run is a game for two and reads the same launcher. The mechanics are Sky Force Reloaded's, kept
+as the card lists them; everything below is the numbers and the shape.
+
+**The field** (the wide window, settled 9 December 2026 after Kyle's "no screen on a screen"; this replaces the first
+design's upright 240 by 320 screen): the rules play on a field 480 points wide and 320 deep, twice the first design's
+width, because the game fills a wide laptop window and Sky Force Reloaded on a wide screen plays across all of it. Every
+number across the field doubles with it (where the raiders come in, how far they sweep and swoop, the car's room), and
+each boss is twice as wide and half again as deep, its parts with it, so it fills as much of the window as before. The
+scripted player's runs settled three numbers that do not simply double: the car steers at 90 points a second every way,
+as before, so it takes about five seconds to cross the field (faster, it overshot a boss's parts with a gun that fires
+straight up); each boss sways 1.75 times as far as before (twice as far was too hard, as far too easy); and the magnet
+reaches 36 points instead of 24, because stars fall further from the car. Nothing up and down the field changes: the
+ground still scrolls down at 36 points a second, and the car keeps the lower half of the field. The scripted player is
+scaled the same way and still clears stage 1 on a first go about half the time (13 of 24).
+
+**The picture** is live 3D, drawn with Three.js at the window's own size and resolution, as Junk Giant is. One point is
+0.3 metres, so The Duel's own models are drawn at their own size: a buggy is about the size of its hit box. The camera
+is high above the field and a little behind it, tilted about 25 degrees from straight down, and placed so the field's
+near edge spans the window and its far edge reaches the top; whatever the window shows beyond the field is more of the
+same land. Over the 3D a 2D layer at the window's resolution draws the score, the health bars, the special charges, the
+stars, the stage's name, the garage, the medal count and GAME OVER.
+
+**A go** is: the first stage the player has not yet cleared (or the garage first, when the player has stars to spend),
+the stage, its medal count, the garage, the next stage; the go ends when every car is wrecked. Left alone the garage
+rides out by itself after 30 seconds, so a go left alone always ends. Four stages, each on two difficulties: the Wash
+(riverbed; bikes and buggies; the war rig), the Salt Crust (the salt pan; buggies, trucks and turrets; the gunship), the
+Everburn (ash; squads of bikes and trucks; Ratchet's gate) and the Dead Mall road (everything; a double rig). The second
+difficulty of a stage opens when all four of its medals are won on the first; the next stage opens when the one before it
+is cleared.
+
+**Health and hits.** 150 health, and 20 more for each level of armour. A bullet takes 8, a ram 10, a boss's shell 10;
+a hit gives 1.2 seconds in which nothing hurts. The special weapon (Space, or U for the second car) clears the enemy
+shots, hits everything on the screen for 30 and a boss's parts for 10, and has 2 charges a stage, one more at special
+levels 2 and 4.
+
+**Stars and upgrades.** A bike drops 2 stars, a buggy 4, a turret 6, a truck 10, a boss part 12 to 18 and a boss 60 to 90. The magnet
+pulls in stars within 24 points, 14 more for each level. Eight upgrades of five levels each, in the garage: the main
+gun, wing guns, side guns, homing rockets, armour, the magnet, the special weapon and the stage-opening shield. A level
+costs 30 times (level+1) to the power 1.5, rounded to 10: 30, 80, 160, 240, 340 (each upgrade costs 850 in all; a clear
+of the first stage earns about 80 to 150 stars, so the first purchases come quickly and the last take many goes).
+
+**Medals.** Down 70 per cent of the stage's raiders and turrets; down all of them; take no hit; rescue every stranded
+person (4 to 6 a stage). A raider that drives off the bottom of the screen has got away. A person is rescued by the car
+staying within 13 points for half a second at less than 30 points a second sideways: the ground carries the person past
+in about 0.7 seconds, so the car must go to meet them and hold on.
+
+**Bonus cards.** A buggy, truck or turret drops a card piece one time in 16. Three pieces of a card finish it: Lucky
+Charm (always on: stars are worth a quarter more), Thick Skin (one go: 25 more health) and Big Bang (one go: 2 more
+special charges). A one-go card is used up when a go begins.
+
+**Two players.** The second car joins the moment any of I, J, K, L, U is pressed, at no charge, and shares the first
+player's stars, upgrades and medals (the garage is the family's), with its own health and special charges. The go ends
+when both cars are wrecked. The score is one score, and `second` carries the second player's share for the board, as in
+Junk Giant.
+
+**The art** (live 3D; this replaces the first design's pre-drawn strips, which no longer fit a game drawn live). The
+game loads The Duel's own files from the ones the game already serves, and imports no code from `src/`:
+- **The ground** of each stage is The Duel's own Scablands ground textures (`public/assets/textures/scablands-*`): the
+  Wash on the river pebbles with banks of scab rock at its sides, the Salt Crust on the salt crust, the Everburn on
+  hardpan darkened to soot with grey ash drifts, and the Dead Mall road on the gravel road over hardpan. The ground
+  scrolls with the rules' scroll, and each stage has props beside and on the field: rocks, wrecks, the mall's and the
+  Everburn's own scenery at the sides where they load.
+- **The raiders**: buggies are the ash raider buggy, trucks the Longhaul, turrets the Gunn turret from the kits, the
+  stranded people The Duel's walkers, waving. There is no bike model, so a bike is a code shape (a frame, two wheels and
+  a rider in the raiders' red), as the first design said.
+- **The bosses**: the war rig is the Longhaul pulling the convoy tanker, with its pods as turrets on it; the gunship is
+  the Kestrel; Ratchet's gate is built in code from rusted plates and two towers; the double rig is two rigs side by
+  side. A boss's parts are where the rules put them, and each part breaks away when it is shot down.
+- **The player's car** is one of our own cars with a turret on its roof, and its upgrades show on it: wing-gun pods,
+  side guns and a rocket rack appear as they are bought.
+- **Shots, stars and blasts**: glowing tracers and balls, spinning gold stars, and fire and smoke from The Duel's own
+  flipbook textures.
+
+**Keeping stars (the cabinet's one change).** The progress is a small record, kept under the player's initials in
+`duel_arcade_raider_run_progress_v1`, beside and apart from the board, in the arcade's own storage, never in a career
+save. The cabinet sends the game `{arcade: 'progress', progress}` after `ready` (the record for those initials, or null)
+and the game sends `{arcade: 'keep', progress}` when the record changes (at most every two seconds in play, and at a
+stage's end, a purchase and a wreck). The cabinet accepts only a plain record: integers up to 99,999,999 and short
+lower-case keys, at most 3 deep and 1,500 characters, eight sets of initials a game (the oldest goes). Any other message
+is ignored and nothing is written. The independent review reads this part with memory-only storage.
+
+**Where the cabinet stands.** The forge shed's east strip is the only floor left; the two cabinets already there leave
+no room for a third. My pick (see the questions file): the three stand there together, Hold the Wall moved 15 cm south
+along the east wall, Junk Giant 25 cm north of the door side, and Raider Run facing east between them.
+
 ## Director's answers, 9 December 2026 (to `docs/board/questions/ARCADE-RAIDER-RUN.md` on `cloud/ARCADE-RAIDER-RUN`)
 
 1. **Where the cabinet stands:** as picked. Move Hold the Wall 15 cm south along the east wall, put Junk Giant at

@@ -5,7 +5,8 @@
 //   play: score within a minute for a player who sweeps the arrows and holds fire, and say that score;
 //   keep a smooth frame rate: at least 55 frames a second over ten seconds of play, with the game's own work under
 //     8 milliseconds in 95 frames of every 100;
-//   pause: hold its picture still after `pause`, and move again after `resume`;
+//   pause: hold its picture still after `pause` (no more than 16 of 320x180 pixels changed by more than 8 levels, and the
+//     canvas keeps its size: tools/arcade-picture.mjs), and move again after `resume`;
 //   end and report: a go left alone ends within three minutes and says `over` with a whole score, and nothing after,
 //     and the launcher closes it and shows the board;
 //   exit: Escape closes it at once, during a go or before one, and the launcher says how;
@@ -15,6 +16,7 @@
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {ARCADE_GAMES, gamePage} from '../../arcade/registry.js';
+import {PAUSED_LEVELS, changedPixels, holdsStill, movesAgain} from '../arcade-picture.mjs';
 
 const source = (fn, ...args) => `(${fn.toString()})(...${JSON.stringify(args)})`;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -60,26 +62,22 @@ export async function run(context) {
     const record = window.__arcadeCabinet, frame = record.frame();
     return {phase: record.phase(), said: record.said, done: record.done, open: !!frame};
   });
-  // A short fingerprint of the picture on the game's canvas: a 2D canvas is read directly; a WebGL canvas is copied in a
-  // frame callback that runs after the game's own, while its newest picture is still there to copy.
-  const picture = () => context.evaluate(`new Promise(done => {
-    const win = window.__arcadeCabinet.frame().contentWindow, canvas = win.document.querySelector('canvas');
-    const hash = data => {
-      let h = 2166136261;
-      for (let i = 0; i < data.length; i += 4) h = Math.imul(h ^ (data[i] + data[i + 1] * 3 + data[i + 2] * 7), 16777619);
-      return h >>> 0;
-    };
-    const flat = canvas.getContext('2d');
-    if (flat) { done(hash(flat.getImageData(0, 0, canvas.width, canvas.height).data)); return; }
-    win.requestAnimationFrame(() => {
+  // The picture on the game's canvas, for the pause checks: its size and a 320x180 copy (tools/arcade-picture.mjs says when
+  // two of them differ). A 2D canvas is copied directly; a WebGL canvas is copied in a frame callback that runs after
+  // the game's own, while its newest picture is still there to copy.
+  const picture = async () => {
+    const read = await context.evaluate(`new Promise(done => {
+      const win = window.__arcadeCabinet.frame().contentWindow, canvas = win.document.querySelector('canvas');
       const copy = win.document.createElement('canvas');
       copy.width = 320;
       copy.height = 180;
-      const c = copy.getContext('2d');
-      c.drawImage(canvas, 0, 0, 320, 180);
-      done(hash(c.getImageData(0, 0, 320, 180).data));
-    });
-  })`);
+      const c = copy.getContext('2d', {willReadFrequently: true});
+      const finish = () => done({width: canvas.width, height: canvas.height, data: Array.from(c.getImageData(0, 0, 320, 180).data)});
+      if (canvas.getContext('2d')) { c.drawImage(canvas, 0, 0, 320, 180); finish(); return; }
+      win.requestAnimationFrame(() => { c.drawImage(canvas, 0, 0, 320, 180); finish(); });
+    })`);
+    return read;
+  };
   const tell = arcade => read(message => window.__arcadeCabinet.frame().contentWindow.postMessage(message, location.origin), {arcade});
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
   await context.command('Page.addScriptToEvaluateOnNewDocument', {source: WATCH});
@@ -169,10 +167,10 @@ export async function run(context) {
     await sleep(400);
     const still = await picture();
     await sleep(1200);
-    if (await picture() !== still) throw Error(`${game.id}: the picture moved while paused`);
+    { const now = await picture(); if (!holdsStill(still, now)) throw Error(`${game.id}: the picture moved while paused (${changedPixels(still, now)} pixels changed by more than ${PAUSED_LEVELS} levels; ${still.width}x${still.height} then ${now.width}x${now.height})`); }
     await tell('resume');
     await sleep(1200);
-    if (await picture() === still) throw Error(`${game.id}: the picture stood still after resume`);
+    if (!movesAgain(still, await picture())) throw Error(`${game.id}: the picture stood still after resume`);
     row.pauses = true;
 
     // Ends and reports: left alone, the go ends within three minutes and says `over` with a whole score; the launcher

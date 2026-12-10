@@ -15,3 +15,4 @@ two back to back would take more than a night, so the trial runs one night at a 
 ## Nights
 - 2 December 2026, daytime, at the APP-SPLIT-BOWL merge: `bowl-night-pay` failed its hidden-resize drawing check with two browsers at
   once, and passed alone ten minutes later on the same files. A load failure of the kind this card counts.
+- 10 December 2026, daytime, at LAPTOP-TURNS: `test-combat-balance` failed under load and passed alone (the Tools and saves line). Another load failure of the kind this card counts.
