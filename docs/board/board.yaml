@@ -936,19 +936,6 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
-  - id: ARCADE-PAUSE-AND-HEADROOM
-    title: "The arcade scene: a paused picture that moves in Raider Run, and Junk Giant on the 55 floor with a 5 s start; Raider Run merges after"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ARCADE-PAUSE-AND-HEADROOM"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARCADE-PAUSE-AND-HEADROOM.md"
-
   - id: ARCADE-JUNK-GIANT-CLIMB
     title: "Junk Giant climbs only a building's edges and crosses at the roof, punches with the arm on the building's side, and the start screen teaches the keys"
     owner: "claude-cloud"
@@ -1012,19 +999,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/PLAY-TEST-OWED.md"
-
-  - id: ARCADE-RAIDER-RUN-SANDBAGS
-    title: "Raider Run: the sandbag rings read as smooth pale discs; draw them as dark, lumpy bags"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN-SANDBAGS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARCADE-RAIDER-RUN-SANDBAGS.md"
 
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
