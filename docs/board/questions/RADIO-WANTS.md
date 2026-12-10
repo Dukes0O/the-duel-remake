@@ -44,3 +44,24 @@ The lane runner selected `test-night-1-easy.mjs` in its broad form. HOW_WE_WORK 
 reserve this long drive for the night unless the card names it; RADIO-WANTS does not. Stop only that lane process
 before the 20-minute job ceiling, retain the other passes and leave the drive to the night. Do not weaken its
 assertions or change runner policy in this card. Director follow-up: correct this long-suite classification.
+
+The same lane pick also included `test-radio-home.mjs`, a broad keeper drive not named by this card. It stayed on
+alone past the long-suite threshold. Stop it before the chunk reaches 20 minutes and leave it to the night under
+the same section 3 rule. The other 45 checks in that chunk passed. Add it to the classification follow-up.
+
+## Merge review: saves and pay
+
+| File | Functions or data changed |
+| --- | --- |
+| `src/world/open/open-record.js` | `emptyTrade`, `readableTrade`, `tradeRecordAfter`; optional trade field, no version bump |
+| `src/world/open/open-effects.js` | `OPEN_EFFECTS`, `COUNTING`, `applyOpen`, `applyEffects`, `checkEffect`; trade writes its journal row |
+| `src/world/open/open-save.js` | `readable`, `compactOpenJournal`, `withReturnedTradeScrap`; snapshot refunds and receipt guard |
+| `src/app.js` | `_writeOpenSavePoint`, `_settleArenaResult`; use the refund candidate at the existing save boundaries |
+| `src/world/open/trade-rule.js` | `freeEggs`, `applyTap`, `priceAtStep`, `tradeOutingId`, `tradeWeather`, `boardAvailable`, `storyWellStopped`, `wellStopped`, `wellMendable`, `tradeBoard`, `tradeObservation`, `knownTradeGoods`, `tradeErrand`, `errandTerms`, `tradeDeal`, `returnTradeLoads`, `tradeReturnEffects` |
+| `src/world/open/parts/trade.js` | `fresh`, `tradePart.step`, `stepBoards`; numbered deals, promises, mends, observations and outing returns |
+| `src/world/open/content/trade-goods.js` | `SET_PRICES`, `TRADE_PLACE_IDS` |
+| `src/world/open/content/trade-places.js` | `TRADE_PLACES`, `TRADE_STORY`, `tradePosition`; prices, stock goods and supply links |
+
+The existing `spendScrap` and `settleOpenWorld` remain the settlement path. Check repeated outings on the same night,
+save-point snapshots followed by more trade, a refused or retried save, full tanks, damaged eggs and partial-price
+quotes. The tests use memory-only worlds and profiles. No real player's save has been read, written or reset.
