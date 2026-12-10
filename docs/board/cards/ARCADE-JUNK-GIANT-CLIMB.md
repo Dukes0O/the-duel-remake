@@ -36,3 +36,34 @@ edge, no sideways move on a wall below the roof, the roof crossing, the punch ar
 simulation driver's time to the first fallen building on Easy, Medium and Hard. The browser scene `arcade-games`
 (Claude's, headed). A look sheet: the giant on the left edge punching with the screen-right arm, on the right edge with
 the screen-left arm, on a roof, and the start screen's keys.
+
+## The design, settled (Claude, 10 December 2026)
+
+Built on the Director's design above, with these changes and numbers:
+
+1. **Climbing.** A building has two holds, one beside each edge: the monster's middle `MONSTER.edge` points outside the
+   building's side, his body over the edge column, so he reads as clinging to the corner. Up takes hold only within
+   `MONSTER.cling` of a hold; he is set on it facing into the building. On the wall, left and right do nothing. At the
+   top of the wall, up (or a move into the building) steps him onto the roof. On the roof he walks from end to end;
+   walking off an end, or pressing down, climbs him over that end onto the hold below it, facing in. Jump leaps off a
+   wall or off the roof, away from the building's middle. Big Henny climbs the same way.
+2. **The hand.** On a wall he faces into the building, and the giant on a wall turns three quarters to the camera (so
+   his ember eyes read, from round 5); so the arm on the building's side, as the player sees it, is the arm on the
+   side he faces: on a left edge the screen-right arm, on a right edge the screen-left arm. On the street and on the
+   roof it is the same rule, the arm on the side he faces. Both arms punch (`monsters.js` poses whichever it is).
+   Kyle's words name the giant's right hand on a left edge, which is the hand nearest the building for a giant facing
+   the building with his back to the camera; ours faces the camera, so the nearest hand is his left. What the player
+   sees is the same: the fist goes into the building from the side he clings to. Kyle can say if he wants the giant
+   turned to face the wall instead (his back to the camera, his eyes hidden).
+3. **What a wall punch reaches.** From a hold, the punch at the fist's row hits the edge column's window, or, once
+   that is a hole, the next column in. From the roof, a punch goes down into the column under the fist (the side he
+   faces), at the top row, or, once that is a hole, the row under it. On the street, as before: cars, walkers and
+   trucks, or a ground-floor window in front of the fist.
+4. **Difficulty.** Junk Giant has no Easy, Medium or Hard setting; its days grow harder (taller buildings, steel
+   windows from day 3, helicopters, more guards). The simulation driver therefore times the scripted player to the
+   first fallen building and to the day's end on day 1 (the easiest), day 3 and day 6, and the suite holds day 1's
+   first building inside 90 seconds and the scripted player's reach of day 3 about half the time, as before.
+5. **Teach the keys.** The first day's banner lasts up to eight seconds instead of two (a punch starts it sooner) and
+   shows both players' keys in plain words, with a line for a pad and a joystick (the game cannot tell whether one is
+   in, so the line is always there). In the first seconds of day 1, until he has done it, the screen says CLIMB A
+   BUILDING AT ITS EDGE, then PUNCH THE WINDOWS.
