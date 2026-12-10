@@ -405,6 +405,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     if (worldJob.day3Lost) next.line = recover ? `Press ${recover} to put the car back on the road behind Bess.`
       : 'Put the car back on the road behind Bess.';
   }
+  // NIGHT-5-BRIDGE-WEDGE: a car that has not moved on Night 5's road is offered R, which puts it back at the last marker.
+  if (worldJob.night5Lost && !onFoot) {
+    const recover = controlNames?.recover ?? 'R';
+    next.line = recover ? `Press ${recover} to put the car back on the road at the last marker.` : 'Put the car back on the road at the last marker.';
+  }
   if (step?.ember && step.pickup && !step.pickup.atCar && finitePoint(player) && !onFoot) {
     const loaded = job.stepState.loaded;
     const ring = loaded ? step.destination : step.pickup.place;
