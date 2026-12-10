@@ -964,10 +964,23 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [BOARD-SLIM]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
+    needs: []
     locks: [tools-saves]
     details: "docs/board/cards/LANE-TIER-DEEP.md"
+
+  - id: BULLETIN-TIDY
+    title: "The bulletin: take off stale check-ins, let seats post under their own names, check-ins expire after a day"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [LANE-TIER-DEEP]
+    locks: [tools-saves]
+    details: "docs/board/cards/BULLETIN-TIDY.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
