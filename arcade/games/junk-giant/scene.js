@@ -395,12 +395,11 @@ export function createScene(win, doc) {
     }
   }
 
-  // Every kind of thing a go draws is made once, and its shaders are compiled, so none is built in play (a first truck or
-  // helicopter would otherwise hold its frame while the graphics card compiles it). Compiling goes on the graphics card's
-  // own threads. The opening day's shaders are compiled before the go opens, and `ready` comes as soon as they are:
-  // the shaders for what comes later (cars, the helicopter, the crew, the food) are compiled right after `ready`, while
-  // the first seconds play, well before the first of them is drawn. They stand far off the street while they compile.
-  let later = null;
+  // Every kind of thing a go draws, put up once and compiled before the go opens, so no shader is built in play (a
+  // first truck or helicopter would otherwise hold its frame while the graphics card compiles it).
+  // Before the go opens, every shader the go will use is compiled (where the graphics card can, on its own threads,
+  // while the page goes on), so the first picture compiles nothing but its shadows' and `ready` comes as soon as it
+  // can. The opening day itself is in the scene while it compiles, with one of each thing that comes later beside it.
   async function warmUp(opening) {
     // The street's clipping plane reaches the shaders only through a render, not through compile: one empty render
     // first, so the shaders compiled here are the ones play uses, and none is compiled twice.
@@ -412,19 +411,9 @@ export function createScene(win, doc) {
     if (heli) warm.add(heli.object);
     for (const name of WALKER_MODELS) for (const outline of [false, true]) { const made = body(name, 'idle', 1, outline); if (made) warm.add(made.object); }
     for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type), outlined(thing(type), OUTLINE.thing));
-    warm.position.set(-1e5, 0, 0);
-    later = warm;
-    try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
-    catch { /* a picture still comes without it; only the first sight of a thing is slower */ }
-  }
-  // Compiles what comes later, once, without holding a frame: the page calls it as the go opens.
-  async function warmLater() {
-    const warm = later;
-    later = null;
-    if (!warm) return;
     scene.add(warm);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
-    catch { /* as above */ }
+    catch { /* a picture still comes without it; only the first sight of a thing is slower */ }
     scene.remove(warm);
   }
 
@@ -728,7 +717,6 @@ export function createScene(win, doc) {
       }
     },
     frame,
-    warmLater,
     // For the look sheet: frame a close view of a point (x, y up from the street) from `distance` points away, at
     // a little angle; null goes back to the game's own view.
     closeUp(target) {

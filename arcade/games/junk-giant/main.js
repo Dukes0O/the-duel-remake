@@ -82,8 +82,6 @@ startGamePage({
     return state;
   },
   draw(ctx, state, clock, page) {
-    // The shaders for what comes later compile as the first picture is drawn (scene.js, warmLater).
-    scene.warmLater();
     scene.frame(state.go, events, clock, performance.now());
     events = [];
     const {width, height, ratio} = scene.stats();
