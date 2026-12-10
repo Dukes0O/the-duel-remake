@@ -137,8 +137,8 @@ order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `c
 Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
 
 **Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
-quota resets on Thursday at 10 p.m. The 4 a.m. full check is skipped tonight; its next run is Thursday 10 December at
-4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+quota resets on Thursday at 10 p.m. Kyle skipped the 4 a.m. full check on 9 and 10 December to build
+instead; its next run is Friday 11 December at 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
 free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
 
 The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed
@@ -294,7 +294,7 @@ card that is already building is finished. Claude reviews what Codex hands back 
 (a future idea); the Cockpit's "Background" view; everything in "when a boss comes out" (`docs/FEUDS_AND_RUNS.md`), which
 waits for a job Kyle calls worth playing.
 
-Nothing on integration is released since 14 November. `story-everburn`, `scablands-runs` and `scablands-realism` are
+Nothing on integration is released since 14 November. `scablands-runs` and `scablands-realism` are
 `dev`; `titan-bowl`, `wasteland-town`, `menu-front-door` and `deep-vasca` stay off.
 
 ## Looking back on Thursday 19 November
@@ -329,7 +329,7 @@ cards are cut, not to the checks.
 
 ## Switched off, and staying off until its card says otherwise
 
-`story-everburn`, `scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
+`scablands-runs`, `scablands-realism`, `titan-bowl`, `wasteland-town` and `menu-front-door`. The front door was pulled
 on 30 October at Gratian's request; do not switch it on unasked.
 
 ## Start prompt for Codex

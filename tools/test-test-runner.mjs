@@ -107,7 +107,7 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
 
 // FAC-03: only proven native heavyweight suites leave daytime lane dispatch.
 {
-  const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs','tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
+  const heavy=['tools/test-run-gas-medium.mjs','tools/test-arena-shove.mjs','tools/test-old-smoke.mjs','tools/test-field-battle.mjs',
     'tools/test-audio-crash-peak.mjs','tools/test-convoy-tanker-art.mjs','tools/test-rustwall-p2-relief.mjs',
     'tools/test-rustwall-p2.mjs','tools/test-rustwall-atlas-isolation.mjs',
     // QA-TEST-AUDIT: slow suites with no real catch in 30 days.
@@ -149,7 +149,7 @@ for(const args of [['--tier','night'],['--tier=night','--changed']]){
   assert.throws(()=>parseArguments(args),/requires|cannot narrow/,'the night tier needs a commit');checks++;
 }
 {
-  const heavy=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs'];
+  const heavy=['tools/test-run-gas-medium.mjs'];
   const night=selectPlan(actual,{tier:'night',affected:heavy});
   check(heavy.every(suite=>night.some(task=>task.suite===suite)),'the night plan runs the long suites that the pick names');
   check(LANE_GUARDS.every(suite=>night.some(task=>task.suite===suite)),'the night plan keeps the replay and world-signature guards');
@@ -194,7 +194,7 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
 }
 // QA-CHECKS-BY-CARD: explanations identify a changed file and survive JSON output.
 {
-  const suite='tools/test-everburn-easy.mjs',file='src/world/jobs/everburn.js';
+  const suite='tools/test-old-smoke.mjs',file='tools/fixtures/everburn-parts.mjs';
   const args=['--tier','lane','--list'];
   const dependencies={discover:()=>[CORE_SUITE,suite],getChanges:()=>[file],
     affected:(suites,paths)=>paths.includes(file)?suites.filter(name=>name===suite):[],
@@ -212,7 +212,7 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
 }
 // Missing presentation readers must not claim an unrelated asset selected a suite.
 {
-  const suite='tools/test-everburn-easy.mjs',asset='public/assets/textures/pine-bough.png',file='src/world/jobs/everburn.js';
+  const suite='tools/test-old-smoke.mjs',asset='public/assets/textures/pine-bough.png',file='tools/fixtures/everburn-parts.mjs';
   const messages=[];
   const plan=async paths=>{messages.length=0;return main(['--tier','lane','--list'],{
     discover:()=>[CORE_SUITE,suite],getChanges:()=>paths,log:message=>messages.push(message),error:()=>{}});};
@@ -221,19 +221,19 @@ for(const args of [['--also','tools/test-a.mjs'],['--tier','full','--also','tool
   same(await plan([asset]),0,'presentation fallback plan succeeds');
   check(messages.includes(`Left to the night: ${suite} (picked by the change as a whole)`),'fallback alone names the change as a whole');
 }
-// The real dependency graph defers both long drives for a file that both import. It was src/world/jobs/everburn.js until
+// The real dependency graph defers the gas run's long drive for the gas run's file. It was src/world/jobs/everburn.js until
 // 18 November 2026, when the gas run's Medium check lost its case for the old job 4 and with it that import.
 {
-  const file='src/world/jobs/gas-run.js', deferred=['tools/test-run-gas-medium.mjs','tools/test-everburn-easy.mjs'];
+  const file='src/world/jobs/gas-run.js', deferred=['tools/test-run-gas-medium.mjs'];
   const impacted=suitesForChanges(actual,[file]);
-  check(deferred.every(suite=>impacted.includes(suite)),'the gas run alone picks both long drives');
+  check(deferred.every(suite=>impacted.includes(suite)),'the gas run alone picks the long drive');
   check(deferred.every(suite=>!selectPlan(actual,{tier:'lane',affected:impacted}).some(task=>task.suite===suite)),
-    'the gas run in a lane defers both long drives');
+    'the gas run in a lane defers the long drive');
   const messages=[];
   same(await main(['--list','--tier','lane','--changed'],{getChanges:()=>[file],log:message=>messages.push(message)}),0,
-    'Everburn lane plan succeeds');
+    'Gas run lane plan succeeds');
   check(deferred.every(suite=>messages.includes(`Left to the night: ${suite} (picked by ${file})`)),
-    'Everburn lane names both deferred drives and their cause');
+    'Gas run lane names the deferred drive and its cause');
 }
 // Instructor sampling uses the existing per-suite arguments, only in lane plans.
 {

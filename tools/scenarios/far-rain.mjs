@@ -12,6 +12,8 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
 import {RAIN_LOOK} from '../../src/render/rain-look.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const A = RAIN_LOOK.arrival;
 const SETTLED = Math.max(A.dropsFullAt, A.fallFullAt, A.greyFullAt, A.wetFullAt, A.puddlesFullAt, A.soundFullAt) + 5;
@@ -57,7 +59,7 @@ export async function run(context) {
   const report = {card: 'FAR-RAIN', recipe: 'far-rain', guideOnly: true, headed: context.headed === true, moments: MOMENTS, pictures: []};
   const persist = () => writeFile(join(context.outputDir, 'far-rain.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,far-rain&harness=far-rain');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,far-rain&harness=far-rain');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render && !!window.__rain', 'memory-only menu with the rain handle', 180000);
     await evaluate(context, `(() => {
       const a = window.__qaApp;
@@ -69,11 +71,7 @@ export async function run(context) {
     await setQuality(context, 'high');
     await click(context, '#wasteland-visit');
     await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 300000);
-    await click(context, '[data-action="yard-cards"]');
-    await context.waitFor('document.querySelector(".ember-wall")', 'Hollis note on the Story Wall', 30000);
-    await click(context, '[data-ember-step="read"]');
-    await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'Hollis note read');
-    await click(context, '[data-ember-step="hot-delivery"]');
+    await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
     await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Hot Delivery racing', 300000);
     await context.waitFor(`(() => { let root = null; window.__render.scene.traverse(n => { if (n.name === 'The Scablands') root = n; });
       return root?.userData.assetStatus === 'ready'; })()`, 'the Scablands art', 300000);

@@ -723,7 +723,7 @@ function createFlash() {
 
 export function createBowlWeaponsView({retire = release => release()} = {}) {
   const group = new THREE.Group(); group.name = 'Bowl weapons and damage';
-  const puffs = createPuffs(240), rings = createRings();
+  const puffs = createPuffs(340), rings = createRings();
   const hitSparks = createSparks(64); hitSparks.name = 'Hammer hit sparks'; hitSparks.visible = false;
   const flash = createFlash();
   const missileView = createBowlMissileView({puffs}); // BOWL-MISSILE

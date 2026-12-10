@@ -45,7 +45,7 @@ const finishRoad = () => {
   const app = window.__qaApp, {duel} = app, {state, course} = duel;
   const world = state.arena.worldJob, step = world.job.steps[world.job.stepIndex];
   if (step.id !== 'bridge-road' || state.onFoot || world.actors.length) throw Error('The quiet bridge drive did not start in the car.');
-  const visited = [];
+  const expected = step.path.map(marker => marker.id), visited = [];
   app.stop();
   try {
     for (const marker of step.path) {
@@ -59,7 +59,7 @@ const finishRoad = () => {
     }
   } finally { app.start(); }
   if (world.job.steps[world.job.stepIndex].id !== 'bridge-talk') throw Error('The road did not reach Clinker.');
-  return visited;
+  return {expected, visited};
 };
 
 const briskWait = until => {
@@ -94,7 +94,11 @@ const visual = key => {
   if (key === 'gate') return {
     boys: world.storyPeople.filter(person => ['bo', 'clinkers-boy'].includes(person.id)).map(person => person.id),
     seen: ['clinkers-boy', 'bo'].filter(id => rendered(namedPerson(id))),
-    stock: document.querySelector('.world-hud-dawn-line')?.textContent,
+    // NIGHT-5-SCREENS: the gate shows the talk's own embers chip, in the plate's place under the logo, not on it.
+    stock: document.querySelector('.story-stock')?.textContent,
+    stockAt: (rect => rect && [Math.round(rect.left), Math.round(rect.top)])(document.querySelector('.story-stock')?.getBoundingClientRect()),
+    logoBottom: Math.round(document.querySelector('.wordmark')?.getBoundingClientRect().bottom ?? 0),
+    tileShown: [...document.querySelectorAll('.world-hud-tile')].some(node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility === 'visible'),
     nameplate: document.querySelector('.story-speaker')?.textContent,
     nameCase: getComputedStyle(document.querySelector('.story-speaker')).textTransform,
   };
@@ -233,9 +237,9 @@ export async function run(context) {
     if (key === 'four') {
       await wait('hearth', 'lines');
       await context.waitFor(js(() => {
-        const band = document.querySelector('.world-hud-line.is-long-cold-hearth .world-hud-dawn-line');
-        return band && getComputedStyle(band).visibility === 'visible' &&
-          band.textContent === 'EMBERS 2\nThe Long Cold burns two.';
+        const band = document.querySelector('.world-hud-tile.is-hearth');
+        return band && getComputedStyle(band).visibility === 'visible' && getComputedStyle(band).display !== 'none' &&
+          /^EMBERS\s*2/.test(band.textContent) && band.textContent.endsWith('The Long Cold burns two.');
       }), 'the hearth’s visible heat caption');
       await ready();
       await context.screenshot('the-long-cold-hearth');
@@ -257,7 +261,9 @@ export async function run(context) {
       assert.deepEqual(gate.seen, wanted);
       assert.equal(gate.nameplate, "Clinker's boy");
       assert.equal(gate.nameCase, 'none');
-      assert.match(gate.stock, /EMBERS 2\nThe Long Cold burns two\./);
+      assert.match(gate.stock, /embers\s*2/i, 'the gate shows its embers chip');
+      assert.ok(gate.stockAt[1] >= gate.logoBottom + 4, 'the chip stands under the logo, not on it: ' + gate.stockAt + ' logo bottom ' + gate.logoBottom);
+      assert.equal(gate.tileShown, false, 'the plate gives way to the chip: one embers tile, not two');
       proofs.gate = gate;
       await context.screenshot('two-boys-at-the-gate');
     }
@@ -279,7 +285,9 @@ export async function run(context) {
       await wait('bridge-road');
       await context.screenshot('ember-on-the-east-road');
       proofs.road = await context.evaluate(js(finishRoad));
-      assert.ok(proofs.road.length >= 20);
+      // Every marker of the road's own path is driven, counted from the road's data, so a later change to the road cannot slip under a number.
+      assert.ok(proofs.road.expected.length > 0);
+      assert.deepEqual(proofs.road.visited, proofs.road.expected);
       await wait('bridge-talk', 'lines');
       await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker')?.visible === true", 'Clinker drawn');
       proofs.bridge = await see('bridge');

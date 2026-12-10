@@ -69,6 +69,15 @@ function atGateOffer(walking = false) {
     ...(!walking && {pot: near(visitor, .4, -.7), potHeat: 0}), chapterStage: stage([ashRider])};
 }
 
+// NIGHT-5-ROADS: Moss talks the East Road. Each line is one whole sentence with one job (Kyle's rule for spoken lines).
+export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ridersLineId: 'night-5-road-riders-on-bess',
+  ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
+export const ROAD_WATCH_CAPTIONS = Object.freeze({
+  [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
+  [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
+  [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
+});
+
 export function night5RoadBattle(chapter) {
   const {aid} = chapter.lastNight;
   const {halfLost} = lastNightFightStart(chapter, 'road');
@@ -91,7 +100,7 @@ export function night5RoadBattle(chapter) {
   });
   if (aid.tunnel === 'friends') ambushes.splice(1, 1);
   return {...base, id: 'last-road', then: 'last-summary', path: road, destination: road.at(-1), carStart, speed,
-    what: 'Follow Big Bess. Break the furnace doors while they glow.',
+    what: 'Follow Big Bess. Ram the glowing door, or shoot it while it glows.', roadWatch: ROAD_WATCH,
     startLineId: null, raidLineId: null, giveUpLineId: null, restLineId: null,
     actor: {...base.actor, health, speed, plated: aid.bess, path: road, start: escortTruckStart(road, 12)}, furnaceActor, ambushes,
     roadRiders: riders('long-cold-furnace-rider', roadAt(from + comesOutAtMetres - 60),
@@ -142,6 +151,15 @@ const havens = () => ({
 
 // NIGHT-5-COLD-ENDING: the pot's glow for what it holds. One lump is a dull red; a full store is as bright as the kiln.
 export const potGlow = count => Math.min(.92, .2 + .28 * (count - 1));
+// NIGHT-5-COLD-ENDING round 5: the light the pot throws on the ground follows its count. One ember is a small, dim red glow just round
+// the pot; two are a little wider and warmer; more go on warming and widening, to a cap. (`color` and `distance` are read by the scene's lamp.)
+const lerpColour = (from, to, share) => [16, 8, 0].reduce((sum, shift) =>
+  sum | Math.round(((from >> shift) & 255) + (((to >> shift) & 255) - ((from >> shift) & 255)) * share) << shift, 0);
+export const potLight = (point, count) => {
+  const share = Math.min(1, Math.max(0, (count - 1) / 3));
+  return {...raise(point, .5), intensity: 1.9 + 3.4 * Math.min(count - 1, 3),
+    color: lerpColour(0xff3a14, 0xffa04a, share), distance: 3.2 + 1.8 * Math.min(count - 1, 3)};
+};
 const capital = words => words[0].toUpperCase() + words.slice(1);
 const takeTo = (count, haven) => 'Take ' + potEmbers(count) + ' to ' + haven.name + '.';
 const reached = (count, haven) => capital(potEmbers(count)) + ' reached ' + haven.name + '.';
@@ -171,7 +189,7 @@ function coldEscape(chapter) {
     talk('cold-reserve', scenes.reserve, 'cold-arrive', {...yard, sceneLight: lamp(from),
       chapterStage: stage([person('cinder', near(from, -1, 2), Math.PI)], pose(near(from, 0, 4), from))}),
     {id: 'cold-arrive', kind: 'night-5-action', action: 'still', stationary: true, then: 'cold-card', seconds: 4,
-      what: reached(count, haven), pot: point, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(point), ...yard,
+      what: reached(count, haven), pot: point, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(point, count), ...yard,
       camera: cut(raise(near(point, 1.8, -4), 1.6), raise(point, .9)),
       // The car is left behind the camera: the road ended on the pot's own spot, and a car burning from its damage there
       // read as a bonfire standing on the one ember.
@@ -184,15 +202,15 @@ function coldEscape(chapter) {
 // NIGHT-5-COLD-ENDING round 3: "The cold town" card stands on the cold town itself, the dead hearth in Tin Town with Auntie
 // Solder beside it and the pot as the count leaves it (the same picture as the ending's own opening still, at night).
 function coldCard(chapter) {
-  const count = coldRoadEmbers(chapter), spot = near(hearth, .2, 1.6);
+  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.55, 1.9);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
-    what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: lamp(spot, 5),
+    what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(spot, count), deadHearth: true,
     // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
-    // pot all stand in the lower half, under it.
-    camera: cut(raise(near(hearth, 2.9, 6.9), 3.4), raise(near(hearth, .6, 1.2), 2.65), 51),
+    // pot all stand in the lower half, under it, with Auntie and the pot to one side so that the hearth's grate of ash is in the open.
+    camera: cut(raise(near(hearth, 2.2, 8.4), 2.0), raise(near(hearth, .6, 1.2), 3.0), 44),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
-    chapterStage: stage([person('auntie-solder', near(hearth, .9, 1.4), .45)], null, pose(near(hearth, 5.6, 13.5), hearth))};
+    chapterStage: stage([person('auntie-solder', near(hearth, -2.6, 1.6), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
@@ -237,11 +255,11 @@ function endingPicture(chapter) {
   const next = shared ? 'shared-road' : coldTown ? 'cold-road' : 'done';
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
-  const fire = coldTown ? {pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
+  const fire = coldTown ? {deadHearth: true, pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
     : coldNight ? {hearthEmbers: 2, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
   return talk('last-picture', scene, next, {...fire,
-    sceneLight: coldTown ? lamp(near(point, .2, 1.6), 5) : lamp(hearth, coldNight ? 12 : 25),
+    sceneLight: coldTown ? potLight(near(point, .2, 1.6), coldRoadEmbers(chapter)) : lamp(hearth, coldNight ? 12 : 25),
     camera: cut(raise(listener, 1.58), raise(point, 1.13)),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
     // Tin Town's hearth, its flames and its shacks are drawn and run only while the car is near the town. After the road fight the

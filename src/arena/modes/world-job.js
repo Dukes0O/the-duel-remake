@@ -1839,11 +1839,17 @@ function wearEscort(worldJob, step, difficulty, dt, now) {
   if (!truck?.position || !(truck.health > 0)) return;
   const rate = AMBUSH_WEAR_PER_SECOND[difficulty] ?? AMBUSH_WEAR_PER_SECOND.medium;
   let standing = 0;
+  // NIGHT-5-ROADS: who is on her this tick, for a step that names them (`roadWatch`); nothing here changes the wear itself.
+  const onHer = [];
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.bopStaggerUntil > now || raider.taserUntil > now) continue;
-    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) standing++;
+    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) {
+      standing++;
+      onHer.push({x: raider.x, z: raider.z, key: raider.ambushKey});
+    }
   }
+  worldJob.escortRiders = onHer;
   if (standing) truck.health = Math.max(0, truck.health - standing * rate * dt);
 }
 
@@ -3354,6 +3360,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     ...night1Road,
     walkingGrid: worldJob.night1 || state.onFoot
       ? worldJob.footFightWalking ?? worldJob.solidGrid?.walking : undefined,
+    ...(currentStep?.roadWatch ? {ridersOnTruck: worldJob.escortRiders ?? []} : {}),
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],

@@ -3,7 +3,7 @@ import {Duel} from '../src/game.js';
 import {CARS} from '../src/config.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {applyArmorDamage} from '../src/combat-armor.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {OLD_SMOKE, createFurnace, stepFurnace, furnaceHit, furnaceSpeed, furnaceHealth,
   furnaceDoorSpot, furnaceGlowingDoor, oldSmokeVentTargets} from '../src/world/jobs/old-smoke.js';
 import {worldJobHitTargets, reportWorldJobThingHit} from '../src/arena/modes/world-job.js';

@@ -123,7 +123,7 @@ a good harvest, who runs the kitchen now.
 
 > **The Everburn's jobs are retired** (Kyle, 8 December 2026). See `docs/WASTELAND_WORLD.md` section 5.
 
-Neither changes, and both now plug in:
+Neither changes, and both now plug in. (Kyle removed the Everburn's fixed six-job route on 8 December 2026; `docs/story/five-cold-nights.md` replaced it, so the first bullet is the old plan.)
 
 - **The Everburn** starts from the ash left at the first fire, if you have not
   started it already. Lighting the forge opens steel. When Old Smoke falls, Cinder moves

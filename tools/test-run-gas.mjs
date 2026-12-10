@@ -5,7 +5,7 @@ import {stunActor} from './taser-contact-fixture.mjs';
 import {Duel} from '../src/game.js';
 import {damageRaider} from '../src/raiders.js';
 import '../src/story/ember-lines.js'; // the Everburn's words, for the callouts read through the job code
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {LAND} from '../src/world/scablands-names.js';
 import {stepEscort, alongPath, metresAtPlace, ambushRaiders, AMBUSH_ALERT_METRES, AMBUSH_GONE_METRES, AMBUSH_WEAR_METRES, AMBUSH_MIN_FROM_START_METRES,
   AMBUSH_WEAR_PER_SECOND} from '../src/world/jobs/steps/escort.js';
@@ -17,8 +17,7 @@ import {createFeatureFlags} from '../src/feature-flags.js';
 import {finishArenaEvent} from '../src/arena/arena-event.js';
 import {arenaResultsScreen} from '../src/screen-arena.js';
 import {EMBER_JOBS, markEmberJob, markEmberRead, emberFeud, emberRuns} from '../src/story/ember-save.js';
-import {emberStoryProps} from '../src/story/ember-road.js';
-import {emberWallMarkup} from '../src/story/ember-ui.js';
+import {emberFeudSentence} from '../src/story/ember-road.js';
 
 let checks = 0;
 const check = (condition, message) => { assert.ok(condition, message); checks++; };
@@ -549,11 +548,11 @@ function runUntil(duel, condition, seconds = 400) {
   globalThis.cancelAnimationFrame ??= () => {};
   const metric = (label, value) => `<m>${label}:${value}</m>`, action = (label, verb, primary = false) => `<button data-action="${verb}"${primary ? ' data-primary="true"' : ''}>${label}</button>`;
   // An App in the yard with the Everburn story at `jobs` jobs won and the given switches.
-  function yard({jobs = 6, on = ['story-everburn', 'scablands-runs'], extra = {}} = {}) {
+  function yard({jobs = 6, on = ['scablands-runs'], extra = {}} = {}) {
     values.clear();
     const app = new App(); app.audio.unlock = () => {};
-    // Both Everburn switches are on in the game since 13 November 2026, so a switch not in `on` is asked to be off.
-    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'story-everburn': false, 'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
+    // The run's switch is on unless `on` leaves it out, and then it is asked to be off.
+    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
     let profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
     profile = markEmberRead(profile).profile;
     for (const id of EMBER_JOBS.slice(0, jobs)) profile = markEmberJob(profile, id).profile;
@@ -565,7 +564,6 @@ function runUntil(duel, condition, seconds = 400) {
     assert.equal(app.isYardHomeActive(), true); checks++;
     return app;
   }
-  const wallOf = app => emberWallMarkup(app.storyProps('ember'));
   const finish = (app, reason = 'job-complete', winner = 'player') => {
     const worldJob = app.duel.state.arena.worldJob;
     if (winner === 'player') { worldJob.job.stepIndex = worldJob.job.steps.length; worldJob.job.done = true; }
@@ -573,41 +571,28 @@ function runUntil(duel, condition, seconds = 400) {
     return app.duel.state.arena.result;
   };
 
-  // The wall: nothing without both switches and the sixth job.
-  for (const [label, options] of [['with its switch off', {on: ['story-everburn']}], ['without the Everburn switch', {on: ['scablands-runs']}],
+  // Nothing without the run's switch and the sixth job.
+  for (const [label, options] of [['with its switch off', {on: []}],
     ['before job 6 is won', {jobs: 5}], ['with no job won', {jobs: 0}]]) {
     const app = yard(options), before = JSON.stringify(app.profile);
-    check(!/GAS RUN|data-ember-run|ember-run-buttons/.test(wallOf(app)), `the wall has no gas run ${label}`);
     check(app.gasRunAvailable() === false && app.gasRun('boneyard') === false && app.gasRun('long') === false, `a run cannot start ${label}`);
     check(app.duel.state.arena == null, `no job was started ${label}`);
     same(JSON.stringify(app.profile), before, `the save is untouched ${label}`);
     app.dispose?.();
   }
-  {
-    // With the run's switch off the wall is exactly what it was before this card: the same markup as an old wall.
-    const app = yard({on: ['story-everburn']});
-    same(wallOf(app), emberWallMarkup(emberStoryProps(app.profile, {available: true})), 'the wall with the switch off is the old wall');
-    app.dispose?.();
-  }
-  // The wall with the run on: the entry, the feud's sentence and two buttons with their pay.
+  // With the run on, each feud word has its sentence, and what each road pays follows the difficulty.
   const sentences = ['The Ash Men are watching the Boneyard road.', 'The Ash Men are raiding the Boneyard road.', 'The Ash Men are hunting Big Bess.', 'The Ash Men have gathered a war party.'];
   for (const [feud, sentence] of sentences.map((text, index) => [index + 1, text])) {
-    // FIELD-BATTLE-ASH: at War party with the furnace alive the wall and the Boneyard button are the battle's (tools/test-field-battle.mjs).
-    // This loop is the ordinary run's wall, so at War party it is the one with the furnace already dead; every assertion is as it was.
     const app = yard({extra: {feud, runs: 3, ...(feud === 4 ? {furnaceDead: true} : {})}}); app.cpuDifficulty = 'easy';
-    const wall = wallOf(app);
-    check(wall.includes('GAS RUN') && wall.includes(sentence), `feud ${feud}: the wall says "${sentence}"`);
-    same((wall.match(/data-ember-run="/g) || []).length, 2, `feud ${feud}: two road buttons`);
-    check(wall.includes('data-ember-run="long"><span>LONG ROAD</span><small>80 scrap</small>') &&
-      wall.includes('data-ember-run="boneyard"><span>BONEYARD ROAD</span><small>160 scrap</small>'), `feud ${feud}: each button shows its pay (80 and 160 on Easy)`);
-    check(/class="story-step is-open is-run" data-ember-job="gas-run"/.test(wall) && !/is-done[^>]*data-ember-job="gas-run"/.test(wall), `feud ${feud}: the entry is open and never done, so it shows no tick`);
-    check(!(wall.match(/data-ember-step="/g) || []).length, `feud ${feud}: the six jobs have no button once all are won`);
+    check(app.gasRunAvailable() === true, `feud ${feud}: the run is open`);
+    same(emberFeudSentence(feud), sentence, `feud ${feud}: the sentence says "${sentence}"`);
+    same([gasRunPay('long', 'easy'), gasRunPay('boneyard', 'easy')], [80, 160], `feud ${feud}: the roads pay 80 and 160 on Easy`);
     app.dispose?.();
   }
   {
     const app = yard({extra: {feud: 2}}); app.cpuDifficulty = 'medium';
-    check(wallOf(app).includes('<small>96 scrap</small>') && wallOf(app).includes('<small>192 scrap</small>'), 'pay on the buttons follows the difficulty (96 and 192 on Medium)');
-    same(app.storyProps('ember').run.runs, 0, 'a save with no runs reads 0');
+    same([gasRunPay('long', 'medium'), gasRunPay('boneyard', 'medium')], [96, 192], 'pay follows the difficulty (96 and 192 on Medium)');
+    same(emberRuns(app.profile), 0, 'a save with no runs reads 0');
     app.dispose?.();
   }
 
@@ -660,15 +645,15 @@ function runUntil(duel, condition, seconds = 400) {
     // With the run's switch switched off during a run, an arrival writes nothing (nothing changes when the switch is off).
     const app = yard({extra: {feud: 2, runs: 1}});
     check(app.gasRun('long'));
-    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'story-everburn': true, 'scablands-runs': false, arsenal: true, 'arsenal-wave3': true}});
+    app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'hidden-road': true, 'scablands-runs': false, arsenal: true, 'arsenal-wave3': true}});
     finish(app);
     same([emberFeud(app.profile), emberRuns(app.profile)], [2, 1], 'an arrival with the switch off moves nothing');
     app.dispose?.();
   }
   {
-    // A save with a damaged feud and runs reads as Raiding and 0 on the wall and in a run.
+    // A save with a damaged feud and runs reads as Raiding and 0 in a run.
     const app = yard({extra: {feud: 'x', runs: -4}});
-    check(wallOf(app).includes('The Ash Men are raiding the Boneyard road.'), 'a damaged feud reads as Raiding on the wall');
+    check(emberFeud(app.profile) === 2, 'a damaged feud reads as Raiding');
     check(app.gasRun('boneyard') && app.duel.state.arena.worldJob.definition.feud === 2 && app.duel.state.arena.worldJob.definition.runs === 0, 'and starts a run at Raiding, run 0');
     app.dispose?.();
   }
