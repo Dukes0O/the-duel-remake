@@ -4,6 +4,7 @@ import {ROAD_NET} from '../scablands-road.js';
 import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-ways.js';
 import {night2Point} from './night-2-sites.js';
 import {freshNight1Pot, NIGHT_1_BREAKOUT, NIGHT_1_POT_RULE, stepNight1Drive} from './night-1-rule.js';
+import {DAY_4_RIDER_CALLS, DAY_4_SURROUND} from './day-4-surround.js';
 import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
 import {escortCarStart} from './steps/escort.js';
 import {day4RoadFriend} from './day-4-rule.js';
@@ -49,8 +50,13 @@ export const day4ShipsPot = difficulty => {
     hitHeatScale: DAY_4_SHIPS_POT.bumpScale * (hard ? DAY_4_SHIPS_POT.hardScale : 1)};
 };
 
-// Where the road ends: Day 3's bend by the ships, 15 m clear of every hull, so that the ships stand in view.
+// Where the road ends: Day 3's bend by the ships, so that the ships stand in view, then SHIPS_RING_BACK metres short of it.
+// DAY-4-ARRIVAL-AND-GATE: the ring (36 m across its radius) stood over the Good Hope's hull, the nearest of its solids 13 m from the ring's
+// centre, so a car pulling up in it at 56 km/h could meet the hull (a drop of 17 km/h or more in one frame, which the pot counts as a
+// hit). Short of the bend the hull is 61 m or more from the ring's centre, 25 m past its far edge: more than a car braking from 56 km/h needs.
 const shipsBend = LAND.at('ships-in-sand', -60, 70);
+export const SHIPS_RING_BACK = 66;
+export {DAY_4_RIDER_CALLS, DAY_4_SURROUND};
 const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], light: 'day', resetActors: true});
 const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
   locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
@@ -78,6 +84,7 @@ export function day4ShipsStep(ledger) {
   const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
   const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
   points[points.length - 1] = {...points.at(-1), x: shipsBend.x, z: shipsBend.z};
+  points.splice(0, points.length, ...sliceLine(points, 0, pathLength(points) - SHIPS_RING_BACK));
   const corner = sharpestBend(points);
   const bend = {position: night2Point(corner.x, corner.z), ...DAY_4_SHIPS_BEND};
   const path = pathRows(points, 'Ships road', 110).map(row =>
@@ -116,11 +123,24 @@ export function stepDay4Ships(step, state, view, dt) {
 }
 
 function stepDay4ShipsRule(step, state, view, dt) {
-  const raid = (view.actors ?? []).filter(actor => actor.id.startsWith('day-4-ships-rider-') && actor.health > 0 &&
-    closeEnough(view.carPosition, actor, 22));
-  const boxed = (state.boxed ?? 0) + (raid.length >= 2 && Math.abs(view.speedKmh ?? 0) < 8 ? dt : -(state.boxed ?? 0));
+  const riders = (view.actors ?? []).filter(actor => actor.id.startsWith('day-4-ships-rider-') && actor.health > 0);
+  const raid = riders.filter(actor => closeEnough(view.carPosition, actor, DAY_4_SURROUND.boxMetres));
+  const slow = Math.abs(view.speedKmh ?? 0) < DAY_4_SURROUND.slowKmh;
+  const boxed = (state.boxed ?? 0) + (raid.length >= 2 && slow ? dt : -(state.boxed ?? 0));
+  const slowSeconds = slow ? (state.slowSeconds ?? 0) + dt : 0;
+  const awake = riders.filter(actor => actor.pursuing !== false && closeEnough(view.carPosition, actor, DAY_4_SURROUND.awakeMetres));
+  const closingIn = !step.breakingOut && slow && slowSeconds >= DAY_4_SURROUND.slowSeconds && (state.closingIn === true || awake.length >= 2);
+  const called = [...(state.riderCalls ?? [])], calls = [];
+  for (const actor of riders) {
+    const group = Number(actor.id.split('-')[4]);
+    if (actor.pursuing === true && !called.includes(group) && DAY_4_RIDER_CALLS[group]) {
+      called.push(group);
+      calls.push({type: 'day4Riders', group, text: DAY_4_RIDER_CALLS[group], cue: 'world.ashmen.horn'});
+    }
+  }
   const drive = stepNight1Drive(step, state, view, dt);
-  const next = {...drive.state, boxed};
+  if (calls.length) drive.events = [...(drive.events ?? []), ...calls];
+  const next = {...drive.state, boxed, slowSeconds, closingIn, riderCalls: called};
   const trapped = step.breakingOut && state.boxedAt && closeEnough(view.carPosition, state.boxedAt, 72);
   next.trapSeconds = trapped ? (state.trapSeconds ?? 0) + dt : 0;
   const lostEscape = next.trapSeconds >= NIGHT_1_BREAKOUT.deadlineSeconds;
@@ -139,12 +159,17 @@ function stepDay4ShipsRule(step, state, view, dt) {
   return {...drive, state: next, goto: delivered ? 'ships-thanks' : 'kiln-count', events: [{type: 'day4Ships', delivered}]};
 }
 
+export const GATE_PASS_METRES = 10;
 export function day4GirdersStep() {
   const tinRoad = [...ROAD_NET.road('tin-road').points].reverse();
   const gateRoad = ROAD_NET.road('east-road').points;
   const turn = nearestOnLine(gateRoad, tinRoad[0].x, tinRoad[0].z).along;
   const towardBoneyard = pathRows([...sliceLine(gateRoad, turn, pathLength(gateRoad)).reverse(), ...tinRoad, pile.position],
     'Boneyard road', 105);
+  // DAY-4-ARRIVAL-AND-GATE: on the way home this point (22 m inside the gate) shows the truck the way through. It once passed at
+  // 24 m, with the truck still at the gate's mouth, and the marker then swung to the forge ring and drew a 6.5 m flatbed across the
+  // gate's east post. Passed at 10 m, the truck is 12 m inside, tail clear of the gate, before it turns for the ring.
+  towardBoneyard[0] = {...towardBoneyard[0], radius: GATE_PASS_METRES};
   const start = {...escortCarStart(towardBoneyard, -15, 5), ...night2Point(town.x - 25, town.z + 120)};
   return {id: 'haul-girders', kind: 'day-4-girders', then: 'raise-tower', what: 'Drive the flatbed to the Boneyard.',
     pile, drop: store, path: towardBoneyard, maxKg: HOME_BUILDS.tower.kg, chapterStage: driveStage(start, 'flatbed')};
@@ -176,6 +201,10 @@ export function day4HaulLine(step, state) {
   return state.atPile ? 'Hold still while the four girders are loaded.' : step.what;
 }
 
+// What the screen says when a girder comes off. Plain full sentences.
+export const GIRDER_KNOCKED_TEXT = 'A hard knock threw a girder off. Slow down before the bumps.';
+export const GIRDER_SHAKEN_TEXT = 'The rough ground shook a girder loose. Slow down on it.';
+
 export function stepDay4Girders(step, state, view, dt) {
   const here = view.carPosition, kmh = Math.abs(view.speedKmh ?? 0);
   const stopped = !view.onFoot && kmh < HAUL_RULE.stillKmh;
@@ -195,12 +224,16 @@ export function stepDay4Girders(step, state, view, dt) {
   }
   if (!stopped && loaded > 0 && here) {
     const kg = loaded * GIRDER_KG;
-    rattle += haulRattle({roughness: view.roughness, kmh, loadKg: kg, dt, difficulty: view.difficulty});
-    if (view.severeHit || haulKnockKg(kg, view.hitKmh, view.difficulty) > 0 || rattle >= HAUL_RULE.rattleLimit) {
+    // DAY-4-ARRIVAL-AND-GATE: a drive at the ground's own safe speed shakes nothing loose. Rattle gathers only from the speed above it,
+    // by the square of that share of the speed, so plates at 38 to 55 km/h (safe to 50) cost nothing and a flat-out run still does.
+    const over = view.safeKmh === undefined ? kmh : Math.max(0, kmh - view.safeKmh);
+    if (over > 0) rattle += haulRattle({roughness: view.roughness, kmh, loadKg: kg, dt, difficulty: view.difficulty}) * (over / kmh) ** 2;
+    const knocked = view.severeHit || haulKnockKg(kg, view.hitKmh, view.difficulty) > 0;
+    if (knocked || rattle >= HAUL_RULE.rattleLimit) {
       loaded--;
       rattle = 0;
       dropped = [...dropped, locate('girder-' + (state.drops ?? 0), 'Dropped girder', here, 8)];
-      events.push({type: 'day4GirderDropped', cue: 'vehicle.crush'});
+      events.push({type: 'day4GirderDropped', cue: 'vehicle.crush', text: knocked ? GIRDER_KNOCKED_TEXT : GIRDER_SHAKEN_TEXT});
     }
   }
   const next = {...state, loaded, dropped, picked, rattle, time, atPile, backAtForge, loadKg: loaded * GIRDER_KG,
