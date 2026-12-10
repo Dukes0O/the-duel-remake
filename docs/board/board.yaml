@@ -1071,7 +1071,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-TWO-PLAYER (built on codex/RAIDER-RUN-LOADOUT)"
     needs: [RAIDER-RUN-LOADOUT]
     locks: [arcade-raider-run]
