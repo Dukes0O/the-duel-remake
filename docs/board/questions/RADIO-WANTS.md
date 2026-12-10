@@ -13,3 +13,7 @@ his own promises and dialogue, and place his board beside that hut. This replace
 
 Eggs from Home Ground: ordinary crates could consume the dark brown eggs reserved for special orders. Options:
 mix them into ordinary crates, or reserve them. Pick: reserve dark eggs; packing and selling use common eggs only.
+
+The required origin refresh found Kyle's 10 December solid-object rule (5daac16eb). Pick: add physical board and
+pump shapes through the existing solids request. The lane does not merge the four newer documentation commits;
+Claude joins current integration at merge, as the laptop brief requires.
