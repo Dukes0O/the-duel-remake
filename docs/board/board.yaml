@@ -969,6 +969,18 @@ tasks:
     locks: []
     details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
 
+  - id: ARCADE-JUNK-GIANT-LAPTOP
+    title: "Junk Giant passes the laptop's arcade scene: a full span of play, blob: texture loads not counted as network, the 55 floor on a quiet laptop"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
+
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
     owner: "claude-cloud"
