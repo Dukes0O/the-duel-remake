@@ -518,13 +518,6 @@ root.addEventListener('click',e => {
       if(!app.isYardHomeActive?.()||app._switches().enabled('far-side-open')!==true)return;
       if(app.startFarSideVisit?.()){yardPanel='home';lastScreen=null;}
       return;
-    case 'yard-the-town': {
-      if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
-      const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
-      void import('./town/town-entry.js').then(({startTown})=>startTown({app,onOpenError,onExit:()=>{lastScreen=null;renderState(app.duel.state);}}))
-        .catch(onOpenError);
-      return;
-    }
     case 'arena-start':
       if (arenaMode === 'fuel-run' && !app.fuelRunAvailable?.()) arenaMode = 'last-car-rolling';
       if (arenaMode === 'bounty-hunt' && !app.bountyHuntAvailable?.()) arenaMode = 'last-car-rolling';
@@ -542,7 +535,7 @@ root.addEventListener('click',e => {
     // TRY AGAIN on the results screen and START AGAIN on the pause screen: the app leaves the job if it is still in play, then starts it again.
     case 'world-job-retry': app.worldJobAgain?.();lastScreen=null;renderState(app.duel.state);return;
     case 'warlord-begin': if(app.beginWarlordFight())lastScreen=null; return;
-    case 'arena-yard': if(app.leaveTownDrive?.()){lastScreen=null;renderState(app.duel.state);return;}
+    case 'arena-yard':
       if(app.duel.state.arena?.mode==='world-job'&&app.duel.state.status!=='arena_result'){
       const roam = app.duel.state.arena.worldJob?.definition?.id === OPEN_ROAM_ID;
       if (app.leaveWorldJob?.() && roam) app.returnToYard();

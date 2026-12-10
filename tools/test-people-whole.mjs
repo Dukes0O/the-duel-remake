@@ -12,7 +12,7 @@ import {ADULT_BODY, CHILD_SPREAD, HAND_PIECES, JOINT_CENTRE_ARM} from './people-
 import {ASH_BODIES, CAST, CAST_BODIES, CAST_STAND_INS, PROFILES, STORY_SOURCES} from '../src/world/cast.js';
 
 const FOLK = STORY_SOURCES.folk;
-// The town view's crowd (src/town/view/town-walkers.js, TOWN_WALKER_MODELS.walkers).
+// The town's crowd model file (walkers.glb), which the people suites still name.
 const TOWN_WALKERS = '/assets/models/wasteland/town/walkers.glb';
 
 // ---- Cutting across a hand ----
@@ -331,7 +331,7 @@ src/world/cast.js src/world/scablands-scene.js src/world/scablands-solids.js src
 tools/blender/open-figures-2.py tools/blender/open-figures.py tools/blender/scablands-folk.py
 tools/blender/story-walkers.py tools/blender/test-fighter.py tools/people-photo-mask.py
 tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
-tools/test-review-evidence.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
+tools/test-review-evidence.mjs tools/test-story-people.mjs
 `.trim().split(/\s+/);
 // 56 on 8 December, then 58 the same day: WALL-PEOPLE-POSTS recorded as stand-ins the two Ratchet guards named on
 // 5 December, whom the town already drew on road-rat-lamp; no new person took an old figure. They are on

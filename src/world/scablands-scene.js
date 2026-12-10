@@ -16,7 +16,7 @@ import {friendlyFlinch} from './jobs/foot-fight-rule.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {SCABLANDS_LAYOUT, SCABLANDS_PLACES} from './scablands.js';
-import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablandsGroundEdit, getScablandsOpenMarks, getScablandsTownLayout,
+import {scablandsSurfaceHeightAt, scablandsFloorsAt, scablandsActorFeet, scablandsGroundEdit, getScablandsOpenMarks,
   onScablandsOpenMarksChanged, getScablandsSiteInteriors, getScablandsIronLine, getScablandsDeckTown, getScablandsShipsDrawn} from './scablands-ground.js';
 import {IRON_GROUND_PATCHES} from './iron-line-layout.js';
 import {pipeMouths} from './open/pipe-rule.js';
@@ -27,7 +27,7 @@ import {createGroundLook,createHillField,createRoadLook,loadGroundPhotos,createT
 import {HILLS,scablandsTerrainHeightAt} from './scablands-height.js';
 const NO_HILLS=Object.freeze([]);
 import {featureFlags} from '../feature-flags.js';
-import {createRiverField,createRoadsDraw,createRiverDraw,createCrossings,createStepsWay,createStripRoadsDraw} from './scablands-draw.js';
+import {createRiverField,createRoadsDraw,createRiverDraw,createCrossings,createStepsWay} from './scablands-draw.js';
 import {GROUND_AREAS,riverDepthAt} from './scablands-regions.js';
 import {createDigFx} from './dig-fx.js';
 import {registerSceneSystem} from '../scene-systems.js';
@@ -676,86 +676,12 @@ export function createScablandsScene(course,options={}){
   let retired=false;
   let ironLine=null;
   let deckTown=null;
-  let townDraw=null,townRoads=null,townRoadMaterial=null,townLife=null,townFx=null,townArt=null,townArtLibrary=null,townArtReplan=null,townLifeClock=0,townOutposts=null,townVane=null,townSeconds=0,lifeTown=null,lifeFireKey='';
   let whites=createTheWhitesScene({openMarks,loadAsset});
   if(whites)group.add(whites.group);
   // FAR-REGION: the Far Side, on a course that has it open (src/world/far-side/far-side-step.js). Its land is shown only while the
   // player is in it, and then the Scablands' own ground is not (see `sync`).
   const farSide=course.farSide===true?createFarSideScene({tunnels:course.groundTunnels,loadAsset}):null;
   if(farSide){group.add(farSide.group);group.userData.farSideRain=level=>farSide.rain(level);} // FAR-REGION: rain rings on its water
-  const townLayout=getScablandsTownLayout();
-  const addTown=async()=>{
-    if(!townLayout)return;
-    const [{buildTownChunkInstances},{createTownArtLibrary,createTownArtDrawing},{townArtPlan}]=await Promise.all([
-      import('../town/view/town-instances.js'),import('../town/view/town-art.js'),import('../town/view/town-art-plan.js')]);
-    if(retired)return;
-    const town={seed:townLayout.seed,regions:{scablands:{}},buildings:townLayout.buildings||[],zones:[]};
-    const chunks=new Set();
-    for(const building of town.buildings)if(building.regionId==='scablands')chunks.add(`${Math.floor(building.x/16)}:${Math.floor(building.z/16)}`);
-    const root=new THREE.Group();root.name='Town roads, sites and buildings';
-    for(const key of chunks){const [x,z]=key.split(':').map(Number);for(const mesh of buildTownChunkInstances(town,{x,z},'near'))root.add(mesh);}
-    // TOWN-VIEW-ART: the town's buildings, sites, ruins and street things from the art families, as in the town view.
-    // The layout is read once at the start of the drive; the art is drawing only and is never a solid.
-    townArtLibrary=createTownArtLibrary({loadModel:url=>loadAsset(url).then(result=>result?.scene??result),onLoad:()=>townArt?.markDirty()});
-    townArt=createTownArtDrawing({library:townArtLibrary,parent:root});
-    // A fire call changes the drawn copy of the buildings (drawJobFires): the art is planned again from that copy, so a building
-    // lost to the fire stands as its burnt ruin and one still burning keeps standing under its flames.
-    townArtReplan=buildings=>townArt.setPlan(townArtPlan({...town,buildings},{world:false}).placements);
-    townArtReplan(town.buildings);
-    // COMBAT-ROOF-BOW-LOOK: the town's roads lie on the drawn ground and wear the land roads' look (src/world/scablands-draw.js).
-    // Their own copy of the road's material draws the vertex alpha with which each ribbon fades out past its ends.
-    townRoadMaterial=roadLook.apply(new THREE.MeshStandardMaterial({color:0x6e5d47,roughness:1,vertexColors:true,
-      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    townRoads=createStripRoadsDraw({strips:(townLayout.roads||[]).filter(road=>road.b.x!==road.a.x||road.b.z!==road.a.z),
-      plainAt:plainHeightAt,material:townRoadMaterial});
-    root.add(townRoads.group);
-    group.add(root);townDraw=root;
-    // TOWN-VIEW-LIFE: the town's people, carts and smoke near the car, drawn from the saved layout (drawing only).
-    const [{createTownWalkers},{createTownFx}]=await Promise.all([import('../town/view/town-walkers.js'),import('../town/view/town-fx.js')]);
-    if(retired)return;
-    // Each person lives at their own spot from the layout. The drive has no town clock, so its people keep a working day
-    // at the town's own pace, a game hour every 1.875 s from 8:00 to 17:00, and then start the next day.
-    lifeTown={seed:townLayout.seed,buildings:townLayout.buildings||[],homePlots:[],people:(townLayout.walkers||[]).map(walker=>({id:walker.id,spot:{x:walker.x,z:walker.z}}))};
-    const lifeHour=()=>Math.floor(townLifeClock/1.875);
-    townLife=createTownWalkers({town:lifeTown,hourAt:()=>8+lifeHour()%10,dayAt:()=>Math.floor(lifeHour()/10)});
-    townFx=createTownFx({town:lifeTown,buildings:root,fog:false,light:false,hourAt:()=>8+lifeHour()%10});
-    group.add(townLife.group,townFx.group);
-    // The neighbours' outposts, drawn from the same layout that makes them solid (TOWN-OUTPOST-SCENE).
-    if(townLayout.outposts?.outposts?.length&&featureFlags.enabled('wasteland-town')){
-      const {createTownOutpostsScene}=await import('./neighbours/view/town-outposts-scene.js');
-      if(retired)return;
-      townOutposts=createTownOutpostsScene({outposts:townLayout.outposts.outposts,loadAsset,
-        drawnHeightAt:(x,z)=>group.userData.drawnGroundHeightAt?.(x,z)});
-      group.add(townOutposts.group);group.userData.townOutposts=townOutposts;
-    }
-    // Mrs Vane's kiosks, her sites and Vane Reach, from the same layout that makes them solid (TOWN-VANE-SCENE).
-    if(townLayout.vane&&featureFlags.enabled('wasteland-town')){
-      const {createTownVaneScene}=await import('../town/view/town-vane-scene.js');
-      if(retired)return;
-      townVane=createTownVaneScene({vane:townLayout.vane,loadAsset,drawnHeightAt:(x,z)=>group.userData.drawnGroundHeightAt?.(x,z)});
-      group.add(townVane.group);group.userData.townVane=townVane;
-    }
-  };
-  void addTown();
-  // TOWN-FIRE-JOB: a fire call's flames are the town's own fire look (src/town/view/town-fx.js draws a building with a fire stage,
-  // its size from the stage). The call's fires are put on the drawn copy of the town's buildings as stages, so the town view draws
-  // them, steams them as they go out and smoulders them after. Drawing only: the job's state is read and never written.
-  const drawJobFires=state=>{
-    if(!lifeTown||!townLayout)return;
-    const job=state?.arena?.mode==='world-job'?state.arena.worldJob?.job:null,step=job?.steps?.[job.stepIndex];
-    const fires=step?.kind==='douse'?job.stepState?.fires:null;
-    const key=fires?Object.entries(fires).filter(([,fire])=>fire.state==='burning').map(([id,fire])=>`${id}:${Math.round(fire.heat*20)}`).join(','):'';
-    if(key===lifeFireKey)return;
-    lifeFireKey=key;
-    // The town view's heat is .35 + .2 x the stage: a stage is found for each fire's heat (a small fire draws as its smallest).
-    lifeTown.buildings=(townLayout.buildings||[]).map(building=>{
-      const fire=fires?.[building.id];
-      if(fire?.state==='burning')return {...building,fireStage:Math.max(.05,(fire.heat-.35)/.2)};
-      if(fire?.state==='lost')return {...building,fireStage:undefined,state:'burnt-1'};
-      return building.fireStage?{...building,fireStage:undefined}:building;
-    });
-    townArtReplan?.(lifeTown.buildings);
-  };
   const furnaceVents=[],furnacePlates=[];
   let furnaceEffects=null, furnaceRig=null, furnaceModel=null, furnacePlace=null, furnaceOpen=null;
   // EVERBURN-FURNACE-LOOK round 4: the stoked, glowing and broken doors and the thrown shields (src/world/furnace-fight-look.js).
@@ -1214,9 +1140,6 @@ export function createScablandsScene(course,options={}){
         everburnFire.group.visible=nearWell;mast.visible=within(ironLinePlace);
         roads.update(here.x,here.z);gorge.update(here.x,here.z);crossings.update(here.x,here.z);stepsWay.update(here.x,here.z);
         group.userData.drawnFeet?.refresh();
-        townLifeClock+=presentationDt;townLife?.update({dt:presentationDt,focus:here,distance:60,car:here});drawJobFires(state);townFx?.update({dt:presentationDt,focus:here,distance:60});
-        // Pieces past 1.2 km from the car are not drawn: the town is a speck there and the Scablands' own scenery stands beyond.
-        townArt?.update({viewer:{x:here.x,y:scablandsSurfaceHeightAt(here.x,here.z)+2,z:here.z},fogFar:1200,hour:8+Math.floor(townLifeClock/1.875)%10,dt:presentationDt});
       }
       // OPEN-DOORS: the occupied sheds replace these two shells in roam.
       tinTownShacks.userData.occupied.visible = !worldJob?.serviceSheds;
@@ -1268,8 +1191,6 @@ export function createScablandsScene(course,options={}){
       const storyViewer = worldJob?.night1?.camera?.target ?? worldJob?.night2?.camera?.target ??
         (inLongCold ? worldJob.chapter?.camera?.position : null) ?? here;
       storyPeople.update(worldJob, storyViewer, peopleSeconds, storyShift, worldJob?.night1 ? {...here, stopped: state.onFoot || Math.abs(state.speedMph ?? 0) < .6} : null);
-      if(townOutposts){townSeconds+=Math.max(0,presentationDt);townOutposts.update(here,townSeconds,drawnShift,worldJob,state.onFoot);}
-      townVane?.update(here);
       if (worldJob?.night1 && !night1) { night1 = createNight1Look(loadAsset, group.userData.drawnGroundHeightAt); group.add(night1.group); }
       night1?.update(worldJob, state, here, peopleSeconds);
       // NIGHTS-THINGS: Dot's Diner on the Boneyard road in the chapters after Night 1, her oven's chimney cold or smoking by
@@ -1278,7 +1199,7 @@ export function createScablandsScene(course,options={}){
         inLongCold && featureFlags.enabled('story-night-5') === true;
       if (dotChapter && !dotDiner) { dotDiner = createDotDiner(loadAsset); group.add(dotDiner.group); }
       dotDiner?.update(dotChapter ? {lit: dotOvenLit(worldJob.chapter?.ledger ?? worldJob.definition?.chapterWorld?.ledger),
-        viewer: storyViewer, building: !townOutposts} : {}, peopleSeconds);
+        viewer: storyViewer, building: true} : {}, peopleSeconds);
       if (worldJob?.night1 && !night1Bridge) {
         night1Bridge = createNight1Bridge(worldJob.definition.steps.find(step => step.id === 'cross-bridge').rails);
         group.add(night1Bridge.group);
@@ -1630,7 +1551,7 @@ export function createScablandsScene(course,options={}){
     }
     deckAshWarning?.dispose(); ashBanks?.dispose(); mesaLook?.dispose(); exileView?.dispose(); girderMen?.dispose(); day3Tow?.dispose();
     chapterLamp?.geometry.dispose(); chapterLamp?.material.dispose(); longCold?.dispose();
-    storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); townLife?.dispose(); townRoads?.dispose(); townRoadMaterial?.dispose(); townFx?.dispose(); townArt?.dispose(); townArtLibrary?.dispose(); dustNight?.dispose(); townOutposts?.dispose(); townOutposts=null; townVane?.dispose(); townVane=null;
+    storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); dustNight?.dispose();
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
     things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
@@ -1638,7 +1559,7 @@ export function createScablandsScene(course,options={}){
     group.traverse(node=>{if(node.geometry)geometries.add(node.geometry);for(const material of [].concat(node.material||[]))materials.add(material);});
     for(const geometry of geometries)geometry.dispose();
     for(const material of materials)material.dispose();
-    group.clear();group.userData.assetStatus='retired';townDraw=null;townRoads=null;
+    group.clear();group.userData.assetStatus='retired';
   }
   registerSceneSystem(group,{dispose});
   group.userData.assetStatus='loading';group.userData.loadErrors=[];group.userData.solids=SCABLANDS_SOLIDS;
@@ -1675,7 +1596,7 @@ export function createScablandsScene(course,options={}){
     if(changed || drawnSite !== scablandsGroundEdit.siteGround){
       if (drawnSite || scablandsGroundEdit.siteGround) refreshSiteUnderlay();
       const geometry=makeCoarseGround(coarseMaterial,scablandsGroundEdit,siteUnderlay).geometry;const old=far.geometry;far.geometry=geometry;old.dispose();
-      roads.refresh();gorge.refresh();townRoads?.refresh();}
+      roads.refresh();gorge.refresh();}
     return changed;
   };
   const refreshOpenMarks=marks=>{
@@ -1688,7 +1609,7 @@ export function createScablandsScene(course,options={}){
     drawnEdit=scablandsGroundEdit;
     editedGround=createGroundView({group:ground,groundEdit:drawnEdit,material:editedMaterial});
     editedGround.update();
-    roads.refresh();gorge.refresh();townRoads?.refresh();
+    roads.refresh();gorge.refresh();
     whites?.dispose();
     if(whites?.group.parent)whites.group.parent.remove(whites.group);
     whites=createTheWhitesScene({openMarks,loadAsset});

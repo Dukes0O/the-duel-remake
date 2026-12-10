@@ -31,3 +31,22 @@ open land and Home Ground use, and `TOWN-SWITCH-SPLIT` has given that work switc
 
 The four guards and the lane tier; every Home Ground and open-land suite; the save scenes; `test-feature-flags` and
 `test-preview-launcher`; `npm run build`. One independent review, because the work sits beside the save readers.
+
+## Settled before the code (9 December 2026, Claude)
+
+The town screen cannot be opened by a player now: `src/town/town-entry.js` is not imported by anything, and it is the only
+caller of the app's `startTownDrive`, `startTownJob`, `startTownHeli` and `collectTownCar`. So the screen, the town drive,
+the town jobs, the town's helicopter flight and the Workshop's collect step all go together, and the released game does not
+change.
+
+- **Goes:** `src/town/ui/`, `src/town/view/`, `town-entry.js`, `town-session.js`, `town-scrapyard.js`, `town-chapters.js`,
+  `src/world/jobs/town-jobs.js`, and everything under `src/town/` that only those reached (found with a reachability check from
+  `src/main.js`), their suites and scenes, and the app's town drive, job and flight code.
+- **Stays, by name:** `town-store.js`, `town-migrate.js`, `town-page-store.js`, `content/homes.js` (what the save readers need),
+  and anything the open land, Home Ground, the neighbours or the heli's own flight still reach. The helicopter's own
+  `scablands` inputs stay as they are (the helicopter line is not this card's).
+- **The `wasteland-town` switch:** removed only if nothing reads it after the code above is gone. A reader that belongs to
+  a part that stays (the outposts' and Vane's site walks, say) is named on the change note and left for its own card, as the
+  card allows ("once nothing reads it").
+- **Save scenes:** `town-opens`, `town-fire-save` and `town-haul-save` stay as they are if they only read a saved town; any that
+  needs the removed screen is replaced by a save-only scene that reads the same record.

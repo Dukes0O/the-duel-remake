@@ -9,7 +9,6 @@ import {ledgerPageMarkup} from '../src/story/ledger-ui.js';
 import {createNight2Look} from '../src/world/night-2-look.js';
 import {App} from '../src/app.js';
 import {createHudScreen} from '../src/screen-hud.js';
-import {arenaResultsScreen} from '../src/screen-arena.js';
 import {createTown} from '../src/town/town-state.js';
 import {createTownWorld} from '../src/town/town-world.js';
 import {setScablandsTownLayout, clearScablandsTownLayout} from '../src/world/scablands-ground.js';
@@ -51,7 +50,7 @@ const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => ({'&': '&amp;'
   check(/if \(s\.arena\) \{\s*if \(s\.status === 'racing'\) \{[\s\S]*?\}\s*return;\s*\}/.test(game), 'an arena that is not racing (the result) is not stepped');
 }
 
-// 7, 8 and 9. A town work truck: no car buttons, nitro or armor line; no hood camera; one press of BACK TO THE YARD, and a town heading.
+// 7 and 8. A town work truck: no car buttons, nitro or armor line; no hood camera.
 {
   const memory = new Map();
   globalThis.localStorage = {getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key)};
@@ -88,17 +87,6 @@ const escapeHTML = text => String(text).replace(/[&<>"']/g, ch => ({'&': '&amp;'
   check(app.cycleCamera() === 'back' && app.cycleCamera() === 'chase' && app.cycleCamera() !== 'hood', 'cycling the camera in a truck skips the hood');
   check(app.setCamera('hood') === 'chase', 'asking for the hood camera in a truck gives the chase camera');
 
-  // 9. A town drive ends with a town heading, and one press of BACK TO THE YARD reaches the yard.
-  check(app.leaveWorldJob(), 'the drive is left');
-  const result = arenaResultsScreen(app.duel.state, {metric: () => '', action: (label, act) => `<button data-action="${act}">${label}</button>`, escapeHTML});
-  check(result && result.eyebrow === 'THE TOWN' && !/EVERBURN/.test(result.eyebrow + result.title), 'the result says the town, not the Everburn: ' + result?.eyebrow);
-  app.returnToYard();
-  app.advance(8);
-  startDrive('fire-truck');
-  while (app.duel.state.status === 'countdown') app.advance(.1);
-  check(app.leaveTownDrive() === true, 'one press leaves the drive and returns to the yard');
-  app.advance(8);
-  check(app.isYardHomeActive(), 'and the yard is showing');
   cleanupWorldJobLoan(app.duel);
   clearScablandsTownLayout();
 }
