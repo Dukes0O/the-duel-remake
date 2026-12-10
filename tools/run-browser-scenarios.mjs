@@ -456,7 +456,7 @@ export const QUIET_SCENARIOS = Object.freeze([
 ]);
 
 // QA-NIGHT-TIMING-ALONE: these frame-time scenarios belong to the night's frame stage, which refuses to start with
-// company and runs headed, one at a time (AGENTS rule 8). The browser stage's --all and --changed-since leave them
+// company and runs headed, one at a time (AGENTS rule 8). The browser stage's --all leaves them
 // out; --scenarios still runs them by name. This is the one list of the names.
 export const FRAME_STAGE_SCENARIOS = Object.freeze(['deep-frames', 'convoy-frames', 'fire-view']);
 const TIMING_ONLY_SCENARIOS = Object.freeze(['deep-frames', 'frame-pacing', 'tremblant-snow', 'tremblant-views', 'convoy-frames', 'fire-view']);
@@ -466,7 +466,7 @@ export function parseSuiteArguments(args) {
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
     const flag = args[index];
-    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
+    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
       throw Error('Unknown or repeated browser suite option: ' + flag);
     seen.add(flag);
     if (flag === '--all') {options.all = true; continue;}
@@ -479,7 +479,6 @@ export function parseSuiteArguments(args) {
       if (!/^[1-4]$/.test(value)) throw Error('--jobs must be a whole number from 1 to 4.');
       options.jobs = Number(value);
     } else if (flag === '--output-dir') options.outputDir = value;
-    else if (flag === '--changed-since') options.changedSince = value;
     else if (flag === '--stop-at') {
       // QA-NIGHT-TIME-LIMIT: no scene starts at or after this time; scenes already running finish.
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))
@@ -498,7 +497,7 @@ export function parseSuiteArguments(args) {
       options.names = names;
     }
   }
-  if ([options.all, !!options.names, !!options.changedSince].filter(Boolean).length !== 1)
+  if ([options.all, !!options.names].filter(Boolean).length !== 1)
     throw Error('Usage: node tools/run-browser-scenarios.mjs --all|--scenarios NAMES [--jobs 1..4] [--output-dir .evidence/PATH]');
   if (options.timingOnly) {
     if (!options.names || options.names.some(name => !TIMING_ONLY_SCENARIOS.includes(name)))
@@ -549,30 +548,28 @@ export async function main(args = process.argv.slice(2), {
 } = {}) {
   const options = parseSuiteArguments(args);
   const found = await discover({includeManual: !!options.names});
-  // --all and --changed-since leave the frame stage's scenarios out; naming them with --scenarios still runs them. --all also
-  // leaves out the picture-only scenarios; --changed-since keeps them so that their own changed files can pick them.
-  const discovered = options.names ? found : found.filter(name => !FRAME_STAGE_SCENARIOS.includes(name) &&
-    !(options.all && PICTURE_ONLY_SCENARIOS.includes(name)));
-  const selection = options.changedSince ? await changedSelection(discovered, options.changedSince) : null;
-  const picked = options.names ?? (selection ? selection.map(row => row.name) : discovered);
-  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. Like --all, the other
-  // two picks drop the frame stage's scenes, which the frame stage runs alone.
-  const first = (options.first ?? []).filter(name => options.names || !(FRAME_STAGE_SCENARIOS.includes(name) ||
-    (options.all && PICTURE_ONLY_SCENARIOS.includes(name))));
+  // --all leaves out the frame stage's scenarios, which that stage runs alone, and the picture-only scenarios.
+  // Naming any of them with --scenarios still runs it.
+  const leftOut = name => FRAME_STAGE_SCENARIOS.includes(name) || PICTURE_ONLY_SCENARIOS.includes(name);
+  const discovered = options.names ? found : found.filter(name => !leftOut(name));
+  const picked = options.names ?? discovered;
+  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. With --all, a name
+  // that --all leaves out is dropped here too.
+  const first = (options.first ?? []).filter(name => options.names || !leftOut(name));
   for (const name of first) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     throw Error('Unknown scenario: ' + name);
   const selected = [...first, ...picked.filter(name => !first.includes(name))];
   if (options.list) {
-    for (const name of selected) log(`${name}: ${selection?.find(row => row.name === name)?.reason ?? (options.all ? 'all scenarios' : 'explicitly selected')}`);
+    for (const name of selected) log(`${name}: ${options.all ? 'all scenarios' : 'explicitly selected'}`);
     log(`Selected ${selected.length}; left for Saturday ${discovered.length - selected.length}.`);
     return 0;
   }
   for (const name of selected) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     throw Error('Unknown scenario: ' + name);
   const names = selected.filter(name => !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name));
-  const delegatedNames = (options.names || options.changedSince) ? selected.filter(name => Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
+  const delegatedNames = options.names ? selected.filter(name => Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     : Object.keys(WRAPPER_ONLY_SCENARIOS);
-  if (!names.length && !delegatedNames.length && !options.changedSince) throw Error('No named browser scenarios were found.');
+  if (!names.length && !delegatedNames.length) throw Error('No named browser scenarios were found.');
   const delegations = delegatedNames.map(name => ({name, passed: null, status: 'run by its wrapper',
     wrapper: WRAPPER_ONLY_SCENARIOS[name], exitCode: null, evidenceDir: null, reportPath: null,
     screenshots: [], warnings: null, issues: null, error: null}));
