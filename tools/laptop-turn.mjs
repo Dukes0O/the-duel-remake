@@ -23,7 +23,7 @@
 // Nothing here reads another process's command line, so it works in a Codex lane: it counts the turns in the file only. A turn whose
 // owner's process has gone, or that is held past its stated minutes plus 15, is freed with a note.
 import {execFileSync} from 'node:child_process';
-import {mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
+import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -60,17 +60,27 @@ const clock = at => {
 // ---- the file --------------------------------------------------------------------------------------------------------------------
 const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], requests: [], next: 1});
 
+// Only a file that is not there is a new, empty schedule. A file that cannot be read or parsed (caught mid-change, or damaged) is read again,
+// then from the copy kept at the last write, and if that fails too the tool stops: an unreadable file must never be written over as empty.
 export function readState(file = scheduleFile()) {
-  try {
-    const state = JSON.parse(readFileSync(file, 'utf8'));
-    return {...fresh(), ...state};
-  } catch { return fresh(); }
+  const attempt = path => JSON.parse(readFileSync(path, 'utf8'));
+  let failure = null;
+  for (let tries = 0; tries < 4; tries++) {
+    try { return {...fresh(), ...attempt(file)}; } catch (cause) {
+      if (cause.code === 'ENOENT') return fresh();
+      failure = cause;
+      const until = Date.now() + 50; while (Date.now() < until) { /* a short pause */ }
+    }
+  }
+  try { return {...fresh(), ...attempt(file + '.bak')}; } catch { /* no usable copy */ }
+  throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
 function writeState(state, file) {
   mkdirSync(dirname(file), {recursive: true});
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
+  try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
   renameSync(temporary, file);
 }
 
@@ -368,7 +378,13 @@ async function cli(argv) {
       return 0;
     }
     if (command === 'release' && rest[0]) { const result = await release(rest[0]); console.log(result.released ? `released: ${rest[0]}` : `${rest[0]} held nothing`); return 0; }
-    if (command === 'status') { console.log(describe(await status())); return 0; }
+    if (command === 'status') {
+      console.log(describe(await status()));
+      // Which file this read, so two lines that see different schedules can tell at once.
+      let written = 'not there yet'; try { written = clock(statSync(scheduleFile()).mtimeMs); } catch { /* none */ }
+      console.log('schedule file: ' + scheduleFile() + ' (written ' + written + (process.env.LAPTOP_TURN_FILE ? ', set by LAPTOP_TURN_FILE' : '') + ')');
+      return 0;
+    }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
     'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');
