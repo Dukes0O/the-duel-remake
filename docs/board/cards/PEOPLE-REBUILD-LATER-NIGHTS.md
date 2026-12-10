@@ -71,3 +71,10 @@ each one is listed in the change note.
 Look at each sheet beside its photographs. Then see each person in the scene where the player meets them, in a real
 browser with the screens up: the boy at the gate, Bo beside him, Miss Quill in the queue, Old Smoke at the edge of
 the light, the line with its bedding.
+
+## From the look judge, 9 December 2026 (NIGHT-5-ROADS round 2, the arrival cut)
+
+Clinker at the bridge, as drawn today: the sack blanket is a flat beige plane with straight edges that reads as card,
+and Clinker is a hunched lump with no face or hands showing. "Clinker, sitting" in the table above covers both: the
+blanket hangs and folds over his knees with ragged edges, and his face and at least one hand show in the arrival cut's
+frame. The look sheet for him includes that frame.
