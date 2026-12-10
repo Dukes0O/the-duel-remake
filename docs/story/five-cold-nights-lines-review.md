@@ -21,7 +21,7 @@ or removed. Where a new line says more than the old one, it says a fact the game
 4. A line that is untrue on some branch.
 5. Kyle's writing rules: no "they" for one person, and a subject that can do its verb.
 
-**How many change.** Night 1: 19. Day 3: 13. Day 4 and its night raid: 23. Night 5: 22. Night 2: none.
+**How many change.** Night 1: 19. Day 3: 13. Day 4 and its night raid: 23. Night 5: 21. Night 2: none.
 
 ## Night 1: Carry it in
 
@@ -148,7 +148,6 @@ ledger sentences.
 | The last night, the ships' watch | **Captain Imre:** The watch sees his furnace on the East Road. A minute yet before he comes into sight. | **Captain Imre:** This is the Deck Folk, reporting. The watch can see his furnace on the East Road, and it will be a minute before you can see it yourself. |
 | The last night, the tunnel | **Cinder:** Our friends are through the tunnel. They came up behind the furnace. | **Cinder:** Our friends have come through the tunnel, and they are behind the furnace now. |
 | The last night, Rell's favour | **Rell:** You can call in that favour when you need us. We will come through the west side. | **Rell:** Call in that favour whenever you need us, and we'll come in through the west side. |
-| The road battle, the goal | Follow Big Bess. Ram the glowing door, or shoot it while it glows. | Follow Big Bess. When a door on the furnace glows, ram it or shoot it. |
 | The board in Tin Town, what Auntie Solder says there | Go to the hearth. The Long Cold burns two. | Go to the hearth. Tonight the Long Cold burns two embers. |
 
 **Read and left as they are.** Cinder and Auntie Solder at the hearth, and the bell. All of the boy's lines at the
@@ -162,7 +161,8 @@ there. Cinder's question about where to stand, Old Smoke's bill, and his line on
 Come and ask us when you're ready." and both of his lines when the fire is put out. Auntie Solder's three dawn lines,
 the cold town, the cold night, Clinker at the cold road's surround with its four answers, Moss on the plate, Rell on
 the lamps, the Ash Men in the tunnel, the families on the fence, the west gate, Moss's four road calls, the five
-endings' names, the mission note and every other goal line.
+endings' names, the mission note and every other goal line. The road battle's goal ("Follow Big Bess. Ram the glowing
+door, or shoot it while it glows.") was settled by NIGHT-5-ROADS this week, and stays.
 
 The lines Old Smoke says about the burned camp and the ash wagon are kept with those two Scablands storylines. I read
 them, they are whole sentences, and they stay with their own cards.
