@@ -1343,8 +1343,9 @@ const SAMPLE_ORDER = [
   'shift',
   'explosion',
 ];
+// A radio alias of a sample cue plays its source's sample, so it adds no sample of its own.
 export const SAMPLE_ENTRIES = Object.values(SOUND_BANK)
-  .filter((c) => c.sample)
+  .filter((c) => c.sample && c.flag !== 'scablands-radio')
   .sort(
     (a, b) => SAMPLE_ORDER.indexOf(a.sample) - SAMPLE_ORDER.indexOf(b.sample),
   )
