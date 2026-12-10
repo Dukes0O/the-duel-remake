@@ -55,10 +55,10 @@ registerStory({
       : !EMBER_JOBS.every(id => (ember.jobs ?? []).includes(id))
         ? 'Finish all six Everburn jobs first.' : ember.end === true ? null : {end: true},
     // A gas run arrived by this road: the feud moves one step (up for the Boneyard road, down for the long road, within
-    // Watching and War party) and the count of runs rises by one.
+    // Watching and War party) and the count of runs rises by one. Whether a run may start is decided by gasRunAvailable
+    // (src/story/story-controller.js), not here: a new save reaches it with no job marked (GAS-RUN-OFFER).
     run: (ember, road) => {
       if (!EMBER_RUN_ROADS.includes(road)) return 'That road is not on the map.';
-      if (!EMBER_JOBS.every(id => (ember.jobs ?? []).includes(id))) return 'Finish all six Everburn jobs first.';
       const feud = emberFeudOf(ember), runs = emberRunsOf(ember);
       return {feud: Math.max(1, Math.min(EMBER_FEUD_WORDS.length, feud + (road === 'boneyard' ? 1 : -1))), runs: runs + 1};
     },
@@ -67,7 +67,6 @@ registerStory({
     // party. The battle happens only at War party and only while the furnace is alive.
     battle: (ember, ending, countRun = true) => {
       if (!EMBER_BATTLE_ENDINGS.includes(ending)) return 'That is not an ending of the battle.';
-      if (!EMBER_JOBS.every(id => (ember.jobs ?? []).includes(id))) return 'Finish all six Everburn jobs first.';
       if (emberFeudOf(ember) !== EMBER_FEUD_WORDS.length) return 'The Ash Men have not gathered a war party.';
       if (ember.furnaceDead === true) return 'The furnace is already dead.';
       const run = countRun ? {runs: emberRunsOf(ember) + 1} : null;
