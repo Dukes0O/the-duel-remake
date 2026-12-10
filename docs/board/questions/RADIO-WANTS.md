@@ -4,3 +4,8 @@
 Options: save prices or store observations; add an errand record or use ledger promises; ask for wider hooks or wire
 the existing view seams. Pick: observations in ledger marks, encoded promise ids, a 30-scrap mend and the minimal
 view hooks. The card's Design records expiry, damaged eggs, Home Ground consumption and refunds. No new system.
+
+Outing refunds: the part sees hearth exits, but App alone settles a quit. Options: refund only hearth exits, or add
+one pure refund hook at App's existing open settlement. Pick: the hook, so quit and save retries return exactly the
+actual remaining loads. Map icons also need the existing map painter. Old Tam has no registered person; use his
+existing people, traders, for promises and goodwill, with Old Tam named on his board and captions.
