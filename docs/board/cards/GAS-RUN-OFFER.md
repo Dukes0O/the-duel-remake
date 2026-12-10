@@ -48,3 +48,10 @@ two roads or their pay.
 **Open question for the director:** is the end of Night 2 the right moment, or should the offer wait for Day 3's authored
 gas run to be won first (later, and only if `story-day-3` is on, which is off for players today)? I recommend Night 2,
 because Day 3 is dev-only and would leave new players in the same place.
+
+**Director:** yes, night2Banked, 9 December 2026
+
+**Built (one more place than proposed).** The offer is `gasRunAvailable` in `src/story/story-controller.js`. The `run` and `battle`
+writers in `src/story/ember-save.js` also refused a save without all six jobs, so an arrived run would have counted for nobody
+without a mark. Their six-job check is removed: the offer already decides whether a run may start, and an older save counts runs
+as before.
