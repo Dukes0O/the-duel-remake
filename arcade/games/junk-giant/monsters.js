@@ -90,9 +90,17 @@ function flashing(materials) {
 const blinkFor = (monster, clock) => monster.hurt > 0 ? (Math.floor(clock * 16) % 2 === 0 ? .45 : 0)
   : monster.struckProof > 0 && Math.floor(clock * 14) % 2 === 0 ? .25 : 0;
 
-// How far the Giant turns from side-on towards the camera, in radians: on the street, and on a wall, where he faces the
-// camera at three quarters with his back to the building, so his eyes and his figure show from the play camera.
+// How far the Giant turns from side-on, in radians. On the street (and on a roof) he turns towards the camera, so his
+// eyes and his figure show. On a wall he faces the wall, his back turned three quarters to the camera
+// (ARCADE-JUNK-GIANT-FACE-WALL, Kyle, 10 December 2026: "this is the only way that makes any sense"): the fist that
+// goes in is the one nearest the building, his right on a building's left edge and his left on its right edge.
 export const GIANT_TURN = Object.freeze({street: .75, wall: 1.05});
+// The Giant's turn about the upright for the way he faces (+1 right, -1 left): side-on is a quarter turn from the
+// camera; on the street he turns from there towards the camera, on a wall away from it.
+export const giantYaw = (facing, wall) => (facing > 0 ? 1 : -1) * (Math.PI / 2 + (wall ? GIANT_TURN.wall : -GIANT_TURN.street));
+// The arm that punches: the one on the side he faces as the player sees it. Facing the camera that is arms[1] (his left)
+// when he faces right; with his back to the camera on a wall it is arms[0] (his right).
+export const punchingArm = (facing, wall) => (facing > 0) === !wall ? 1 : 0;
 
 export function createGiant(assets) {
   const m = townMaterials(assets);
@@ -187,37 +195,36 @@ export function createGiant(assets) {
       chest.rotation.set(.04, 0, 0);
       head.rotation.set(0, Math.sin(clock * .7) * .15, 0);
       if (wall) {
-        // On a wall, his back to it: both arms raised out to the sides, gripping above in turn as he climbs, and his
-        // knees bent out, so his figure reads as a climber from the front.
+        // On a wall, facing it, his back to the camera: both arms raised out to the sides, gripping above in turn as he
+        // climbs, his knees bent in to the wall and his chest leant to it, so his figure reads as a climber from behind.
         const climb = monster.h * .22;
         arms[0].upper.rotation.set(-.25, 0, -2.45 - Math.sin(climb) * .35);
         arms[1].upper.rotation.set(-.25, 0, 2.45 - Math.sin(climb) * .35);
         arms[0].elbow.rotation.x = -.5 - Math.max(0, Math.cos(climb)) * .5; arms[1].elbow.rotation.x = -.5 - Math.max(0, -Math.cos(climb)) * .5;
         legs[0].hip.rotation.set(-.35 + Math.sin(climb) * .3, 0, -.25); legs[1].hip.rotation.set(-.35 - Math.sin(climb) * .3, 0, .25);
         legs[0].knee.rotation.x = .9; legs[1].knee.rotation.x = .9;
-        chest.rotation.x = -.06;
+        chest.rotation.x = .1;
       } else for (const leg of legs) leg.hip.rotation.z = 0;
       if (monster.jump > 0 || monster.leaping) {
         legs[0].hip.rotation.x = legs[1].hip.rotation.x = -.9;
         legs[0].knee.rotation.x = legs[1].knee.rotation.x = 1.5;
       }
-      // The punch (ARCADE-JUNK-GIANT-CLIMB): the arm on the side he faces drives out, so beside a building's left edge it
-      // is the arm on the building's side of the screen, and beside its right edge the other one. He turns his chest
-      // into it. arms[1] shows on the screen's right whichever way he faces (the scene turns him only part way from
-      // the camera), arms[0] on its left.
+      // The punch (ARCADE-JUNK-GIANT-CLIMB, ARCADE-JUNK-GIANT-FACE-WALL): the arm on the side he faces drives out, so
+      // beside a building's edge it is the arm nearest the building. He turns his chest into it, so the fist drives
+      // along the street, or into the wall, at the window.
       if (monster.punch > 0) {
         const t = 1 - monster.punch / MONSTER.punchSeconds, out = t < .35 ? ease(t / .35) : 1 - ease((t - .35) / .65) * .6;
-        const facing = monster.facing ?? 1, side = facing > 0 ? 1 : -1, arm = arms[facing > 0 ? 1 : 0];
+        const facing = monster.facing ?? 1, side = facing > 0 ? 1 : -1, arm = arms[punchingArm(facing, wall)];
         if (monster.roof) {
           // On a roof: a hammer blow down past his feet into the top windows, bent over it.
           arm.upper.rotation.set(-2.2 + 1.9 * out, 0, side * (.25 + .2 * out));
           arm.elbow.rotation.x = -.9 * (1 - out);
           chest.rotation.x = .55 * out;
         } else {
-          arm.upper.rotation.set(-1.55 * out, 0, side * .1);
+          arm.upper.rotation.set(-1.55 * out, 0, arm.side * .1);
           arm.elbow.rotation.x = -.6 * (1 - out);
-          // The chest turns back from the camera into the punch, so the fist drives along the street at the window.
-          chest.rotation.y = facing * (wall ? GIANT_TURN.wall : GIANT_TURN.street) * out;
+          // The chest turns from where he looks back to side-on, so the fist drives at the window.
+          chest.rotation.y = (side * Math.PI / 2 - giantYaw(facing, wall)) * out;
         }
       }
       // Eating: the jaw drops and the free hand comes up.
