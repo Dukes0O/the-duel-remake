@@ -962,6 +962,18 @@ tasks:
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
 
+  - id: NIGHT-5-FURNACE-WORDS
+    title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [SOLID-BY-DEFAULT]
+    locks: [story-night-5]
+    details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
+
   - id: SOLID-BY-DEFAULT
     title: "Every job vehicle and the furnace are solid to the car in every job unless marked passable, with a check that fails a build when one is not"
     owner: "claude-cloud"
