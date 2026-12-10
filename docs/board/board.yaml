@@ -740,32 +740,6 @@ tasks:
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
 
-  - id: DAY-4-RIDERS-CALL-PLATE
-    title: "Day 4's riders' call caption gets the dark plate the look judge asked for"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Day 3 mends, on branch cloud/DAY-4-RIDERS-CALL-PLATE"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-RIDERS-CALL-PLATE.md"
-
-  - id: NIGHT-2-GATE-WHITE-BLOCKS
-    title: "Night 2's gate: find and mend the cream-white blocks that glow in the lamp light like toy boxes"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/NIGHT-2-GATE-WHITE-BLOCKS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/NIGHT-2-GATE-WHITE-BLOCKS.md"
-
   - id: NIGHT-5-ROAD-STUCK
     title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
     owner: "claude-cloud"
@@ -964,10 +938,23 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [BOARD-SLIM]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
+    needs: []
     locks: [tools-saves]
     details: "docs/board/cards/LANE-TIER-DEEP.md"
+
+  - id: BULLETIN-TIDY
+    title: "The bulletin: take off stale check-ins, let seats post under their own names, check-ins expire after a day"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [LANE-TIER-DEEP]
+    locks: [tools-saves]
+    details: "docs/board/cards/BULLETIN-TIDY.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
