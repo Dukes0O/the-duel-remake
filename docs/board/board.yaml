@@ -962,6 +962,19 @@ tasks:
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
 
+  - id: DAY-4-RIDERS-CALL-PLATE
+    title: "Day 4's riders' call caption gets the dark plate the look judge asked for"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Day 3 mends, on branch cloud/DAY-4-RIDERS-CALL-PLATE"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-RIDERS-CALL-PLATE.md"
+
   - id: NIGHT-5-FURNACE-WORDS
     title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
     owner: "claude-cloud"
