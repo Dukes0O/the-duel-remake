@@ -144,6 +144,14 @@ const FACE_WALL_SHOTS = [
   ['Left edge, climbing', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({climb: 1}), .2))],
   ['Right edge, climbing', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({climb: 1}), .2))],
 ];
+// ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend (LOOK_SET=climb-holds): from behind at the play camera, both hands and both
+// feet on the building as he climbs each edge, at three moments a tenth of a second apart, and mid-punch.
+const CLIMB_HOLD_SHOTS = [
+  ...[-1, 1].flatMap(side => [.1, .2, .3].map(seconds => [(side < 0 ? 'Left' : 'Right') + ' edge, climbing, ' + seconds.toFixed(1) + ' s',
+    () => staged(CLIMB_SEED, s => upEdge(side, 6)(s).run(press({climb: 1}), seconds))])),
+  ['Left edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({punch: true}), .05))],
+  ['Right edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({punch: true}), .05))],
+];
 const CLIMB_SHOTS = [
   ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
   ['First seconds: the first hint', () => staged(CLIMB_SEED, s => s.run(none, 2))],
@@ -177,7 +185,7 @@ const SET = ${JSON.stringify(process.env.LOOK_SET ?? '')};
 // Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
 // LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
-const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'roof-blow' ? ROOF_BLOW_SHOTS : SET === 'face-wall' ? FACE_WALL_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'roof-blow' ? ROOF_BLOW_SHOTS : SET === 'face-wall' ? FACE_WALL_SHOTS : SET === 'climb-holds' ? CLIMB_HOLD_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
 const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;

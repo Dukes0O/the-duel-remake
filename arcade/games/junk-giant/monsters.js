@@ -101,6 +101,24 @@ export const giantYaw = (facing, wall) => (facing > 0 ? 1 : -1) * (Math.PI / 2 +
 // The arm that punches: the one on the side he faces as the player sees it. Facing the camera that is arms[1] (his left)
 // when he faces right; with his back to the camera on a wall it is arms[0] (his right).
 export const punchingArm = (facing, wall) => (facing > 0) === !wall ? 1 : 0;
+// On a wall he hangs WALL_GAP points out from the building's face, MONSTER.edge points out from its edge
+// (ARCADE-JUNK-GIANT-CLIMB). The scene passes the corner's offset from him; this is what it is when the scene does not.
+export const WALL_GAP = 9;
+// The climb's holds (ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend; Kyle: on a wall both hands and both feet touch the
+// building). He hugs the building's corner, facing it: his far hand grips the front of the corner post, above his
+// shoulder, his near hand the face further in, and both boots stand on the face, toes in. From behind, both hands show
+// beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
+// lets go and takes a hold a stride higher, a hand with the opposite foot. `x` is how far along the face from the corner,
+// `top` the highest a hold is from his feet. The fist's middle sits `fistOut` points off the face, so the fist rests on
+// it; the corner post stands `postFront` points proud of the face. Every hold is within his reach all the way through.
+export const CLIMB_HOLDS = Object.freeze({stride: 12, holding: .75, lean: .1, headOut: .4, fistOut: 4, postFront: .9,
+  hand: {inner: {x: 10, top: 50, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
+  foot: {inner: {x: 11, top: 21, phase: .5}, outer: {x: 3, top: 22, phase: 0}}});
+// How high a hold is now, from his feet, `climbed` points up the wall: held still, then moved up a stride.
+export const holdHeight = (climbed, {top, phase}) => {
+  const {stride, holding} = CLIMB_HOLDS, p = ((climbed / stride + phase) % 1 + 1) % 1;
+  return p < holding ? top - p * stride : top - holding * stride + ease((p - holding) / (1 - holding)) * holding * stride;
+};
 
 export function createGiant(assets) {
   const m = townMaterials(assets);
@@ -196,6 +214,61 @@ export function createGiant(assets) {
   const up = new THREE.Vector3(), aim = new THREE.Vector3(), relative = new THREE.Matrix4(), rootInverse = new THREE.Matrix4();
   const hanging = new THREE.Vector3(0, -1, 0), raised = new THREE.Quaternion(), swung = new THREE.Quaternion(), struck = new THREE.Quaternion();
   const balance = new THREE.Quaternion();
+  // A limb of two bones reaching a point (both in the giant's own space): `node` turns at its parent, the middle joint
+  // bends by `sign` about x (an elbow forward, a knee back). The middle joint goes towards `pole`.
+  const reachAim = new THREE.Vector3(), reachPole = new THREE.Vector3(), restEnd = new THREE.Vector3(), restMid = new THREE.Vector3();
+  const restSide = new THREE.Vector3(), aimSide = new THREE.Vector3(), restBasis = new THREE.Matrix4(), aimBasis = new THREE.Matrix4();
+  const restCross = new THREE.Vector3(), aimCross = new THREE.Vector3();
+  const reach = (node, upper, lower, sign, target, pole) => {
+    node.parent.worldToLocal(root.localToWorld(reachAim.copy(target))).sub(node.position);
+    node.parent.worldToLocal(root.localToWorld(reachPole.copy(pole))).sub(node.position);
+    const d = Math.max(Math.abs(upper - lower) + .5, Math.min((upper + lower) * .985, reachAim.length()));
+    const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (upper * upper + lower * lower - d * d) / (2 * upper * lower))));
+    restEnd.set(0, -upper - lower * Math.cos(bend), -sign * lower * Math.sin(bend)).normalize();
+    restMid.set(0, -upper, 0);
+    restSide.copy(restMid).addScaledVector(restEnd, -restMid.dot(restEnd)).normalize();
+    reachAim.normalize();
+    aimSide.copy(reachPole).addScaledVector(reachAim, -reachPole.dot(reachAim)).normalize();
+    restBasis.makeBasis(restEnd, restSide, restCross.crossVectors(restEnd, restSide)).transpose();
+    aimBasis.makeBasis(reachAim, aimSide, aimCross.crossVectors(reachAim, aimSide));
+    node.quaternion.setFromRotationMatrix(aimBasis.multiply(restBasis));
+    return sign * bend;
+  };
+  // Turn an offset along the street and out of the building into the giant's own space (he is turned by `yaw`).
+  const own = (out, x, y, z, yaw) => out.set(x * Math.cos(yaw) - z * Math.sin(yaw), y, x * Math.sin(yaw) + z * Math.cos(yaw));
+  const hold = new THREE.Vector3(), face = new THREE.Vector3(), pole = new THREE.Vector3(), turnBack = new THREE.Quaternion();
+  const toeIn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  // The boot's sole block, in the ankle's space: how far forward its middle is, and its half size.
+  const BOOT = {z: 1.6, half: [3.8, .7, 5.2]};
+  // Put his hands and feet on their holds. `corner` is the building's corner from him in the world (x along the street,
+  // z out of the face); everything is worked out in his own space, turned as he is on a wall.
+  const grip = (monster, corner, punching) => {
+    const f = (monster.facing ?? 1) > 0 ? 1 : -1, yaw = giantYaw(f, true), climbed = monster.h;
+    const {fistOut, postFront, hand, foot} = CLIMB_HOLDS;
+    const inner = punchingArm(f, true), outer = 1 - inner;
+    own(face, 0, 0, 1, yaw);
+    toeIn.setFromAxisAngle(UP, Math.atan2(-face.x, -face.z));
+    root.updateMatrixWorld(true);
+    const handAt = (i, along, proud, h) => {
+      // A hand holding someone to his mouth (his left) keeps them there.
+      if (i === inner && punching || i === 1 && monster.heldFor > 0) return;
+      const arm = arms[i];
+      own(hold, corner.x + f * along, holdHeight(climbed, h), corner.z + proud, yaw).addScaledVector(face, fistOut);
+      pole.set(arm.side * 26, 30, -4);
+      arm.elbow.rotation.set(reach(arm.upper, 10.6, 13.4, -1, hold, pole), 0, 0);
+    };
+    handAt(inner, hand.inner.x, 0, hand.inner);
+    handAt(outer, hand.outer.x, postFront, hand.outer);
+    if (monster.jump > 0 || monster.leaping) return;
+    for (const [i, h] of [[inner, foot.inner], [outer, foot.outer]]) {
+      // The boot points straight in at the face, its toe on it (the hips, and so the boot's frame, are not turned).
+      const leg = legs[i];
+      own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]);
+      pole.set(leg.hip.position.x * 2.2, 22, 16);
+      leg.knee.rotation.set(reach(leg.hip, 10.6, 9.6, 1, hold, pole), 0, 0);
+      leg.ankle.quaternion.copy(turnBack.copy(leg.hip.quaternion).multiply(leg.knee.quaternion).invert()).multiply(toeIn);
+    }
+  };
   const turnTo = (quaternion, arm, x, y, z) => {
     // The arm hangs along -y from its shoulder: turn it to point from the shoulder at (x, y, z) in the giant's own
     // space. The shoulders' places are brought up to date once, by the caller, after the chest is set.
@@ -243,9 +316,10 @@ export function createGiant(assets) {
   return {
     object: root, held, legs, arms, head, jaw, eyes, ember, ghosts,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
-    pose(monster, clock, wall) {
+    // On a wall, `corner` is the building's corner from him: along the street, and out of its face (negative: behind him).
+    pose(monster, clock, wall, corner = null) {
       for (const ghost of ghosts) ghost.visible = false;
-      for (const leg of legs) leg.ankle.rotation.x = 0;
+      for (const leg of legs) leg.ankle.rotation.set(0, 0, 0);
       arms[0].upper.quaternion.identity(); arms[1].upper.quaternion.identity();
       const walkPhase = monster.x * .16, moving = monster.moving ?? 0;
       const swing = Math.sin(walkPhase) * .55 * moving;
@@ -258,15 +332,17 @@ export function createGiant(assets) {
       chest.rotation.set(.04, 0, 0);
       head.rotation.set(0, Math.sin(clock * .7) * .15, 0);
       if (wall) {
-        // On a wall, facing it, his back to the camera: both arms raised out to the sides, gripping above in turn as he
-        // climbs, his knees bent in to the wall and his chest leant to it, so his figure reads as a climber from behind.
+        // On a wall, facing it, his back to the camera: both arms raised out to the sides, his knees bent in to the wall
+        // and his chest leant to it. The holds at the end of the pose put both hands and both feet on the building.
         const climb = monster.h * .22;
         arms[0].upper.rotation.set(-.25, 0, -2.45 - Math.sin(climb) * .35);
         arms[1].upper.rotation.set(-.25, 0, 2.45 - Math.sin(climb) * .35);
         arms[0].elbow.rotation.x = -.5 - Math.max(0, Math.cos(climb)) * .5; arms[1].elbow.rotation.x = -.5 - Math.max(0, -Math.cos(climb)) * .5;
         legs[0].hip.rotation.set(-.35 + Math.sin(climb) * .3, 0, -.25); legs[1].hip.rotation.set(-.35 - Math.sin(climb) * .3, 0, .25);
         legs[0].knee.rotation.x = .9; legs[1].knee.rotation.x = .9;
-        chest.rotation.x = .1;
+        chest.rotation.x = CLIMB_HOLDS.lean;
+        // He looks up, his head leant out away from the building, so the hands on its corner show past it from behind.
+        head.rotation.set(-.15, 0, -((monster.facing ?? 1) > 0 ? 1 : -1) * CLIMB_HOLDS.headOut);
       } else for (const leg of legs) leg.hip.rotation.z = 0;
       if (monster.jump > 0 || monster.leaping) {
         legs[0].hip.rotation.x = legs[1].hip.rotation.x = -.9;
@@ -296,6 +372,7 @@ export function createGiant(assets) {
       // Hurt: a stagger back and a flash; stunned: the head lolls.
       chest.rotation.x += monster.hurt > 0 ? -.25 : 0;
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 9) * .3;
+      if (wall) grip(monster, corner ?? {x: ((monster.facing ?? 1) > 0 ? 1 : -1) * MONSTER.edge, z: -WALL_GAP}, monster.punch > 0);
       flash(blinkFor(monster, clock));
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
     },

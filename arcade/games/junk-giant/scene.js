@@ -7,11 +7,11 @@
 // Lengths are the rules' points, a quarter of a metre each: x along the street, y up from it, z out of the buildings'
 // faces towards the camera. A model in metres is drawn four times its size.
 import * as THREE from 'three';
-import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
+import {FIELD, HEALTH, MONSTER, SQUARE, towerRight, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {createGiant, createHenny, giantYaw} from './monsters.js';
+import {WALL_GAP, createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
@@ -586,8 +586,10 @@ export function createScene(win, doc) {
       const wall = monster.on !== null && monster.h > 0 && !monster.roof, roof = monster.on !== null && monster.roof;
       const tower = monster.on !== null ? go.towers[monster.on] : null;
       const fluttering = monster.index === 1 && tower && tower.state !== 'standing' && tower.state !== 'shaking';
-      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
-      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? MONSTER_Z - 1 : MONSTER_Z);
+      // The Giant's hands and feet take holds on the building (its face is at z 0): he is told where its corner is.
+      const corner = wall && tower ? {x: (monster.edge < 0 ? tower.left : towerRight(tower)) - monster.x, z: -WALL_GAP} : null;
+      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, monster.index === 0 ? corner : fluttering);
+      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? WALL_GAP : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
       // The Giant: turned well towards the camera on the street and the roof (round 5), so his eyes and his figure read;
       // on a wall facing it, his back turned three quarters to the camera (ARCADE-JUNK-GIANT-FACE-WALL).
