@@ -1021,22 +1021,9 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [SOLID-BY-DEFAULT]
+    needs: []
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
-
-  - id: SOLID-BY-DEFAULT
-    title: "Every job vehicle and the furnace are solid to the car in every job unless marked passable, with a check that fails a build when one is not"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/SOLID-BY-DEFAULT"
-    needs: []
-    locks: [story-night-5, job-solids]
-    details: "docs/board/cards/SOLID-BY-DEFAULT.md"
 
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
@@ -1097,10 +1084,50 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [LANE-TIER-LONG-SUITES]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-GAPS"
+    needs: []
     locks: []
     details: "docs/board/cards/LAPTOP-TURNS-GAPS.md"
+
+  - id: FIVE-COLD-NIGHTS-LINES
+    title: "Five Cold Nights: every line outside Night 2 read again and rewritten as whole sentences with one job each"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/FIVE-COLD-NIGHTS-LINES"
+    needs: []
+    locks: []
+    details: "docs/board/cards/FIVE-COLD-NIGHTS-LINES.md"
+
+  - id: ARCADE-GAMES-LOOK
+    title: "Raider Run and Junk Giant look finished: cars, monsters, shots, explosions, buildings and ground drawn properly"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK.md"
+
+  - id: SOUND-CUE-SHEET
+    title: "Sound with a clear role: a cue sheet for the arcade games and Five Cold Nights, then the code-made sounds built and measured"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "AUDIO"
+    size: "L"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Sound, on branch lane/SOUND-CUE-SHEET"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SOUND-CUE-SHEET.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1160,7 +1187,8 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ART-DOCS-TIDY"
     needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
