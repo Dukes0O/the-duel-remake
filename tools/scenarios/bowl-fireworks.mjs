@@ -1,6 +1,7 @@
 // BOWL-FIREWORKS: the last event of a night won in insane mode, in the production UI with memory-only saves: shells
 // over the Bowl with a clear screen, then the same show behind the night's results card.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createSideBySideDriver, page} from './bowl-night-pay.mjs';
 
 const start = `(() => { const app = window.__qaApp;
@@ -37,12 +38,20 @@ export async function run(context) {
   assert.ok(await context.evaluate(clear), 'the results card holds back');
   assert.ok(await context.evaluate(stars), 'shells are bursting');
   await picture(context, 'bowl-fireworks-clear');
+  // The blue shell (the fourth) and the green one (the sixth), a little after they burst, with their stars still in colour.
+  await context.waitFor(since(3), 'the blue shell has burst', 30000);
+  await picture(context, 'bowl-fireworks-blue');
+  await context.waitFor(since(3.8), 'the green shell has burst', 30000);
+  await picture(context, 'bowl-fireworks-green');
   await context.waitFor(card, 'the night results', 30000);
   await context.waitFor(since(5.5), 'the show goes on', 30000);
   assert.ok(await context.evaluate(stars), 'shells burst behind the card');
   await picture(context, 'bowl-fireworks-results');
   const timing = await context.evaluate(frames);
-  console.log(`bowl-fireworks frame time with the show up: mean ${timing.mean} ms, slowest tenth ${timing.slowTenth} ms`);
+  const trucks = await context.evaluate('(() => 1 + window.__qaApp.duel.state.opponents.length)()');
+  fs.mkdirSync('.evidence', {recursive: true});
+  fs.writeFileSync('.evidence/bowl-fireworks-frame-time.txt', `trucks drawn ${trucks}: mean ${timing.mean} ms, slowest tenth ${timing.slowTenth} ms
+`);
   await context.waitFor(since(8), 'near the end of the show', 30000);
   await picture(context, 'bowl-fireworks-late');
   assert.deepEqual(context.issues, [], 'no page error');

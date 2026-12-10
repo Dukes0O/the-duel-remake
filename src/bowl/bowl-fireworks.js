@@ -20,7 +20,7 @@ export const FIREWORKS = Object.freeze({
   // Where a shell bursts, from the camera: how far ahead, how far to either side (never nearer the middle than sideMin,
   // where the results card stands, except for the opener) and how high, as an angle above the camera's level. The angle
   // keeps every burst above the stand roofs, which rise to 24 m.
-  ahead: 58, side: 48, sideMin: 20, lowDeg: 26, highDeg: 34,
+  ahead: 58, side: 32, sideMin: 18, lowDeg: 26, highDeg: 34,
   // How far the camera lifts its eyes while they go up, in metres at the point it looks at.
   lift: 11,
 });
@@ -81,18 +81,19 @@ export function shellsAlive(since) {
 
 // A star's colour: white-hot at the burst, through its own colour, to a dim red as it dies. `u` is how far through its
 // life it is, 0 to 1.
-const WHITE = [1, .93, .78], DIM = [.5, .07, .02];
+const WHITE = [1, .93, .78], DEEP = .3;
 export function starColour(base, u, into = [0, 0, 0]) {
   const mix = (a, b, t) => a + (b - a) * t, smooth = t => t * t * (3 - 2 * t);
-  const toBase = Math.min(1, u / .07), toDim = smooth(Math.min(1, Math.max(0, (u - .5) / .5)));
-  for (let k = 0; k < 3; k++) into[k] = mix(mix(WHITE[k], base[k], toBase), DIM[k], toDim);
+  const toBase = Math.min(1, u / .05), toDeep = smooth(Math.min(1, Math.max(0, (u - .6) / .4)));
+  // The star keeps its colour for most of its life and ends as a deep shade of it, never as white.
+  for (let k = 0; k < 3; k++) into[k] = mix(mix(WHITE[k], base[k], toBase), base[k] * DEEP, toDeep);
   return into;
 }
 
 // The colours are written as they look on the screen and turned into the linear values the picture is drawn from, so a
 // saturated red stays red and does not wash out to pink.
 const hex = value => [(value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255].map(v => v ** 2.2);
-// Green, gold, red, blue and white, each with a second shade a few stars take.
+// Green, gold, red, blue and white, each with a second shade a few stars (one in five) take.
 const COLOURS = [[0x18ff58, 0xb8ff4a], [0xffa800, 0xffd873], [0xff1c10, 0xff7a1c], [0x2c6cff, 0x4fd2ff], [0xffffff, 0xffe6a6]].map(pair => pair.map(hex));
 const GOLD = hex(0xffa800);
 
@@ -154,8 +155,8 @@ export function createBowlFireworksView() {
   }
 
   function drawStars(index, age, count, way) {
-    const shape = shapeOf(index), size = shellOffset(index).size, base = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][index % 2];
-    const alt = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][1 - index % 2];
+    const shape = shapeOf(index), size = shellOffset(index).size, base = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][0];
+    const alt = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][1];
     const life = lifeOf(index), burst = age - FIREWORKS.rise, stars = isOpener(index) ? OPENER_STARS : STARS;
     if (burst > life) return count;
     const gravity = shape === 1 ? 3.6 : 2.3, trailing = shape === 1 ? .5 : shape === 2 ? .14 : .12;
@@ -179,7 +180,8 @@ export function createBowlFireworksView() {
       };
       const u = burst / life;
       at(burst, head); at(Math.max(0, burst - trailing * (1 - u * .35)), tail);
-      const fade = (1 - u) ** 1 * (shape === 1 ? 1.5 : 1.6) * (1 + .15 * Math.sin(burst * 40 + star));
+      // No brighter than the colour itself: past that the green of a gold star clips and it turns to pale straw.
+      const fade = Math.min(1, (1 - u ** 2.5 * .8) * (1 + .1 * Math.sin(burst * 40 + star)));
       starColour(star % 5 ? base : alt, u, rgb);
       if (count < budget) streaks.set(count++, head, tail, [rgb[0] * fade, rgb[1] * fade, rgb[2] * fade]);
     }
@@ -198,10 +200,10 @@ export function createBowlFireworksView() {
     if (bestIndex < 0) { light.intensity = 0; FIREWORK_FLASH.colour.value.set(0, 0, 0); return; }
     placeOf(bestIndex, camera, place);
     light.position.copy(place);
-    tint.setRGB(...(isOpener(bestIndex) ? GOLD : COLOURS[bestIndex % COLOURS.length][bestIndex % 2]));
+    tint.setRGB(...(isOpener(bestIndex) ? GOLD : COLOURS[bestIndex % COLOURS.length][0]));
     light.color.copy(tint);
     light.intensity = 60000 * best;
-    FIREWORK_FLASH.colour.value.set(tint.r, tint.g, tint.b).multiplyScalar(2.4 * best);
+    FIREWORK_FLASH.colour.value.set(tint.r, tint.g, tint.b).multiplyScalar(1.7 * best);
     FIREWORK_FLASH.at.value.copy(place);
   }
 
@@ -239,7 +241,7 @@ export function createBowlFireworksView() {
         const burst = age - FIREWORKS.rise, size = shellOffset(index).size;
         if (burst < lifeOf(index)) count = drawStars(index, age, count, way);
         // The white-hot centre, brightest at the burst and gone in half a second.
-        const tinted = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][index % 2];
+        const tinted = isOpener(index) ? GOLD : COLOURS[index % COLOURS.length][0];
         if (burst < .55) putCore(place, [.55 + .45 * Math.min(1, tinted[0] * 2), .5 + .45 * Math.min(1, tinted[1] * 2), .4 + .45 * Math.min(1, tinted[2] * 2)], (4.5 + 3.5 * size) * (1 - burst / .55) ** .6, 1.5 * (1 - burst / .55) ** 2);
         // The smoke that stays: a few thin grey puffs round the burst, drifting and spreading, each lit by the next shell.
         const smokeAge = burst, smokeLife = FIREWORKS.smoke;
@@ -257,7 +259,7 @@ export function createBowlFireworksView() {
               if (nextAge > .6) continue;
               placeOf(next, camera, other);
               const near = 1 / (1 + ((other.x - centreOf.x) ** 2 + (other.y - centreOf.y) ** 2 + (other.z - centreOf.z) ** 2) / 1600);
-              const colour = COLOURS[next % COLOURS.length][next % 2], flash = Math.exp(-nextAge * 6) * near * 1.6;
+              const colour = COLOURS[next % COLOURS.length][0], flash = Math.exp(-nextAge * 6) * near * 1.6;
               lit = [lit[0] + colour[0] * flash, lit[1] + colour[1] * flash, lit[2] + colour[2] * flash];
             }
             const g = smoke.geometry.attributes, i = smokeCount++, fadeIn = Math.min(1, smokeAge / .5), fadeOut = Math.min(1, (smokeLife - smokeAge) / 1.8);

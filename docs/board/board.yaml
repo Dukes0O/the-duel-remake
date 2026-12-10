@@ -462,6 +462,17 @@ tasks:
     flag: "bowl-insane"
     details: "docs/board/cards/BOWL-SHOW-3-ROUND-3.md"
 
+  - id: BOWL-SHOW-3-ROUND-4
+    title: "Bowl: round 4 of the look judge's list (star colour, the missile's body and trail, a sooty fireball and smoke ball)"
+    owner: "claude-cloud"
+    lane: "ART"
+    size: "M"
+    status: "review"
+    needs: []
+    locks: []
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-SHOW-3-ROUND-4.md"
+
   - id: BOWL-TOUR
     title: "Bowl: nights 6 to 8, the tour (after the first release)"
     owner: "claude"

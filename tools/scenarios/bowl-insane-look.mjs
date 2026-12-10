@@ -2,6 +2,7 @@
 // floor, a car towed over the wall into the crowd, the missile's sight with a lock, the missile in flight, its burst
 // and the replay of the hit. The truck and the things are set where each picture needs them; the rules run as ever.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {page} from './bowl-night-pay.mjs';
 
 const dt = 1 / 120;
@@ -31,6 +32,16 @@ const picture = async (context, name) => {
   for (let i = 0; i < 4; i++) await context.evaluate(page.frame);
   await context.screenshot(name);
 };
+// Where a point in the world falls on the screen, for cutting an enlarged picture out of the sheet afterwards.
+const spots = {};
+const spot = async (context, name, world) => {
+  spots[name] = await context.evaluate(`(() => { const r = window.__render; r.camera.updateMatrixWorld(true);
+    const p = (${world}).project(r.camera); return [Math.round((p.x * .5 + .5) * innerWidth), Math.round((1 - (p.y * .5 + .5)) * innerHeight)]; })()`);
+  fs.mkdirSync('.evidence', {recursive: true});
+  fs.writeFileSync('.evidence/insane-look-spots.json', JSON.stringify(spots));
+};
+const objectAt = name => `(o => o.getWorldPosition(o.position.clone()))(window.__render.scene.getObjectByName('${name}'))`;
+const burstAt = rise => `(b => window.__render.camera.position.clone().set(b.x, b.y + ${rise}, b.z))(window.__qaApp.duel.state.bowlMissile.burst || window.__qaApp.duel.state.bowlMissile.last)`;
 const drawFrames = `(async () => { const app = window.__qaApp; app.start();
   for (let i = 0; i < 30; i++) await new Promise(resolve => requestAnimationFrame(resolve));
   app.stop(); return true; })()`;
@@ -90,6 +101,19 @@ export async function run(context) {
   await context.evaluate(place(left.s - 6, 0, left.s, left.lateral));
   await context.evaluate(drawFrames);
   await picture(context, 'insane-look-car-in-the-crowd');
+  fs.writeFileSync('.evidence/crowd-debug.json', JSON.stringify(await context.evaluate(`(() => { const u = window.__render.scene.getObjectByName('Bowl crowd').userData.uniforms, tow = window.__qaApp.duel.state.bowlTow;
+    return {things: u.uCrowdThings.value.map(v => v.toArray()), scatter: u.uCrowdScatter.value, truck: u.uCrowdTruck.value.toArray(), tow: Object.values(tow.things).map(t => ({x: t.x, z: t.z, s: t.s, lateral: t.lateral})), delivered: tow.delivered, phase: tow.phase, gates: window.__qaApp.duel.course.features.bowl.gates.map(g => g.s), length: window.__qaApp.duel.course.length,
+    cards: (c => { const seat = window.__render.scene.getObjectByName('Bowl crowd').geometry.attributes.crowdSeat, near = [3, 6, 10, 15].map(() => new Set()), counts = [0, 0, 0, 0];
+      for (let i = 0; i < seat.count; i += 4) { const d = Math.hypot(seat.getX(i) - c.x, seat.getY(i) - c.z); [3, 6, 10, 15].forEach((r, k) => { if (d < r) counts[k]++; }); } return counts; })(Object.values(tow.things)[0])}; })()`)));
+  await spot(context, 'car-gap', `(c => window.__render.camera.position.clone().set(c.x, window.__qaApp.duel.course.groundAt(c.s, c.lateral).y + 1, c.z))(Object.values(window.__qaApp.duel.state.bowlTow.things)[0])`);
+  // The same car moved along the stands, away from the pit gate's open cut and the ramp, so its own gap shows in an ordinary crowd.
+  await context.evaluate(`(() => { const duel = window.__qaApp.duel, course = duel.course, thing = Object.values(duel.state.bowlTow.things)[0];
+    const dy = thing.y - course.groundAt(thing.s, thing.lateral).y, s = 100, p = course.worldAt(s, thing.lateral);
+    Object.assign(thing, {x: p.x, z: p.z, s, y: course.groundAt(s, thing.lateral).y + dy}); return true; })()`);
+  await context.evaluate(place(94, 0, 100, 30));
+  await context.evaluate(drawFrames);
+  await picture(context, 'insane-look-car-gap-clear');
+  await spot(context, 'car-gap-clear', `(c => window.__render.camera.position.clone().set(c.x, c.y, c.z))(Object.values(window.__qaApp.duel.state.bowlTow.things)[0])`);
   await context.evaluate(place(ramp - 14, -4, ramp, 34));
   await context.evaluate(drawFrames);
   await picture(context, 'insane-look-ramp-used');
@@ -133,12 +157,19 @@ export async function run(context) {
   await picture(context, 'insane-look-missile-launch');
   await context.evaluate(liveUntil('(app.duel.state.bowlMissile.flight?.age ?? 9) > .26'));
   await picture(context, 'insane-look-missile-flying');
+  await spot(context, 'flying', objectAt('Bowl missile'));
   await context.evaluate(liveUntil('app.duel.state.bowlMissile.burst && app.duel.state.bowlNight.clock - app.duel.state.bowlMissile.burst.at > .08'));
   await picture(context, 'insane-look-burst');
   await context.evaluate(liveUntil("(o => o.visible && o.material.uniforms.uFade.value < .96)(window.__render.scene.getObjectByName('Bowl missile fireball 6'))"));
   await picture(context, 'insane-look-burst-largest');
+  await spot(context, 'fireball-02', burstAt(1.5));
+  await context.evaluate(liveUntil("(o => o.visible && o.material.uniforms.uFade.value < .62)(window.__render.scene.getObjectByName('Bowl missile fireball 6'))"));
+  await picture(context, 'insane-look-burst-later');
+  await spot(context, 'fireball-06', burstAt(2.2));
   await context.evaluate(liveUntil("!window.__render.scene.getObjectByName('Bowl missile fireball 5').visible"));
   await picture(context, 'insane-look-burst-smoke');
+  await spot(context, 'smoke', burstAt(4));
+  await spot(context, 'truck-smoke', burstAt(2.5));
   await context.evaluate(liveUntil('app.duel.state.bowlNight.replay?.elapsed > .5'));
   await picture(context, 'insane-look-replay');
   await context.evaluate(liveUntil('app.duel.state.bowlNight.replay && app.duel.state.bowlNight.replay.elapsed > app.duel.state.bowlNight.replay.length - .9'));

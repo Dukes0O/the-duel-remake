@@ -13,7 +13,7 @@ const TUBE_LIFT = .65, EASE_METRES = 10;
 // The round is drawn a good deal larger than a real one, so it reads from the chase camera.
 const ROUND_SCALE = 2.4;
 const TRAIL_SECONDS = 2, TRAIL_EVERY = .4;
-const BLOBS = 9, SMOKE_BLOBS = 5, SMOKE_SECONDS = 2.4, MUZZLE_SECONDS = .32, SPARKS = 80, SPARK_SECONDS = 1.1, FIRE_SECONDS = 1.05;
+const BLOBS = 9, SMOKE_BLOBS = 5, SMOKE_SECONDS = 2.4, MUZZLE_SECONDS = .2, SPARKS = 80, SPARK_SECONDS = 1.1, FIRE_SECONDS = 1.05;
 const unit = (index, k) => { const v = Math.sin(index * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 // A ring that always faces the viewer, with four ticks that close in with it.
@@ -57,20 +57,20 @@ function lump(name, smoke) {
         vec2 p=(vUv-.5)*2.0;
         float shape=noise(p*2.3+uSeed)*.55+noise(p*5.1+uSeed*1.7)*.33+noise(p*11.0+uSeed*2.3)*.12;
         float r=length(p)+(shape-.5)*.95;
-        float body=1.0-smoothstep(.45,.95,r);
-        float core=(1.0-smoothstep(.0,.8,r))*uHeat;
-        vec3 fire=mix(vec3(1.0,.24,.03),vec3(1.0,.6,.14),1.0-smoothstep(.15,.8,r));
-        fire=mix(fire,vec3(1.0,.95,.72),core);
-        fire=mix(fire,vec3(.3,.07,.03),(1.0-uHeat)*.75);
+        float body=1.0-smoothstep(mix(.45,.55,uSmoke),mix(.95,.98,uSmoke),r);
+        // Fire: sooty dark red at the ragged edge, deep orange through most of it, a yellow-white core that cools away.
+        vec3 fire=mix(vec3(.16,.04,.015),vec3(.92,.26,.03),1.0-smoothstep(.4,.88,r));
+        fire=mix(fire,vec3(1.0,.62,.1),1.0-smoothstep(.12,.5,r));
+        fire=mix(fire,vec3(1.0,.92,.62),(1.0-smoothstep(.0,.3,r))*uHeat);
+        fire*=mix(.5,1.0,uHeat);
         float lit=(1.0-smoothstep(-.9,.2,p.y))*uHeat;
-        vec3 black=mix(vec3(.06,.055,.05)+shape*.05,vec3(.55,.2,.05),lit);
-        float a=body*uFade*uCap;
+        vec3 black=mix(vec3(.045,.043,.042)+shape*.04,vec3(.4,.15,.04),lit*.5);
+        float a=min(1.0,body*uFade*uCap*mix(1.0,1.15,uSmoke));
         if(a<.01)discard;
-        gl_FragColor=vec4(mix(fire*2.0,black,uSmoke),a);
+        gl_FragColor=vec4(mix(fire,black,uSmoke),a);
         #include <colorspace_fragment>
       }`,
-    // Fire adds its light to the picture, so its core glows; smoke covers what is behind it.
-    transparent: true, depthWrite: false, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+    transparent: true, depthWrite: false,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
   mesh.name = name; mesh.visible = false; mesh.frustumCulled = false; mesh.renderOrder = 8;
@@ -100,9 +100,9 @@ function glow(colour, name, size = 0) {
 
 function body() {
   const group = new THREE.Group(); group.name = 'Bowl missile';
-  const steel = new THREE.MeshStandardMaterial({color: 0x6d6f6a, metalness: .55, roughness: .6, emissive: 0x141312});
-  const rust = new THREE.MeshStandardMaterial({color: 0x6e3f24, metalness: .3, roughness: .85, emissive: 0x120a05});
-  const dark = new THREE.MeshStandardMaterial({color: 0x24211e, metalness: .4, roughness: .8});
+  const steel = new THREE.MeshStandardMaterial({color: 0xc4c1b8, metalness: .35, roughness: .5, emissive: 0x4a4740});
+  const rust = new THREE.MeshStandardMaterial({color: 0x8a4a28, metalness: .3, roughness: .85, emissive: 0x2a1408});
+  const dark = new THREE.MeshStandardMaterial({color: 0xd4481c, metalness: .3, roughness: .6, emissive: 0x501606});
   const add = (geometry, material, y, turn = 0) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.y = y; mesh.rotation.y = turn; group.add(mesh); return mesh;
@@ -121,7 +121,7 @@ function body() {
         blending: THREE.AdditiveBlending, toneMapped: false}));
     cone.position.y = -.7 - length / 2; cone.userData.length = length; cone.rotation.x = Math.PI; group.add(cone); return cone;
   };
-  const flame = burn(.24, 2.7, 0xff8a2a, .95), core = burn(.12, 1.5, 0xfff2cf, 1);
+  const flame = burn(.17, 3.1, 0xff7a1e, .95), core = burn(.08, 1.7, 0xfff6dc, 1);
   flame.name = 'Bowl missile flame'; core.name = 'Bowl missile flame core';
   group.scale.setScalar(ROUND_SCALE);
   group.visible = false;
@@ -133,7 +133,7 @@ export function createBowlMissileView({puffs}) {
   const {group: missile, flame, core} = body(), ring = lockRing();
   const exhaust = glow(0xffa448, 'Bowl missile exhaust'), flash = glow(0xfff0c8, 'Bowl missile burst', 1);
   const muzzle = glow(0xffd9a0, 'Bowl missile muzzle flash');
-  const trail = createSmokeTrail({max: 220, seconds: TRAIL_SECONDS, width: [.4, 1.9], name: 'Bowl missile smoke trail'});
+  const trail = createSmokeTrail({max: 220, seconds: TRAIL_SECONDS, width: [.06, 1.15], name: 'Bowl missile smoke trail'});
   // The fireball is several lumps, each its own size, place and pace, so it is ragged and not a round ball.
   const blobs = Array.from({length: BLOBS}, (_, i) => {
     const mesh = lump(`Bowl missile fireball ${i}`, false);
@@ -162,7 +162,7 @@ export function createBowlMissileView({puffs}) {
     for (let i = 0; i < 20; i++) {
       const a = i * 2.39996, up = 3.5 + (i % 4) * 1.5, out = 1 + (i % 3) * .9;
       puffs.emit(at.copy(centre).setY(centre.y + (i % 4) * .35), {velocity: [Math.cos(a) * out, up, Math.sin(a) * out], life: 2.3 + (i % 3) * .5,
-        from: 1.3, to: 5.2 + (i % 3), alpha: i % 5 ? .8 : .85, color: i % 5 ? 0x1c1917 : 0x7a3a14, rise: 1.3});
+        from: 1.3, to: 5.2 + (i % 3), alpha: i % 5 ? .8 : .85, color: i % 5 ? 0x1c1917 : 0x2a2522, rise: 1.3});
     }
     // The ring of dirt, thrown flat from under the blast.
     at.copy(centre).setY(Math.max(.2, groundY));
@@ -192,10 +192,10 @@ export function createBowlMissileView({puffs}) {
       if (!mesh.visible) continue;
       const t = age / SMOKE_SECONDS;
       mesh.position.set(centre.x + ball.dx * 3.2 * (.4 + t), centre.y + 1.2 + ball.rise * age * (1 - .35 * t) + ball.size * 1.4 * Math.sqrt(t), centre.z + ball.dz * 3.2 * (.4 + t));
-      mesh.scale.setScalar(MISSILE_RULES.blast * ball.size * (1.8 + 3.2 * Math.sqrt(t)));
+      mesh.scale.setScalar(MISSILE_RULES.blast * ball.size * (2.0 + 3.6 * Math.sqrt(t)));
       const uniforms = mesh.material.uniforms;
       uniforms.uHeat.value = Math.max(0, 1 - age / .7);
-      uniforms.uFade.value = Math.min(1, age / .3) * .92 * (1 - t) ** 1.1;
+      uniforms.uFade.value = Math.min(1, age / .3) * .98 * (1 - t ** 2);
     }
   }
 
@@ -241,7 +241,7 @@ export function createBowlMissileView({puffs}) {
         missile.rotateY(travelled * .5);
         back.copy(at).addScaledVector(heading, -1.15 * ROUND_SCALE);
         exhaust.position.copy(back);
-        exhaust.scale.setScalar(3.8 + Math.sin(travelled * 5) * .5);
+        exhaust.scale.setScalar(1.7 + Math.sin(travelled * 5) * .3);
         // The flame is longest at the tube and settles as the round gets away.
         const surge = 1 + 1.1 * Math.max(0, 1 - muzzleAge / MUZZLE_SECONDS);
         flame.scale.set(1 + (surge - 1) * .5, (.85 + Math.abs(Math.sin(travelled * 3.1)) * .35) * surge, 1 + (surge - 1) * .5);
@@ -253,8 +253,9 @@ export function createBowlMissileView({puffs}) {
           lay.copy(back).addScaledVector(heading, -trailAt);
           trail.add(lay);
           // Round puffs of smoke along the same line, so the trail has body from every side and not only as a ribbon.
-          puffs.emit(lay, {velocity: [(unit(puffCount, 21) - .5) * 1.6, .3 + unit(puffCount, 22) * .7, (unit(puffCount++, 23) - .5) * 1.6],
-            life: 1.8, from: .5, to: 2.3, alpha: .5, color: 0xaaa397, rise: .3});
+          if (puffCount % 2 === 0) puffs.emit(lay, {velocity: [(unit(puffCount, 21) - .5) * 1.2, .2 + unit(puffCount, 22) * .5, (unit(puffCount, 23) - .5) * 1.2],
+            life: 1.6, from: .25, to: 1.1 + unit(puffCount, 24) * .6, alpha: .32, color: 0xb2ab9f, rise: .2});
+          puffCount++;
         }
       }
       flying = !!flight;
@@ -263,7 +264,7 @@ export function createBowlMissileView({puffs}) {
       muzzle.visible = !!flight && muzzleAge < MUZZLE_SECONDS;
       if (muzzle.visible) {
         muzzle.position.copy(at);
-        muzzle.scale.setScalar(7 * (1 - muzzleAge / MUZZLE_SECONDS) + 1.4);
+        muzzle.scale.setScalar(2.6 * (1 - muzzleAge / MUZZLE_SECONDS) + .8);
         muzzle.material.uniforms.uFade.value = 1 - muzzleAge / MUZZLE_SECONDS;
       }
       muzzleAge += dt;
@@ -272,10 +273,10 @@ export function createBowlMissileView({puffs}) {
       if (bang && bang.at !== seenBurst) { seenBurst = bang.at; explode(bang); }
       if (!bang) seenBurst = null;
       if (!rules) burstAge = 9;
-      flash.visible = burstAge < .16;
+      flash.visible = burstAge < .12;
       if (flash.visible) {
-        flash.scale.setScalar(MISSILE_RULES.blast * (1.6 + burstAge * 9));
-        flash.material.uniforms.uFade.value = 1 - burstAge / .16;
+        flash.scale.setScalar(MISSILE_RULES.blast * (.9 + burstAge * 6));
+        flash.material.uniforms.uFade.value = .7 * (1 - burstAge / .12);
       }
       stepFire();
       stepSparks();
@@ -296,8 +297,12 @@ export function createBowlMissileView({puffs}) {
       if (on) (state.opponents ?? []).forEach((actor, index) => {
         const mesh = trucks?.[index + 1];
         if (!mesh || !(actor.bowlSmoke > 0) || Math.random() >= dt * 44) return;
-        puffs.emit(at.copy(mesh.position).setY(mesh.position.y + 2.6), {velocity: [(Math.random() - .5) * 1.2, 3.2, (Math.random() - .5) * 1.2],
-          life: 3, from: 1, to: 4.6, alpha: .85, color: Math.random() < .12 ? 0x7a3a14 : 0x1f1c1a, rise: 1.2});
+        // Puffs of every size, thrown a little sideways and sooner or later, so the column is ragged and not a straight sheet.
+        const size = .6 + Math.random() * 1.2;
+        at.copy(mesh.position); at.x += (Math.random() - .5) * 1.6; at.y += 2.2 + Math.random(); at.z += (Math.random() - .5) * 1.6;
+        puffs.emit(at,
+          {velocity: [(Math.random() - .5) * 3, 2.4 + Math.random() * 2, (Math.random() - .5) * 3],
+          life: 2.4 + Math.random() * 1.3, from: size, to: size * (2.8 + Math.random() * 2), alpha: .6 + Math.random() * .3, color: Math.random() < .5 ? 0x1f1c1a : 0x383330, rise: 1 + Math.random()});
       });
     },
     dispose() {
