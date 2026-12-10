@@ -46,7 +46,7 @@ function jobField(kind, detail) {
       const cast = scene.getObjectByName('Wasteland story people');
       const bodies = cast?.children.filter(object => object.visible).map(object => object.name) ?? [];
       return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id => world.storyPeople.some(person => person.id === id)) &&
-        ['story-person-walker-6', 'story-person-wim'].every(name => bodies.includes(name)) &&
+        ['story-person-walker-6', 'story-person-bo'].every(name => bodies.includes(name)) &&
         bodies.filter(name => name === 'story-person-odessa').length === 2 &&
         scene.getObjectByName("Dot's bakery van")?.visible === true &&
         scene.getObjectByName('Bedding by the families')?.visible === true;

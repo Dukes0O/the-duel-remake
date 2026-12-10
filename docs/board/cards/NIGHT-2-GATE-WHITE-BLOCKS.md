@@ -12,3 +12,9 @@ Find which objects they are and who made them, then mend them so they read as wh
 look, or remove them if they are meant to be gone. Hand back a look sheet of the same view before and after, for the look
 judge. Checks: the suites that name the files changed, the guards and the build; the Night 2 scenes are run on the
 laptop by this line.
+
+## Added by the Director (10 December 2026, from the look judge)
+
+The same cream half-round blocks also lie in Day 4's queue (Miss Quill's round 1 picture,
+`.evidence/quill-day4/day-4-miss-quill-and-bo.png` on the People's motion line). Mend them there too, in the same way,
+with that view in the look sheet.

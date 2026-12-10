@@ -227,3 +227,9 @@ each child a real child of the age given, and the people of one batch told apart
 Every Part 1 choice stands: the start on 10 December, part by part as the Director's brief says; the chosen clothes and
 faces; the Night 2 registration; the front-first method; and the two Blender suites handed to the merge. The look judge
 passed Part 1 the same day.
+
+## Claude answers to part 2 (the Director, 10 December 2026)
+
+All four part 2 choices stand: the four people in order, their chosen faces, the common registration with heights left
+to the rebuild card, and the two Blender catalog suites handed to Claude at the merge. The look judge passed the batch
+(`c/look-verdicts` d23e18249; Imre 4, the others 5).
