@@ -1,30 +1,9 @@
 # NIGHT-2-GATE-WHITE-BLOCKS
 
-Status: ready to merge (checks below; the look judge's sheet is in `docs/board/looks/night-2-gate-salt/`)
-
-## What they were
-
-The cluster of cream-white blocks at Night 2's gate is the **salt blocks from the Walkers**, made in `src/world/night-2-look.js`
-(the group "Salt blocks from the Walkers", shown only in the story's `salt` step, which pays the 10 scrap for keeping watch).
-They were five plain `BoxGeometry` boxes in one flat cream (0xe3d9c8), so the gate lamps lit them far paler than the ground:
-five clean, pale cubes. They are meant to be there (the story names a stack of salt blocks by the gate), so they are mended,
-not removed.
-
-## What changed
-
-Only `src/world/night-2-look.js`. The five blocks keep their places and the group keeps its name and `walkState`, so the
-walking outlines and the story are untouched. Each is now a worn slab: a subdivided box whose corners and edges are moved by a
-fixed hash (the same corner moves the same way on every face, so the slab stays closed), a little tipped on the pile, with
-vertex colours that run dusty and darker at the foot, a warm grey-tan finish with no shine, and a dark skirt of spilled grains
-under the pile. No new files, textures, switches or libraries; nothing random at run time.
-
-## Look sheet (before and after, same views, night, gate lamps lit)
-
-`docs/board/looks/night-2-gate-salt/`: `before-` and `after-` (JPEG) of `gate-view` (the gate as the story people see it), `salt-8m`
-and `salt-3m`, made by the new scene `tools/scenarios/look-night-2-gate-salt.mjs` (run with the browser harness; it sets the
-`salt` prop on and places the first-person view). Before: five pale cubes that glow. After: grey-tan worn slabs that sit in the
-ground's own colours. The `gate-view` picture shows the town fence only, as the salt is out of that frame; the 8 m and 3 m
-views are the ones that show it.
+Status: ready to merge (checks below; the look judge's sheet is in `docs/board/looks/night-2-gate-salt/round-1.jpg`: one sheet, before on the top row and after below, of the gate as the
+story people see it (`gate-view`, the pile small beside the road), the pile at 8 m and at 3 m, made by the new scene
+`tools/scenarios/look-night-2-gate-salt.mjs` (run with the browser harness; it sets the `salt` prop on and places the
+first-person view). Before: five pale cubes that glow. After: grey-tan worn slabs in the ground's own colours.
 
 Not photographed: the people standing beside the pile (the scene shows no people, as the card's views were taken from the
 People's round 1 sheet on another lane).
