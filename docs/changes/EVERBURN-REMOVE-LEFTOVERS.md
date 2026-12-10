@@ -10,7 +10,7 @@ Card `docs/board/cards/EVERBURN-REMOVE-LEFTOVERS.md`, from the change note of RE
 
 **Removed:** `markEmberJob`, `markEmberRead`, `markEmberEnd` and `grantJobReward` (only tests called them; the reward ran only from `markEmberJob`). **Kept:** every reader of the marks, and the story writers `read`, `job` and `end`, so a save that holds the marks loads as before. Tests that need a save with marks build it through `tools/fixtures/ember-marks.mjs`.
 
-**Changed assertions (rule 18):** `test-ember-save` lost the reward checks (the flamethrower after job 3, Cinder after job 6, the loaned weapon, the future-career refusal): no code grants them any more. `test-night-walking` and `test-salt-shelter-walking` named the Hot Delivery job for the town gate's door and the salt lean-to; they now use Night 1's gate and stand the lean-to on the grid themselves, and check the same walking cells. `test-run-gas` and `test-field-battle` build their marked saves through the new fixture.
+**Changed assertions (rule 18):** `test-ember-save` lost the reward checks (the flamethrower after job 3, Cinder after job 6, the loaned weapon, the future-career refusal): no code grants them any more. `test-night-walking` and `test-salt-shelter-walking` named the Hot Delivery job for the town gate's door and the salt lean-to; they now use Night 1's gate and stand the lean-to on the grid themselves, and check the same walking cells. `test-run-gas` and `test-field-battle` build their marked saves through the new fixture. `test-ash-ember-hauler` lost its furnace-rider chase block (Hot Delivery's town setup spawned those riders and went with it; the vehicle, damage and seat checks stay). `test-scablands-map` lost the block that checked Hot Delivery's four authored ways and their list text (the ways were keyed on that job's id); the generic roads-and-straight-run checks stay.
 
 **Review:** one independent review (saves). See the end of this note.
 
@@ -201,3 +201,11 @@ Notes for the change note:
 - The new suite makes 1542 assertions (counted by the suite itself) and runs in about 4 seconds, with no browser and no saved progress.
 - `tools/test-scablands-scene.mjs` line 590 still draws the gas job's furnace sighting from `tools/fixtures/everburn-parts.mjs`. If that fixtures file is deleted later, that line needs the new suite's fixture or its own.
 - While this suite was written, other files under `src/` in the same worktree were being changed by another session (`world-hud.js`, `furnace-sightings.js`, `scablands-map.js`, `world-job.js` and others). This suite passed with those changes in place.
+
+## Checks and review (10 December 2026, with current integration merged)
+
+- Lane tier (smoke set, the four guards, near suites and the four new rule suites, `test-ember-save`, `test-run-gas`, `test-field-battle`): 212 passed, 0 failed. An earlier run failed `test-ash-ember-hauler` and `test-scablands-map` (checks of removed Hot Delivery behaviour, changed as listed above) and `test-repo-hygiene` (a board entry integration has since restored).
+- Scenes `open-roam`, `story-night-2`, `story-night-5`, `run-gas`, `story-day-3` and `town-opens`: 6 of 6 pass. The first run failed five of them: the scene's frame loop still set the removed furnace glass (`glassMaterial`). The line is gone. Neither the static name check nor the review caught it; the scenes did.
+- `npm run build` passes.
+- Independent review (touches saves): no defects in the kept readers or the removed branches. Harmless dead reads it listed are under "Left open".
+- Left open, beyond the list above: `worldJob.forgeFire` read in `src/render3d.js`, `pipeDeck?.onDeck` and `tinTownGateRequested` in `world-hud.js`, the `hotDelivery` option and `knowledge.hotDeliveryDangers` in `waysMarkup`, `drawGlassRing`, the unused `pipeDeckSpeed` import in `world-job.js`.
