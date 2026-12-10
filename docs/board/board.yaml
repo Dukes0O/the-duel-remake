@@ -967,7 +967,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ARCADE-HOLD-WALL-START"
     needs: []
     locks: []
     details: "docs/board/cards/ARCADE-HOLD-WALL-START.md"
