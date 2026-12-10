@@ -6,6 +6,10 @@ at full size in `look-1.jpg`, notes in `round-1-review.md`.
 The Director's request for a list of what would make Junk Giant fuller to play is answered at the end of the card,
 `docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md`, under "What would make Junk Giant much fuller to play".
 
+The Raider Run high-score oddity from the play-test (0 on a fresh go in a tab) is fixed in a round of its own, as
+asked, so Codex's Raider Run line starts on top of it: `cloud/ARCADE-STANDALONE-HIGH-SCORE`, note
+`docs/changes/ARCADE-STANDALONE-HIGH-SCORE.md`. The fix is in the kit only, and no Raider Run file changes.
+
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-CLIMB`, from `origin/integration/wasteland`
 7a5400b21, with integration d44b7f6e3 merged in. The card carries Kyle's notes from the play-test: the giant used only
 its left hand, climbed anywhere on a building's face and moved across it, no building fell in seven minutes, and
