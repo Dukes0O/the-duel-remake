@@ -975,7 +975,7 @@ If the Walkers need the extra heat, the line is: “The kiln stayed cold today. 
 
 ## 13. Night 1 in full: Carry it in
 
-*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices. The words as played are in `src/story/scenes/night-1.js`.*
+*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices, and read again on 10 December (`five-cold-nights-lines-review.md`). The words as played are in `src/story/scenes/night-1.js`.*
 
 This is the night that begins the ledger. Written on the recommendations of section 11 and under the rules of section
 2: bubbles, thoughts, and nothing shown that a person standing there would not know.
@@ -1165,7 +1165,8 @@ You carry the pot from the gate to the hearth on foot. Auntie Solder is standing
 
 The red lumps go into the hearth one at a time, and the count appears for the first time: EMBERS 5. Enough for 5 nights.
 
-> **Auntie Solder:** That's five embers. The hearth burns one every night, so by morning we'll have four.
+> **Auntie Solder:** That's five lumps still red, so we have five embers. The hearth burns one every night, so by
+> morning we'll have four left.
 >
 > **Auntie Solder:** *(if you carry a pie)* Is that one of Dot's pies? Sit down, then, and I'll finish baking it on
 > the hearth. You can stay.

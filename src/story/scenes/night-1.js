@@ -34,20 +34,20 @@ export const NIGHT_1_SCENES = {
     fixedQuestions: true,
     ...scene(
       cinder("This pot holds the last of the Everburn's fire, so please don't drop it."),
-      cinder("There are six lumps of fire in the pot. Tin Town's hearth has been cold for eleven days. Each lump you deliver keeps the town warm for another night."),
-      cinder('The embers lose heat the longer you take and the bumpier the road. Tin Town is about eight kilometres away by the East Road, so drive gently, but keep moving.')),
+      cinder("There are six lumps of fire in the pot, and Tin Town's hearth has been cold for eleven days. Every lump that is still red when you reach the town keeps its people warm for one more night."),
+      cinder('The lumps lose heat with every minute you take and with every bump in the road. Tin Town is about eight kilometres away by the East Road, so drive gently, but keep moving.')),
     questions: [
-      {id: 'east-question', words: "What's on the East Road?", lines: [cinder("Clinker guards the Girder Bridge and throws ash at anything that glows. If he sees your fire, two of his riders will follow you towards Tin Town.")]},
+      {id: 'east-question', words: "What's on the East Road?", lines: [cinder("Clinker works for Old Smoke, and he guards the Girder Bridge. He throws ash at anything that glows, and if he sees your fire, two of his riders will follow you towards Tin Town.")]},
       {id: 'wash-question', words: 'What is the Wash like?', lines: [cinder('The Wash is an old riverbed. Keep to the stones and hold a steady pace, or the soft sand can bog the car. An Ash scout on the rim will see your dust if you drive too fast.')]},
-      {id: 'boneyard-question', words: 'What about the Boneyard road?', lines: [cinder("The long road passes Dot's diner and the wrecks. Scavengers drag scrap across the road by the wrecks. Find the gap so they cannot reach the pot."), cinder('Dot does make very good pies, though.')]},
-      {id: 'dust-question', words: 'How do I keep the fire hot on the way?', lines: [cinder("Stop at a brazier. There is one at the Halfway Camp on the East Road and one at the Wash camp, each with a tin of kiln dust. You can stop again for more dust, but it won't relight a grey lump.")]},
-      {id: 'smoke-question', words: 'Why would Old Smoke stop me?', lines: [cinder("Old Smoke thinks every fire belongs to him. He would rather let a whole town go cold than let a fire burn that he doesn't own.")]},
+      {id: 'boneyard-question', words: 'What about the Boneyard road?', lines: [cinder("The long road passes Dot's diner and then a field of wrecks, where scavengers drag scrap across the road to stop cars. Drive through the gap they leave and keep moving, so that they can't reach the pot."), cinder('Dot does make very good pies, though.')]},
+      {id: 'dust-question', words: 'How do I keep the fire hot on the way?', lines: [cinder("Stop at a brazier and feed the pot a scoop of kiln dust, which keeps the fire hot for longer. There is a brazier at the Halfway Camp on the East Road and another at the Wash camp. You can stop again for more dust, but dust can't relight a lump that has already gone grey.")]},
+      {id: 'smoke-question', words: 'Why would Old Smoke stop me?', lines: [cinder("Old Smoke leads the Ash Men, and he thinks every fire belongs to him. He would rather let a whole town go cold than let a fire burn that he doesn't own.")]},
     ],
-    thoughts: ['Six lumps means six nights of fire for Tin Town, if I get them all there hot.', "Clinker guards the fast road. I can keep the dust down in the Wash. If I pass Dot's diner, I'll watch for the gap through the wrecks."],
+    thoughts: ['Six lumps means six nights of fire for Tin Town, if I get them all there hot.', 'Every road has its own danger: Clinker on the bridge, soft sand and a scout in the Wash, and scavengers among the wrecks on the long road.'],
     choices: [
       choice('east', 'Take the East Road over the Girder Bridge', 'Clinker will see my car on the bridge, and he will remember it.',
         'The Ash Men guard the bridge and may follow you as far as Tin Town.'),
-      choice('wash', 'Go through the Wash', 'I can keep to the stones and drive steadily so the scout does not see a plume.',
+      choice('wash', 'Go through the Wash', "If I keep to the stones and drive steadily, the scout won't see any dust from my car.",
         'Soft sand can bog the car, and the scout on the rim can see dust.'),
       choice('boneyard', "Take the Boneyard road, past the South Ford and Dot's diner", "I'll watch for the gap through the wrecks.",
         'Scavengers block part of the road so they can reach the pot.'),
@@ -72,7 +72,7 @@ export const NIGHT_1_SCENES = {
   'promise-dot': scene(dot("Lots of people have made me promises. We'll see if you keep yours.")),
   'pass-dot': scene(dot("I understand. Tin Town comes first, and I would do the same. Be careful at the ford.")),
   reserve: scene(cinder("I kept one lump back for a time like this. Take it, and don't tell Auntie Solder.")),
-  'last-ember': scene(auntie("That's our last ember. I'm keeping it right here in the hearth.")),
+  'last-ember': scene(auntie("The Ash Men put the gate lamp out. I can't light it again tonight, because our last ember has to stay here in the hearth.")),
   hearth: scene(auntie("We've had no fire for eleven days. This soup has been cold the whole time, and I've kept stirring it anyway."),
     line('cinder', "That's Moss beside the hearth. He looks after Big Bess, our tanker.", {radio: true}),
     line('cinder', 'Tip the lumps into the hearth gently, and count them as they go in.', {radio: true})),
@@ -83,15 +83,15 @@ export const NIGHT_1_SCENES = {
   walkers: {thoughts: ["About a dozen people are out there with carts and no fire. I wonder where they're going."]},
 };
 export function night1Arrival(count, reserve = false) {
-  if (reserve) return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}.`));
-  return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
+  if (reserve) return scene(auntie("That's the only lump in the pot, so we have one ember, and the hearth will burn it tonight."));
+  return scene(auntie(`That's ${countWord(count)} ${count === 1 ? 'lump' : 'lumps'} still red, so we have ${countWord(count)} ${count === 1 ? 'ember' : 'embers'}. The hearth burns one every night, so by morning we'll have ${count > 1 ? countWord(count - 1) + ' left' : 'none left'}.`));
 }
 export function night1Closing(count, {held, reserve, carried} = {}) {
   const lines = [];
   if (carried === true)
-    lines.push(auntie('Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'));
+    lines.push(auntie('Lie still. Our people carried you in from the gate. The lamp is still burning, because you knocked down the man who came to smother it before you fell.'));
   if (carried === false)
-    lines.push(auntie('Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'));
+    lines.push(auntie("Lie still. Our people carried you in from the gate. Nobody was left to guard the lamp, so the Ash Men put it out, and we'll light it again tomorrow."));
   if (held === true)
     lines.push(auntie('You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'));
   if (held === false) {

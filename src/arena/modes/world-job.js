@@ -2593,7 +2593,7 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.scoopTime = 0;
   world.job.stepState.scoopBrazier = null;
   syncJobCarSolids(world);
-  duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
+  duel._callout(byBridge ? 'You are back on the bridge, and the pot is safe.' : 'You are back on the road, and the pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
   return true;
