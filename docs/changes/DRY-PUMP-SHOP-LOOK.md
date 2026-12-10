@@ -1,6 +1,6 @@
 # DRY-PUMP-SHOP-LOOK: the shoe shop around the valve, no longer toy blocks
 
-Status: waiting on the look judge
+Status: ready to merge
 
 Built by Claude (the people's motion line), 9 December 2026, on `lane/DRY-PUMP-SHOP-LOOK`. Cut from
 `lane/PEOPLE-CARRY-VALVE-LAMP` while batch 18 was unpublished; current integration (batch 18) is now merged in.
@@ -46,4 +46,4 @@ limits.
 
 ## What is left
 
-- The look judge's score. This note says "ready to merge" only once Argus passes it.
+- Nothing. Argus passed round 2 (b1b571b8a), so the card closes.
