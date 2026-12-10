@@ -76,10 +76,11 @@ function atGateOffer(walking = false) {
 }
 
 // NIGHT-5-ROADS: Moss talks the East Road. Each line is one whole sentence with one job (Kyle's rule for spoken lines).
-export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ridersLineId: 'night-5-road-riders-on-bess',
+export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', behindAgainLineId: 'night-5-road-behind-again', ridersLineId: 'night-5-road-riders-on-bess',
   ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
 export const ROAD_WATCH_CAPTIONS = Object.freeze({
   [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
+  [ROAD_WATCH.behindAgainLineId]: 'Moss: You are a long way ahead of Bess, so turn round and go back to her.',
   [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
   [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
 });
