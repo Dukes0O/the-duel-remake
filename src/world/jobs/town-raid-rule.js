@@ -37,11 +37,11 @@ const theNearest = (point, places) => places.reduce((best, place) =>
 const litLamps = (step, state) => step.places.filter(lamp => state.lamps[lamp.id]);
 const hearthLit = state => state.hearthSmothered !== true;
 const lastAid = {
-  'boy-pump': {speaker: "Clinker's boy", text: 'You asked me. So I fetched a brand and put the pump lamp back.'},
+  'boy-pump': {speaker: "Clinker's boy", text: 'You asked me questions at the gate, and nobody at home ever asks me anything. So I fetched a brand and lit the pump lamp again.'},
   'boy-gate': {speaker: 'Auntie Solder', text: "The boy's opened the west gate from the inside."},
-  'dace-lamp': {speaker: 'Dace', text: 'I have a brand. I can put this lamp back.'},
-  'last-favour': {speaker: 'Rell', text: 'That pays what we owe you. We came through the west side.'},
-  'families-fence': {speaker: 'Auntie Solder', text: 'Six people with pans and poles. Look at him go.'},
+  'dace-lamp': {speaker: 'Dace', text: "I've got a brand, so I'll light this lamp again."},
+  'last-favour': {speaker: 'Rell', text: 'We came in through the west side, behind the raiders. That pays what we owe you.'},
+  'families-fence': {speaker: 'Auntie Solder', text: 'That raider has just met six people with pans and poles. Look at him go!'},
 };
 const aided = (id, place, cue) => ({...say(lastAid[id], place, cue), id});
 

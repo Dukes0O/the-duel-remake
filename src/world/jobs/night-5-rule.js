@@ -3,7 +3,7 @@ import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 
 export const LONG_COLD_HEAT = 2;
-export const LONG_COLD_LINE = 'The Long Cold burns two.';
+export const LONG_COLD_LINE = 'Tonight the Long Cold burns two embers.';
 export const NIGHT_5_QUESTIONS = ['smoke-knows', 'believe-the-boy', 'what-would-clinker-do', 'who-told-you'];
 const gateChoices = ['give-boy-ember', 'carry-clinker-ember', 'invite-boy', 'send-boy-home'];
 const stock = by => ({type: 'stock', stock: 'embers', by});

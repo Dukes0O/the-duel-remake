@@ -1509,7 +1509,7 @@ Friendly, the Deck Folk Sworn, the school with fire for one night only, the rule
 
 ### Scene 1. The hearth, at dusk
 
-The count is on the screen: EMBERS 2. And under it, for this night only: The Long Cold burns two.
+The count is on the screen: EMBERS 2. And under it, for this night only: Tonight the Long Cold burns two embers.
 
 > **Cinder:** Tonight the hearth needs two embers to stay alight, because the cold is that hard. If we put both in,
 > we'll still have a fire at dawn, but the store will be empty.
@@ -1643,10 +1643,10 @@ Then he says your own story back to you. Each line is spoken only if its choice 
   very nicely.
 - **Old Smoke:** You sent a salt boy off into the dark, and he came to me. He's good with a sack of ash, so thank you
   for him.
-- **Old Smoke:** Fire for Tin Town. That's my rule too, only your furnace is smaller.
-- **Old Smoke:** Fire for work. So you sell your fire, then. I understand selling.
-- **Old Smoke:** Fire for anyone. *(A long time passes.)* I didn't think anybody really did that. I thought it was
-  just something people said.
+- **Old Smoke:** Your rule is fire for Tin Town. That's my rule too, only your furnace is smaller.
+- **Old Smoke:** Your rule is fire for work, so you sell your fire. I understand selling.
+- **Old Smoke:** Your rule is fire for anyone. *(A long time passes.)* I didn't think anybody really did that. I thought it was
+  only something people said.
 
 And then the one thing he asks.
 
@@ -1728,9 +1728,9 @@ sitting on the step of it. Nobody is badly hurt.
 
 | | You do | What it means |
 | --- | --- | --- |
-| a | Bank it into Tin Town's kiln | The store is full for a month. His people are cold tonight, and tomorrow they are the queue at your gate |
-| b | Leave it lit, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
-| c | Put it out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
+| a | Take his fire home, and bank it in Tin Town's kiln | The store is full for a month. His people are cold tonight, and tomorrow they are the queue at your gate |
+| b | Leave his fire burning, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
+| c | Put his fire out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
 
 This choice is a mark, and it is the first thing the next act reads. It changes which ending is reached only when the
 hearth is lost that night: banked in the kiln, the fire makes it a cold night (ending 5) instead of the cold town.

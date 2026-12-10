@@ -133,7 +133,7 @@ const NIGHT_5 = {
   firstScene: {name: 'Tin Town’s hearth', position: {x: 6027.25, z: 7.375}, mapMarker: true, enter: true},
   nextUp: 'Meet Cinder and Auntie Solder at the hearth for The Long Cold.',
   opening: 'hearth',
-  hearthLine: 'Go to the hearth. The Long Cold burns two.',
+  hearthLine: 'Go to the hearth. Tonight the Long Cold burns two embers.',
   buildJob: (seed, context) => context.night5FromProfile(seed, context.profile, context.ownerId),
   restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile, context.ownerId),
   settle: (profile, chapter, {settleNight5, pay, ownerId}) => settleNight5(profile, chapter, {pay, ownerId}),
