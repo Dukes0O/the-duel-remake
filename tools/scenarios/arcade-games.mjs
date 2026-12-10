@@ -90,8 +90,21 @@ export async function run(context) {
     await context.navigate('/tools/arcade-check.html?game=' + game.id);
     await wait(() => window.__arcadeCabinet?.phase() === 'start', game.id + ': the start screen', 20000);
     // Starts: `ready` within five seconds of Space, with no click.
+    // The press goes to a window that has the keyboard. Chrome can drop a key sent to a window that has only just opened:
+    // when the page never heard the key go down (and only then), a player would press again, so the scene does too, within
+    // the same five seconds. A key the page heard and the launcher ignored is never pressed again: that is a real fault.
+    await wait(() => document.hasFocus(), game.id + ': the window has the keyboard', 10000);
     const opened = Date.now();
     await tap('Space');
+    row.startPresses = 1;
+    for (let again = 0; again < 3; again++) {
+      await sleep(500);
+      const stood = await read(() => ({phase: window.__arcadeCabinet.phase(),
+        heard: window.__arcadeCabinet.keys.some(([type, code]) => type === 'keydown' && code === 'Space')}));
+      if (stood.phase !== 'start' || stood.heard) break;
+      await tap('Space');
+      row.startPresses++;
+    }
     try {
       await wait(() => window.__arcadeCabinet.said.some(item => item.arcade === 'ready') &&
         window.__arcadeCabinet.phase() === 'play', game.id + ' says ready', 5000);
@@ -101,7 +114,7 @@ export async function run(context) {
         const record = window.__arcadeCabinet, frame = record.frame();
         return {phase: record.phase(), frame: frame ? {src: frame.getAttribute('src'), state: frame.contentDocument?.readyState,
           frames: frame.contentWindow.__arcadeCheck?.frames.length} : null, said: record.said.map(item => item.arcade),
-          focused: document.hasFocus(), visible: document.visibilityState};
+          focused: document.hasFocus(), visible: document.visibilityState, keys: record.keys, now: Math.round(performance.now())};
       });
       throw Error(error.message + ' ' + JSON.stringify(stood));
     }

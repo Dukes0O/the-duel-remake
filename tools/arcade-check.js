@@ -9,7 +9,7 @@ import {arcadeGame} from '../arcade/registry.js';
 const stage = document.querySelector('#stage');
 const rows = new Map();
 const storage = {getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, String(value))};
-const record = window.__arcadeCabinet = {said: [], done: [], storage: rows};
+const record = window.__arcadeCabinet = {said: [], done: [], storage: rows, keys: []};
 // Heard before the launcher hears it: the launcher puts the game away as soon as it hears `over`.
 window.addEventListener('message', event => {
   const data = event.data;
@@ -19,7 +19,11 @@ window.addEventListener('message', event => {
 const launcher = mountCabinetScreen(stage, {storage, done: index => { record.done.push(index); return true; }});
 const game = arcadeGame(new URLSearchParams(location.search).get('game'));
 // As the talk view does in the game: the launcher takes every key first.
-for (const type of ['keydown', 'keyup']) window.addEventListener(type, event => launcher.key(event), true);
+// Every key this page heard, for the scene: a start that times out can then tell a key that never arrived from one the launcher ignored.
+for (const type of ['keydown', 'keyup']) window.addEventListener(type, event => {
+  record.keys.push([type, event.code, Math.round(performance.now())]);
+  launcher.key(event);
+}, true);
 let go = 0;
 // A go of the game: the start screen, with the initials TST and a fixed seed.
 record.start = () => {
