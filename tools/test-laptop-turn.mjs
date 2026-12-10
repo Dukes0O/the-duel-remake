@@ -178,16 +178,18 @@ try {
   assert.equal(readState(file).turns.some(turn => turn.who === 't'), false);
   delete process.env.LAPTOP_TURN_HELD;
 
-  // The Director's commands: refused without --director, and from a lane folder (a Claude worktree, a lane/ or codex/ branch).
+  // The Director's commands: refused without --director, and from a lane folder (.lanes, or a lane/, codex/ or cloud/ branch).
   reset();
   await assert.rejects(director('standing', ['0'], {...world(), flags: [], cwd: dir, branch: () => 'integration/wasteland'}), /add --director/);
   for (const [cwd, branch, pattern] of [
-    ['C:/Users/kyleb/dev/the-duel-remake/.claude/worktrees/x', () => 'integration/wasteland', /a Claude worktree/],
-    ['C:\\Users\\kyleb\\dev\\the-duel-remake\\.claude\\worktrees\\x', () => '', /a Claude worktree/],
+    ['C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/card', () => 'integration/wasteland', /under the integration folder's \.lanes/],
+    ['C:/Users/KYLEB/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/other', () => '', /lanes/],
+    [dir, () => 'cloud/session', /branch cloud\/session/],
     [dir, () => 'lane/CARD', /branch lane\/CARD/], [dir, () => 'codex/card', /branch codex\/card/]]) {
     await assert.rejects(director('close', ['10:00', '11:00', 'call'], {...world(), flags: ['--director'], cwd, branch}), pattern);
   }
   assert.equal(laneFolder(dir, () => 'integration/wasteland'), null);
+  assert.equal(laneFolder('C:/Users/kyleb/dev/the-duel-remake/.claude/worktrees/night-one-character-issues-c2169d', () => 'c/night-rules'), null, "the Director's own folder is under .claude/worktrees and is allowed");
   assert.equal(readState(file).closed.length, 0, 'a refused command changes nothing');
   // Each Director command works from the Director's own folder; open removes a window.
   assert.match(await boss('close', '09:00', '09:30', 'hold'), /closed \[1\] 09:00 to 09:30/);

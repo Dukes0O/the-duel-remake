@@ -15,7 +15,7 @@
 //   node tools/laptop-turn.mjs wait <who> --booking <n>                    wait for an approved booking's time and take it
 //   node tools/laptop-turn.mjs release <who>
 //   node tools/laptop-turn.mjs status                                      turns, running count, next closed windows, open requests
-//   The Director only (needs --director and a folder that is not a lane): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> |
+//   The Director only (needs --director and a folder that is not a lane: not under .lanes, not on a lane/, codex/ or cloud/ branch): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> |
 //   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
@@ -263,12 +263,13 @@ export function describe(result) {
 }
 
 // ---- the Director's commands ------------------------------------------------------------------------------------------------------
-// A lane folder is a Claude worktree, or a folder on a branch named lane/... or codex/... : the Director's commands are refused there.
+// A lane folder is one under the integration folder's .lanes, or one on a branch named lane/..., codex/... or cloud/... : the Director's
+// commands are refused there. Every Claude line's folder is under .claudeworktrees (the Director's too), so that path proves nothing.
 export function laneFolder(cwd = process.cwd(), branch = () => { try { return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim(); } catch { return ''; } }) {
   const path = resolve(cwd).replaceAll('\\', '/').toLowerCase();
-  if (path.includes('/.claude/worktrees/')) return `${cwd} is a lane folder (a Claude worktree)`;
+  if (path.includes('/.lanes/')) return `${cwd} is a lane folder (under the integration folder's .lanes)`;
   const name = branch();
-  if (/^(lane|codex)\//.test(name)) return `${cwd} is a lane folder (branch ${name})`;
+  if (/^(lane|codex|cloud)\//.test(name)) return `${cwd} is a lane folder (branch ${name})`;
   return null;
 }
 

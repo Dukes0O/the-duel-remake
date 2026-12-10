@@ -318,7 +318,8 @@ December 2026): no session books the laptop for itself.
 - `status` shows who holds what, the next closed windows and the open requests. A turn whose process is gone, or held past its minutes
   plus 15, is freed with a note. The closed windows (Kyle's video calls, the night check, any hold) and the Director's commands
   (`close`, `open`, `approve`, `refuse`, `assign`, `standing`) are the Director's alone: they need `--director` and are refused from a
-  lane folder (a Claude worktree, or a `lane/` or `codex/` branch).
+  lane folder (under the integration folder's `.lanes`, or on a
+  `lane/`, `codex/` or `cloud/` branch).
 - The tools that start heavy work take a turn themselves: `run-tests.mjs` (a lane tier or a few suites is an ordinary turn; a full tier
   needs `--booking <n>`), `run-browser-scenarios.mjs` (a browser turn; `--timing-only` is alone, so it needs `--booking <n>`),
   `hand-drive.mjs start` (a sitting: `--booking <n>`, held until `stop`) and `full-check.mjs` (the night check takes its own window and is
