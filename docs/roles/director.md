@@ -12,6 +12,12 @@
 - When a staff session rotates, write its title into the roster and its id into `line-watch.mjs` and the session
   keeper's task.
 - Run the weekly review.
+- Keep the laptop's schedule (Kyle, 10 December 2026): close Kyle's video calls from his calendars (busy times only,
+  never titles), approve or assign every long or alone turn, and decide when the full check, the browser scenes and
+  the wider suites run: a full check after every two or three nights of building and before a release, never into a
+  call.
+- Answer "can it be won?" and "is it fair on Medium?" with a simulation driver first; a hand drive judges feel and
+  looks.
 
 **Never.**
 - Judge a look sheet.

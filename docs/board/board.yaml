@@ -770,7 +770,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line People photographs, on branch codex/PEOPLE-PHOTOS-REST"
     needs: []
     locks: ["people-photos"]
     details: "docs/board/cards/PEOPLE-PHOTOS-REST.md"
@@ -1110,7 +1111,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Show Night challenge, on branch codex/SHOW-NIGHT-CHALLENGE-BOUT"
     needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
     flag: "show-night-challenge"
@@ -1199,7 +1201,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
     needs: []
     locks: []
     details: "docs/board/cards/RADIO-WANTS.md"
