@@ -30,6 +30,7 @@ import {GROUND_AREAS,riverDepthAt} from './scablands-regions.js';
 import {createDigFx} from './dig-fx.js';
 import {registerSceneSystem} from '../scene-systems.js';
 import {OLD_SMOKE,furnaceGlowingDoor} from './jobs/old-smoke.js';
+import {BIG_MACHINE_BOXES} from './jobs/job-bodies.js';
 import {furnaceSighting} from './jobs/furnace-sightings.js';
 import {BED_MIST, bedMistCorners, BRIDGE_ASH, bridgeAshFall} from './jobs/ember-rule.js';
 import {createMistMaterial, createMistGeometry, createAshFall} from './ember-ways-look.js';
@@ -425,11 +426,9 @@ export function arrangeWrecks(full,model,place,placeGround){
 const BESS_WHEEL=Object.freeze({name:/^Big Bess wheel \d (left|right)$/,radius:.555});
 const FURNACE_WHEEL=Object.freeze({name:/^Furnace wheel \d (left|right)$/,radius:85*3.2/404});
 // The two big machines as boxes in their rig's own metres (+z is the way they face, +x their left), read from the models' own extents (the
-// furnace is drawn 1.5 times its stored size). Only the camera reads them: it keeps out of the boxes (src/world-job-camera.js).
-export const BIG_MACHINE_BOXES=Object.freeze({
-  'old-smoke-furnace':Object.freeze({halfX:2.12,minZ:-4.22,maxZ:6.18,height:5.06}),
-  'big-bess':Object.freeze({halfX:1.4,minZ:-4.1,maxZ:4.02,height:3.4}),
-});
+// furnace is drawn 1.5 times its stored size). The camera keeps out of the boxes (src/world-job-camera.js) and the car is stopped by them
+// (src/world/jobs/job-bodies.js, where they now live).
+export {BIG_MACHINE_BOXES};
 const wheelsOf=(model,kind)=>{const found=[];model.traverse(node=>{if(kind.name.test(plainName(node.name)))found.push(node);});return found;};
 const spinWheels=(wheels,turn)=>{for(const wheel of wheels)wheel.rotation.x=(wheel.rotation.x+turn)%(Math.PI*2);};
 
