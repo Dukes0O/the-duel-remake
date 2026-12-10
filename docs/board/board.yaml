@@ -1247,29 +1247,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
-  - id: FACTORY-STATUS-FEED
-    title: "The factory's status in Kyle's Command Center: a plain script prints the staff, lines, merge queue and what waits for Kyle, and Command Center shows it"
-    owner: "claude"
-    model: "sonnet"
-    lane: "TOOLS"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/FACTORY-STATUS-FEED"
-    needs: []
-    locks: []
-    details: "docs/board/cards/FACTORY-STATUS-FEED.md"
-  - id: RADIO-RAID-MATCHES-DEFENCE
-    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
-
   - id: RADIO-HOME-TIMBER
     title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
     owner: "claude-cloud"
