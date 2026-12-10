@@ -2,7 +2,7 @@
 
 Claude (the people's motion line), 9 December 2026. The look judge gives the verdict.
 
-`builders-before-after.jpg`: Rook (behind the tin sheets) and Wren (hammering) at the start of their path on Home
+`round-1.jpg`: Rook (behind the tin sheets) and Wren (hammering) at the start of their path on Home
 Ground, from 3.65 m up and about 4 m away, which is the game's inspection camera at the chase height, with the game's
 lights. Top row: before the card (props placed at the wrist bones). Bottom row: after (placed from the palms). Four
 moments of the hammer stroke in each row (stroke times 0, 0.4, 1.0 and 1.4 s). The builders' crew rows were set by
@@ -16,3 +16,7 @@ from above. A look at the stroke's top, with the hammer raised, is in the third 
 
 Measured: `tools/test-people-motion.mjs` holds each grip to 3 cm. Wrist placement failed it (sheet 6.5 cm, hammer 10.9
 cm); palm placement passes (0.7 cm and 1.6 cm).
+
+## Look judge's verdict (round 1, hands)
+
+Look judge, 9 December 2026: In the after row, Wren's fists close on the hammer handle at all four moments, and Rook's sheet edge lies between his hands (4/5), which agrees with the new grip test (0.7 and 1.6 cm against the 3 cm limit, where the old placement failed at 6.5 and 10.9 cm). Merge, and the card closes. A separate finding, in both rows and so not caused by this change: the builders' legs look stretched from above, with one limb reaching about a body's length from the hip. The scene set the builders' rows by hand, so the people's motion line will first measure hip-to-ankle in the scene and take a picture on the game's own path. It becomes a card only if the game shows it too.

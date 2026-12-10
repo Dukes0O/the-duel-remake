@@ -961,20 +961,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
 
-  # Found on PEOPLE-MOTION-CREW's sheet, 8 December 2026: the run shows each boot's sole, drawn black.
-  - id: CREW-BOOT-SOLES
-    title: "The crew's boot soles in worn dark rubber, not black, now that the run shows them on every step"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/CREW-BOOT-SOLES"
-    needs: []
-    locks: ["crew-rig"]
-    details: "docs/board/cards/CREW-BOOT-SOLES.md"
-
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
@@ -994,23 +980,9 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: ["CREW-BOOT-SOLES"]
+    needs: []
     locks: ["crew-rig"]
     details: "docs/board/cards/ASH-BOOT-SOLES.md"
-
-  # Left by PEOPLE-MOTION-STORY, 8 December 2026.
-  - id: PEOPLE-MOTION-HOME-SHEET
-    title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-MOTION-HOME-SHEET"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
 
   # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
   # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
