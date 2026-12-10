@@ -333,7 +333,7 @@ for (const [index, raid] of step.gasRaids.entries()) {
   const said = setOut.requests.filter(request => request.type === 'say').map(request => request.lineId);
   const dx = raid.place.position.x - truck.position.x, dz = raid.place.position.z - truck.position.z;
   assert.deepEqual(said, [`gas.raid.${Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : (dz > 0 ? 'south' : 'north')}`]);
-  assert.ok(GAS_RAID_LINES[said[0]].startsWith('Moss: Riders, coming in from the '));
+  assert.ok(GAS_RAID_LINES[said[0]].startsWith('Moss: Riders are coming in from the '));
   const again = raidTick(raid.share);
   assert.equal(again.events.length, 0, 'Each horn sounds once.');
   assert.equal(again.requests.filter(request => request.type === 'say').length, 0, 'And Moss says it once.');
@@ -416,7 +416,7 @@ const flashed = gasLoadFlash(step, {gas: 100, holes: 1}, flameView, truck, .1);
 assert.equal(flashed.state.gas, 85);
 assert.deepEqual(flashed.events, [{type: 'gasFlash', actorId: step.actorId}]);
 assert.deepEqual(flashed.requests, [{type: 'say', lineId: 'gas.flash'}]);
-assert.equal(GAS_FLASH_LINE, "Moss: Not near the tank when she's weeping!");
+assert.equal(GAS_FLASH_LINE, "Moss: Don't use the flamer near the tank while she's leaking! You just burned off some of our gas.");
 assert.equal(definition.captions['gas.flash'], GAS_FLASH_LINE);
 assert.equal(gasLoadFlash(step, flashed.state, flameView, truck, 1.99).state.gas, 85);
 const flashAgain = gasLoadFlash(step, flashed.state, flameView, truck, 2);

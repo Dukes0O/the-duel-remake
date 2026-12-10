@@ -403,7 +403,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
       'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
-      'day-3-recovered': 'Moss: Back on the road behind Bess.',
+      'day-3-recovered': "Moss: You're back on the road, just behind Bess.",
     },
     steps: [
       talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',

@@ -607,9 +607,9 @@ An apprentice can also be sent with Bess on a run, as the feuds and runs design 
 
 | | You do | The price |
 | --- | --- | --- |
-| a | Go to him now | You leave what you were doing. If that was a gas run, Moss takes Bess on alone, and she comes home with more holes |
-| b | Send friends | Only if somebody owes you. The Walkers go by the footpaths. It spends what they owed |
-| c | "Cut your way out through the far side." | He has made one cut in his life. Luck, weighted by how well you taught him |
+| a | "Hold on. I'm coming to the tunnel now." | You leave what you were doing. If that was a gas run, Moss takes Bess on alone, and she comes home with more holes |
+| b | "Stay where you are. I'll send the Walkers to you by the footpaths." | Only if somebody owes you. The Walkers go by the footpaths. It spends what they owed |
+| c | "Start the machine again, and cut your way out through the far side." | He has made one cut in his life. Luck, weighted by how well you taught him |
 
 If it goes badly, nobody dies. The apprentice is taken to the Ash Men's camp, and the machine as well. Getting both
 back is tomorrow's outing, and tomorrow is a day you needed for something else.
@@ -753,10 +753,10 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 
 | | The way | What you know before you choose |
 | --- | --- | --- |
-| 1 | The Girder Bridge | Short. The Ash Men's ground. A toll or a fight |
-| 2 | The long road, by the ships | Long. There will be riders. Somebody lives on those ships |
-| 3 | The South Ford, by night | Only with the Walkers. No riders at the ford. Bess will weep gas the whole way |
-| 4 | Under the mesa | No run today. Embers 2 to 1 tonight and none baked. A road under the Ash Men from tomorrow, for good |
+| 1 | The Girder Bridge | This is the short road, but it crosses the Ash Men's ground, and they will want a toll or a fight. |
+| 2 | The long road, by the ships | This is the long road. There will be riders on it, and somebody lives on the ships beside it. |
+| 3 | The South Ford, by night | The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground. |
+| 4 | Under the mesa | Bess makes no gas run today. You start cutting a tunnel instead, and when it is finished it is a road under the Ash Men for good. (Kept out of the words: embers 2 to 1 tonight, and none baked.) |
 
 ### Leaving the well: the scout
 
@@ -802,9 +802,9 @@ two banks, men on the girders above with sacks, and Clinker standing in the midd
 
 | | You do | What happens | Later |
 | --- | --- | --- | --- |
-| a | Pay. Cinder hands down the pot | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
-| b | Refuse, and fight Bess across | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
-| c | Turn back for the long road | You lose the light. The road home is driven in the dark, where riders are hard to see | |
+| a | Pay the toll. Cinder hands down the pot with one ember in it | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
+| b | Refuse the toll, and fight to get Bess across the bridge | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
+| c | Turn back, and take the long road by the ships | You lose the light. The road home is driven in the dark, where riders are hard to see | |
 
 **If Rook rides with Bess** (he does if you fetched his lost car):
 

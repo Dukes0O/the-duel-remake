@@ -142,7 +142,8 @@ promise, so the save and the replay of Day 3 are not touched.
 ### 4. The forge map's words for the ford
 
 The forge map says of the South Ford "No riders." Riders can now wait at the bend on any road home, so the words
-become "Only with the Walkers. No riders at the ford. Bess will weep gas the whole way." The ford itself still has no
+become "The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over
+the rough ground." (the wording of 10 December, FIVE-COLD-NIGHTS-LINES). The ford itself still has no
 riders, and the ford still weeps up to a quarter of her gas.
 
 ### 5. Why this answer

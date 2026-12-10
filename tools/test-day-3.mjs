@@ -554,7 +554,7 @@ test('the Day 4 radio interrupts Bess and saves the solo delivery with the chose
     tick();
     assert.equal(stepId(), 'day-4/mesa-radio');
     tell(1);
-    choose('Go to the tunnel now.');
+    choose("Hold on. I'm coming to the tunnel now.");
     assert.equal(stepId(), undefined);
     const near = app.duel.course.nearest(mesaMouth.x, mesaMouth.z);
     Object.assign(app.duel.state, {s: near.s, lateral: near.lateral, speedMph: 0});
@@ -612,7 +612,7 @@ test('the well road is 720 m, and the road home starts 450 m or 700 m from its e
   assert(apart(mesa.points[0], well.path.at(-1).position) < 1);
   // The ford's words on the forge map.
   assert.equal(definition.mapWays.find(way => way.id === 'ford').known,
-    'Only with the Walkers. No riders at the ford. Bess will weep gas the whole way.');
+    'The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground.');
 });
 
 test("the scout's line beside Bess and the plate are clear of every solid", () => {
