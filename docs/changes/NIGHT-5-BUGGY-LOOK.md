@@ -13,8 +13,8 @@ no rule, save, pay or money, and only the `ash-vehicles` buggy.
 - *The driver.* A rider already sits in the buggy's middle seat in the pictures at 5, 10 and 20 m, so nothing was added. The card's "no driver" does not reproduce in this build
   (see the review).
 
-**Checks.** `tools/test-night-5-last.mjs` holds the rule on a made slope (level, nose up, turned, rolled, ground level unchanged). The guards, the suites naming the changed files
-and the build are recorded below.
+**Checks.** `tools/test-night-5-last.mjs` holds the rule on a made slope (level, nose up, turned, rolled, ground level unchanged). The four guards, `test-night-5`, `test-scablands-scene`, `test-open-salt-mile`, the `test-vehicle-*` suites, `test-browser-scenarios` and
+`test-repo-hygiene` pass (20 of 20 files, with `integration/wasteland` of 10 December merged in), and `npm run build` passes.
 
 **Look.** `docs/board/looks/night-5-buggy-look/round-1.jpg` and `round-1-review.md`: 5, 10 and 20 m, before and after, with crops of the driver and the wheels.
 
