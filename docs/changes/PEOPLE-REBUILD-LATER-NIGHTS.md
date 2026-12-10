@@ -1,7 +1,7 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 1 (Clinker's boy). The card stays open: Bo, Miss Quill, Old Smoke on foot, the line of four
-families and Clinker sitting follow on this lane.
+Status: ready to merge, part 2 (Bo); part 1 (Clinker's boy) is with the integrator. The card stays open: Miss Quill, Old Smoke on foot,
+the line of four families and Clinker sitting follow on this lane.
 
 ## Clinker's boy
 
@@ -31,6 +31,50 @@ families and Clinker sitting follow on this lane.
   hand drive.
 - **In the game**: the Night 5 scenario (`story-night-5`, the night both boys come) photographed him at the gate with the
   screens up, his hands held away from his sides while he says "Look."
+
+## Bo
+
+- **Body**: `public/assets/models/wasteland/people/bo.glb`, built by `tools/blender/people-bo.py` (Clinker's boy's
+  builder) from Codex's photographs in `tools/blender/references/later-nights/`. He is nine, 1.31 m. His knitted hat
+  counts in his height; the stand measures 5.77 heads, top of his hat to chin.
+- **Mittens on a string**: each mitten and its string is one closed piece on a joint of its own below the forearm.
+  The photographs hold his arms out, so with his arms lowered the builder drops each mitten to his fingertips and
+  moves it out until it clears his coat, its string slanting from the cuff. The game turns each mitten's joint every
+  frame so the mitten keeps hanging straight down whatever his arm does (`hangMittens` in
+  `src/world/story-people-view.js`).
+- **He looks at the car**: a story person may now carry `lookAt`, a place he keeps looking at. His head turns to it
+  while his body stays as placed (`src/world/jobs/story-people.js`, `attendTo`, and the people view). Day 4's queue
+  and the Night 5 gate give Bo the player's car. The stand photographs him standing with the car 4 m to his left:
+  his head turns to it from every side.
+- **Two levels**: 6,128 triangles near (limit 6,500), 1,710 far (limit 1,740); the file is 435 KB. Thinning left one
+  folded face in the far body, which the builder now mends before export.
+- **Game**: `cast.js` gives him his own body and removes his `wim-old` stand-in row. Day 4, Night 5 and Miss Quill's
+  school outpost in the open land draw him as himself.
+- **Checks changed**: `test-people-whole` lowers the old-figure count from 57 to 56; `test-blender-output` adds his
+  recipe; `test-story-people` no longer approves `wim-old` for him.
+- **Camera stand**: `tools/scenarios/people-stand/bo.mjs` (`PEOPLE_STAND=bo`, `PEOPLE_STAND_TRIAL=bo`): the boy's
+  stand, with Argus's talk-distance head crops added (each talk picture's head enlarged four times, pixel for pixel),
+  his walk, and the head turn in place of the run and hands-shown rows.
+- **Sheet**: `docs/board/looks/people-later-nights-bo/round-1.jpg`, with the builder's note `round-1-review.md`.
+- **In the game**: Day 4's scene photographed him in the queue asking "Can I drive your car?", his head turned to
+  the car, and the Night 5 scene photographed him beside Clinker's boy at the gate. Day 4's scene and `test-day-4`
+  looked for him on Wim's figure and now look for his own body and his `lookAt`.
+
+## Checks (Bo, on this lane, with integration merged at 492800054)
+
+- Run through `run-tests` under a booked turn: the four guards; `test-people-bodies`, `-whole`, `-motion`,
+  `test-story-people`, `test-blender-output`; `test-day-4`; every `test-night-5` suite; the older suites naming the
+  changed files (`test-burned-camp-pen`, `test-crew-motion`, `test-day-3-screens`, `test-field-battle`,
+  `test-fight-wall`, `test-hand-drive-walk`, `test-open-long-haul`, `-missions`, `-routines`,
+  `-somebody-elses-flag`, `-state`, `test-river-crossings-walking`, `test-save-points`, `test-scablands-scene`,
+  `test-site-reach`, `test-story-replay-pick`, `test-town-outposts-scene`, `test-town-reserved-outposts`,
+  `test-walk-solids`, `test-walker-looks`); and for the sheet `test-repo-hygiene`, `test-art-sourcing`,
+  `test-feature-flags`, `test-preview-launcher`, `test-course-kit`, `test-review-evidence`: 43 suites pass.
+- `npm run build`: pass. Scenes `people-stand` (Bo), `story-day-4` and `story-night-5` (two boys): pass.
+- Assertions changed: `OLD_FIGURE_PEOPLE` in `test-people-whole` from 57 to 56; `test-story-people` no longer
+  approves `wim-old` for Bo; `test-day-4` checks Bo has no borrowed figure and has a `lookAt`, where it checked for
+  Wim's figure. Each follows Bo leaving Wim's old figure; nothing was loosened.
+- Saves, money and pay: untouched. New player text: none.
 
 ## Checks (Clinker's boy, on this lane)
 
