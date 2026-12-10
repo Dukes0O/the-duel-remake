@@ -938,6 +938,42 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
 
+  - id: HAND-DRIVE-TALKS
+    title: "The hand-drive tool moves a story talk on and answers its choices, so a chapter can be played past its talks"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HAND-DRIVE-TALKS.md"
+
+  - id: DAY-4-RAID-RENDER-BURSTS
+    title: "Day 4's raid: frames of 100 to 290 ms at the same moments every drive; measure on a quiet laptop and cure the cause"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "PERF"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-RAID-RENDER-BURSTS.md"
+
+  - id: NIGHT-5-EMBERS-ON-FOOT
+    title: "Night 5 on foot: the EMBERS tile stops covering 'THE LONG COLD, STEP 3'"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    details: "docs/board/cards/NIGHT-5-EMBERS-ON-FOOT.md"
+
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
