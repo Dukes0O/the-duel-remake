@@ -19,6 +19,13 @@
 //        talk:next  or  talk:next:5         Enter, as a player presses it, to move the talk on: once, or up to 5 times, stopping at a choice;
 //                                                     each line shown after the press is printed
 //        talk:pick:2                        the number key of choice 2 (Digit0 for 10), as the choice's own button names it
+//        walk:marker  or  walk:5974,69  or  walk:person:cinder   on foot: walk to the job's marker, to a point (x,z in metres), or to a
+//                                                     story person, round the buildings and props the game draws as solid, pressing W and the turn
+//                                                     arrows as a player does. Add :1.5 to stop within 1.5 m (default 1.2) and :name for a picture
+//                                                     on arrival, as walk:marker:1.5:d4-arrive. It stops when the job's step moves on, and says why
+//                                                     when no way is found or the player stops getting anywhere (a talk is up, or a shape the
+//                                                     outlines do not show). The game keeps running during a walk and is paused again at its end
+//        route:marker  or  route:5974,69                      the same search, no walking: prints the points the walk would go through
 //      A talk key (talk:next, talk:pick, or hold with Enter, Space or a digit) is refused, and says so, when the pause screen is
 //      still up once the game has gone on, because there the key would press the pause screen's buttons (START AGAIN restarted a job
 //      on 9 December 2026). A talk is hidden while the tool's pause is on (the game hands no page while paused): use see, not eval.
@@ -42,6 +49,7 @@ import {writeFile, readFile, rm, mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townRaidTrial} from '../src/world/jobs/town-raid.js';
 import {choiceCode, readScreenSource, talkKey} from './hand-drive-talk.mjs';
+import {bounds, nextBurst, planWalk, readWalkSource, trimRoute} from './hand-drive-walk.mjs';
 
 const here = join(process.cwd(), '.evidence', 'hand-drive'), PORT = Number(process.env.HAND_DRIVE_PORT) || 9333, profile = join(here, 'chrome-profile'), pidFile = join(here, 'chrome.pid');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -198,6 +206,55 @@ if (command === 'start') {
         } else throw Error('Unknown talk step ' + step);
       } finally {
         await running(false);
+      }
+    } else if (kind === 'walk' || kind === 'route') {
+      // A story person's id has a colon in the step (walk:person:cinder), so the target is put back together first.
+      const target = rest[0] === 'person' ? 'person:' + rest.splice(0, 2)[1] : rest.shift();
+      const arrive = Number(rest[0]) > 0 ? Number(rest[0]) : 1.2, name = rest[1];
+      const ask = box => browser.evaluate(`(${readWalkSource})(window.__qaApp, ${JSON.stringify(target)}, ${JSON.stringify(box)})`);
+      const here = (at, to) => Math.hypot(at.x - to.x, at.z - to.z);
+      let pose = await ask(null);
+      if (pose.error) throw Error(pose.error);
+      const plan = async from => {
+        const seen = await ask(bounds(from, pose.target));
+        if (seen.error) throw Error(seen.error);
+        const found = planWalk({from, to: pose.target, solids: seen.solids, y: seen.y, arrive});
+        if (!found.points) throw Error(`No way found to ${target} (${pose.target.x.toFixed(1)}, ${pose.target.z.toFixed(1)}): ${found.why}. The nearest it got was (${found.closest.x.toFixed(1)}, ${found.closest.z.toFixed(1)}), ${here(found.closest, pose.target).toFixed(1)} m short.`);
+        return found;
+      };
+      let found = await plan(pose);
+      const line = points => points.map(point => `${point.x.toFixed(1)},${point.z.toFixed(1)}`).join(' > ');
+      console.log(`route to ${target} (${pose.target.x.toFixed(1)}, ${pose.target.z.toFixed(1)}), ${here(pose, pose.target).toFixed(0)} m straight, body margin ${found.margin} m: ${line(found.points)}`);
+      if (kind === 'walk') {
+        await running(true); await sleep(350);
+        try {
+          const startStep = pose.step;
+          let stuck = 0, replans = 0, outcome = 'It did not arrive in 400 bursts.';
+          for (let burst = 0; burst < 400; burst++) {
+            const before = pose = await ask(null);
+            if (pose.error) throw Error(pose.error);
+            if (pose.step !== startStep) { outcome = `The step moved on to ${pose.step}.`; break; }
+            if (here(pose, pose.target) <= arrive) { outcome = 'Arrived.'; break; }
+            const next = nextBurst(pose, trimRoute(found.points, pose)[0]);
+            for (const code of next.keys) await key('rawKeyDown', code);
+            await sleep(next.ms);
+            for (const code of next.keys) await key('keyUp', code);
+            await sleep(60);
+            pose = await ask(null);
+            if (next.keys[0] === 'KeyW' && next.ms >= 250 && here(before, pose) < .1) stuck++; else stuck = 0;
+            if (stuck >= 3) {
+              if (replans++ >= 3) throw Error(`The player is getting nowhere at (${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}) after ${replans} new routes. Use see: a talk may be up, or a shape the outlines do not show may be in the way.`);
+              found = await plan(pose); stuck = 0;
+              console.log(`a new route from (${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}): ${line(found.points)}`);
+            }
+            if (burst % 12 === 11) console.log(`burst ${burst + 1}: (${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}), ${here(pose, pose.target).toFixed(1)} m to go`);
+          }
+          if (outcome === 'Arrived.') { await sleep(400); pose = await ask(null); if (pose.step !== startStep) outcome = `Arrived, and the step moved on to ${pose.step}.`; }
+          if (name) await shot(name);
+          console.log(`${outcome} At (${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}), ${here(pose, pose.target).toFixed(1)} m from ${target}.`);
+        } finally {
+          await running(false);
+        }
       }
     } else if (kind === 'eval') console.log(JSON.stringify(await browser.evaluate(rest.join(':'))));
     else if (kind === 'shot') await shot(rest[0]); else throw Error('Unknown step ' + step);
