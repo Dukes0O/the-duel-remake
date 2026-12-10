@@ -960,19 +960,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-RAIDER-RUN-SANDBAGS.md"
 
-  - id: HAND-DRIVE-WALK-ROUTE
-    title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), line FIRST-CUT-PLAY: built 10 December 2026 on branch lane/HAND-DRIVE-WALK-ROUTE; owed: nothing, see docs/changes/HAND-DRIVE-WALK-ROUTE.md"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
-
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
   - id: PEOPLE-REBUILD-OPEN-FIGURES
