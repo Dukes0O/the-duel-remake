@@ -20,6 +20,8 @@ function outing(on) {
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
     cpuDifficulty:'medium',opponents:[],job:{...definition,seed:19}}));
   duel.state.countdown = 0;
+  // Nothing stands the lean-to for a job now (the Hot Delivery that did is gone); the grid's own lean-to is what is checked here.
+  duel.state.arena.worldJob.solidGrid.setShelter(post);
   return duel;
 }
 

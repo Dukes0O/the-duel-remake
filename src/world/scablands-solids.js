@@ -386,7 +386,7 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         if (this.yard.length) found.push(...yardGrid.near(ax,az,bx,bz,pad));
       } else for (const solid of this.yard) found.push(solid);
       // The gate's door leaf is a plain box in the drawing; a walker meets it cut from that box, turned as the door is.
-      if (!measured || townJob.night1 || townJob.night2 || townJob.definition?.id === 'everburn-hot-delivery') {
+      if (!measured || townJob.night1 || townJob.night2) {
         if (walking && landmarkGrids && this.townGate.length) found.push(...walkingTownGate());
         else for (const solid of this.townGate) found.push(solid);
       }

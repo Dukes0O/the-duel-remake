@@ -232,3 +232,21 @@ test('Rell stands beside Cinder at the kiln in the towed ending', () => {
     assert(worldJob().job.steps[worldJob().job.stepIndex].scene.lines.some(line => line.speaker === 'rell'), 'and speaks there');
   });
 });
+
+// DAY-4-LIGHT-AND-STEP: no story heading shows the job's internal step number ("WORD GETS ROUND · STEP 36").
+import {arenaHud, worldJobHeading} from '../src/screen-arena.js';
+import {day4Job} from '../src/world/jobs/day-4.js';
+test('no story heading shows a step number, at any step of Day 3 or Day 4', () => {
+  const world = newWorld({seed: 37, night: 4, embers: 9});
+  for (const job of [day3Job(37, {world}), day4Job(37, {world})]) {
+    for (let stepIndex = 0; stepIndex < job.steps.length; stepIndex++) {
+      const hud = arenaHud({stageTimeSec: 0, arena: {mode: 'world-job', phase: 'running',
+        worldJob: {definition: job, job: {...job, stepIndex, stepState: {}}}}});
+      const heading = worldJobHeading(hud);
+      assert.equal(heading, job.name.toUpperCase());
+      assert.doesNotMatch(heading, /STEP|\d/i, `${job.id} step ${stepIndex} heading: ${heading}`);
+    }
+  }
+  const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(hud, /STEP\s*\$\{|STEP '\s*\+/, 'the HUD builds no heading from a step count');
+});

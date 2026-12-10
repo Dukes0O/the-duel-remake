@@ -16,7 +16,8 @@ import {App} from '../src/app.js';
 import {createFeatureFlags} from '../src/feature-flags.js';
 import {finishArenaEvent} from '../src/arena/arena-event.js';
 import {arenaResultsScreen} from '../src/screen-arena.js';
-import {EMBER_JOBS, markEmberJob, markEmberRead, emberFeud, emberRuns} from '../src/story/ember-save.js';
+import {withEmberJobs} from './fixtures/ember-marks.mjs';
+import {EMBER_JOBS, emberFeud, emberRuns} from '../src/story/ember-save.js';
 import {emberFeudSentence} from '../src/story/ember-road.js';
 
 let checks = 0;
@@ -554,8 +555,7 @@ function runUntil(duel, condition, seconds = 400) {
     // The run's switch is on unless `on` leaves it out, and then it is asked to be off.
     app.duel.featureFlags = createFeatureFlags({storage: null, overrides: {'scablands-runs': false, ...Object.fromEntries([...['hidden-road', 'arsenal', 'arsenal-wave3', 'warlord-cards'], ...on].map(name => [name, true]))}});
     let profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}};
-    profile = markEmberRead(profile).profile;
-    for (const id of EMBER_JOBS.slice(0, jobs)) profile = markEmberJob(profile, id).profile;
+    profile = withEmberJobs(profile, jobs);
     if (Object.keys(extra).length) profile = {...profile, story: {...profile.story, ember: {...profile.story.ember, ...extra}}};
     app.profile = profile;
     assert.equal(app._saveProfile(), true); checks++;
