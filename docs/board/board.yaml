@@ -981,7 +981,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line FIRST-CUT-PLAY, on branch lane/HAND-DRIVE-WALK-ROUTE"
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
@@ -993,7 +994,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-4-POT-FAIR"
     needs: []
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-POT-FAIR.md"
