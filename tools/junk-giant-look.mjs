@@ -132,6 +132,7 @@ const blowAt = (facing, seconds) => () => staged(CLIMB_SEED, s => { onRoofReady(
 const ROOF_BLOW_SHOTS = [
   ...[.02, .05, .07, .09, .11, .14].map(seconds => ['Facing right, ' + Math.round(seconds * 1000) + ' ms', blowAt(1, seconds), ROOF_VIEW]),
   ...[.05, .09, .11].map(seconds => ['Facing left, ' + Math.round(seconds * 1000) + ' ms', blowAt(-1, seconds), ROOF_VIEW]),
+];
 // ARCADE-JUNK-GIANT-FACE-WALL (LOOK_SET=face-wall): the giant on each edge of a building, facing the wall, from the play
 // camera at the size a player sees: mid-punch, as in the facing example Kyle chose from, and climbing.
 const upEdge = (side, row) => s => { if (side > 0) s.giant.x = s.right.x + 30;
