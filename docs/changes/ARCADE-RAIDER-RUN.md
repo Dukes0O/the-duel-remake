@@ -1,8 +1,9 @@
 # ARCADE-RAIDER-RUN: Raider Run, the arcade's third game
 
-Status: round 2 built for the look judge (`docs/board/looks/arcade-raider-run/round-2.jpg`, the director's answers
-drawn); keeping progress and the 10-scrap price each passed one independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot pass in
-this cloud container, which draws in software).
+Status: round 3 built for the look judge (`docs/board/looks/arcade-raider-run/round-3.jpg` and `round-3-crops.jpg`,
+the judge's six round 2 faults fixed); round 2 passed the look judge, and keeping progress and the 10-scrap price each
+passed one independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot
+pass in this cloud container, which draws in software).
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
 Gratian have tried it.
@@ -118,6 +119,28 @@ light above), and the Everburn's and the Salt Crust's lighter patches read as gr
 patches, and fainter salt). What a still cannot show (the scroll, the guns' rhythm, a ring filling) waits for the
 director's play.
 
+Round 2 (`round-2.jpg`) drew the director's answers: the Longhaul towing the tanker, the plank gate. The look judge
+passed it and kept the card open for six faults, which round 3 fixes (`round-3.jpg`, fourteen moments, and
+`round-3-crops.jpg`, each boss, a bike, a buggy and a turret cut at full size, round 2 beside round 3, from the same
+moment of the same go; `round-3-review.md` goes through them fault by fault):
+
+- The rigs' gun pods were orange boxes on black bars: they are now mounts with their own shapes (a ring of sandbags
+  round a Gunn turret, a plated cupola with twin barrels, a bolted drum) on open trusses of thin rusted rods, and the
+  gun deck is a small plated cupola, so the Longhaul's cab and the tanker's round tank show round it.
+- The gunship's red block and grey slabs are rocket pods on drab stub wings, a gun gondola slung under the nose, and a
+  fuel tank under the tail.
+- A bike was a red and black cross half the car's size: it is now long, with a red tank and a leaning rider in a
+  bone-white helmet, a pale rim and a dust tail. The turret sits in a ring of sandbags with the same rim.
+- The Wash's pebbles were the raiders' size and tone: a veil of the riverbed's sand now lies over them.
+- Ratchet's door was flat red: it is the gate's planks under faded, flaking red paint.
+- The garage's "RIDES OUT IN" is larger, gold, on a dark plate.
+
+The bikes, the bunkers and the rigs' mounts, trusses and deck are melded into one mesh for each material, with one
+more for the rim, so they cost about what round 2's boxes did. The draw calls are below, round 2 then round 3, for the
+same moments: the Wash 65 then 70, the Salt Crust 68 then 72, the Everburn 77 then 82, the war rig 78 then 74, the
+gunship 60 then 74, the gate 91 then 87, and the double rig 126 in both. The look tool now also writes, in `costs.json`, where each picture's boss and raiders are in
+its pixels, for the crops.
+
 ## The start and the frame rate
 
 The `arcade-games` scene times play from the moment the cabinet hears `ready` to 10.5 seconds after Space, and needs 9
@@ -172,7 +195,6 @@ Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
   Raider Run does not work around it in the game, so its scene run follows that card.
 - **The director's play in Preview and Kyle's try**, then `reach` moves on from `'preview'`.
 - **A browser check of the go waiting for its kept record** in a cabinet: section 18 checks it by reading `main.js`.
-- **The raiders' size at this camera** (bikes and buggies read small on a field this wide): for the look judge to say.
 - **The cabinet enforcing "no continue"** (the price review's finding above): a `continues` field on each registry
   line, refused by the land when false, with a check that a Raider Run continue takes no scrap.
 - **A Raider Run go in the cabinet suite's pay and refund checks** (sections 11 and 15 drive them with Hold the Wall;
