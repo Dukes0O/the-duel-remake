@@ -157,48 +157,76 @@ test('the ships road uses the two-ember pot and a real group of riders can box i
   assert.equal(wreck.events[0].wrecked, true);
 });
 
-// DAY-4-SHIPS: drive the ships road at a steady speed through the step's own rule and say how the pot arrives.
-function driveShips(difficulty, kmh, ledger = world().ledger) {
+// DAY-4-POT-FAIR: drive the ships road at a steady speed through the step's own rule and say how the pot arrives. `bumps` are
+// the shares of the road at which the car sheds an ordinary bump's 22 km/h in one step; `rough` is the share of the road
+// driven over rough ground (a scab plate, safe at 45 km/h) from its start.
+function driveShips(difficulty, kmh, {bumps = [], rough = 0, ledger = world().ledger} = {}) {
   const step = {...day4ShipsStep(ledger), ...day4ShipsPot(difficulty)};
   const points = step.path.map(row => row.position), dt = .25;
-  let state = {}, at = {...points[0]}, index = 0, seconds = 0;
+  const total = points.slice(1).reduce((sum, to, i) => sum + Math.hypot(to.x - points[i].x, to.z - points[i].z), 0);
+  let state = {}, at = {...points[0]}, index = 0, seconds = 0, travelled = 0, hit = 0;
+  const pending = bumps.map(share => share * total);
   for (; seconds < 4000; seconds += dt) {
     for (let move = kmh / 3.6 * dt; move > 0 && index < points.length - 1;) {
       const to = points[index + 1], gap = Math.hypot(to.x - at.x, to.z - at.z);
-      if (gap <= move) { at = {...to}; move -= gap; index++; } else {
+      if (gap <= move) { at = {...to}; move -= gap; travelled += gap; index++; } else {
         at = {x: at.x + (to.x - at.x) * move / gap, y: at.y, z: at.z + (to.z - at.z) * move / gap};
+        travelled += move;
         move = 0;
       }
     }
+    hit = pending.length && travelled >= pending[0] ? (pending.shift(), DAY_4_SHIPS_POT.ordinaryBumpKmh) : 0;
+    const onRough = travelled < rough * total;
     const result = stepDay4Ships(step, state, {carPosition: at, speedKmh: index >= points.length - 1 ? 0 : kmh, difficulty,
-      actors: [], safeKmh: Infinity}, dt);
+      actors: [], hitKmh: hit, ...(onRough ? {groundRegion: 'scab-plates', safeKmh: 45} : {safeKmh: Infinity})}, dt);
     state = result.state;
-    if (result.goto) return {...result, seconds: seconds + dt, pot: state.pot};
+    if (result.goto) return {...result, seconds: seconds + dt, pot: state.pot, metres: total};
   }
   throw new Error('The ships road never ended');
 }
 
-test('the ships step says the fire lasts about five minutes, and Easy slows the fade so 65 km/h arrives with ember left', () => {
-  assert.match(day4ShipsWhat('medium'), /^Take the pot to the ships\. Its fire lasts about five minutes\.$/);
-  assert.equal(day4ShipsWhat('hard'), day4ShipsWhat('medium'));
-  assert.match(day4ShipsWhat('easy'), /about ten minutes/);
+test('the ships step says how long the fire lasts, and the burn time, the bump and the speed are tuned for a fair drive', () => {
+  const POT = DAY_4_SHIPS_POT;
+  assert.match(day4ShipsWhat('easy'), /^Take the pot to the ships\. Its fire lasts about sixteen minutes\.$/);
+  assert.match(day4ShipsWhat('medium'), /^Take the pot to the ships\. Its fire lasts about thirteen minutes\.$/);
+  assert.match(day4ShipsWhat('hard'), /about eleven minutes/);
   assert.equal(day4ShipsStep(world().ledger).what, day4ShipsWhat('medium'), 'the built step is the Medium one');
-  assert.deepEqual(day4ShipsPot('medium'), {what: day4ShipsWhat('medium'), coldFactor: 1});
-  assert.deepEqual(day4ShipsPot('hard'), day4ShipsPot('medium'));
-  assert.equal(day4ShipsPot('easy').coldFactor, DAY_4_SHIPS_POT.easyColdFactor);
+  const medium = day4ShipsPot('medium'), easy = day4ShipsPot('easy'), hard = day4ShipsPot('hard');
+  assert.equal(easy.hitHeatScale, medium.hitHeatScale);
+  assert.equal(hard.hitHeatScale, 2 * medium.hitHeatScale, 'Hard takes twice a bump (Easy\u2019s own halving is in the ember rule)');
+  assert.equal(hard.roughFactor, 2 * medium.roughFactor);
+  assert(Math.abs(POT.roadMetres - day4ShipsStep(world().ledger).path.slice(1).reduce((sum, row, i, rows) =>
+    sum + Math.hypot(row.position.x - (i ? rows[i - 1] : day4ShipsStep(world().ledger).path[0]).position.x,
+      row.position.z - (i ? rows[i - 1] : day4ShipsStep(world().ledger).path[0]).position.z), 0)) < 300, 'the road is about 9.3 km');
 
-  const easy = driveShips('easy', DAY_4_SHIPS_POT.steadyKmh);
-  assert(easy.seconds > 300, 'a 65 km/h drive outlasts the five minutes Medium allows (' + easy.seconds + ' s)');
-  assert.equal(easy.goto, 'ships-thanks');
-  assert.equal(easy.events[0].delivered, true);
-  assert.equal(easy.pot.lumps, 2, 'both lumps are alight at the ships');
-  assert(easy.pot.ember > 5, 'some ember is left on Easy (' + easy.pot.ember + ')');
-  for (const difficulty of ['medium', 'hard']) {
-    const same = driveShips(difficulty, DAY_4_SHIPS_POT.steadyKmh);
-    assert.equal(same.goto, 'kiln-count', difficulty + ' is as built: the same drive loses a lump');
-    assert.equal(same.events[0].delivered, false);
-    assert.equal(same.pot.lumps, 1);
+  const table = [];
+  for (const difficulty of ['easy', 'medium', 'hard']) {
+    // A careful drive: 120 km/h with three ordinary bumps arrives with both lumps alight on Easy and Medium; Hard, which takes
+    // twice a bump, keeps them for two.
+    const careful = driveShips(difficulty, 120, {bumps: difficulty === 'hard' ? [.3, .6] : [.25, .5, .75]});
+    assert.equal(careful.goto, 'ships-thanks', difficulty + ': a careful drive delivers');
+    assert.equal(careful.pot.lumps, 2);
+    // A wild drive: 220 km/h over rough ground loses a lump.
+    const wild = driveShips(difficulty, 220, {rough: .15, bumps: [.5]});
+    assert(wild.pot.lumps < 2 && wild.goto === 'kiln-count', difficulty + ': a wild drive loses a lump (' + wild.pot.lumps + ')');
+    // The pot's own pace: a lump outlasts the trip by more than a minute.
+    const steady = driveShips(difficulty, POT.steadyKmh);
+    const rate = 100 / POT.lumpSeconds[difficulty];
+    assert.equal(steady.goto, 'ships-thanks', difficulty + ': the pot\u2019s own pace delivers');
+    assert(steady.pot.ember / rate >= 60, difficulty + ': a lump has a minute to spare at 65 km/h (' + (steady.pot.ember / rate).toFixed(0) + ' s)');
+    table.push(`${difficulty}: 120 km/h ${careful.pot.ember.toFixed(0)} left in ${careful.seconds.toFixed(0)} s, 220 km/h rough ${wild.pot.lumps} lump(s), 65 km/h ${(steady.pot.ember / rate).toFixed(0)} s to spare`);
   }
+  console.log(table.join('\n'));
+  // Medium's careful range: 100 to 140 km/h with two or three bumps.
+  for (const kmh of [100, 120, 140]) for (const count of [2, 3]) {
+    const drive = driveShips('medium', kmh, {bumps: [.25, .5, .75].slice(0, count)});
+    assert.equal(drive.pot.lumps, 2, `Medium at ${kmh} km/h with ${count} bumps keeps both lumps (${drive.pot.ember.toFixed(0)} left)`);
+  }
+  // Easy forgives about twice the bumps of Medium, Hard about half: the bumps a 120 km/h drive can take before the first lump goes.
+  const takes = difficulty => { let n = 0; while (driveShips(difficulty, 120, {bumps: Array.from({length: n + 1}, (_, i) => (i + 1) / (n + 2))}).pot.lumps === 2) n++; return n; };
+  const [e, m, h] = ['easy', 'medium', 'hard'].map(takes);
+  assert(e >= 1.7 * m && e <= 2.6 * m, `Easy takes about twice Medium's bumps (${e} against ${m})`);
+  assert(h <= .6 * m && h >= .35 * m, `Hard takes about half (${h} against ${m})`);
 });
 
 test('Imre thanks the player in one full sentence at the ships, and only for a delivered pot', () => {
@@ -218,7 +246,7 @@ test('Imre thanks the player in one full sentence at the ships, and only for a d
   assert(!/[\u2014\u2013]|--/.test(line.words), 'no dashes');
   assert(/thank|embers|galley|ink/.test(line.words));
   assert(thanks.sceneCamera?.fov, 'the thanks looks at the ships');
-  const lost = driveShips('medium', 65);
+  const lost = driveShips('medium', 220, {rough: .15});
   assert.equal(lost.goto, 'kiln-count', 'a pot that is not whole gets no thanks');
 });
 
@@ -544,11 +572,11 @@ async function shipsArrival(difficulty) {
 
 test('at the ships the fire is said, the ships stand, Imre thanks the player, and the cut brings the car home', async () => {
   const medium = await shipsArrival('medium');
-  assert.match(medium.front.what, /about five minutes/);
-  assert.equal(medium.front.coldFactor, 1);
+  assert.match(medium.front.what, /about thirteen minutes/);
+  assert.equal(medium.front.coldFactor, day4ShipsPot('medium').coldFactor);
   const easy = await shipsArrival('easy');
-  assert.match(easy.front.what, /about ten minutes/);
-  assert.equal(easy.front.coldFactor, DAY_4_SHIPS_POT.easyColdFactor);
+  assert.match(easy.front.what, /about sixteen minutes/);
+  assert.equal(easy.front.coldFactor, day4ShipsPot('easy').coldFactor);
   assert.equal(easy.afterDrive, 'ships-thanks', 'the arrival is a moment of its own');
   assert(easy.ships, 'the pot is kept');
   assert(easy.onFoot, 'the player is on foot at the kiln');
@@ -763,3 +791,10 @@ test('the kiln, the rule and the raid\'s call are lit as dusk, as the raid after
   for (const id of ['gate', 'woodpile', 'outing', 'ships-drive', 'haul-girders', 'pie'])
     assert.equal(stepEveningAmount(at(id)), 0, id + ' stays in daylight');
 });
+
+test('the hud shows the pot\u2019s heat and its lumps on the ships road, so a lump can be seen fading', () => {
+  const step = day4ShipsStep(world().ledger), pot = {ember: 31, lumps: 2, rate: 0, joltCount: 1, out: false};
+  const model = worldHudModel({worldJob: {job: {steps: [step], stepIndex: 0, stepState: {pot}}}, controlOptions: {}});
+  assert.deepEqual(model.ember, {value: 31, max: 100, out: false, rate: 0, jolts: 1, lumps: 2, relights: 0});
+});
+

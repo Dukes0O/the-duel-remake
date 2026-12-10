@@ -71,14 +71,16 @@ function turnBox([x0, z0, x1, z1, height], turns) {
   return {west: Math.min(ax, bx), east: Math.max(ax, bx), north: Math.min(az, bz), south: Math.max(az, bz), height};
 }
 
+// `slides` (NIGHT-5-BRIDGE-WEDGE): a long rail a car glances off and runs along at any speed instead of stopping against it
+// (the bridge's trusses; src/sim-contacts.js turns a shallow touch along the rail and sheds little speed).
 // ---- One solid ----------------------------------------------------------------------------------------------------------------------------
-function make({id, placeId = null, kind, shape = 'box', x, z, halfX, halfZ, heading = 0, height, base, verticalClearance = false, exactCarCorners = false}) {
+function make({id, placeId = null, kind, shape = 'box', x, z, halfX, halfZ, heading = 0, height, base, verticalClearance = false, exactCarCorners = false, slides = false}) {
   const y = base ?? scablandsSurfaceHeightAt(x, z);
   const center = Object.freeze([x, y + height / 2, z]), size = Object.freeze([halfX * 2, height, halfZ * 2]);
   // `verticalClearance`: a thing under a deck (the bridge's piers), which a car on the deck passes over, or on it (the trusses), which a car in the bed passes under: its height is read for a car on the ground too
   // (src/sim-contacts.js reads it for the overhead roofs of other courses the same way).
   return Object.freeze({id, placeId, kind, shape, x, z, y, halfX, halfZ, heading, height, minY: y, maxY: y + height, center, size, ...(verticalClearance ? {verticalClearance: true} : {}),
-    ...(exactCarCorners ? {exactCarCorners: true} : {}), collision: Object.freeze({center, halfExtents: Object.freeze([halfX, height / 2, halfZ]), heading})});
+    ...(exactCarCorners ? {exactCarCorners: true} : {}), ...(slides ? {slides: true} : {}), collision: Object.freeze({center, halfExtents: Object.freeze([halfX, height / 2, halfZ]), heading})});
 }
 
 // The Girder Bridge's two trusses and the Pipe's pipeline, for a land: along the road that crosses at each, in the road's own frame
@@ -107,7 +109,7 @@ function crossingSolids(land) {
     const at = (offset, lengthwise) => ({x: crossing.x + offset * Math.cos(heading) + lengthwise * Math.sin(heading), z: crossing.z - offset * Math.sin(heading) + lengthwise * Math.cos(heading)});
     if (crossing.kind === 'bridge') {
       for (const side of [-1, 1]) out.push({id: `girder-bridge-truss-${side < 0 ? 'left' : 'right'}`, placeId, kind: 'girder', ...along(side * BRIDGE.rail),
-        halfX: BRIDGE.truss, halfZ: BRIDGE.length / 2, heading, height: BRIDGE.height, base: deck, verticalClearance: true});
+        halfX: BRIDGE.truss, halfZ: BRIDGE.length / 2, heading, height: BRIDGE.height, base: deck, verticalClearance: true, slides: true});
       // The three concrete piers down to the bed: slabs 12 m long along the river and 3.4 m across it, at the middle and 62 percent of the way to each end.
       [-.62, 0, .62].forEach((share, index) => { const spot = at(0, share * BRIDGE.length / 2); out.push({id: `girder-bridge-pier-${index + 1}`, placeId, kind: 'girder', ...spot,
         halfX: BRIDGE.pier.halfX, halfZ: BRIDGE.pier.halfZ, heading, height: BRIDGE.pier.height, base: underDeck(spot), verticalClearance: true}); });
