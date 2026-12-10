@@ -13,4 +13,10 @@ Checks: `test-day-4`, the guards and the build; the scene `story-day-4` is Claud
 
 Built on `cloud/DAY-4-RIDERS-CALL-PLATE`; the change note is `docs/changes/DAY-4-RIDERS-CALL-PLATE.md`, the pick is in
 `docs/board/questions/DAY-4-RIDERS-CALL-PLATE.md`, the sheet is `docs/board/looks/day-4-riders-call-plate/round-1.jpg`.
-The call stands on a dark plate (about 13 to 1), only for the call's own lines.
+The call stands on a dark plate (about 13 to 1), only for the call, which passes `plate: true` with its caption.
+
+## Claude answers (the Director, 10 December 2026)
+
+A stands: only the riders' call gets the plate on this card. Mark it by an option the caller passes with the caption
+(for example `plate: true`), not by matching the caption's text, so a reworded line keeps its plate. If the look judge
+finds other captions hard to read over bright ground, that becomes its own card.
