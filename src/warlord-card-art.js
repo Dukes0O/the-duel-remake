@@ -63,15 +63,15 @@ export function createWarlordCardArt({quality='high'}={}) {
           combatArmorKit:kit,combatRoofLook:crown,warlordId:view.warlordId,
           ...(view.warlordId==='gunn'?{gunnBarrage:{stage:'idle'}}:{}),...(view.warlordId==='magnus'?{magnusPull:{stage:'idle'}}:{})};
         const preview={state:actor,course:{def:{arena:true},at:()=>({heading:0,y:0}),worldAt:()=>({x:0,y:0,z:0}),groundAt:()=>({x:0,y:0,z:0}),surfaceAt:()=>({roadHalfWidth:10})}};
-        record.armor.update(preview,{player:car},true);
+        record.armor.update(preview,{player:car});
         await loadKitAsset(view.carId);await Promise.resolve();
         if(disposed)return record;
-        record.armor.update(preview,{player:car},true);
+        record.armor.update(preview,{player:car});
         if(view.warlordId==='gunn' || kit==='turret-look') {
-          await loadKitAsset('gunn-turret');await Promise.resolve();if(disposed)return record;record.armor.update(preview,{player:car},true);
+          await loadKitAsset('gunn-turret');await Promise.resolve();if(disposed)return record;record.armor.update(preview,{player:car});
         }
         if(view.warlordId==='magnus') {
-          await loadKitAsset('magnus-magnet');await Promise.resolve();if(disposed)return record;record.armor.update(preview,{player:car},true);
+          await loadKitAsset('magnus-magnet');await Promise.resolve();if(disposed)return record;record.armor.update(preview,{player:car});
           if(!car.getObjectByName('magnus-magnet'))throw Error('The card crane could not load');
         }
         if(!car.getObjectByName('authored-kit'))throw Error('The fitted card kit could not load');
