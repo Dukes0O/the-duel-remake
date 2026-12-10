@@ -971,3 +971,19 @@ test('the riders close in only on a car that has been slow for two seconds with 
   assert.deepEqual(called.events.filter(event => event.type === 'day4Riders').map(event => event.text), [DAY_4_RIDER_CALLS[0]]);
   assert.equal(stepDay4Ships(step, called.state, view(40, pair), .1).events.some(event => event.type === 'day4Riders'), false, 'once per group');
 });
+
+// DAY-4-RIDERS-CALL-PLATE: the riders' call stands on a dark plate that reaches 4.5 to 1 against its letters.
+import {readFileSync} from 'node:fs';
+test('the riders’ call is drawn on a dark plate, at least 4.5 to 1 against its letters, and the hud marks it', () => {
+  const css = readFileSync(new URL('../src/world/world-hud.css', import.meta.url), 'utf8');
+  const plate = css.match(/\.race-callout\.rider-call\{[^}]*background:#([0-9a-f]{6})([0-9a-f]{2})?/);
+  const letters = css.match(/\.race-callout\.rider-call>b\{[^}]*color:#([0-9a-f]{6})/);
+  assert(plate && letters, 'the plate and the letters are styled');
+  const light = hex => { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const [hi, lo] = [light(letters[1]), light(plate[1])].sort((a, b) => b - a);
+  const contrast = (hi + .05) / (lo + .05);
+  assert(contrast >= 4.5, `letters on the plate are ${contrast.toFixed(1)} to 1`);
+  assert(parseInt(plate[2] ?? 'ff', 16) >= 0xe6, 'the plate is nearly opaque, so the sky and the salt do not come through');
+  const hud = readFileSync(new URL('../src/world/world-hud.js', import.meta.url), 'utf8');
+  assert.match(hud, /classList\.toggle\('rider-call', DAY_4_RIDER_CALLS\.includes/);
+});
