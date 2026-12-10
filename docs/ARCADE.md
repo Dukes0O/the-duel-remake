@@ -119,6 +119,20 @@ equip for free, and levels stay with the item. In-go weapon crates stay separate
 before every go. Each driver chooses with their own keys or joystick; only player 1 chooses the stage and rides out.
 Thirty idle seconds rides out. The garage is under Raider Run's existing `arcade-preview` access switch.
 
+The saved system keys are `scatter`, `breaker`, `plate`, `pull` and `block`. Choice 0 is always the original system;
+main choice 1 is scatter, special choice 1 is breaker, and defence choices 1–3 are plate, pull and block. Both driver
+choices live under the first driver's cabinet initials, beside the shared purse. Buying equips for that driver;
+fire on an equipped system buys the next level; choosing an owned system equips it for free. Each driver has a cursor
+and browses equipment with left/right. Player 1 uses arrows/WASD and Space; player 2 uses IJKL and U, also the cabinet's
+joystick mapping. Buying and equipping immediately offer a clean progress snapshot to the cabinet.
+
+At level L, scatter's two extra shots each deal (0.45 + 0.10 × L) times the upgraded main-gun damage. Breaker multiplies
+its halved raider damage and doubled boss damage by (1 + 0.20 × L), keeping the old special charges and shot clear.
+Plate adds 20 × L starting health; pull adds 14 × L star reach; block absorbs L hits per stage, with normal hit grace
+after each block. The old opening shield absorbs hits first. A teammate cannot block a stronger magnet's reach.
+The new equip cue is `arcade.equip`; navigation, purchase and refusal use `arcade.move`, `arcade.buy` and
+`arcade.refused`. There are no new spoken lines.
+
 **What a game never does.** No network request of any kind (no `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`,
 `sendBeacon` and no address outside this server); no storage (`localStorage`, `sessionStorage`, `indexedDB`, cookies);
 no file from outside its own folder, the kit, `package.json`'s libraries and The Duel's own model, texture and sound
