@@ -477,7 +477,7 @@ const captureSuite=(task,{cwd,execPath,env,spawnChild,now,limitMs=0})=>new Promi
 });
 
 export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=process.execPath,env=process.env,
-  spawnChild=spawn,now=()=>performance.now(),jobs=1,keepGoing=false,limitMs=0,onStart=()=>{},onResult=()=>{}}={}){
+  spawnChild=spawn,now=()=>performance.now(),jobs=1,keepGoing=false,limitMs=0,neverStopped=new Set(),onStart=()=>{},onResult=()=>{}}={}){
   const started=now(),results=new Array(tasks.length);
   if(!tasks.length)return {exitCode:2,passed:0,failed:null,failures:[],total:0,notRun:0,durationMs:0,results:[]};
   let next=0,active=0,stopped=false,finished=false,exclusiveActive=false;
@@ -493,7 +493,7 @@ export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=proce
         const exclusive=task.suite==='tools/test-audio-crash-peak.mjs'||task.suite==='tools/test-deep-life.mjs';
         if(exclusive&&active>0)break;
         const index=next++;active++;exclusiveActive=exclusive;onStart(task,index,tasks.length);
-        captureSuite(task,{cwd,execPath,env,spawnChild,now,limitMs}).then(result=>{
+        captureSuite(task,{cwd,execPath,env,spawnChild,now,limitMs:neverStopped.has(task.suite)?0:limitMs}).then(result=>{
           results[index]=result;active--;
           if(exclusive)exclusiveActive=false;
           onResult(result,index,tasks.length);
@@ -555,8 +555,8 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     if(record)writeFullTierEvidence(root,start,{plan,now});
     const env=options.tier==='full'?{...process.env,DUEL_SKIP_CAMPAIGNS:''}:process.env;
     const laneRun=options.tier==='lane'||options.changed&&options.tier!=='night';
-    for(const task of plan)task.unlimited=options.filters.length>0||options.also.includes(task.suite)||task.suite===CORE_SUITE||LANE_GUARDS.includes(task.suite);
-    const result=await run(plan,{cwd:root,jobs:options.jobs,keepGoing:options.keepGoing,env,limitMs:laneRun?LANE_SUITE_LIMIT_MS:0,
+    const neverStopped=new Set(options.filters.length?plan.map(task=>task.suite):[...options.also,CORE_SUITE,...LANE_GUARDS]);
+    const result=await run(plan,{cwd:root,jobs:options.jobs,keepGoing:options.keepGoing,env,limitMs:laneRun?LANE_SUITE_LIMIT_MS:0,neverStopped,
       onStart:options.json?()=>{}:(task,index,total)=>log('\n['+(index+1)+'/'+total+'] '+task.label),
       onResult:options.json?()=>{}:(row)=>{
         if(row.stdout.trim())log(row.stdout.trimEnd());

@@ -138,7 +138,9 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
     // QA-TEST-AUDIT: slow suites with no real catch in 30 days.
     'tools/test-campaigns.mjs','tools/test-expansion-driving.mjs','tools/test-opponents.mjs',
     'tools/test-crossbow-aim.mjs','tools/test-circuit-layouts.mjs','tools/test-course-eligibility.mjs',
-    'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs'];
+    'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs',
+    // LANE-TIER-LONG-SUITES: long drives a lane pick reached.
+    'tools/test-night-1-easy.mjs','tools/test-radio-home.mjs','tools/test-night-2.mjs','tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs'];
   check(heavy.every(suite=>actual.includes(suite)),'every explicitly deferred heavy suite actually exists');
   const lane=selectPlan(actual,{tier:'lane',affected:actual});
   check(heavy.every(suite=>!lane.some(task=>task.suite===suite)),
