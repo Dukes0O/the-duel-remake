@@ -10,7 +10,7 @@ sheet prints it under each tile.
 - *Dark, the Flat Tyre's first row of seats.* Spanner and Tappet sit in the band between the counter and the benches, with
   two others, as they sit all night. Nothing has moved; this is the place they could not get out of before.
 - *Dawn, 6 s on.* Spanner is up and standing at the table's far end, clear of the band, and the seats he and Tappet sat in
-  are empty. On the box solids and, before this card, on the game's outlines he stood in the band for the whole 120 s.
+  are empty. Before this card, on the game's outlines, he stood in the band for the whole 120 s.
 - *Dawn, 10 s on.* Spanner is at the street door and stepping out into the street; Tappet is a few metres behind him
   (the sheet prints both positions).
 - *Dusk, the tyre shop's north-west corner.* Two buggy-line workers (worker 4 and worker 3) and a third man stand just
