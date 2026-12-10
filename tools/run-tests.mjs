@@ -492,6 +492,10 @@ export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=proce
     notRun:tasks.length-completed.length,durationMs:Math.max(0,now()-started),results:completed};
 }
 
+// LAPTOP-TURNS-GAPS: each finished suite renews the run's turn, so a lane tier longer than its stated minutes keeps it while it makes progress
+// (a suite is stopped after 15 minutes, so no progress for the stated minutes plus the grace means it is stuck).
+export const progress={onSuite:()=>{}};
+
 export async function main(args=process.argv.slice(2),{discover=discoverSuites,run=runSuitesConcurrent,
   getChanges=changedFiles,affected=suitesForChanges,
   log=console.log,error=console.error,projectRoot,now=()=>new Date()}={}){
@@ -535,7 +539,8 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     const env=options.tier==='full'?{...process.env,DUEL_SKIP_CAMPAIGNS:''}:process.env;
     const result=await run(plan,{cwd:root,jobs:options.jobs,keepGoing:options.keepGoing,env,
       onStart:options.json?()=>{}:(task,index,total)=>log('\n['+(index+1)+'/'+total+'] '+task.label),
-      onResult:options.json?()=>{}:(row)=>{
+      onResult:options.json?()=>{progress.onSuite();}:(row)=>{
+        progress.onSuite();
         if(row.stdout.trim())log(row.stdout.trimEnd());
         if(row.stderr.trim())error(row.stderr.trimEnd());
         const line=(row.passed?'PASS ':'FAIL ')+row.label+' ('+seconds(row.durationMs)+')';
@@ -567,5 +572,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   let held;
   try{held=await gate(who,raw,{skip:raw.some(a=>['--list','--help','-h'].includes(a)),minutes:tier==='full'?90:20,exempt:tier==='night'||process.env.LAPTOP_TURN_EXEMPT==='1'});}
   catch(cause){console.error('Test runner: '+cause.message);process.exit(2);}
+  progress.onSuite=()=>{held.renew().catch(()=>{});};
   try{process.exitCode=await main(held.args);}finally{await held.done();}
 }

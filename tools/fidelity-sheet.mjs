@@ -19,6 +19,12 @@ function summaryPath(family, round) {
 }
 const direct = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (direct) {
+// LAPTOP-TURNS-GAPS: a render takes a turn that counts as using the graphics card (docs/FACTORY.md section 8); --no-turn skips it.
+const { gate } = await import('./laptop-turn.mjs');
+const held = await gate('fidelity-sheet-' + process.pid, args, { skip: args.includes('--paths-only'), browser: true, minutes: 20, exempt: process.env.LAPTOP_TURN_EXEMPT === '1' })
+  .catch(cause => { console.error('fidelity-sheet: ' + cause.message); process.exit(2); });
+// The turn is freed when this process is gone (the schedule drops a turn whose process has ended).
+args.splice(0, args.length, ...held.args);
 const family = args.includes('--crew-round') ? 'crew' : args.includes('--rustwall-p2-round') ? 'rustwall-p2'
   : args.includes('--rustwall-round') ? 'rustwall'
   : args.includes('--first-person-round') || args.includes('--first-person-tools-round') ? 'first-person' : null;
