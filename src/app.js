@@ -2499,6 +2499,9 @@ export class App {
   startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }
   showNightRun(...args) { return this._bowl.showNightRun(...args); }
   startShowNight(...args) { return this._bowl.startShowNight(...args); }
+  startChallengeBout(...args) { return this._bowl.startChallengeBout(...args); }
+  beginChallengeBout(...args) { return this._bowl.beginChallengeBout(...args); }
+  goAgainChallengeBout(...args) { return this._bowl.goAgainChallengeBout(...args); }
   continueShowNight(...args) { return this._bowl.continueShowNight(...args); }
   leaveShowNight(...args) { return this._bowl.leaveShowNight(...args); }
   _settleShowNight(...args) { return this._bowl._settleShowNight(...args); }

@@ -2,6 +2,8 @@ import {getEquippedDriverId} from '../drivers.js';
 import {getUpgradeLevels, isCarUnlocked, replacePlayerProfile} from '../progression.js';
 import {bestsOf, insaneBestsOf} from '../show-board.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
+import {challengeFor} from './bowl-challengers.js';
+import {challengeBankedNight, settleChallengeBout} from './bowl-challenge.js';
 import {BOWL_INSANE_LINES, BOWL_SOUND_CUES} from './bowl-lines.js';
 import {SHOW_TRUCK, bowlNightPlayable, settleShowNight} from './bowl-night.js';
 import {insaneSwitchOn} from './bowl-insane.js';
@@ -131,8 +133,46 @@ class BowlController {
     return this._launchBowlNight(night, {from, cpuDifficulty});
   }
 
+  startChallengeBout(challengerId, {from = 'menu', playerId = this.host.player.id} = {}) {
+    const host = this.host;
+    if (!this.showNightAvailable() || host._switches().enabled('show-night-challenge') !== true ||
+        !['story-choices', 'save-points'].every(flag => host._switches().enabled(flag) === true) ||
+        this._turnShow || playerId !== host.player.id || !['menu', 'yard'].includes(from) ||
+        host.duel.state.status !== 'menu' && !host.isYardHomeActive()) return false;
+    host._refreshPlayer();
+    const row = challengeFor(host.profile, challengerId, host.cpuDifficulty);
+    if (!row) return false;
+    const challenge = {...row, bankedNight: challengeBankedNight(host.profile),
+      firstBout: !(host.profile.story?.ledger?.marks ?? []).some(mark => mark.startsWith('challenge/'))};
+    if (host.duel.state.status !== 'menu') host.returnToMenu();
+    if (!this._launchBowlNight(row.night, {from, eventIndex: row.eventIndex, challenge, insane: false})) return false;
+    host.duel.state.bowlNight.challengeOpening = true;
+    host.duel.state.paused = true;
+    host._showNightCue('bowl.night.open');
+    return true;
+  }
+
+  beginChallengeBout() {
+    const run = this.showNightRun(), state = this.host.duel.state;
+    if (!run?.challenge || run.runId !== this.host.runId || !state.bowlNight?.challengeOpening) return false;
+    state.bowlNight.challengeOpening = false;
+    state.paused = false;
+    this.host._resetKeyboardInput();
+    return true;
+  }
+
+  goAgainChallengeBout() {
+    const host = this.host, run = this.showNightRun(), night = host.duel.state.bowlNight;
+    if (!run?.challenge || run.runId !== host.runId || night?.phase !== 'challenge') return false;
+    if (!run.settled?.saved) this._settleChallengeBout(night.result, host.duel.state);
+    if (!run.settled?.saved) return false;
+    const {challenge, from} = run;
+    host.returnToMenu();
+    return this.startChallengeBout(challenge, {from});
+  }
+
   // One run for the active player, either a whole night or one Turn Show go.
-  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false, insane = null} = {}) {
+  _launchBowlNight(night, {from = 'menu', cpuDifficulty, eventIndex = 0, turn = null, school = false, insane = null, challenge = null} = {}) {
     const host = this.host;
     host._refreshPlayer();
     const owned = isCarUnlocked(host.profile, SHOW_TRUCK);
@@ -142,14 +182,14 @@ class BowlController {
       night, owned, foundTricks: this.foundTricksForDriver(), upgrades: getUpgradeLevels(host.profile, SHOW_TRUCK),
       playerId: host.player.id, driverId: getEquippedDriverId(host.profile), difficulty: host.difficulty,
       cpuDifficulty: ['easy', 'medium', 'hard'].includes(cpuDifficulty) ? cpuDifficulty : host.cpuDifficulty,
-      seed: 1989, eventIndex, turn, school: school ? this._bowlSchoolForDriver() : null,
+      seed: 1989, eventIndex, turn, challenge, school: school ? this._bowlSchoolForDriver() : null,
       insane: insane ?? this.showNightInsane(),
       towBonusPaid: bowlTowBonusPaid(host.profile, night) || !!this._pendingTowBonus.get(host.player.id)?.has(night),
     });
     if (!started) return false;
     this._bowlRun = {
       runId: host.runId, playerId: host.player.id, night, from: from === 'yard' ? 'yard' : 'menu',
-      settled: null, turn: !!turn, school,
+      settled: null, turn: !!turn, school, ...(challenge ? {challenge: challenge.id} : {}),
     };
     if (!school) host.duel.state.bowlSchoolSavePending = !this._flushBowlSchool(host.player.id);
     return true;
@@ -215,6 +255,7 @@ class BowlController {
 
   // Save the purse and records once for the run that earned them.
   _settleShowNight(result, state) {
+    if (this._bowlRun?.challenge) return this._settleChallengeBout(result, state);
     const host = this.host;
     const run = this._bowlRun;
     if (!run || run.settled || run.runId !== host.runId || state !== host.duel.state ||
@@ -232,6 +273,24 @@ class BowlController {
     if (outcome.purse > 0) host._showNightCue('bowl.purse');
     this._shareBests(saved);
     return true;
+  }
+
+  _settleChallengeBout(result, state) {
+    const host = this.host, run = this.showNightRun(), night = state?.bowlNight;
+    if (!run?.challenge || run.settled?.saved || run.runId !== host.runId || state !== host.duel.state ||
+        state.playerId !== run.playerId || result?.playerId !== run.playerId ||
+        result !== night?.result || night.phase !== 'challenge' || result.challengerId !== run.challenge) return false;
+    const durable = this._durableBowlOwner(run.playerId);
+    if (!durable) { run.settled = {saved: false, purse: 0}; return false; }
+    const edit = settleChallengeBout(durable.owner.profile, result);
+    if (!edit.ok) { run.settled = {...edit, saved: false}; return false; }
+    const saved = host._saveProfile({registry: replacePlayerProfile(durable.registry, run.playerId, edit.profile),
+      changed: edit.changed, mergeUnsaved: profile => settleChallengeBout(profile, result).profile});
+    const {profile, ...outcome} = edit;
+    run.settled = {...outcome, saved};
+    if (saved && outcome.purse > 0) host._showNightCue('bowl.purse');
+    this._shareBests(saved);
+    return saved;
   }
 
   // SHOW-LEADERBOARD: the player's saved bests go to the board everyone on this laptop shares. A failure is no loss: the
@@ -396,6 +455,7 @@ class BowlController {
   }
 
   recordSecret(state, kind) {
+    if (state.bowlNight?.challenge) return; // The completed bout records its discoveries in the same write as its purse.
     const id = state.playerId;
     const pending = this._pendingSecrets.get(id) ?? new Set();
     pending.add(kind);

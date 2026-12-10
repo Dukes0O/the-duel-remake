@@ -224,6 +224,7 @@ export function createBowlView({loadModel = url => loader.loadAsync(url),
     group.visible = enabled;
     rexView.update(next, state, now, enabled);
     weaponsView.update(state, trucks, now, enabled);
+    updateChallengePaint(state, trucks, enabled);
     if (!enabled) {
       if (course) clear();
       return;
@@ -273,9 +274,49 @@ export function createBowlView({loadModel = url => loader.loadAsync(url),
     }
   }, dispose() {
     if (disposed) return;
-    disposed = true; clear(); fireTexture?.dispose?.(); rexView.dispose(); weaponsView.dispose();
+    disposed = true; updateChallengePaint(null, null, false); clear(); fireTexture?.dispose?.(); rexView.dispose(); weaponsView.dispose();
     group.removeFromParent();
   }};
+}
+
+// The spare truck keeps the challenger's colours; ordinary show rivals retain their own bodywork.
+const challengePaints = new Map();
+function updateChallengePaint(state, trucks, enabled) {
+  const row = enabled ? state?.bowlNight?.challenge : null;
+  const root = row?.accent != null ? trucks?.[1] : null;
+  for (const [mesh, kept] of challengePaints) {
+    if (mesh === root && kept.id === row.id) continue;
+    kept.material.map = kept.map;
+    kept.material.color.copy(kept.color);
+    mesh.userData.originalColor?.copy(kept.color);
+    kept.material.needsUpdate = true;
+    kept.texture.dispose();
+    challengePaints.delete(mesh);
+  }
+  const material = root?.userData?.paint;
+  if (!material || challengePaints.has(root)) return;
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d'), colour = value => '#' + value.toString(16).padStart(6, '0');
+  ctx.fillStyle = colour(row.paint); ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = colour(row.accent);
+  if (row.pattern === 'door') ctx.fillRect(68, 72, 58, 100);
+  else if (row.pattern === 'speckles' || row.pattern === 'crust') {
+    for (let i = 0; i < 65; i++) {
+      ctx.beginPath(); ctx.arc((i * 73) % 256, (i * 131) % 256, row.pattern === 'crust' ? 12 : 3 + i % 4, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (row.pattern === 'flames') {
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath(); ctx.moveTo(i * 32 - 20, 256); ctx.quadraticCurveTo(i * 32 + 45, 175, i * 32 + 12, 75 + i % 3 * 20);
+      ctx.quadraticCurveTo(i * 32 - 25, 185, i * 32 + 28, 256); ctx.fill();
+    }
+  } else {
+    ctx.fillRect(0, 115, 256, row.pattern === 'ruled' ? 4 : 20);
+    if (row.pattern === 'ruled') { ctx.fillRect(0, 130, 256, 4); ctx.fillRect(0, 145, 256, 4); }
+  }
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  challengePaints.set(root, {id: row.id, material, map: material.map, color: material.color.clone(), texture});
+  material.map = texture; material.color.setHex(0xffffff); material.needsUpdate = true;
+  root.userData.originalColor?.setHex(0xffffff);
 }
 
 // crush.glb keeps its materials' names but not their colours (its Blender shaders do

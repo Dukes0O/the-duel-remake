@@ -123,6 +123,7 @@ function fightDriveFor(rivalId, index, opening) {
 // The rival for a night's Side by Side, and the rivals for its Last Truck
 // Rolling. A test may pass `rivals` in the night's options to choose them.
 export function sideBySideRival(night) {
+  if (night?.challenge) return night.challenge.id;
   const chosen = night?.rivals?.[0];
   return BOWL_RIVALS[chosen] ? chosen : BOWL_RIVAL_NIGHTS[(night?.night ?? 1) - 1]?.sideBySide ?? 'old-bess';
 }
@@ -175,8 +176,8 @@ function raceJump(duel, actor, event, dt) {
 }
 
 function planRaceRival(duel, actor, night, dt) {
-  const {course, state} = duel, {event} = night, rival = BOWL_RIVALS[event.rival];
-  const style = RACE_STYLE[event.rival];
+  const {course, state} = duel, {event} = night, rival = night.challenge ?? BOWL_RIVALS[event.rival];
+  const style = RACE_STYLE[night.challenge?.rival ?? event.rival];
   const relative = actor.s - event.startS.rival;
   const gap = relative - (state.s - event.startS.player);
   const paceShare = bowlRivalGapScale(gap, levelOf(night));
@@ -222,21 +223,22 @@ registerBowlEventRunner('sideBySide', {
   // Each truck's finish is a distance (sideBySideLanes); the Duel's own lap count
   // is left at the runners' default, so the rival never stops for having done its laps.
   place(duel, night) {
-    const lanes = sideBySideLanes(duel.course), rivalId = sideBySideRival(night);
+    const lanes = sideBySideLanes(duel.course), rivalId = night.challenge?.id ?? sideBySideRival(night);
     startBowlEventAt(duel, lanes.player.s, lanes.player.lateral);
     const truck = addComputerTruck(duel, {s: lanes.rival.s, lateral: lanes.rival.lateral});
     truck.bowlRival = rivalId;
+    if (night.challenge) truck.bowlChallenge = night.challenge;
     night.event.rival = rivalId;
     night.event.startS = {player: lanes.player.s, rival: lanes.rival.s};
     night.event.finishS = {player: lanes.player.finishS, rival: lanes.rival.finishS};
     night.event.finishWinner = null;
     night.event.lastRaceTime = 0;
-    const target = bowlRivalLapTarget(rivalId, levelOf(night)) * BOWL_RACE_RULES.laps;
-    night.event.baseMps = (lanes.rival.finishS - lanes.rival.s) / (target - BOWL_RIVALS[rivalId].startDelaySec - .7);
+    const target = (night.challenge?.lapTarget[levelOf(night)] ?? bowlRivalLapTarget(rivalId, levelOf(night))) * BOWL_RACE_RULES.laps;
+    night.event.baseMps = (lanes.rival.finishS - lanes.rival.s) / (target - (night.challenge ?? BOWL_RIVALS[rivalId]).startDelaySec - .7);
     night.event.paceMetres = 0;
     duel.emit({bowlRaceCue: 'bowl.race.lights'});
   },
-  goal: night => BOWL_GOALS.sideBySide(BOWL_RIVALS[night.event?.rival]?.name),
+  goal: night => BOWL_GOALS.sideBySide(night.challenge?.name ?? BOWL_RIVALS[night.event?.rival]?.name),
   observe(duel, night, ev) {
     const event = night.event, rival = duel.state.opponents[0];
     if (ev.bowlWall && event.rhinoBrushAt != null && rival?.lateral >= 19 && rival.pushVelocity < 0) {
@@ -246,7 +248,8 @@ registerBowlEventRunner('sideBySide', {
   step(duel, night, dt) {
     const s = duel.state, rival = s.opponents[0], event = night.event;
     // Big Mo says who is in the other lane once he has named the event.
-    if (!event.rivalSaid) { event.rivalSaid = true; sayBowlLine(duel, `rival.${event.rival}`); }
+    if (!event.rivalSaid) { event.rivalSaid = true; sayBowlLine(duel, `rival.${event.rival}`,
+      night.challenge ? {text: night.challenge.lines.intro} : undefined); }
     if (rival) planRaceRival(duel, rival, night, dt);
     const before = event.lastRaceTime, after = s.stageTimeSec;
     event.playerDoneAt ??= crossingTime(s, event.finishS.player, before, after);

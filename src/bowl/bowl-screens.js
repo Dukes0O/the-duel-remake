@@ -3,6 +3,7 @@
 // They read the app and state.bowlNight and never change race state; buttons
 // call the app's Show Night methods.
 import {SHOW_NIGHTS} from './bowl-show.js';
+import {BOWL_CHALLENGE_LINES as CHALLENGE} from './bowl-lines.js';
 import {bowlHudView, featuredBowlTricks} from './bowl-night.js';
 import {BOWL_SCHOOL_LESSONS} from './bowl-school.js';
 import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_INSANE_LINES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
@@ -36,6 +37,22 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
   const moLine = (id, text = BIG_MO[id]) => text ? `<p class="bowl-mo">${escapeHTML(text)}</p>` : '';
   const night = () => app.duel.state.bowlNight ?? null;
+
+  function challengeCard(state) {
+    const show = state.bowlNight, row = show.challenge, run = app.showNightRun?.();
+    const opening = show.challengeOpening, result = show.result;
+    const back = run?.from === 'yard' ? CHALLENGE.yard : CHALLENGE.menu;
+    const lines = opening ? [row.lines.intro, ...(row.firstBout ? [CHALLENGE.first] : []), ...(row.id === 'slack' ? [CHALLENGE.slack] : [])]
+      : [row.lines[result.won ? 'won' : 'lost'],
+        ...(run?.settled?.purse > 0 ? [CHALLENGE.purse(run.settled.purse)] : []),
+        ...(result.won && run?.settled?.saved && !run.settled.purse ? [run.settled.alreadyPaid ? CHALLENGE.alreadyPaid : CHALLENGE.walletFull] : []),
+        ...(run?.settled?.saved === false ? [CHALLENGE.saving] : [])];
+    return `<section class="bowl-panel bowl-result" role="dialog" aria-modal="true" aria-labelledby="bowl-title" data-bowl-result="challenge">
+      <header><p class="eyebrow">THE BOWL · ${escapeHTML(BOWL_EVENT_NAMES[row.event])}</p><h2 id="bowl-title">${escapeHTML(opening ? CHALLENGE.title(row.name) : result.won ? WORDS.eventWonTitle : WORDS.eventLostTitle)}</h2></header>
+      ${lines.map(line => moLine('', line)).join('')}
+      ${opening ? say(app.duel.state.bowlNight.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned) : say(CHALLENGE.score(BOWL_EVENT_NAMES[row.event], result.score.toLocaleString()))}
+      <footer>${button(opening ? CHALLENGE.start : CHALLENGE.again, opening ? 'show-night-challenge-begin' : 'show-night-challenge-again', '', true)}${button(back, 'show-night-leave', ` data-to="${run?.from === 'yard' ? 'yard' : 'menu'}"`)}</footer></section>`;
+  }
   const promptOptions = () => app.duel.featureFlags?.enabled?.('controls-setup') ? promptControlOptions(app) : {};
   const promptKey = ({controllers = []}) => JSON.stringify(
     controllers.map(({pad, bindings}) => [pad.id, pad.mapping, bindings]));
@@ -266,9 +283,11 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       const show = night();
       const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
       const insane = pickerFrom && app.showNightInsane?.() ? 'insane' : '';
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}:${insane}`;
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.challengeOpening ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled?.saved ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}:${insane}`;
     },
     modal(state, {yardActive = false} = {}) {
+      if (state.bowlNight?.challenge && (state.bowlNight.challengeOpening ||
+          state.status === 'bowl_break' && resultReady(state.bowlNight))) return challengeCard(state);
       if (state.status === 'bowl_weapon_pick') {
         const picks = state.bowlNight.event.weaponChoices.map(id => {
           const weapon = SHOW_WEAPONS[id];
@@ -309,7 +328,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       lessonPanel(state, !!show?.school && !!view);
       const options = view?.event === 'lastTruckRolling' || view?.event === 'scrapasaurus' ? promptOptions() : undefined;
       const strip = arenaHud ? arenaTrickStrip(state)
-        : bowlStrip(state, show?.school ? null : view, id => BOWL_RIVALS[id]?.name, options);
+        : bowlStrip(state, show?.school ? null : view, id => show?.challenge?.id === id ? show.challenge.name : BOWL_RIVALS[id]?.name, options);
       if (strip && show?.event?.go && !show.turn && view.event !== 'bestTrick') {
         strip.gapLabel = `Go ${show.event.go.number} of 3`;
       }
@@ -332,6 +351,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     // A Show Night button. Returns true when it was one.
     handle(target) {
       const action = target.dataset.action;
+      if (action === 'show-night-challenge-begin') return app.beginChallengeBout?.() === true;
+      if (action === 'show-night-challenge-again') return app.goAgainChallengeBout?.() === true;
       if (action === 'show-night-weapon') return chooseShowWeapon(app.duel, target.dataset.weapon);
       if (action === 'show-turns-open') { pickerFrom = null; openingNight = null; turns.open(); return true; }
       if (action === 'show-board-open') {

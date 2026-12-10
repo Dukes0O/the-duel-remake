@@ -112,6 +112,7 @@ export const FEATURE_STATES = Object.freeze({
   'water-cannon': 'dev',
   // Show Night is on for players (Kyle, 21 November 2026: "I'd like to get this monster nights pushed to the main game").
   'titan-bowl': 'on',
+  'show-night-challenge': 'dev',
   // BOWL-REX-3: the Scrapasaurus's eye beam and bombs the hook can send back. Off, night five's fight is as released.
   'bowl-rex-3': 'dev',
   // BOWL-INSANE-MODE: Show Night's insane mode (round 3: the tow, the missile, the replay of a hit and the fireworks).

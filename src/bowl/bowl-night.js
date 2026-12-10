@@ -257,7 +257,7 @@ registerBowlEventRunner('carCrush', {
 
 // Turn Show keeps its existing result and purse threshold without showing a rival.
 const TURN_FREESTYLE_MARK = Object.freeze({easy: 310, medium: 1810, hard: 4260});
-const freestyleFor = night => SHOW_NIGHTS[night.night - 1].freestyle;
+const freestyleFor = night => night.challenge?.freestyle ?? SHOW_NIGHTS[night.night - 1].freestyle;
 const freestyleTarget = night => freestyleFor(night).target[difficultyOf(night)];
 
 function freestyleRivalRun(night) {
@@ -431,6 +431,10 @@ function nextCaption(duel) {
 // `eventType` can start a standalone jump for a drive with no night result or purse.
 // Returns false when the night cannot run.
 export function startBowlNight(duel, options = {}) {
+  const challenge = options.challenge ?? null;
+  if (challenge && (duel.featureFlags?.enabled('show-night-challenge') !== true ||
+      options.turn || options.school || options.eventType || challenge.night !== options.night ||
+      challenge.eventIndex !== options.eventIndex)) return false;
   const school = options.school, singleEvent = options.eventType ?? null;
   const number = school ? 1 : options.night;
   if (!flagOn(duel) || !Number.isSafeInteger(number) || !bowlNightPlayable(number) ||
@@ -443,6 +447,7 @@ export function startBowlNight(duel, options = {}) {
   const turn = options.turn ? {driver: typeof options.turn.driver === 'string' ? options.turn.driver : ''} : null;
   duel.state.bowlNight = {
     version: 1, night: number, show: createShowNight(number, eventIndex), phase: 'event', turn,
+    ...(challenge ? {challenge} : {}),
     ...(singleEvent ? {singleEvent} : {}),
     // BOWL-TOW: a night whose bonus has been paid before says nothing about another.
     ...(options.insane === true && insaneSwitchOn(duel.featureFlags)
@@ -492,7 +497,7 @@ function loadBowlEvent(duel) {
 // The next event after a result, or the same event again after a loss.
 export function continueBowlNight(duel) {
   const night = duel.state.bowlNight;
-  if (!night || night.phase !== 'result' || night.singleEvent && night.lastResult?.won) return false;
+  if (!night || night.challenge || night.phase !== 'result' || night.singleEvent && night.lastResult?.won) return false;
   loadBowlEvent(duel);
   return true;
 }
@@ -622,13 +627,21 @@ function finishEvent(duel, outcome) {
   night.resultAt = night.clock;
   night.caption = null;
   night.captionQueue.length = 0;
-  if (!night.singleEvent) night.show = finishShowEvent(night.show, event.type, result.won).state;
+  if (!night.singleEvent && !night.challenge) night.show = finishShowEvent(night.show, event.type, result.won).state;
   night.phase = night.turn ? 'turn' : night.show.complete ? 'complete' : 'result';
   releaseTow(duel);
   if (night.insane) night.replay = night.event.replayDue = null; // BOWL-REPLAY
   if (s.bowlMissile) Object.assign(s.bowlMissile, {sight: false, target: null, locked: false, flight: null}); // BOWL-MISSILE
   s.status = 'bowl_break'; s.boosting = false;
   duel.emit({bowlEventResult: result, cue: result.won ? 'bowl.event.won' : 'bowl.event.lost'});
+  if (night.challenge) {
+    night.phase = 'challenge';
+    night.result = {...result, complete: true, challengerId: night.challenge.id,
+      bankedNight: night.challenge.bankedNight, foundTricks: [...night.foundTricks]};
+    say(duel, `challenge.${result.won ? 'won' : 'lost'}`, {text: night.challenge.lines[result.won ? 'won' : 'lost']});
+    duel.emit({bowlNightResult: night.result});
+    return;
+  }
   // A Turn Show go ends here: the Turn Show keeps the scores and pays any purse.
   if (result.fullHouse) say(duel, 'moment.fullHouse');
   else if (night.turn) say(duel, result.won ? 'turn.won' : 'turn.lost');

@@ -515,3 +515,22 @@ export const BOARD_LINES = Object.freeze({
   leaderboardButton: 'SHOW NIGHT BOARD',
   closeButton: 'CLOSE',
 });
+export const BOWL_CHALLENGE_LINES = Object.freeze({
+  first: "Here's how a friendly rivalry works. The winner gets my purse, and the loser gets a rematch whenever they want one.",
+  slack: 'Slack is sitting on three cushions so he can see over the wheel, so try not to laugh.',
+  start: 'Start the bout', again: 'Go again', yard: 'Back to the Scablands', menu: 'Back to the menu',
+  purse: amount => `Big Mo's purse: ${amount} scrap.`,
+  saving: 'Your bout is waiting to be saved. Go again will try the save again.',
+  alreadyPaid: 'You already won my purse for this challenger tonight.',
+  walletFull: 'Your scrap wallet is full.',
+  title: name => `A bout with ${name}`,
+  score: (event, score) => `${event}: ${score}`,
+  ledgerWon: (name, event) => `You beat ${name} at the Bowl in ${event}.`,
+  ledgerLost: (name, event) => `${name} beat you at the Bowl in ${event}, and offered you a rematch.`,
+});
+
+export function challengeBoutLines(name, truck) {
+  return Object.freeze({intro: `Tonight is a friendly rivalry. It's ${name} in ${truck}!`,
+    won: `That's the bout! You take the win, and ${name} is ready for a rematch.`,
+    lost: `${name} takes it! Chin up, because you can have a rematch whenever you want one.`});
+}

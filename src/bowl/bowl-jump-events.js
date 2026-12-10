@@ -15,7 +15,7 @@ const TARGETS = {
 };
 const targetFor = night => TARGETS[night.event.type][night.cpuDifficulty];
 
-const RIVAL_ROUNDS = {
+export const RIVAL_ROUNDS = {
   easy: [[null, 'a roof landing', 0], ['backflip', 'backflip', 45], ['barrelRoll', 'barrel roll', 54]],
   medium: [['backflip', 'double backflip', 300], ['spin', 'spin combo', 600], ['frontFlip', 'triple front flip combo', 900]],
   hard: [['backflip', 'double backflip combo', 900], ['backflip', 'triple backflip combo', 1500], ['barrelRoll', 'triple barrel roll combo', 2400]],
