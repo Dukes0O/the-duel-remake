@@ -215,7 +215,7 @@ function withDay3(prepare, check) {
       endRoad();
       assert.equal(stepId(), 'meet-bridge');
       tell(3);
-      choose('Pay.');
+      choose('Pay the toll.');
       tell(1);
       endRoad();
       assert(homeRadio(), 'the scout got home, so Moss calls before the road home');
@@ -323,7 +323,7 @@ test('a dry or wrecked return banks through the App and a wreck can restart', ()
       // DAY-3-SCOUT: the wreck comes on the bridge road, after the well road; a wreck before any crossing is the tow's.
       endRoad();
       tell(3);
-      choose('Refuse, and fight');
+      choose('Refuse the toll, and fight');
       assert.equal(stepId(), 'road-bridge');
       world().job.stepState.gas = 63;
       app.duel.state.combatWrecking = true;
@@ -497,7 +497,7 @@ test('a refused toll does not clear the bridge and the Story Wall describes Day 
     endRoad();
     tell(3);
     world().chapter.ledger = {...world().chapter.ledger, stocks: {embers: 0, gas: 0}};
-    choose('Pay.');
+    choose('Pay the toll.');
     assert.equal(stepId(), 'meet-bridge');
     assert(!world().chapter.tollPaid);
     tell(3);
@@ -881,7 +881,7 @@ test('in the App the scout paces Bess, is stopped by a hit while the car closes,
     assert.equal(world().chapter.scoutStopped, true);
     assert.equal(stepId(), 'meet-bridge');
     tell(3);
-    choose('Pay.');
+    choose('Pay the toll.');
     tell(1);
     endRoad();
     assert.equal(stepId(), 'road-home', 'no call from Moss when the scout was stopped');
@@ -902,7 +902,7 @@ test('in the App a scout who got home brings the call, and both of its answers r
       endRoad();
       assert.equal(world().chapter.scoutStopped, false);
       tell(3);
-      choose('Pay.');
+      choose('Pay the toll.');
       tell(1);
       endRoad();
       assert.equal(stepId(), 'home-radio');

@@ -1,6 +1,42 @@
-# FIVE-COLD-NIGHTS-LINES: Night 1
+# FIVE-COLD-NIGHTS-LINES: Day 3, with Night 1 below
 
-The card stays open after this merge: Day 3, Day 4 and Night 5 follow, one night at a time. Keep the card's file.
+The card stays open after this merge: Day 4 and Night 5 follow, one night at a time. Keep the card's file. Night 1 was
+handed over at `d506a8400`; its part of this note is unchanged below, in case this merge carries both nights.
+
+## Day 3
+
+**What changed.** Thirteen of Day 3's lines, as the review lists them with the old words beside the new
+(`docs/story/five-cold-nights-lines-review.md`, "Day 3"). No rule, cost or choice changed. Story switches are `dev`.
+
+**The new player lines, for the look judge** (where the line shows, then the words on screen):
+
+1. Map, the Girder Bridge: "This is the short road, but it crosses the Ash Men's ground, and they will want a toll or a fight."
+2. Map, the long road by the ships: "This is the long road. There will be riders on it, and somebody lives on the ships beside it."
+3. Map, the South Ford by night: "The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground."
+4. Map, under the mesa: "Bess makes no gas run today. You start cutting a tunnel instead, and when it is finished it is a road under the Ash Men for good."
+5. Toll choice: "Pay the toll. Cinder hands down the pot with one ember in it."
+6. Toll choice: "Refuse the toll, and fight to get Bess across the bridge."
+7. Toll choice: "Turn back, and take the long road by the ships."
+8. Moss, riders sighted (one line for each side): "Moss: Riders are coming in from the north!" The same words with east, south and west.
+9. Moss, flamer fired beside the leaking tank: "Moss: Don't use the flamer near the tank while she's leaking! You just burned off some of our gas."
+10. Moss, car put back on the road: "Moss: You're back on the road, just behind Bess."
+11. Tunnel radio choice: "Hold on. I'm coming to the tunnel now."
+12. Tunnel radio choice: "Stay where you are. I'll send the Walkers to you by the footpaths."
+13. Tunnel radio choice: "Start the machine again, and cut your way out through the far side."
+
+**Changed assertions (rule 18).** `tools/test-day-3.mjs` pinned the ford's map words and `tools/test-gas-load-rules.mjs`
+pinned Moss's rider call and flamer call word for word. They now pin the new words, compared the same way as before.
+`tools/test-day-3.mjs`, `tools/scenarios/story-day-3.mjs` and `tools/scenarios/look-girder-men.mjs` pick a choice by its
+words, so each now names the new words of the same choice. Nothing is loosened.
+
+**Design pages.** `docs/story/five-cold-nights.md` (the map table, the bridge choices and the tunnel radio rows) and
+`docs/story/day-3-pace.md` (the ford's words) quote the new lines.
+
+**Checks.** CHECKS_HERE
+
+**Removed.** Nothing: words were replaced in place.
+
+## Night 1
 
 **What changed.** Nineteen of Night 1's lines, as the review lists them with the old words beside the new
 (`docs/story/five-cold-nights-lines-review.md`, "Night 1"). No rule, cost or choice changed. Story switches are `dev`.
