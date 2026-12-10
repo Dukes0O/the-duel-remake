@@ -342,7 +342,9 @@ All event expiry counts banked nights, with the ending night excluded. A mend pa
 Ordinary egg crates reserve dark brown eggs for special orders. A saved snapshot returns unsold drums at their actual
 cost and collected parts as 10 scrap a box to Home Ground's store (to the wallet before Home Ground exists). Bought
 eggs return to the store and bought water to its tanks; a load that cannot be stored gets its actual cost back. The live cargo is
-kept until the outing ends; a refund marker makes snapshot retries safe. The boards and pumps have physical shapes.
+kept until the outing ends; a refund marker makes snapshot retries safe. Outing numbers come from the existing
+journal and refund marks, so repeated outings on one night have separate receipts without another saved field.
+Each outing numbers its choices, including two choices made without advancing the clock. The boards and pumps have physical shapes.
 A short F trades in the car or on foot beside it; a brief hold while reading on foot asks about an errand. Generic
 parts mend weather stoppages, while the Dry Pump's authored brass-valve job keeps its own completion fact. The Diner,
 Tin Town and Glasshouse read the Mall Road closure as a break in their supplies; opening that road pauses the price

@@ -204,6 +204,22 @@ import {SET_PRICES, TRADE_PLACES, TRADE_STORY, tradePlace, tradePosition} from '
 
 export const priceAtStep = (good, step) => Math.round(SET_PRICES[good] * (1 + Math.max(-2, Math.min(2, step)) / 4));
 export {emptyTrade, readableTrade, tradeRecordAfter} from './open-record.js';
+export function tradeOutingId(world) {
+  const night = world.ledger.night;
+  const prefixes = [`trade/outing/${night}/`, `trade/return/${night}/`];
+  let latest = 0;
+  const read = id => {
+    if (typeof id !== 'string') return;
+    const prefix = prefixes.find(prefix => id.startsWith(prefix));
+    if (!prefix) return;
+    const count = Number(id.slice(prefix.length).split('/')[0]);
+    if (Number.isSafeInteger(count) && count >= 0) latest = Math.max(latest, count);
+  };
+  for (const row of world.ledger.history) read(row.choiceId);
+  for (const row of world.open.journal) { read(row.choiceId); read(row.choicePrefix); }
+  for (const id of world.ledger.marks) read(id);
+  return `trade/outing/${night}/${latest + 1}`;
+}
 const markAt = (world, id) => world.ledger.history.findLast(row => ['mark', 'made'].includes(row.type) && row.key === id)?.night ?? 1;
 const recent = (night, start, duration) => start <= night && night - start < duration;
 const draw = (world, name, night, chance) => namedThrow({seed: world.seed}, `trade/${name}/night-${night}`, chance);
@@ -252,7 +268,9 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
     // Repeated dry draws renew a spell rather than doubling its strength.
     if (base.good === 'water' && weather.dry.length > 1) causes.splice(1, weather.dry.length - 1);
     if (wellStopped(world, place, weather) && ['water', 'eggs'].includes(base.good))
-      add(base.good === 'water' ? 2 : 1, "Well's stopped", Math.max(1, ...weather.wells.filter(r => r.place === place.id).map(r => r.night)));
+      add(base.good === 'water' ? 2 : 1, "Well's stopped", Math.max(1,
+        storyWellStopped(world, place) ? world.open.threads['dry-pump'].began ?? night : 0,
+        ...weather.wells.filter(r => r.place === place.id).map(r => r.night)));
     for (const run of weather.runouts) if (run.place === place.id && run.good === base.good) add(1, 'Run out of ' + base.good, run.night);
     for (const mark of world.ledger.marks) {
       const prefix = 'radio/raid/' + place.id + '/';
@@ -279,7 +297,8 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
       if (story.nights && !recent(night, ended, story.nights)) continue;
       add(story.step, story.reason, since);
     }
-    if (buying && wordOf(world, place.people) === 'Wary') add(-1, 'Wary price');
+    if (buying && wordOf(world, place.people) === 'Wary') add(-1, 'Wary price',
+      world.ledger.history.findLast(change => change.type === 'word' && change.key === place.people)?.night ?? 0);
     let step = Math.max(-2, Math.min(2, causes.reduce((sum, c) => sum + c.step, 0)));
     if (market && buying) step = Math.max(0, step);
     const reason = step ? causes.filter(c => c.step).sort((a, b) => a.night - b.night).at(-1)?.reason ?? '' : '';
@@ -289,9 +308,12 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
   return {place: place.id, name: place.name, buys: buys.map(r => row(r, true)), sells: row(place.sells, false)};
 }
 
-export function tradeObservation(world, board) {
+export function tradeObservation(world, board, {heard = null} = {}) {
   const night = world.ledger.night;
-  const goods = board.buys.filter(row => row.step > 0).map(row => row.good).sort().join('-') || 'none';
+  const known = heard ? knownTradeGoods(world, board.place).filter(good => good !== heard) :
+    board.buys.filter(row => row.step > 0).map(row => row.good);
+  if (heard && board.buys.some(row => row.good === heard && row.step > 0)) known.push(heard);
+  const goods = known.sort().join('-') || 'none';
   const prefix = `trade/seen/${board.place}/`;
   const last = world.ledger.history.findLast(row => row.type === 'mark' && row.key.startsWith(prefix));
   if (last?.night === night && last.key.endsWith('/' + goods)) return [];
@@ -364,6 +386,7 @@ export function tradeDeal(world, placeId, loads, vehicle, serial = 0, options = 
     effects.push({type: 'home', record});
   }
   return {loads: loads.filter(item => item !== load), serial, good: load.good, price, effects, kept: !!pending,
+    ...(load.good === 'eggs' && (load.eggs ?? 12) < 12 ? {partialEggs: load.eggs} : {}),
     gift: ['Friendly', 'Sworn'].includes(wordOf(world, place.people)) ? place.gift : null};
 }
 export function returnTradeLoads(loads) {

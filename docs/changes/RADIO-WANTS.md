@@ -1,14 +1,15 @@
-Status: checking
+Status: ready to merge
 
-- Built seven price boards, bounded quarter-step prices, named weather/run-out draws, raid/story causes and delivery gluts.
-- F reads then trades; stock is two a night. On-foot errands use fixed ledger promises; wrench work consumes parts in ten seconds. Board stands and pumps have collision shapes.
-- Added morning/dusk price captions and cues, remembered map pictures, retry-safe actual-cost fuel refunds and parts returned to Home Ground's store. Ordinary crates reserve dark eggs.
-- Save review at merge: open-record.js `readableTrade/tradeRecordAfter`; open-effects.js `applyOpen/applyEffects/checkEffect`;
-  open-save.js `readable/compactOpenJournal/withReturnedTradeScrap`; app.js `_writeOpenSavePoint/_settleArenaResult`;
-  trade-rule.js `tradeDeal/tradeReturnEffects/tradeObservation`; parts/trade.js `stepBoards`. Review prices there and in trade-places.js.
-- Differences: App/view/map hooks and Old Tam's name registration; radio aliases follow the later plan. No Home Ground/full tanks refund bought food. The Diner, Tin Town and Glasshouse receive Mall Road supplies (the geography pick is in the questions file).
-- Own suite: 1,367 passed; all named older suites, core (804), board (602) and placement passed. Lane checks are running; FFmpeg failures are being retried with the existing Python binary.
-- Existing assertions changed: none. No fingerprints or world signatures changed.
-- Claude: browser regressions `open-map`, `open-market-day`, `open-radio-hill-voice`, `open-somebody-elses-flag`; five card pictures (Dot/crate, large board, dry spell, sold out, big-map pictures), plus an errand and pump by hand. Chrome cannot run in this sandbox.
-- Player wording: [complete line list](../story/radio-trade-lines.md), including every dynamic template and board reason.
-- Removed: none; Home Ground's order board and older storyline jobs remain.
+- Built seven solid price boards, bounded quarter-step prices, seeded dry spells/well stops/run-outs, raids, story causes, gluts and two-load stock.
+- F reads then trades. Fixed-price errands and ten-second pump repairs use existing promises, scrap and goodwill; morning/dusk captions and cues teach only heard goods to the map.
+- Save snapshots and outing exits return owned cargo once, using separate receipts for repeated outings. Ordinary crates reserve dark eggs; damaged eggs receive a truthful partial-price quote.
+- Differences: minimal App/view/map hooks, Old Tam registration and radio sound aliases; bought food that cannot be stored is refunded. Mall Road supplies the Diner, Tin Town and Glasshouse. Generic parts preserve the authored brass-valve job.
+- Save/pay/price review at merge: [exact files, functions and cases](../board/questions/RADIO-WANTS.md#merge-review-saves-and-pay). Design choices and long-suite classification follow-ups are in that file.
+- Checked the code from `d2395fdf7` and the final fixes: trade suite 1,383 passed; all four guards passed (core 804, replays 306, combat replays, world composition 65). `npm run build` passed on its granted turn; Vite reports its large-chunk warning.
+- Named older suites passed: `open-state`, `open-map`, `open-market-day`, `open-radio-hill-voice`, `open-somebody-elses-flag`, `sound-bank` (all `tools/test-*.mjs`).
+- Lane tier, split below 20 minutes with four workers: 223 completed passes; `night-1-easy`, `radio-home`, `test-runner` deferred under the long-suite rule. Late-fix selection: 75 passed, four deferred (radio-home, test-runner, Night 2, radio-holdout-home); the latter two passed the first run.
+- Environment: existing Python FFmpeg resolved audio failures; `test-full-check` passed 88 tests outside the sandbox after its disposable Git fixture hit pwsh EACCES. Stopped Windows tests can exit zero and are excluded from passes. An early build ran before its turn grant; the scheduled repeat passed.
+- Existing assertions changed: none. No replay fingerprints or world signatures regenerated. Board and repository hygiene passed.
+- Claude: browser regressions `open-map`, `open-market-day`, `open-radio-hill-voice`, `open-somebody-elses-flag`; five pictures (Dot/crate, large board, dry spell, sold out, big-map goods), an errand and pump by hand, and independent save/pay/price review. Chrome cannot run in this sandbox.
+- Every player line and dynamic template: [complete wording](../story/radio-trade-lines.md). Durable saved facts: [radio story](../story/the-radio.md).
+- Removed: none. Home Ground's order board and older story jobs remain.

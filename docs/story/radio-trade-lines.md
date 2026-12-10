@@ -18,6 +18,10 @@ Its headings are WE BUY and WE SELL. Its rows show EGGS, WATER, FUEL or PARTS, a
 - `There is not enough water left in the tank.`
 - `{keeper}: {price}, as the board says.`
 - `{keeper}: {price}, as the board says, and {gift} for the road.`
+- `{keeper}: {price} for the {count} whole eggs.`
+- `{keeper}: {price} for the {count} whole eggs, and {gift} for the road.`
+- `{keeper}: {price}, as I promised.`
+- `{keeper}: {price}, as I promised, and {gift} for the road.`
   Gifts by keeper: Dot, a pie; Moss, a meal; Marigold, some beans; Bern, a cup of tea; Gasket, a clean rag;
   Wick, a biscuit; Old Tam, a cheese. These are the friendly sale's spoken gifts, not new inventory goods.
 - `Could you bring {load} within two nights? I'll give you {price} scrap, whatever the board says by then, and I'll owe you one.`

@@ -1,13 +1,13 @@
-// RADIO-GOODS: the radio's loads in the open land (docs/board/cards/RADIO-GOODS.md). Eggs packed at Home Ground's
+// RADIO-GOODS and RADIO-WANTS: the radio's loads and price boards in the open land. Eggs packed at Home Ground's
 // shed, cans filled at its tank and boxes of parts off a won checkpoint fight's wrecks, carried in the car (one) or on
 // the borrowed flatbed (ten), set down and taken up again with a short F tap from the driver's seat. Eggs crack in a
 // hard landing or a knock, a big jump splashes the windscreen, water makes the car slower off the line, a drum goes up
 // in fire or a blast, and a box of parts draws the Road Rats.
 //
 // Behind the switch `scablands-radio` (with `story-choices`): world-job.js puts `view.trade` in the view only then. With
-// it off the part returns nothing and keeps no state. Its loads live only in this state, which is never saved; it makes
-// no choices, so the world and Home Ground's record are never changed. The eggs and litres a load holds back are counted
-// from the record each time (trade-rule.js), so at an outing's end everything is where it was.
+// it off the part returns nothing and keeps no state. Loads live only in this state and are never saved. Deals, errands,
+// repairs and observations use the open land's existing choice effects. The eggs and litres a home load holds back are
+// counted from the record each time; selling consumes them, and the outing's receipt returns owned cargo only once.
 //
 // What it reads from the job's view: openRoam, onFoot, carPosition, speedKmh, hitKmh, interact, homeGround, homeTalking,
 // jobEvents and road (the checkpoint fight's cars), and `trade`:
@@ -27,7 +27,7 @@ import {controlKey} from '../../../control-text.js';
 import {wordOf, stageOf} from '../open-record.js';
 import {TRADE_PLACES, tradePosition} from '../content/trade-places.js';
 import {TRADE_TALK, dealLine, errandScene, priceLine} from '../content/talk-trade.js';
-import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellMendable, tradeReturnEffects, tradeBoardSolids} from '../trade-rule.js';
+import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellMendable, tradeReturnEffects, tradeBoardSolids, tradeOutingId} from '../trade-rule.js';
 import {goodwillEffects} from '../goodwill-rule.js';
 import {readableHome} from '../home-rule.js';
 import {TRADE, TRADE_CUES, TRADE_GOODS, TRADE_WORDS} from '../content/trade-goods.js';
@@ -41,8 +41,10 @@ const say = (key, text) => ({type: 'say', lineId: 'open/trade/' + key, text});
 // Seconds stopped before the HUD offers to set a load down, so that a stop at a gate is not a question every time.
 const SET_DOWN_AFTER = 1;
 
-function fresh(blasts) {
+function fresh(blasts, world) {
+  const outingId = tradeOutingId(world);
   return {on: true, loads: [], serial: 0, down: false, held: null, mode: 'pack', stopped: 0, prompt: '', splash: null, yolk: null,
+    outingId, returnId: outingId.replace('/outing/', '/return/'), choiceCount: 0,
     blastSeen: Math.max(0, ...blasts.map(blast => blast.id)), fights: [], vehicle: null, pose: null,
     loadKg: 0, pull: 1, partsAboard: false};
 }
@@ -69,7 +71,7 @@ export const tradePart = {
     const {view, world} = context, trade = view.trade;
     if (!trade || !view.openRoam) return;
     const blasts = trade.blasts ?? [];
-    const next = state.on ? {...state} : fresh(blasts);
+    const next = state.on ? {...state} : fresh(blasts, world);
     const events = [], requests = [], choices = [];
     const current = trade.vehicle ?? null;
     const at = view.carPosition && Number.isFinite(view.carPosition.x) ? {x: view.carPosition.x, z: view.carPosition.z} : null;
@@ -166,10 +168,18 @@ export const tradePart = {
 function stepBoards(next, context, dt, input, choices, events, requests) {
   const {world, view, leave} = context, {at, current, stopped, busy, tapped, down} = input;
   const night = world.ledger.night;
-  const choice = (id, effects) => { if (effects.length) choices.push({id: 'trade/' + id, effects}); };
+  next.outingId ??= tradeOutingId(world);
+  next.returnId ??= next.outingId.replace('/outing/', '/return/');
+  const choice = (id, effects) => {
+    if (!effects.length) return;
+    next.choiceCount = (next.choiceCount ?? 0) + 1;
+    choices.push({id: next.outingId + '/' + id + '/' + next.choiceCount, effects});
+  };
   const tick = Math.round(context.seconds * 1000);
   if (leave && !next.returned) {
-    choice('return/' + night + '/' + next.serial, tradeReturnEffects(world, next.loads));
+    const effects = tradeReturnEffects(world, next.loads);
+    if (effects.length && !world.ledger.marks.includes(next.returnId))
+      choices.push({id: next.returnId, effects: [...effects, {type: 'mark', id: next.returnId}]});
     next.loads = []; next.returned = true;
   }
   const signature = JSON.stringify([night, world.open.trade, world.ledger.marks.length, world.ledger.made.length,
@@ -210,7 +220,8 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
     else {
       requests.push(say('prices/' + item.place, (evening ? 'Hetty: ' : 'Moss: ') + priceLine(TRADE_PLACES.find(p => p.id === item.place), item.row)));
       const board = next.boards.find(b => b.place === item.place);
-      choice('heard/' + night + '/' + item.place, tradeObservation(world, board));
+      if (board) choice('heard/' + night + '/' + item.place,
+        tradeObservation(world, {...board, buys: [item.row]}, {heard: item.row.good}));
     }
     next.priceWait = 6;
   }
