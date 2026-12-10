@@ -947,6 +947,18 @@ tasks:
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-RAID-RENDER-BURSTS.md"
 
+  - id: ARCADE-RAIDER-RUN-SANDBAGS
+    title: "Raider Run: the sandbag rings read as smooth pale discs; draw them as dark, lumpy bags"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [ARCADE-RAIDER-RUN]
+    locks: []
+    details: "docs/board/cards/ARCADE-RAIDER-RUN-SANDBAGS.md"
+
   - id: ARCADE-HOLD-WALL-START
     title: "Hold the Wall's first start sometimes never says ready in the laptop's arcade scene: find why from the diagnostic and cure it"
     owner: "claude"
