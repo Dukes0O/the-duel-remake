@@ -139,10 +139,11 @@ function createLongColdView(group) {
         const fade = Math.max(0, Math.min(1, (distance - 60) / 100));
         if (fade > 0) {
           const shownAt = Math.min(1500, distance), share = shownAt / distance;
-          const flicker = Math.sin(clock * 1.7) * .1 + Math.sin(clock * 2.9 + 1) * .06;
+          // A slow, fire-like breath: two slow swells and a faint quick one, so it never reads as a blinking lamp.
+          const flicker = Math.sin(clock * .8) * .1 + Math.sin(clock * 1.9 + 1) * .06 + Math.sin(clock * 5.3 + 2) * .025;
           farLampSprite.position.set(viewer.x + dx * share, (lamp.y ?? 0) + 1.2, viewer.z + dz * share);
-          farLampSprite.material.opacity = (.9 + flicker) * fade;
-          farLampSprite.scale.setScalar(shownAt * .034 * (1 + flicker));
+          farLampSprite.material.opacity = Math.min(1, (.95 + flicker) * fade);
+          farLampSprite.scale.setScalar(shownAt * .068 * (1 + flicker));
           farLampSprite.visible = true;
         }
       }
@@ -169,7 +170,8 @@ function createLongColdView(group) {
       if (lamp.visible) {
         const {x, y, z, intensity} = chapter.sceneLight;
         lamp.position.set(x, y, z);
-        lamp.intensity = intensity;
+        // The same slow breath as the far halo, so the light on the deck moves like a fire's.
+        lamp.intensity = intensity * (1 + Math.sin(clock * .8) * .1 + Math.sin(clock * 1.9 + 1) * .06);
       }
     },
     dispose() {
