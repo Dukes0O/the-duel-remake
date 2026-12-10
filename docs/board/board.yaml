@@ -1354,7 +1354,7 @@ tasks:
 
   # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
   - id: DAY-4-ARRIVAL-AND-GATE
-    title: "Day 4: stopping in the ships' ring can cost a lump, the flatbed pinned at the gate corner, a girder that falls at an ordinary speed"
+    title: "Day 4: stopping in the ships' ring can cost a lump, the flatbed pinned at the gate corner, a falling girder, a surround that cannot happen, riders unannounced"
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"
@@ -1375,24 +1375,10 @@ tasks:
     status: "ready"
     lane: "SIM"
     size: "S"
-    needs: [NIGHT-5-LAST-NIGHT-MENDS]
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-DOT-AND-BRIDGE-END.md"
-
-  - id: NIGHT-5-LAST-NIGHT-MENDS
-    title: "Night 5's last night: a raid that cannot end, a walk pocket, the wall at the road's end, the cold-night picture"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-LAST-NIGHT-MENDS"
-    lane: "SIM"
-    size: "M"
     needs: []
     locks: [story-night-5]
     flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-LAST-NIGHT-MENDS.md"
+    details: "docs/board/cards/NIGHT-5-DOT-AND-BRIDGE-END.md"
 
   - id: NIGHT-5-ROADS
     title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"

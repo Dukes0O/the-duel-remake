@@ -66,6 +66,7 @@ import {BARRICADE_LENGTH} from './jobs/barricade.js';
 import {createEverburnProps} from './everburn-props.js';
 import {createBraziers,brazierSpotsFor,createLoosePot} from './ember-pot.js';
 import {NIGHT_5_ID, NIGHT_5_FIRE_PLACES, NIGHT_5_PLACES} from './jobs/night-5.js';
+import {COLD_HEARTH_LIGHT, hearthColdNow} from './jobs/night-5-last.js';
 import {createGasLoadView} from './gas-load-view.js';
 import {createGirderMen, girderMenFrame} from './girder-men-look.js';
 import {createPlateSplash, plateJolt} from './day-3-plate-look.js';
@@ -1106,7 +1107,11 @@ export function createScablandsScene(course,options={}){
       const longColdBridge = inLongCold && worldJob.chapter?.blanket
         ? crossings.made.find(item => item.crossing.id === 'girder-bridge')?.mesh : null;
       const longColdDeck = longColdBridge ? drawnDeckHeight(longColdBridge) : null;
-      longCold?.update(inLongCold ? worldJob.chapter : null, peopleSeconds, longColdDeck, here);
+      // NIGHT-5-LAST-NIGHT-MENDS item 5: the cold night's hearth is cold ash until Cinder's line, and its light is the pot's alone.
+      const coldHearth = inLongCold && hearthColdNow(worldJob.job.steps[worldJob.job.stepIndex], worldJob.job);
+      longCold?.update(inLongCold ? coldHearth && worldJob.chapter?.sceneLight
+        ? {...worldJob.chapter, sceneLight: {...worldJob.chapter.sceneLight, intensity: COLD_HEARTH_LIGHT}} : worldJob.chapter : null,
+        peopleSeconds, longColdDeck, here);
       const chapterStep = worldJob?.job.steps[worldJob.job.stepIndex];
       if (chapterStep?.showMesa) mesaLook ??= createMesaLook(group, loadAsset, editedMaterial);
       mesaLook?.update(worldJob, chapterStep, clock, presentationDt);
@@ -1230,8 +1235,8 @@ export function createScablandsScene(course,options={}){
       // NIGHTS-THINGS: Night 5's ending pictures name the embers on the hearth (`hearthEmbers`, src/world/jobs/night-5-last.js),
       // so the town's fire burns behind the people at the end.
       const storyEmbers = (worldJob?.night1 ?? worldJob?.night2)?.ledger.stocks.embers ??
-        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? pictureStep?.hearthEmbers;
-      forge.ash(pictureStep?.deadHearth === true);
+        (inRaid ? worldJob.job.stepState.embers ?? raidStep.embers : undefined) ?? (coldHearth ? undefined : pictureStep?.hearthEmbers);
+      forge.ash(pictureStep?.deadHearth === true || coldHearth);
       forge.gas(storyEmbers !== undefined ? Math.min(1, storyEmbers / 4) :
         gasStep?.gasLoad ? GAS_LOAD_RULE.forgeBeforeGasShare +
           (1 - GAS_LOAD_RULE.forgeBeforeGasShare) * (worldJob.forgeGasShare ?? 0) : null);
