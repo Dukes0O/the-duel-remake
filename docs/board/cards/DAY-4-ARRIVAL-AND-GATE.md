@@ -21,6 +21,23 @@ with ember to spare and none arrives with more than half, so nothing here change
    so on screen (what knocked it off) and make sure it takes a real jolt, not an ordinary drive at that speed; if it is
    not the rule, it is a fault.
 
+## Added 10 December 2026, from FIRST-CUT-PLAY's round 8 (b5a220b53)
+
+The ridge-top hits of round 7 were the two ambush riders at about (4133, -2991) and (4185, -2873), charging a car within
+120 m: that is the ride working, not a road fault.
+
+4. **The surround cannot happen on Medium.** The rule needs two riders within 22 m of a car under 8 km/h for 3.5 s in a
+   row, but the riders take turns: one rams and pulls back to 36 to 40 m while the other waits there. In three tries
+   `boxed` stayed 0; a car that crept on lost the pot in 10 s to rams instead. The surround is one of the story's real
+   choices (`docs/story/five-cold-nights.md` section 5, "The surround": hand the pot down, break out, or hold on for
+   a friend), so it must be reachable. The Director's pick: once the car has been under 8 km/h for 2 s with two riders
+   awake within about 60 m, the riders stop taking turns, close in together and box the car (both within 22 m), and
+   the surround starts from that. A car that keeps moving is rammed as now. Test it with the real riders in the sim,
+   not with riders placed by hand, and play the surround and the breakout to their end in a picture sheet.
+5. **The riders come in unannounced.** The top card stays on the pot line through every ram, so a player loses heat
+   without being told why. When the first rider of a group charges, one caption and radio line names them ("Ash
+   riders on the ridge, keep moving"), once per group, as Night 5's road calls its riders.
+
 ## Checks
 
 `test-day-4`, `test-walk-solids` if outlines change, the `story-day-4` scene, the four guards and the build. Pictures of
