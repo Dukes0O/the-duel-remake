@@ -698,7 +698,8 @@ export function createScene(win, doc) {
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
 
     effects.update(clock);
-    if (pace.lightShadows && pace.frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    // A paused go draws nothing new: its shadows are not made again while it stands still.
+    if (pace.lightShadows && dt > 0 && pace.frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
 
