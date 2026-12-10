@@ -174,7 +174,7 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
 // ---- the commands ----------------------------------------------------------------------------------------------------------------
 export async function takeTurn(who, {minutes = DEFAULT_STANDING_MIN, browser = false, alone = false, booking = null, pid = process.pid,
   exempt = process.env.LAPTOP_TURN_EXEMPT === '1', file = scheduleFile(), now = () => Date.now(), alive = processAlive, sleepFn = sleep,
-  log = console.log, pollMs = 5000, maxWaitMs = Infinity} = {}) {
+  log = console.error, pollMs = 5000, maxWaitMs = Infinity} = {}) {
   // A tool started by one that already holds a turn does not wait for a second one.
   const parent = Number(process.env.LAPTOP_TURN_HELD);
   if (parent && alive(parent)) return {inherited: parent};
@@ -359,7 +359,7 @@ async function cli(argv) {
     if (command === 'wait' && rest[0]) {
       const booking = values.booking !== undefined ? Number(values.booking) : null;
       // This command ends at once, so no process holds the turn: it is kept until released, or freed when its minutes plus 15 pass.
-      const result = await takeTurn(rest[0], {minutes: Number(rest[1]), browser: flags.includes('--browser'), alone: flags.includes('--alone'), booking, pid: null});
+      const result = await takeTurn(rest[0], {minutes: Number(rest[1]), browser: flags.includes('--browser'), alone: flags.includes('--alone'), booking, pid: null, log: console.log});
       return result.turn || result.inherited ? 0 : 1;
     }
     if (command === 'request' && rest.length >= 3) {
