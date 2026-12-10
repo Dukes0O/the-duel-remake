@@ -31,3 +31,7 @@ Five calls, first take each. Compared all views: face, hair, bandanna, vest, wai
 Prompt: old, small and upright, small lined face, hazel eyes, neat grey moustache and short grey hair; brown stationmaster's cap with a dull red band and plain oval brass badge, open brown porter's jacket over a brass-buttoned waistcoat, cream shirt and dark bow tie, watch chain to his left waistcoat pocket, creased brown trousers and worn low brown lace-up shoes. Hands empty.
 
 Five calls, first take each. Compared face, moustache, cap, jacket length and collar trim, waistcoat, chain side, trousers and shoes across the five views. Side arms are clear and rear shows backs of hands. Body heights and soles are registered together.
+
+## Batch 1 review sheet
+
+`docs/board/looks/people-photos/borrowers-1.jpg` places the four people in card order, one row each, with front, left, rear, head-front and head-left columns. Each thumbnail is 288 by 432 on a 1,500 by 1,940 canvas. JPEG quality 82 with full colour resolution gives 495,077 bytes. Claude judges the sheet; this batch adds no runtime art or player lines.
