@@ -38,6 +38,12 @@ const stage = (positions, footStart = null, carStart = null, resetActors = true)
 const talk = (id, scene, then, extra = {}) => ({id, kind: 'talk', scene, then, ...extra});
 const cut = (position, target, fov = 51) => ({position, target, fov, keepFrame: true});
 const lamp = (point, intensity = 25) => ({...raise(point, 1.3), intensity});
+// NIGHT-5-ENDING-PAGES: a view from `eye` (at `eyeHeight`) aimed so that the ground at `subject` falls a little below the middle of the picture. The ending's panel
+// takes the lower third of the screen, so the people, the pot and the fire stand in the upper part, above it, whole.
+const lowFrame = (eye, subject, eyeHeight = 1.6, fov = 51) => {
+  const d = Math.hypot(subject.x - eye.x, subject.z - eye.z), pitch = Math.atan2(eyeHeight, d) - 1.5 * Math.PI / 180;
+  return cut(raise(eye, eyeHeight), raise(subject, eyeHeight - d * Math.tan(pitch)), fov);
+};
 const cue = (job, id, key, position) => job.requests.push({type: 'chapterCue', id, cue: key, position});
 const cinder = () => person('cinder', near(hearth, -1, 2.4), Math.PI);
 const auntie = () => person('auntie-solder', near(hearth, 1.1, 1.8), Math.PI);
@@ -205,9 +211,9 @@ function coldCard(chapter) {
   const count = coldRoadEmbers(chapter), spot = near(hearth, -1.5, 1.4);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(spot, count), deadHearth: true,
-    // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
+    // The result panel sits in the lower third (NIGHT-5-ENDING-PAGES), so the picture is framed high: the hearth, Auntie Solder and the
     // pot all stand in the lower half, under it, with Auntie and the pot to one side so that the hearth's grate of ash is in the open.
-    camera: cut(raise(near(hearth, 2.2, 10.2), 2.0), raise(near(hearth, .6, 1.2), 3.3), 44),
+    camera: lowFrame(near(hearth, 2.2, 10.2), near(hearth, .6, 1.2), 2.0, 44),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
     chapterStage: stage([person('auntie-solder', near(hearth, -2.7, 1.5), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
@@ -260,7 +266,7 @@ function endingPicture(chapter) {
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
   return talk('last-picture', scene, next, {...fire, ...(coldNight && {greyDawn: true}),
     sceneLight: coldTown ? potLight(near(point, .2, 1.6), coldRoadEmbers(chapter)) : lamp(hearth, coldNight ? 12 : 25),
-    camera: cut(raise(listener, 1.58), raise(point, 1.13)),
+    camera: lowFrame(listener, point, 1.58),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
     // Tin Town's hearth, its flames and its shacks are drawn and run only while the car is near the town. After the road fight the
     // car is out on the East Road, so the lit hearth of a cold night showed its pot and glow but never a flame. The car comes back
@@ -288,7 +294,7 @@ function sharedRoad() {
 function sharedCard(chapter) {
   return {id: 'shared-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The fire is shared.', hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0), sceneLight: lamp(hearth, 25),
-    camera: cut(raise(near(hearth, 1.6, 7.2), 1.7), raise(near(hearth, -.2, 1.2), 1.0), 50),
+    camera: lowFrame(near(hearth, 1.6, 7.2), near(hearth, -.2, 1.2), 1.7, 50),
     chapterStage: stage([auntie(), {...oldSmoke(near(hearth, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
