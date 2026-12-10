@@ -172,10 +172,73 @@ export function createGiant(assets) {
   for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.75, 1.8, 5), m.tin, -3 + i * 1.5, .4, 5.4);
   const flash = flashing(Object.values(m));
   const held = pivot(arms[1].fist, 0, -5, 4);
+  // ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof. The fist on the side he faces goes up over his head and
+  // hammers down in front of him onto the roof's front edge, bent over it on bent knees, his other arm thrown up and
+  // back. Two fading after-images of the fist, where it was a moment before, trace its path down.
+  const ghostMaterial = new THREE.MeshBasicMaterial({color: 0x3a2c22, transparent: true, opacity: .4, depthWrite: false});
+  const ghostShape = new THREE.BoxGeometry(10, 8.6, 9.4).translate(0, -3, .4);
+  const ghosts = [.45, .33, .23, .15].map(opacity => {
+    const ghost = new THREE.Mesh(ghostShape, ghostMaterial.clone());
+    ghost.userData.opacity = opacity;
+    ghost.matrixAutoUpdate = false;
+    ghost.visible = false;
+    root.add(ghost);
+    return ghost;
+  });
+  const up = new THREE.Vector3(), aim = new THREE.Vector3(), relative = new THREE.Matrix4(), rootInverse = new THREE.Matrix4();
+  const hanging = new THREE.Vector3(0, -1, 0), raised = new THREE.Quaternion(), swung = new THREE.Quaternion(), struck = new THREE.Quaternion();
+  const balance = new THREE.Quaternion();
+  const turnTo = (quaternion, arm, x, y, z) => {
+    // The arm hangs along -y from its shoulder: turn it to point from the shoulder at (x, y, z) in the giant's own
+    // space. The shoulders' places are brought up to date once, by the caller, after the chest is set.
+    arm.shoulder.worldToLocal(root.localToWorld(aim.set(x, y, z)));
+    return quaternion.setFromUnitVectors(hanging, aim.normalize());
+  };
+  // Where he is at moment t (0 to 1) of the blow: the arm's turn, the elbow's bend, the lean and the crouch.
+  const blowAt = (t, arm, other, facing) => {
+    const rise = ease(clamp01(t / .2)), fall = clamp01((t - .2) / .3), down = fall * fall, back = ease(clamp01((t - .72) / .28)) * .45;
+    const bend = (down - back) * (t < .2 ? 0 : 1);
+    // Bent knees: thigh forward and shin back by the same angle, so the feet stay flat under him as the body drops by
+    // what the legs lose in height (girders of 10.6 and 9.6 points).
+    const knee = .7 * bend;
+    body.position.y = -(10.6 + 9.6) * (1 - Math.cos(knee));
+    chest.rotation.set(.85 * bend - .2 * rise * (1 - down), 0, 0);
+    for (const leg of legs) { leg.hip.rotation.set(-knee, 0, 0); leg.knee.rotation.x = 2 * knee; leg.ankle.rotation.x = -knee; }
+    // Raised: up and out on his own side, the elbow bent so the fist is over his head; swung: up and in front of him;
+    // struck: down in front of him at the roof's front edge, the arm straight.
+    root.updateMatrixWorld(true);
+    turnTo(raised, arm, arm.side * 20, 88, 0);
+    turnTo(swung, arm, arm.side * 9, 80, 26);
+    turnTo(struck, arm, facing * 5, 2, 15);
+    if (t < .2) arm.upper.quaternion.identity().slerp(raised, rise);
+    else if (fall < .5) arm.upper.quaternion.copy(raised).slerp(swung, fall * 2);
+    else arm.upper.quaternion.copy(swung).slerp(struck, (fall - .5) * 2);
+    if (back > 0) arm.upper.quaternion.slerp(raised, back * .4);
+    arm.elbow.rotation.x = t < .2 ? -1.3 * rise : -1.3 * (1 - fall) - .3 * back;
+    // As the fist comes down the other arm swings up and back, away from the blow, so the two arms read apart from the
+    // play camera.
+    const thrown = bend;
+    other.upper.quaternion.identity().slerp(turnTo(balance, other, other.side * 24, 72, -18), thrown);
+    other.elbow.rotation.x = -.6 * thrown;
+  };
+  const showGhosts = (monster, facing, arm, other, t) => {
+    for (const [i, ghost] of ghosts.entries()) {
+      const then = t - .045 * (i + 1);
+      ghost.visible = then > .22 && then < .55;
+      if (!ghost.visible) continue;
+      blowAt(then, arm, other, facing);
+      root.updateMatrixWorld(true);
+      ghost.matrix.copy(relative.multiplyMatrices(rootInverse.copy(root.matrixWorld).invert(), arm.fist.matrixWorld));
+    }
+    for (const ghost of ghosts) ghost.material.opacity = ghost.userData.opacity * (1 - clamp01((t - .5) / .3));
+  };
   return {
-    object: root, held, legs, arms, head, jaw, eyes, ember,
+    object: root, held, legs, arms, head, jaw, eyes, ember, ghosts,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
     pose(monster, clock, wall) {
+      for (const ghost of ghosts) ghost.visible = false;
+      for (const leg of legs) leg.ankle.rotation.x = 0;
+      arms[0].upper.quaternion.identity(); arms[1].upper.quaternion.identity();
       const walkPhase = monster.x * .16, moving = monster.moving ?? 0;
       const swing = Math.sin(walkPhase) * .55 * moving;
       body.position.y = Math.abs(Math.cos(walkPhase)) * 1.1 * moving + Math.sin(clock * 2) * .2;
@@ -209,10 +272,9 @@ export function createGiant(assets) {
         const t = 1 - monster.punch / MONSTER.punchSeconds, out = t < .35 ? ease(t / .35) : 1 - ease((t - .35) / .65) * .6;
         const facing = monster.facing ?? 1, side = facing > 0 ? 1 : -1, arm = arms[facing > 0 ? 1 : 0];
         if (monster.roof) {
-          // On a roof: a hammer blow down past his feet into the top windows, bent over it.
-          arm.upper.rotation.set(-2.2 + 1.9 * out, 0, side * (.25 + .2 * out));
-          arm.elbow.rotation.x = -.9 * (1 - out);
-          chest.rotation.x = .55 * out;
+          const other = arms[facing > 0 ? 0 : 1];
+          showGhosts(monster, side, arm, other, t);
+          blowAt(t, arm, other, side);
         } else {
           arm.upper.rotation.set(-1.55 * out, 0, side * .1);
           arm.elbow.rotation.x = -.6 * (1 - out);

@@ -16,7 +16,7 @@ import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
 const METRE = 4;
-const MONSTER_Z = 10, ROOF_Z = -9, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
+const MONSTER_Z = 10, ROOF_Z = -5, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
 const SKIES = Object.freeze({
@@ -432,6 +432,10 @@ export function createScene(win, doc) {
     if (heli) warm.add(heli.object);
     for (const name of WALKER_MODELS) for (const outline of [false, true]) { const made = body(name, 'idle', 1, outline); if (made) warm.add(made.object); }
     for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type), outlined(thing(type), OUTLINE.thing));
+    // The fist's after-images in the blow down from a roof (ARCADE-JUNK-GIANT-ROOF-BLOW) are hidden until a blow, and a
+    // hidden thing is not compiled: one of each stands in the warm-up, or the first blows would draw none.
+    monsterObjects();
+    for (const ghost of world.giant.ghosts) warm.add(new THREE.Mesh(ghost.geometry, ghost.material));
     scene.add(warm);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
     catch { /* a picture still comes without it; only the first sight of a thing is slower */ }

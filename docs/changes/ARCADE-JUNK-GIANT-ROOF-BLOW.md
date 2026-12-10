@@ -1,0 +1,71 @@
+# ARCADE-JUNK-GIANT-ROOF-BLOW: the punch down from the roof shows a fist coming down into the roof's edge
+
+Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-roof-blow/round-1.jpg`, the blow
+landing at full size in `look-1.jpg`, notes in `round-1-review.md`.
+
+Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-ROOF-BLOW`. It is built on
+`cloud/ARCADE-JUNK-GIANT-CLIMB`, which this card needs and which merges first, with integration 0e6f02b39 merged in.
+Merging this branch brings the climb card with it if that has not merged yet. The giant still faces the camera, as the
+Director asked until Kyle answers which hand.
+
+## What changed
+
+The look judge scored the blow down from the roof 2/5: the giant crouched with both fists low, and nothing showed a blow
+going down. The rules are unchanged: the same 180 ms punch hits the same window. Only the picture changed
+(`monsters.js`):
+
+- **The blow.** The fist on the side he faces goes up over his head (the first fifth of the blow), swings over in
+  front of him, and comes down to the roof's front edge in front of him (by half way). It stays there and eases back.
+  The arm is aimed at points in the giant's own space, not set by joint angles: over his head, then up in front, then
+  down at the edge. So the fist lands where the window it breaks is, whichever way he faces.
+- **The other arm.** As the fist comes down, the other arm swings up and back on the far side. The two arms read apart,
+  one high and one low.
+- **The crouch.** He bends over the blow on bent knees. Thigh and shin turn by the same angle, and the body drops by
+  exactly what the legs lose in height, so his feet stay flat on the roof. Before this, a boot sank below the roof's
+  edge.
+- **After-images.** Four dark, fading copies of the fist show where it was 45, 90, 135 and 180 ms of the blow's own
+  time before. They trace an arc from over his head down to the edge, during the swing and just after. They are hidden
+  the rest of the time, cast no shadow and are compiled in the scene's warm-up with everything else.
+- **Where he stands.** On a roof he now stands 5 points behind its front edge instead of 9 (`scene.js`, `ROOF_Z`), so
+  the fist can reach the edge from a natural lean.
+- **A bug found on the way and fixed.** The swing's middle pose was worked out only on frames that passed through the
+  middle of the swing, and later frames reused the last one. So the first blow seen late (a dropped frame, or the
+  first picture) traced its after-images from a hanging arm. It is worked out every frame now, and the suite checks
+  that a blow first drawn late draws the same as one drawn all the way through.
+
+The verdict's two small notes: with player 2 in, the punch hint reads PRESS SPACE OR U (`hud.js`); the raised free
+arm in the wall punches stays.
+
+## Frame time
+
+Only during a blow, the pose costs about 47 microseconds of script time a frame (it works the arm out five times, once
+for the fist and once for each after-image). Standing or punching on the street costs about 1 microsecond. Measured
+here over 20,000 poses; a frame at 60 a second has 16,700 microseconds. The after-images add up to four small draws,
+and only for the 0.18 s of a blow. The scene `arcade-games` (55 frames a second) is Claude's, on the laptop, and is not
+run here.
+
+## Checks
+
+On the branch with integration 0e6f02b39 merged in, the following pass: `test-arcade-junk-giant` (232, from 216). It
+gains 14 checks, most in its new section 17, which builds and poses the giant in Node with a stand-in canvas:
+- the fist goes up over his head;
+- the fist lands low, in front of him, on the side he faces;
+- the other fist is up and back on the far side;
+- each after-image is higher the longer ago it was;
+- facing left mirrors facing right;
+- a blow first drawn late draws the same after-images;
+- no after-images without a blow, or in a street punch;
+- two hint checks (SPACE alone, SPACE OR U with player 2 in).
+
+Putting the old swing code back fails the suite.
+
+Also passing: `test-arcade-games` 604 for three games, `test-arcade-cabinet` 385, `test-arcade-raider-run` 190,
+`test-arcade-hold-the-wall` 125, `test-review-evidence` 11, `test-repo-hygiene`, the four guards (`core` 804,
+`test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65) and `npm run build`.
+
+## Left
+
+- The look judge's verdict on round 1.
+- The scene `arcade-games` on the laptop, run headed (Claude's line).
+- Big Henny on a roof now also stands 5 points behind the front edge instead of 9. No picture of her there was taken
+  this round.

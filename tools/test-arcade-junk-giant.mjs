@@ -733,6 +733,11 @@ function GUARDRANGE() { return 130; }
   check(hintAt().includes('CLIMB A BUILDING AT ITS EDGE'), 'in play the first hint is to climb at an edge');
   go.stats.holds = 1;
   check(hintAt().includes('PUNCH THE WINDOWS IN'), 'once a hold is taken, to punch');
+  check(hintAt().includes('PRESS SPACE:'), 'alone, with the first player\'s punch key');
+  const second = go.monsters[1].state;
+  go.monsters[1].state = 'walk';
+  check(hintAt().includes('PRESS SPACE OR U:'), 'with player 2 in, with both players\' punch keys');
+  go.monsters[1].state = second;
   go.stats.holes = 1;
   check(!hintAt().includes('PRESS UP AGAIN'), 'once a window is in, nothing, until he hangs at the top of a wall');
   const tower = go.towers[0];
@@ -742,6 +747,56 @@ function GUARDRANGE() { return 130; }
   check(!/CLIMB A|PUNCH THE|PRESS UP/.test(hintAt()), 'and then no more hints');
   go.day = 2; go.stats.holds = 0;
   check(!hintAt().includes('CLIMB A BUILDING'), 'hints are for the first day only');
+}
+
+// 17. ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof reads as a blow. The giant is built and posed here (three.js
+// runs without a screen; its few painted textures draw on a stand-in canvas) and his fists are measured in his own
+// space, in points from his feet, +z his front. The fist on the side he faces goes up over his head and comes down in
+// front of him to the roof's edge, the other arm swings up and back, and after-images trace the fist's path.
+{
+  const paint = new Proxy({}, {get: (_, key) => key === 'getImageData' ? () => ({data: new Uint8ClampedArray(4)})
+    : key === 'createImageData' ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})
+    : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({addColorStop() {}}) : () => {}, set: () => true});
+  const hadDocument = 'document' in globalThis, before = globalThis.document;
+  globalThis.document = {createElement: () => ({width: 0, height: 0, style: {}, getContext: () => paint})};
+  const THREE = await import('three');
+  const {createGiant} = await import('../arcade/games/junk-giant/monsters.js');
+  const at = new THREE.Vector3();
+  const blowAt = (giant, facing, t, extra = {}) => giant.pose({x: 0, h: 0, jump: 0, moving: 0, facing, roof: true,
+    punch: MONSTER.punchSeconds * (1 - t), eat: 0, heldFor: 0, hurt: 0, stun: 0, struckProof: 0, ...extra}, 0, false);
+  const fist = (giant, arm) => { giant.object.updateMatrixWorld(true);
+    return giant.object.worldToLocal(giant.arms[arm].fist.localToWorld(at.set(0, -3, 0))).toArray(); };
+  const trail = giant => giant.ghosts.filter(ghost => ghost.visible).map(ghost => [...ghost.matrix.elements.slice(12, 15)]);
+  const near = (a, b) => a.length === b.length && a.every((v, i) => Array.isArray(v) ? near(v, b[i]) : Math.abs(v - b[i]) < 1e-6);
+  const giant = createGiant(null);
+  for (const facing of [1, -1]) {
+    const blow = facing > 0 ? 1 : 0, other = 1 - blow, side = facing > 0 ? 1 : -1;
+    blowAt(giant, facing, .3);
+    const up = fist(giant, blow);
+    check(up[1] > MONSTER.height, `facing ${facing}: early in the blow the fist is up over his head (${up[1].toFixed(1)})`);
+    blowAt(giant, facing, .6);
+    const [x, y, z] = fist(giant, blow), [ox, oy, oz] = fist(giant, other);
+    check(y < 12 && z > 8, `facing ${facing}: at the blow it is down in front of him at the roof (${y.toFixed(1)} up, ${z.toFixed(1)} out)`);
+    check(x * side > 0, `facing ${facing}: on the side he faces`);
+    check(oy > 35 && oz < 0 && ox * side < 0, `facing ${facing}: the other fist is up and back, on the far side (${oy.toFixed(1)} up)`);
+    check(trail(giant).length >= 2 && trail(giant).every(([, gy], i, all) => i === 0 || gy > all[i - 1][1]),
+      `facing ${facing}: after-images trace the fist's path, each higher the longer ago`);
+  }
+  blowAt(giant, 1, .6);
+  const right = [fist(giant, 1), fist(giant, 0), trail(giant)];
+  blowAt(giant, -1, .6);
+  const left = [fist(giant, 0), fist(giant, 1), trail(giant)].map(group => Array.isArray(group[0]) ? group.map(([a, b, c]) => [-a, b, c]) : [-group[0], group[1], group[2]]);
+  check(near(left, right), 'facing left is facing right in a mirror');
+  // The blow seen first at its end draws the same as one seen all the way through (the swing's middle was once kept
+  // from the last frame that passed it, so a blow first drawn late traced its after-images from a hanging arm).
+  const fresh = createGiant(null);
+  blowAt(fresh, 1, .6);
+  check(near(trail(fresh), right[2]), 'a blow first drawn late draws the same after-images');
+  for (const extra of [{punch: 0}, {roof: false}]) {
+    blowAt(giant, 1, .45, extra);
+    check(trail(giant).length === 0, `no after-images ${extra.roof === false ? 'in a punch on the street' : 'with no blow'}`);
+  }
+  if (hadDocument) globalThis.document = before; else delete globalThis.document;
 }
 
 console.log(`Junk Giant rules: ${checks} checks passed.`);
