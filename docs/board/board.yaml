@@ -1355,7 +1355,7 @@ tasks:
     details: "docs/board/cards/DAY-4-ARRIVAL-AND-GATE.md"
 
   - id: NIGHT-5-DOT-AND-BRIDGE-END
-    title: "Night 5: a lone dot after THE LONG COLD, and the bridge step ends mid-deck at speed"
+    title: "Night 5: a lone dot after THE LONG COLD, the bridge step ends mid-deck at speed, and is the furnace fight winnable on Medium"
     owner: "claude-cloud"
     model: "sonnet"
     cloud: "yes"
