@@ -969,6 +969,18 @@ tasks:
     locks: []
     details: "docs/board/cards/GAS-RUN-OFFER.md"
 
+  - id: HAND-DRIVE-WALK-ROUTE
+    title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
+
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
     owner: "claude-cloud"
