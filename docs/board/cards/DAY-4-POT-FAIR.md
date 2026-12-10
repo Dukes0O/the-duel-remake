@@ -31,3 +31,17 @@ A scripted drive of the road at 120 km/h with three bumps arrives with both lump
 over rough ground loses at least one lump. One at the pot's own speed arrives with a minute to spare. Each runs for
 Easy, Medium and Hard, with the numbers in the note. The story-day-4 suites and scenes, the four guards and the build
 pass. The laptop's hand drive confirms it afterwards.
+
+## Settled, 10 December 2026
+
+Built on `cloud/DAY-4-POT-FAIR`; the change note is `docs/changes/DAY-4-POT-FAIR.md`, the picks are in
+`docs/board/questions/DAY-4-POT-FAIR.md`.
+
+1. **Mended.** A lump burns 960 s (Easy), 780 s (Medium), 660 s (Hard), said in the step's line. The bump costs 0.3 of
+   Night 1's, doubled on Hard; ground driven faster than it is safe costs Night 1's rate, doubled on Hard. At 120 km/h
+   with three bumps both lumps arrive alight on all three (42 ember left on Medium); at 220 km/h over rough ground a
+   lump is lost on all three; at the pot's own 65 km/h a lump has 446, 266 and 147 s to spare. Easy forgives about 2.2
+   times Medium's bumps, Hard about half.
+2. **Answered, nothing built.** The pot's heat is already on screen on the ships road (the ember meter and the lump
+   count); a test now holds it.
+3. **Note.** The card's 7.2 km is the straight-line distance; the road is 9.3 km, so 120 km/h takes 278 s, not 465.
