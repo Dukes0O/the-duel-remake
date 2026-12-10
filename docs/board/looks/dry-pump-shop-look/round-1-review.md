@@ -1,7 +1,7 @@
 # DRY-PUMP-SHOP-LOOK: the shoe shop around the valve
 
 Sheet: `round-1.jpg`, six pictures from the real story route (Penny's choice to fetch the spare, then the shop), and
-`round-1-shelves.jpg`, the shelves close up. Left to right, top to bottom: the game's overhead walking camera at the
+`the shelves close-up (kept out of the repository: one sheet a round)`, the shelves close up. Left to right, top to bottom: the game's overhead walking camera at the
 counter; a wide view from the doorway; the valve on the counter from the nearest camera; the sacks and blanket rolls;
 the shoe wall; the faded sign.
 

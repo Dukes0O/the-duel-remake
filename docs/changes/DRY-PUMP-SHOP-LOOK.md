@@ -33,7 +33,7 @@ One `tools/run-tests.mjs` run (the four guards, `test-open-dry-pump`, `test-walk
 ## The look
 
 `docs/board/looks/dry-pump-shop-look/round-1.jpg` (overhead walking camera, wide view, valve on the counter from the
-nearest camera, sacks, wall, sign) and `round-1-shelves.jpg`, with `round-1-review.md` and its honest limits.
+nearest camera, sacks, wall, sign) and `the shelves close-up (kept out of the repository: one sheet a round)`, with `round-1-review.md` and its honest limits.
 
 ## What is left
 
