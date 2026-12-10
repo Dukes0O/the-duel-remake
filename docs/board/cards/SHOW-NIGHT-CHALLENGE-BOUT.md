@@ -51,6 +51,16 @@ independent review.
 - **Never** a word in a line, a card or a bill about leaving the arena.
 - **Behind** a new switch, `show-night-challenge` (`dev`), with its line in the Preview launcher, and `titan-bowl`.
 
+## Design
+
+- Use the eleven challengers and event/floor pairings in the story table. Show rivals reuse existing targets, runs and paint; the other six borrow the matching rival's brain with their own targets and paint.
+- Count practice from distinct banked-night win marks, capped at three. Easy never changes. Apply each step to the base target (10 percent for Freestyle, 2 percent faster for laps), capped at the floor's original rival.
+- A bout is a separate single-event mode, never a Turn Show go or a full-night settlement. Use ordinary Show Night rules, without the optional insane mode, and keep scores in ordinary bests.
+- Read the banked night from the saved open record at launch and verify it at settlement. Without an open record, use banked night zero. Existing ledger marks enforce the daily purse cap; the controller's run id guards repeated delivery.
+- Until CANNON, both the result and the loss ledger sentence promise a rematch and mention no cannon. Reuse the Bowl's intro, event finish, win/loss and purse sound cues.
+- The starting hook accepts only the active player and menu/yard origins. WAGON owns the return trip from the yard; this card returns through the existing yard hook.
+- Tune the six new Easy challengers against the existing scripted drivers over ten fixed seeds. Keep the 6–8 wins requirement unchanged and document the measured results.
+
 ## Files
 
 New: `src/bowl/bowl-challengers.js`, `src/bowl/bowl-challenge.js`, `tools/test-bowl-challenge.mjs`,
