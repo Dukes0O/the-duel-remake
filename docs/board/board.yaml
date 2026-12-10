@@ -949,18 +949,6 @@ tasks:
     needs: []
     locks: ["story-night-5"]
     details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
-  - id: ASH-BOOT-SOLES
-    title: "The Ash men's boot soles in worn dark rubber, not a black cap, as the crew's now are"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["crew-rig"]
-    details: "docs/board/cards/ASH-BOOT-SOLES.md"
-
   # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
   # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
   - id: PEOPLE-REBUILD-OWN-BODIES
