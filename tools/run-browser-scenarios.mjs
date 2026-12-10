@@ -136,7 +136,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
     'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
-  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
+  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js','tools/arcade-picture.mjs',
     'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
