@@ -22,3 +22,8 @@ Built on `cloud/DAY-4-LIGHT-AND-STEP`; the change note is `docs/changes/DAY-4-LI
    to 0.71 and the raid's first moment is 0.65. The renderer now reads an `evening` a step can carry.
 2. **Mended.** The heading is the job's name for every world job; the step count is built nowhere. A case in the story screens'
    suite checks every step of Day 3 and Day 4.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-LIGHT-AND-STEP.md` on `cloud/DAY-4-LIGHT-AND-STEP`)
+
+Both picks stand. The light turns to dusk once, over the kiln count, and holds through the rule, its reply and the raid's
+call. The step number goes from every world job's heading, not only the story days.

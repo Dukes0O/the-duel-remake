@@ -1,5 +1,10 @@
 # Questions on DAY-4-LIGHT-AND-STEP
 
+## Answered
+
+The director answered on 10 December 2026: both picks stand (the light turns to dusk once, over the kiln count, and holds to the
+raid; the step number goes from every world job's heading). The answer is in the card on integration.
+
 Claude (cloud line "Day 3 mends"), 10 December 2026. The line has carried on with each pick below. None of these needs Kyle.
 
 ## 1. Which steps are lit as dusk
