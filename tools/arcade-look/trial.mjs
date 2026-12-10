@@ -1,12 +1,14 @@
-// ARCADE-GAMES-LOOK: takes the look plan's test pictures (docs/board/looks/arcade-games-look/plan.md). Each picture is
+// ARCADE-GAMES-LOOK: takes the before-and-after pictures (docs/board/looks/arcade-games-look/plan.md). Each picture is
 // a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the play camera,
-// twice: as the game draws it today, and with the plan's new look laid over the game's scene from outside. No game
-// file is changed. Usage:
-//   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--no-turn]
+// twice. Raider Run's look is built: its "before" is the game's own files as they were at a commit (read from git and
+// served under /before/), its "after" the game in this folder. Junk Giant's look is still a plan: its "after" is the
+// plan's look laid over the game's scene from outside, and no Junk Giant file is changed. Usage:
+//   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--before commit] [--no-turn]
 //   node tools/arcade-look/trial.mjs giant
 // It serves this folder on a private port (The Duel's models and textures from public/assets, as the game's server
 // serves them), opens the laptop's Chrome without a window, and writes the sheet (before on the left, after on the
-// right), each picture at full size, and what each cost to draw, under .evidence/arcade-games-look/<game>/. It reads
+// right; Raider Run's in two files of five moments), each picture at full size, and what each cost to draw, under
+// .evidence/arcade-games-look/<game>/. It reads
 // and writes no save and makes no outside request. It is a browser job: it takes a laptop turn (rule 7).
 import {spawn, execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
@@ -22,6 +24,17 @@ if (!['raider', 'giant'].includes(game)) { console.error('Usage: node tools/arca
 const option = name => { const at = argv.indexOf(name); return at >= 0 ? argv[at + 1] : null; };
 const out = resolve(option('--out') ?? join(root, '.evidence/arcade-games-look', game));
 const only = option('--only') ?? '';
+// Raider Run before its look: Codex's two-player round, which the look was built on.
+const before = option('--before') ?? 'aeeb06318';
+const old = new Map();
+function asItWas(path) {
+  if (!old.has(path)) {
+    let found = null;
+    try { found = execFileSync('git', ['show', before + ':' + path], {cwd: root, maxBuffer: 64 * 1024 * 1024}); } catch { /* no such file at that commit */ }
+    old.set(path, found);
+  }
+  return old.get(path);
+}
 
 // Three.js comes from this folder's node_modules, or from the integration folder's when this lane has none of its own.
 function modules() {
@@ -55,6 +68,13 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (path === '/') { response.writeHead(200, {'content-type': 'text/html', 'cache-control': 'no-store'}); response.end(page); return; }
+  if (path.startsWith('/before/')) {
+    const was = /^[\w./-]+$/.test(path) && !path.includes('..') ? asItWas(path.slice('/before/'.length)) : null;
+    if (!was) { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, {'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store'});
+    response.end(was);
+    return;
+  }
   let file;
   if (path.startsWith('/node_modules/')) file = resolve(nodeModules, '.' + path.slice('/node_modules'.length));
   else { if (path.startsWith('/assets/')) path = '/public' + path; file = resolve(root, '.' + path); }
@@ -78,11 +98,15 @@ try {
   const done = await Promise.race([finished, timer]);
   mkdirSync(out, {recursive: true});
   const jpeg = data => Buffer.from(data.split(',')[1], 'base64');
-  writeFileSync(join(out, 'sheet.jpg'), jpeg(done.sheet));
+  // Junk Giant's page sends one sheet; Raider Run's sends two, five moments each.
+  const sheets = done.sheets ?? [{data: done.sheet, quality: done.quality}];
+  sheets.forEach((sheet, i) => writeFileSync(join(out, sheets.length > 1 ? `sheet-${i + 1}.jpg` : 'sheet.jpg'), jpeg(sheet.data)));
   for (const frame of done.frames) for (const side of ['before', 'after']) if (frame[side]) writeFileSync(join(out, `${frame.n}-${side}.jpg`), jpeg(frame[side]));
   writeFileSync(join(out, 'costs.json'), JSON.stringify(done.costs, null, 2) + '\n');
-  console.log(`Sheet: ${join(out, 'sheet.jpg')} (${Math.round(jpeg(done.sheet).length / 1024)} KB, quality ${done.quality.toFixed(2)}), drawn by ${done.drawnBy}`);
-  for (const cost of done.costs) console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles; after ${cost.after.calls}, ${cost.after.triangles}; the look's own work ${cost.lookMs} ms a frame`);
+  console.log(`Sheets in ${out}: ${sheets.map(sheet => Math.round(jpeg(sheet.data).length / 1024) + ' KB at quality ' + sheet.quality.toFixed(2)).join(', ')}; drawn by ${done.drawnBy}`);
+  if (done.ready) console.log(`  ready in: before ${done.ready.before} ms, after ${done.ready.after} ms`);
+  for (const cost of done.costs) if (cost.after.ms) console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles, ${cost.before.ms.middle} ms a frame (95 in 100 under ${cost.before.ms.slow}); after ${cost.after.calls}, ${cost.after.triangles}, ${cost.after.ms.middle} ms (95 in 100 under ${cost.after.ms.slow})`);
+  else console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles; after ${cost.after.calls}, ${cost.after.triangles}; the look's own work ${cost.lookMs} ms a frame`);
   for (const failure of done.failures) console.error('  missing: ' + failure);
   if (done.failures.length) code = 1;
 } catch (cause) { console.error('trial: ' + cause.message); code = 1; }

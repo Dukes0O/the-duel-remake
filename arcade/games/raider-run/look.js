@@ -1,59 +1,88 @@
-// ARCADE-GAMES-LOOK, Raider Run's new look for the look plan's test scene (docs/board/looks/arcade-games-look/plan.md):
-// everything the plan adds over the game's own picture, drawn from the rules' go and the events of its steps and from
-// nothing else. The ground and its banks (raider-ground.js); a lower sun for longer shadows; tracers that light the
-// ground under them; the raiders' shots with a dark ring so they read on salt and on ash alike; gun flashes; dust
-// behind every wheel; blasts made in code (a flash, fire, smoke, sparks, a ring on the ground, thrown scrap, a scorch
-// and a burning wreck left behind, all carried away by the ground); headlamps in the Everburn; a darkened edge to the
-// picture. It changes no rule and reads no game file: the test page (raider-trial.js) lays it over the game's scene.
+// Raider Run's look (docs/board/cards/ARCADE-GAMES-LOOK.md; docs/board/looks/arcade-games-look/plan.md): everything
+// drawn over the models, from the rules' go and the events of its steps and from nothing else. The ground and its
+// banks (ground.js); a lower sun for longer shadows; tracers that light the ground under them; the raiders' shots with
+// a dark ring so they show on salt and on ash alike; gun flashes; dust behind every wheel; blasts made in code (a
+// flash, fire, smoke, sparks, a ring on the ground, thrown scrap, a scorch and a burning wreck left behind, all carried
+// away by the ground); the glow and the burst of a pickup; headlamps in the Everburn; a darkened edge to the picture.
+//
+// One rule holds on every land: nothing on the ground is as bright as a raider's shot.
+// It changes no rule. The scene (scene.js) makes it once and calls `frame` before it draws.
 import * as THREE from 'three';
-import {beam, createChunks, createPool, fireBall, flare, puff, ring, scorch, softDot, tracer} from './fx.js';
-import {createGround, landLook} from './raider-ground.js';
+import {POWER_COLOURS, STAGES} from './rules.js';
+import {beam, createChunks, createPool, fireBall, flare, puff, ring, scorch, softDot, tracer} from './look-fx.js';
+import {createGround, landLook} from './ground.js';
 
+// One of the rules' points in metres, as the scene draws it.
 const POINT = .3;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const OWNER = [{core: 0xfff4c0, glow: 0xff8a20}, {core: 0xd0f6ff, glow: 0x209cff}];
 const SCRAP = [0x2a2624, 0x5a3420, 0x7a2418, 0x3a3634, 0x141210];
+const PLANKS = [0x8a6a48, 0x6e5238, 0xa07c54, 0x4e3a28];
 // How big each raider is on the ground, in metres: its soft shadow, its dust and its wreck.
 const BODY = {bike: {w: 2.2, d: 5.4, dust: 1}, buggy: {w: 5.4, d: 8, dust: 1.6}, truck: {w: 6.4, d: 13, dust: 2.2}, turret: {w: 7.4, d: 7.4, dust: 0}};
 
-export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, hemi, renderer}) {
+export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
   const wx = x => (x - field.width / 2) * POINT, wz = y => (y - field.height / 2) * POINT, halfWidth = field.width / 2 * POINT;
   const ground = createGround(scene, doc, photo);
   const dot = softDot(doc);
+  // The raiders' shots are written first each frame into `shade` and `light`, so however much else is on the screen
+  // none of them is ever left out. The light under the players' shots has a pool of its own for the same reason.
   const pools = {
     soot: createPool(scene, scorch(doc), {most: 80, order: 1}),
-    shade: createPool(scene, dot, {most: 120, order: 2}),
+    shade: createPool(scene, dot, {most: 400, order: 2}),
     lamp: createPool(scene, beam(doc), {most: 40, additive: true, order: 3}),
-    light: createPool(scene, dot, {most: 900, additive: true, order: 5}),
+    under: createPool(scene, dot, {most: 1240, additive: true, order: 4}),
+    light: createPool(scene, dot, {most: 1100, additive: true, order: 5}),
     ring: createPool(scene, ring(doc), {most: 40, additive: true, order: 5}),
     smoke: createPool(scene, puff(doc), {most: 500, order: 6}),
     fire: createPool(scene, fireBall(doc), {most: 300, additive: true, order: 7}),
-    flare: createPool(scene, flare(doc), {most: 260, additive: true, order: 8}),
-    tracer: createPool(scene, tracer(doc), {most: 1300, additive: true, order: 9}),
+    flare: createPool(scene, flare(doc), {most: 300, additive: true, order: 8}),
+    tracer: createPool(scene, tracer(doc), {most: 1240, additive: true, order: 9}),
   };
   const chunks = createChunks(scene);
   // The picture's edge, darkened: a sheet held in front of the camera.
-  const edge = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
-    map: (() => { const canvas = doc.createElement('canvas'); canvas.width = canvas.height = 256; const ctx = canvas.getContext('2d');
-      const g = ctx.createRadialGradient(128, 128, 60, 128, 128, 182); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(8,4,0,.16)'); g.addColorStop(1, 'rgba(8,4,0,.5)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; return t; })()}));
+  const edgePicture = doc.createElement('canvas');
+  edgePicture.width = edgePicture.height = 256;
+  {
+    const ctx = edgePicture.getContext('2d'), g = ctx.createRadialGradient(128, 128, 60, 128, 128, 182);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.7, 'rgba(8,4,0,.16)'); g.addColorStop(1, 'rgba(8,4,0,.5)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+  }
+  const edgeMap = new THREE.CanvasTexture(edgePicture);
+  edgeMap.colorSpace = THREE.SRGBColorSpace;
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: edgeMap, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false}));
   edge.renderOrder = 50;
   edge.frustumCulled = false;
   scene.add(edge);
 
-  const mine = [ground.group, edge, chunks.mesh, ...Object.values(pools).map(pool => pool.mesh)];
-  const burning = [];
-  let land = null, look = null, last = 0, lastMetres = 0, dustOwed = 0;
-  const kept = {sun: null};
+  const burning = [], ahead = new THREE.Vector3();
+  let land = null, look = null, last = 0, lastMetres = 0, dustOwed = 0, wasPlaying = false, painting = true, longest = 0;
 
+  function clear() {
+    for (const pool of Object.values(pools)) pool.clear();
+    chunks.clear();
+    burning.length = 0;
+  }
   function setLand(name) {
     if (land === name) return;
     land = name;
     look = landLook(name);
     ground.setLand(name, halfWidth);
+    // The light: a lower sun to the upper left, so every car and bank throws a long shadow down and to the right.
+    sun.position.set(-84, 104, -58);
+    sun.intensity = look.sunPower;
+    sun.color.set(look.sun);
+    hemi.color.set(look.sky); hemi.groundColor.set(look.floor);
+    hemi.intensity = name === 'ash' ? .75 : 1.15;
+    scene.fog.color.set(look.haze);
+    scene.background.set(look.haze);
+    renderer.toneMappingExposure = name === 'ash' ? 1.3 : 1.12;
+    // What the last land left lying does not belong on this one.
+    clear();
   }
 
-  // A blast, `size` metres across at its widest, at a place on the field (in the rules' points).
+  // A blast, `size` metres across at its widest, at a place on the field (in the rules' points). `wreck` names the
+  // raider it leaves burning; `soot` is false for a blast in the air.
   function blast(x, y, size, {lift = 1.5, wreck = null, soot = true} = {}) {
     const X = wx(x), Z = wz(y), r = () => Math.random() - .5;
     pools.light.spawn({x: X, y: .3, z: Z, flat: true, size: [size * 1.4, size * 3.6], life: .18, colour: [0xfff4c8, 0xff8a20], alpha: .95, fadeIn: .01});
@@ -70,7 +99,7 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
         colour: SCRAP[Math.floor(Math.random() * SCRAP.length)], life: 3 + Math.random() * 2}); }
     if (soot) pools.soot.spawn({x: X, y: .09, z: Z, flat: true, size: [size * 1.2, size * 1.6], life: 12, colour: [0xffffff, 0xffffff], alpha: .8, fadeIn: .01, power: .35, turn: Math.random() * 6});
     if (wreck) {
-      // What is left of the raider: a black hull that burns on the ground until the ground has carried it off.
+      // What is left of the raider: a black hull in three pieces that burns until the ground has carried it off.
       const body = BODY[wreck] ?? BODY.buggy, turn = Math.random() * 6;
       for (const [share, tone, dx] of [[1, 0x1a1512, 0], [.55, 0x2c1c14, .45], [.4, 0x100e0c, -.5]]) {
         const w = body.w * .7 * share, h = body.w * (.1 + share * .06), d = body.d * .6 * share, a = turn + dx * 2;
@@ -79,27 +108,35 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
       burning.push({x: X, z: Z, age: 0, life: 7, size: body.w});
     }
   }
+  // A pickup taken: its crate bursts into planks, and sparks of its colour rise.
+  function burst(x, y, colour) {
+    const X = wx(x), Z = wz(y);
+    pools.light.spawn({x: X, y: .3, z: Z, flat: true, size: [6, 26], life: .4, colour: [colour, colour], alpha: .7, fadeIn: .02});
+    for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, v = 5 + Math.random() * 8;
+      chunks.spawn({x: X, y: 1.2, z: Z, vx: Math.cos(a) * v, vy: 7 + Math.random() * 8, vz: Math.sin(a) * v, spin: 5 + Math.random() * 9, w: .5, h: .14, d: 1.6 + Math.random(), colour: PLANKS[i % PLANKS.length], life: 2.2 + Math.random()}); }
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, v = 3 + Math.random() * 9;
+      pools.flare.spawn({x: X, y: 1.5, z: Z, vx: Math.cos(a) * v, vy: 5 + Math.random() * 9, vz: Math.sin(a) * v, drag: 2, life: .5 + Math.random() * .5, size: [2.2, .3], colour: [0xffffff, colour], turn: Math.random() * 6}); }
+  }
 
-  function frame(go, events, clock, camera) {
+  // `smoking` is where a boss's shot-away parts are, in the world: each goes on burning.
+  function frame(go, events, clock, camera, smoking = []) {
     const dt = Math.max(0, Math.min(.1, clock - last));
     last = clock;
     const metres = go.scroll * POINT, drift = dt > 0 ? Math.max(0, Math.min(1.5, metres - lastMetres)) : 0;
     lastMetres = metres;
     const playing = go.phase !== 'garage';
-    ground.scroll(metres);
-
-    // The light: a lower sun to the upper left, so every car and bank throws a long shadow down and to the right.
-    if (look) {
-      sun.position.set(-84, 104, -58);
-      sun.intensity = look.sunPower;
-      sun.color.set(look.sun);
-      hemi.color.set(look.sky); hemi.groundColor.set(look.floor);
-      hemi.intensity = land === 'ash' ? .75 : 1.15;
-      scene.fog.color.set(look.haze);
-      scene.background.set(look.haze);
-      renderer.toneMappingExposure = land === 'ash' ? 1.3 : 1.12;
-      ground.uniforms.uLookGlowPower.value = (look.glow ?? 0) * (1 + .18 * Math.sin(clock * 2.3));
+    // The garage shows the car alone: nothing of the stage is left lying round it.
+    if (!playing && wasPlaying) clear();
+    wasPlaying = playing;
+    // The lands not yet painted are painted a little in each frame: more while a menu or the garage is up than in play,
+    // and the land of the stage chosen in the garage before the others.
+    if (painting) {
+      const start = performance.now();
+      painting = !ground.work(go.phase === 'play' ? 1 : 5, go.garage ? STAGES[go.garage.stage - 1]?.ground : null);
+      longest = Math.max(longest, performance.now() - start);
     }
+    ground.scroll(metres);
+    if (look) ground.uniforms.uLookGlowPower.value = (look.glow ?? 0) * (1 + .18 * Math.sin(clock * 2.3));
 
     for (const event of events) {
       if (event.type === 'enemyDown') blast(event.x, event.y, event.kind === 'truck' ? 12 : event.kind === 'bike' ? 6 : 9, {wreck: event.kind});
@@ -114,11 +151,28 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
         const car = go.cars[event.player];
         if (car) { pools.light.spawn({x: wx(car.x), y: .4, z: wz(car.y), flat: true, size: [10, 150], life: .5, colour: [0xfff6d8, 0xffb040], alpha: .7, fadeIn: .02});
           pools.ring.spawn({x: wx(car.x), y: .35, z: wz(car.y), flat: true, size: [6, 190], life: .6, colour: [0xffffff, 0xffc060], alpha: 1, fadeIn: .02}); }
+      } else if (event.type === 'powerDrop') {
+        pools.ring.spawn({x: wx(event.x), y: .3, z: wz(event.y), flat: true, size: [2, 14], life: .45, colour: [0xffffff, POWER_COLOURS[event.kind]], alpha: .8});
+      } else if (event.type === 'powerUp' || event.type === 'powerFull') burst(event.x, event.y, POWER_COLOURS[event.kind]);
+      else if (event.type === 'carHit') {
+        const car = go.cars[event.player];
+        if (car) for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, v = 8 + Math.random() * 14;
+          pools.light.spawn({x: wx(car.x), y: 1.6, z: wz(car.y), vx: Math.cos(a) * v, vy: 4 + Math.random() * 9, vz: Math.sin(a) * v, gravity: 24, floor: .2, life: .3 + Math.random() * .3, size: [.8, .2], colour: [0xffffff, 0xff7a20], fadeIn: .01}); }
       }
     }
 
     for (const pool of Object.values(pools)) pool.begin();
     const ash = land === 'ash';
+
+    // The raiders' shots first: a white-hot middle in a red glow, on a dark ring, pulsing.
+    const pulse = 1 + Math.sin(clock * 20) * .14;
+    if (playing) for (const shot of go.shots) {
+      const x = wx(shot.x), z = wz(shot.y);
+      pools.shade.now(x, 1.3, z, 4.4 * pulse, 4.4 * pulse, 0, 0x200000, .62, false, camera);
+      pools.light.now(x, .2, z + .6, 7, 7, 0, 0xff2a08, .34, true, camera);
+      pools.light.now(x, 1.6, z, 4.6 * pulse, 4.6 * pulse, 0, 0xff3410, 1, false, camera);
+      pools.light.now(x, 1.7, z, 2.3 * pulse, 2.3 * pulse, 0, 0xfff2c8, 1, false, camera);
+    }
 
     // Under every raider, a soft dark patch that sits it on the ground; behind every wheel, dust.
     dustOwed += dt * 34;
@@ -138,6 +192,9 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
       pools.shade.now(x + .5, .1, z + .6, 6.4, 9.6, 0, 0x000000, .42, true, camera);
       for (let i = 0; i < puffs; i++) dust(x, z + 3.4, 3, 1);
       if (ash) pools.lamp.now(x, .14, z - 12.5, 12, 22, 0, 0xfff2d0, .42, true, camera);
+      // The speed pickup: pale streaks off the back wheels, longer at each level.
+      const fast = car.power?.speed ?? 0;
+      if (fast > 0) for (const side of [-1.5, 1.5]) pools.tracer.now(x + side, .5, z + 3.5 + fast * 1.4, .9, 5 + fast * 2.6, 0, POWER_COLOURS.speed, .22 + fast * .08, true, camera);
       // The guns' flash: it flickers, two frames in three.
       const tick = Math.floor(clock * 30) + car.index * 7;
       if (tick % 3) {
@@ -146,10 +203,23 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
         pools.light.now(x, .3, z - 5, 9, 9, 0, tint.glow, .3, true, camera);
       }
     }
-    // The boss throws a wide soft shadow too, further off when it flies.
+    // The boss throws a wide soft shadow too, further off when it flies; its shot-away parts burn.
     if (go.boss && !go.boss.down && playing) {
       const def = go.boss.def, flies = go.boss.kind === 'gunship';
       pools.shade.now(wx(go.boss.x) + (flies ? 5 : 1), .1, wz(go.boss.y) + (flies ? 6 : 1), def.halfWidth * 2 * POINT * 1.25, def.halfHeight * 2 * POINT * 1.25, 0, 0x000000, flies ? .3 : .38, true, camera);
+      if (dt > 0) for (const spot of smoking) {
+        if (Math.random() < .5) pools.smoke.spawn({x: spot.x, y: spot.y + 1.5, z: spot.z, vx: 1.5, vy: 3 + Math.random() * 2, vz: 3 + Math.random() * 2, life: 1.2 + Math.random(), size: [2.2, 6 + Math.random() * 3],
+          colour: [0x14100e, 0x4a4440], alpha: .6, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.1, fadeIn: .2});
+        if (Math.random() < .4) pools.fire.spawn({x: spot.x + (Math.random() - .5) * 1.5, y: spot.y + 1, z: spot.z + (Math.random() - .5) * 1.5, vy: 3 + Math.random() * 3, life: .3 + Math.random() * .3,
+          size: [1.2, 2.6 + Math.random() * 1.6], colour: [0xffd070, 0xb02404], turn: Math.random() * 6, power: 1.2});
+      }
+    }
+
+    // A pickup: a soft shadow under its crate and a pool of its colour on the ground, beating.
+    if (playing) for (const pickup of go.pickups ?? []) {
+      const x = wx(pickup.x), z = wz(pickup.y), beat = .8 + .2 * Math.sin(clock * 6 + pickup.id);
+      pools.shade.now(x + .5, .1, z + .6, 6.6, 6, 0, 0x000000, .4, true, camera);
+      pools.light.now(x, .2, z, 13 * beat, 13 * beat, 0, POWER_COLOURS[pickup.kind], .34, true, camera);
     }
 
     // The players' shots: a hot streak, and its light on the ground as it passes.
@@ -162,17 +232,8 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
         continue;
       }
       const main = bullet.kind === 'gun';
-      pools.light.now(x, .22, z + 1, main ? 3.6 : 2.8, main ? 7 : 5.5, angle, tint.glow, main ? .3 : .22, true, camera);
+      pools.under.now(x, .22, z + 1, main ? 3.6 : 2.8, main ? 7 : 5.5, angle, tint.glow, main ? .3 : .22, true, camera);
       pools.tracer.now(x + Math.sin(angle) * 1.2, 1.6, z + Math.cos(angle) * 1.2, main ? 1.25 : 1, main ? 5.6 : 4.4, angle, tint.core, 1, true, camera);
-    }
-    // The raiders' shots: a white-hot middle in a red glow, on a dark ring, pulsing.
-    const pulse = 1 + Math.sin(clock * 20) * .14;
-    if (playing) for (const shot of go.shots) {
-      const x = wx(shot.x), z = wz(shot.y);
-      pools.shade.now(x, 1.3, z, 4.4 * pulse, 4.4 * pulse, 0, 0x200000, .62, false, camera);
-      pools.light.now(x, .2, z + .6, 7, 7, 0, 0xff2a08, .34, true, camera);
-      pools.light.now(x, 1.6, z, 4.6 * pulse, 4.6 * pulse, 0, 0xff3410, 1, false, camera);
-      pools.light.now(x, 1.7, z, 1.9 * pulse, 1.9 * pulse, 0, 0xfff2c8, 1, false, camera);
     }
     // The stars twinkle.
     if (playing) for (const star of go.stars) {
@@ -198,17 +259,17 @@ export function createRaiderLook({scene, doc, field, scrollSpeed, photo, sun, he
 
     // The darkened edge, held just in front of the camera.
     const d = camera.near * 1.05, high = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d;
-    edge.position.copy(camera.position).add(new THREE.Vector3(0, 0, -d).applyQuaternion(camera.quaternion));
+    edge.position.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), d);
     edge.quaternion.copy(camera.quaternion);
     edge.scale.set(high * camera.aspect, high, 1);
     edge.visible = playing;
   }
 
   return {
-    ground, setLand, frame, blast, mine,
-    // Shows or hides everything the look adds (the test page draws the game's own picture beside it).
-    show(on) { for (const object of mine) object.visible = on; },
-    reset() { for (const pool of Object.values(pools)) pool.clear(); chunks.clear(); burning.length = 0; last = 0; lastMetres = 0; },
-    stats: () => ({pools: Object.fromEntries(Object.entries(pools).map(([name, pool]) => [name, pool.mesh.count]))}),
+    setLand, frame, blast,
+    // Paints the first stage's land before a go opens. The others are painted a little in each frame (`frame`).
+    prepare() { ground.prepare(STAGES[0].ground); },
+    reset() { clear(); last = 0; lastMetres = 0; wasPlaying = false; },
+    stats: () => ({painting, longestPaint: longest, sprites: Object.fromEntries(Object.entries(pools).map(([name, pool]) => [name, pool.mesh.count]))}),
   };
 }

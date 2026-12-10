@@ -1,15 +1,17 @@
 // Raider Run in 3D (docs/board/cards/ARCADE-RAIDER-RUN.md, "The picture" and "The art"): drawn with Three.js at the
 // window's own resolution, from a camera high above the field and a little behind it, with The Duel's own models and
 // Scablands ground textures loaded live. The rules (rules.js) are the game; this file only draws a go and the events of
-// its steps.
+// its steps. The models are made here; the ground, the light, the shots, the blasts and all that burns, smokes and
+// glows are the look's (look.js, ARCADE-GAMES-LOOK).
 //
 // Lengths: one of the rules' points is 0.3 metres, and the world is in metres, so The Duel's models are drawn at their
 // own size. The field's middle is the world's origin; the rules' x runs along the world's x, and the rules' y (down the
 // field) along the world's z, towards the camera. A model faces +z, so a raider coming down the field is not turned and
 // the player's car, driving up it, is turned half round.
 import * as THREE from 'three';
-import {driverProgress, BOSSES, CAR, FIELD, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, RESCUE, SCROLL, SPECIAL, STAGES} from './rules.js';
+import {driverProgress, BOSSES, CAR, FIELD, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, RESCUE, STAGES} from './rules.js';
 import {createAssets} from './assets.js';
+import {createLook} from './look.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const POINT = .3;
@@ -21,63 +23,11 @@ const TILT = THREE.MathUtils.degToRad(25), FOV = 38;
 // cars, raiders and people are drawn about one and a half to two times their hit boxes (a shooter's sprites are larger
 // than what hits them; the bosses are already as big as their parts).
 const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.6, person: 3.6, gunship: 2.8});
-// Each stage's ground: its picture and tint, the banks at its sides, its light, and the haze far off.
-const LANDS = Object.freeze({
-  wash: {ground: 'pebbles', tint: 0xd0c8b8, tile: 30, bank: 'rock', bankTint: 0xb09a84, middle: null, sun: 0xffe2b8, haze: 0xb8a890, props: 'boulders'},
-  salt: {ground: 'salt', tint: 0xf4f0e8, tile: 30, bank: 'sand', bankTint: 0xd8c8a8, middle: null, sun: 0xfff4e0, haze: 0xe8e0d0, props: 'salt'},
-  ash: {ground: 'hardpan', tint: 0x6a605a, tile: 26, bank: 'rock', bankTint: 0x4a4240, middle: null, sun: 0xffb880, haze: 0x6a5a54, props: 'embers'},
-  road: {ground: 'hardpan', tint: 0xc0a080, tile: 26, bank: 'sand', bankTint: 0xb89a78, middle: 'road', sun: 0xffe8c8, haze: 0xc8b090, props: 'wrecks'},
-});
+// What lies about on each stage's land and slides past with it. The land itself and its light are the look's
+// (ground.js).
+const LANDS = Object.freeze({wash: {props: 'boulders'}, salt: {props: 'salt'}, ash: {props: 'embers'}, road: {props: 'wrecks'}});
 const PLAYER_RING = [0xff8a2a, 0x3ad0ff];
-// The ground carries a blast down the field with it.
-const SPEED_Z = SCROLL * POINT;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-
-// The land's large pattern, drawn in code on a canvas that tiles: soft blotches of lighter and darker ground, and each
-// land's own marks (the Wash's sand streaks down the riverbed, the salt's crust ridges, the Everburn's soot and ash
-// drifts, the mall road's tyre ruts).
-function macroTexture(name) {
-  const size = 512, canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  let seed = {wash: 11, salt: 23, ash: 37, road: 41}[name] ?? 5;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  // Each mark is drawn nine times, once in each neighbouring tile, so the edges meet.
-  const tiled = draw => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) { ctx.save(); ctx.translate(dx, dy); draw(); ctx.restore(); } };
-  const blob = (x, y, r, colour) => tiled(() => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, colour); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  });
-  // On the Wash, a veil of the riverbed's sand over the whole pebble picture first, so its pebbles sit back and are
-  // never the raiders' size and tone.
-  if (name === 'wash') { ctx.fillStyle = 'rgba(150,128,100,.42)'; ctx.fillRect(0, 0, size, size); }
-  const dark = {wash: 'rgba(40,30,20,.32)', salt: 'rgba(120,110,100,.18)', ash: 'rgba(8,6,6,.45)', road: 'rgba(60,40,24,.3)'}[name];
-  const light = {wash: 'rgba(220,204,170,.22)', salt: 'rgba(255,255,255,.2)', ash: 'rgba(120,96,80,.14)', road: 'rgba(230,200,160,.28)'}[name];
-  for (let i = 0; i < 26; i++) blob(rand() * size, rand() * size, 40 + rand() * 110, i % 2 ? dark : light);
-  ctx.lineCap = 'round';
-  if (name === 'wash') {
-    // Sand streaks along the riverbed, the way the water ran.
-    for (let i = 0; i < 18; i++) { const x = rand() * size, w = 4 + rand() * 12, y = rand() * size, l = 80 + rand() * 200;
-      tiled(() => { ctx.strokeStyle = 'rgba(200,184,150,.16)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + (rand() - .5) * 40, y + l / 2, x + (rand() - .5) * 30, y + l); ctx.stroke(); }); }
-  } else if (name === 'salt') {
-    // The crust's ridges round its cells.
-    for (let i = 0; i < 70; i++) { const x = rand() * size, y = rand() * size, r = 14 + rand() * 30, n = 5 + Math.floor(rand() * 3);
-      tiled(() => { ctx.strokeStyle = 'rgba(150,140,128,.35)'; ctx.lineWidth = 2; ctx.beginPath();
-        for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2; ctx.lineTo(x + Math.cos(a) * r * (.8 + (k % 2) * .3), y + Math.sin(a) * r); } ctx.stroke(); }); }
-  } else if (name === 'ash') {
-    // Soot and cinder patches, darker than the ground: light patches on dark ground read as smoke.
-    for (let i = 0; i < 30; i++) blob(rand() * size, rand() * size, 20 + rand() * 50, i % 3 ? 'rgba(10,8,8,.3)' : 'rgba(110,52,30,.16)');
-  } else if (name === 'road') {
-    // Ruts and old tyre tracks.
-    for (let i = 0; i < 10; i++) { const x = rand() * size, w = 3 + rand() * 5;
-      tiled(() => { ctx.strokeStyle = 'rgba(40,28,18,.35)'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x, -10); ctx.bezierCurveTo(x + 30, size * .3, x - 30, size * .7, x, size + 10); ctx.stroke(); }); }
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  return texture;
-}
 
 // A light rim round a raider: each mesh drawn again a little larger, back faces only, in pale sand, so a dark bike or
 // bunker keeps its own outline on dark ground. One material for each thickness, so they share a shader.
@@ -146,35 +96,8 @@ export function createScene(win, doc) {
   scene.fog = new THREE.Fog(0xb8a890, 160, 420);
   scene.background = new THREE.Color(0xb8a890);
 
-  // ----- the ground: a wide plane of the stage's ground, banks at the sides, a road down the middle on the mall road.
-  const GROUND_W = 420, GROUND_D = 300;
-  const groundMaterial = new THREE.MeshStandardMaterial({color: 0xc8c0b0, roughness: 1});
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND_W, GROUND_D), groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.z = -40;
-  ground.receiveShadow = true;
-  const bankMaterial = new THREE.MeshStandardMaterial({color: 0x8a7a6a, roughness: 1});
-  const banks = [-1, 1].map(side => {
-    const bank = new THREE.Mesh(new THREE.PlaneGeometry(120, GROUND_D), bankMaterial);
-    bank.rotation.x = -Math.PI / 2;
-    bank.position.set(side * (HALF_W + 8 + 60), .6, -40);
-    bank.receiveShadow = true;
-    return bank;
-  });
-  const roadMaterial = new THREE.MeshStandardMaterial({color: 0xb0a090, roughness: 1});
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(28, GROUND_D), roadMaterial);
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, .05, -40);
-  road.receiveShadow = true;
-  // Over the ground's picture, a much larger pattern of the land's own (drifts, streaks, soot, ruts), so the picture's
-  // tiles never read as a carpet.
-  const MACRO = 120;
-  const macroMaterial = new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, fog: true});
-  const macro = new THREE.Mesh(new THREE.PlaneGeometry(GROUND_W, GROUND_D), macroMaterial);
-  macro.rotation.x = -Math.PI / 2;
-  macro.position.set(0, .03, -40);
-  macro.receiveShadow = true;
-  scene.add(ground, macro, ...banks, road);
+  // ----- the look: the painted ground and its banks, the light, and every effect (look.js).
+  const look = createLook({scene, doc, field: FIELD, photo: name => assets.texture(name), sun, hemi, renderer});
 
   // Props that scroll with the ground: rocks, salt crust plates, embers or wrecks, by the stage. Each has a place along
   // a loop as long as the ground, and a new place across it each time round.
@@ -182,67 +105,94 @@ export function createScene(win, doc) {
   const rockMaterial = new THREE.MeshStandardMaterial({color: 0x7a6a5a, roughness: .95, flatShading: true});
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMaterial, PROPS);
   rocks.castShadow = rocks.receiveShadow = true;
-  const emberMaterial = new THREE.MeshBasicMaterial({color: 0xff7a2a, toneMapped: false});
-  const embers = new THREE.InstancedMesh(new THREE.SphereGeometry(.35, 6, 4), emberMaterial, PROPS);
+  // Dim: nothing on the ground is as bright as a raider's shot.
+  const emberMaterial = new THREE.MeshBasicMaterial({color: 0xa83c12, toneMapped: false});
+  const embers = new THREE.InstancedMesh(new THREE.SphereGeometry(.22, 6, 4), emberMaterial, PROPS);
   rocks.frustumCulled = embers.frustumCulled = false;
   scene.add(rocks, embers);
   const wrecks = [];
 
-  // ----- shots, stars and cards: one instanced mesh each.
+  // ----- rockets, stars and cards: one instanced mesh each. The shots are the look's.
   const MOST = 400;
-  const MOST_BULLETS = 1200; // Both cars at seven streams plus bought wing and side guns, visible for a full flight.
   const glow = colour => new THREE.MeshBasicMaterial({color: colour, toneMapped: false});
-  const bulletMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.22, 1.4, 2, 6).rotateX(Math.PI / 2), glow(0xfff0a0), MOST_BULLETS);
   const rocketMesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.35, 1.2, 2, 6).rotateX(Math.PI / 2), glow(0xffa040), 40);
-  const shotCore = new THREE.InstancedMesh(new THREE.SphereGeometry(.55, 10, 8), glow(0xfff4d0), 200);
-  const shotGlow = new THREE.InstancedMesh(new THREE.SphereGeometry(1.25, 12, 8),
-    new THREE.MeshBasicMaterial({color: 0xff3a10, transparent: true, opacity: .55, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending}), 200);
   const starShape = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   const starMesh = new THREE.InstancedMesh(new THREE.ExtrudeGeometry(starShape, {depth: .3, bevelEnabled: false}).center(),
     new THREE.MeshStandardMaterial({color: 0xffc830, emissive: 0x8a5a00, metalness: .6, roughness: .3}), MOST);
   const cardMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, .2, 2.2), new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0x302030}), 20);
   cardMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(20 * 3).fill(1), 3);
-  for (const mesh of [bulletMesh, rocketMesh, shotCore, shotGlow, starMesh, cardMesh]) { mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); }
+  for (const mesh of [rocketMesh, starMesh, cardMesh]) { mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh); }
   starMesh.castShadow = true;
   const CARD_COLOURS = {lucky: new THREE.Color(0x4ae07a), thick: new THREE.Color(0x4aa0ff), bang: new THREE.Color(0xff4a4a)};
 
-  // Four reusable crate pools: no textures, meshes or materials allocated during play.
-  // Large dark labels remain readable on salt, ash and pebbles; shape and words also distinguish each colour.
+  // Four reusable crate pools: no textures, meshes or materials allocated during play. A pickup is a strapped wooden
+  // crate with its sign stencilled on every face in its own colour, a label over it that reads on salt, ash and pebbles
+  // alike, and a ring on the ground; shape and words also distinguish each colour. The look adds its shadow, its glow
+  // on the ground and its burst when a car takes it.
   const powerPools = new Map();
-  const caseGeometry = new THREE.BoxGeometry(4.2, 1.4, 3.4);
-  const caseMaterial = new THREE.MeshStandardMaterial({color: 0x352d29, roughness: .85, metalness: .6});
+  const caseGeometry = new THREE.BoxGeometry(4.4, 2.6, 3.8);
   const ringGeometry = new THREE.RingGeometry(POWER.radius * POINT - .2, POWER.radius * POINT, 32).rotateX(-Math.PI / 2);
+  // A pickup's sign, drawn with the pen already set: chevrons, a fan, a bolt, a rocket.
+  const sign = (ctx, kind, x, y, size) => {
+    const s = size / 60;
+    ctx.beginPath();
+    if (kind === 'speed') {
+      for (const dy of [-24, 0]) { ctx.moveTo(x - 36 * s, y + (dy + 14) * s); ctx.lineTo(x, y + dy * s); ctx.lineTo(x + 36 * s, y + (dy + 14) * s); }
+    } else if (kind === 'fan') {
+      for (const dx of [-36, 0, 36]) { ctx.moveTo(x, y + 24 * s); ctx.lineTo(x + dx * s, y - 24 * s); }
+    } else if (kind === 'power') {
+      ctx.moveTo(x + 11 * s, y - 30 * s); ctx.lineTo(x - 18 * s, y - 1 * s); ctx.lineTo(x + 15 * s, y - 1 * s); ctx.lineTo(x - 9 * s, y + 28 * s);
+    } else {
+      ctx.moveTo(x, y - 30 * s); ctx.lineTo(x - 23 * s, y); ctx.lineTo(x - 9 * s, y - 4 * s); ctx.lineTo(x - 9 * s, y + 24 * s);
+      ctx.moveTo(x, y - 30 * s); ctx.lineTo(x + 23 * s, y); ctx.lineTo(x + 9 * s, y - 4 * s); ctx.lineTo(x + 9 * s, y + 24 * s);
+    }
+    ctx.stroke();
+  };
   for (const kind of POWER_KINDS) {
+    const colour = POWER_COLOURS[kind];
+    // The label over the crate.
     const canvas = doc.createElement('canvas'); canvas.width = 256; canvas.height = 128;
-    const ctx = canvas.getContext('2d'), colour = POWER_COLOURS[kind];
+    const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#171417'; ctx.fillRect(0, 0, 256, 128);
     ctx.strokeStyle = colour; ctx.lineWidth = 8; ctx.strokeRect(5, 5, 246, 118);
     ctx.fillStyle = '#b0a092';
     for (const x of [16, 240]) for (const y of [16, 112]) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = colour; ctx.textAlign = 'center'; ctx.font = 'bold 28px Arial';
     ctx.fillText(POWER_NAMES[kind], 128, 108);
-    ctx.beginPath(); ctx.lineWidth = 7; ctx.lineJoin = 'round';
-    if (kind === 'speed') {
-      for (const y of [24, 48]) { ctx.moveTo(92, y + 14); ctx.lineTo(128, y); ctx.lineTo(164, y + 14); }
-    } else if (kind === 'fan') {
-      for (const x of [92, 128, 164]) { ctx.moveTo(128, 72); ctx.lineTo(x, 24); }
-    } else if (kind === 'power') {
-      ctx.moveTo(139, 18); ctx.lineTo(110, 47); ctx.lineTo(143, 47); ctx.lineTo(119, 76);
-    } else {
-      ctx.moveTo(128, 18); ctx.lineTo(105, 48); ctx.lineTo(119, 44); ctx.lineTo(119, 72);
-      ctx.moveTo(128, 18); ctx.lineTo(151, 48); ctx.lineTo(137, 44); ctx.lineTo(137, 72);
-    }
-    ctx.stroke();
+    ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    sign(ctx, kind, 128, 48, 60);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
     const labelMaterial = new THREE.SpriteMaterial({map: texture, depthTest: false, toneMapped: false});
+    // The crate's face: boards, a dark frame nailed round them, two iron straps, and the sign in the pickup's colour.
+    const face = doc.createElement('canvas'); face.width = face.height = 256;
+    const f = face.getContext('2d');
+    let seed = 17 + POWER_KINDS.indexOf(kind) * 31;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 6; i++) {
+      const tone = 118 + rand() * 40;
+      f.fillStyle = `rgb(${tone + 26},${tone},${tone - 34})`; f.fillRect(i * 43, 0, 43, 256);
+      for (let k = 0; k < 14; k++) { f.fillStyle = `rgba(50,34,20,${.08 + rand() * .14})`; f.fillRect(i * 43 + rand() * 40, rand() * 256, 1 + rand() * 2, 30 + rand() * 80); }
+      f.fillStyle = 'rgba(26,18,12,.8)'; f.fillRect(i * 43, 0, 2, 256);
+    }
+    f.strokeStyle = '#4a3422'; f.lineWidth = 30; f.strokeRect(15, 15, 226, 226);
+    f.strokeStyle = 'rgba(20,14,10,.7)'; f.lineWidth = 2; f.strokeRect(30, 30, 196, 196); f.strokeRect(1, 1, 254, 254);
+    f.fillStyle = '#2c2a2a';
+    for (const y of [52, 190]) { f.fillRect(0, y, 256, 14); for (let x = 12; x < 256; x += 46) { f.fillStyle = '#8a8480'; f.beginPath(); f.arc(x, y + 7, 3, 0, 7); f.fill(); f.fillStyle = '#2c2a2a'; } }
+    f.fillStyle = '#1a1614'; f.beginPath(); f.arc(128, 128, 62, 0, 7); f.fill();
+    f.strokeStyle = colour; f.lineWidth = 6; f.beginPath(); f.arc(128, 128, 58, 0, 7); f.stroke();
+    f.lineWidth = 11; f.lineJoin = f.lineCap = 'round';
+    sign(f, kind, 128, 128, 68);
+    const faceMap = new THREE.CanvasTexture(face); faceMap.colorSpace = THREE.SRGBColorSpace; faceMap.anisotropy = 4;
+    const caseMaterial = new THREE.MeshStandardMaterial({map: faceMap, roughness: .85, emissive: 0xffffff, emissiveMap: faceMap, emissiveIntensity: .18});
     const ringMaterial = new THREE.MeshBasicMaterial({color: colour, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide, toneMapped: false});
     const objects = [];
     // Slow drift leaves fewer than 16 of any one kind on screen, even on Hard with both cars firing.
     for (let i = 0; i < 16; i++) {
       const object = new THREE.Group(), box = new THREE.Mesh(caseGeometry, caseMaterial);
-      box.position.y = .9; box.castShadow = true;
-      const label = new THREE.Sprite(labelMaterial); label.position.y = 4; label.scale.set(9, 4.5, 1); label.renderOrder = 5;
+      box.position.y = 1.5; box.castShadow = true;
+      // The label stands behind the crate (further up the screen), so the crate itself shows.
+      const label = new THREE.Sprite(labelMaterial); label.position.set(0, 2.2, -5.8); label.scale.set(7.6, 3.8, 1); label.renderOrder = 60;
       const ring = new THREE.Mesh(ringGeometry, ringMaterial); ring.position.y = .2;
       object.add(box, label, ring); object.visible = false; scene.add(object); objects.push(object);
     }
@@ -252,32 +202,6 @@ export function createScene(win, doc) {
     const material = new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide});
     const ring = new THREE.Mesh(ringGeometry, material); scene.add(ring); return ring;
   });
-
-  // ----- blasts: sprites from The Duel's explosion picture (8 by 8 frames), and smoke from burning wrecks.
-  const blasts = [], smokes = [];
-  function flipbook(name, opacity = 1) {
-    const texture = assets.texture(name)?.clone();
-    if (texture) { texture.repeat.set(1 / 8, 1 / 8); texture.needsUpdate = true; }
-    return new THREE.SpriteMaterial({map: texture, transparent: true, opacity, depthWrite: false, fog: false});
-  }
-  function blast(x, y, size, lift = 1.5) {
-    let item = blasts.find(b => !b.sprite.visible);
-    if (!item) {
-      if (blasts.length >= 40) item = blasts.reduce((a, b) => (a.age > b.age ? a : b));
-      else { item = {sprite: new THREE.Sprite(flipbook('blast')), age: 0}; scene.add(item.sprite); blasts.push(item); }
-    }
-    item.sprite.visible = true;
-    item.sprite.position.set(wx(x), lift, wz(y));
-    item.sprite.scale.setScalar(size);
-    item.age = 0;
-    item.life = .85;
-    item.drift = 0;
-  }
-  // A ring of light on the ground for the special weapon.
-  const waveMaterial = new THREE.MeshBasicMaterial({color: 0xfff0c0, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending});
-  const wave = new THREE.Mesh(new THREE.RingGeometry(.92, 1, 64).rotateX(-Math.PI / 2), waveMaterial);
-  wave.position.y = .4;
-  scene.add(wave);
 
   // ----- the things on the field, made as they come and dropped when they go.
   const drawn = {cars: [], enemies: new Map(), people: new Map(), boss: null, bossKind: null};
@@ -784,31 +708,7 @@ export function createScene(win, doc) {
   function setLand(name) {
     if (land === name) return;
     land = name;
-    const look = LANDS[name];
-    const texture = (key, tile, width2, depth) => {
-      const source = assets.texture(key);
-      if (!source) return null;
-      const map = source.clone();
-      map.repeat.set(width2 / tile, depth / tile);
-      map.needsUpdate = true;
-      return map;
-    };
-    groundMaterial.map = texture(look.ground, look.tile, GROUND_W, GROUND_D);
-    groundMaterial.color.set(look.tint);
-    groundMaterial.needsUpdate = true;
-    bankMaterial.map = texture(look.bank, 16, 120, GROUND_D);
-    bankMaterial.color.set(look.bankTint);
-    bankMaterial.needsUpdate = true;
-    roadMaterial.map = texture('road', 14, 28, GROUND_D);
-    roadMaterial.needsUpdate = true;
-    road.visible = look.middle === 'road';
-    macroMaterial.map?.dispose();
-    macroMaterial.map = macroTexture(name);
-    macroMaterial.map.repeat.set(GROUND_W / MACRO, GROUND_D / MACRO);
-    macroMaterial.needsUpdate = true;
-    sun.color.set(look.sun);
-    scene.fog.color.set(look.haze);
-    scene.background.set(look.haze);
+    look.setLand(name);
     rockMaterial.color.set(name === 'salt' ? 0xe8e2d8 : name === 'ash' ? 0x2e2a28 : 0x7a6a5a);
     embers.visible = name === 'ash';
     for (const wreck of wrecks) scene.remove(wreck.object);
@@ -826,10 +726,6 @@ export function createScene(win, doc) {
   const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), scaleV = new THREE.Vector3(), spot = new THREE.Vector3(), euler = new THREE.Euler();
   function scrollLand(scroll) {
     const metres = scroll * POINT;
-    for (const material of [groundMaterial, bankMaterial, roadMaterial, macroMaterial]) {
-      const map = material.map;
-      if (map) map.offset.y = metres / (GROUND_D / map.repeat.y);
-    }
     const props = LANDS[land]?.props;
     for (let i = 0; i < PROPS; i++) {
       const along = i / PROPS * LOOP + metres, lap = Math.floor(along / LOOP), z = along - lap * LOOP - LOOP * .72;
@@ -866,15 +762,12 @@ export function createScene(win, doc) {
     setLand(stage.ground);
     scrollLand(go.scroll);
 
+    // The blasts are the look's; here they only shake the camera.
     for (const event of events) {
-      if (event.type === 'enemyDown') blast(event.x, event.y, event.kind === 'truck' ? 11 : event.kind === 'bike' ? 5 : 8);
-      else if (event.type === 'boom') blast(event.x, event.y, 6);
-      else if (event.type === 'bossPart') { blast(event.x, event.y, 14, 4); view.shake = .35; }
-      else if (event.type === 'bossDown') { for (let i = 0; i < 6; i++) blast(event.x + (hash(i, 1) - .5) * 60, event.y + (hash(i, 2) - .5) * 40, 16, 4); view.shake = .8; }
+      if (event.type === 'bossPart') view.shake = .35;
+      else if (event.type === 'bossDown') view.shake = .8;
       else if (event.type === 'carHit') view.shake = Math.max(view.shake, .25);
-      else if (event.type === 'carDown') { blast(event.x, event.y, 12); view.shake = .6; }
-      else if (event.type === 'special') { const car = go.cars[event.player]; wave.userData = {age: 0, x: car ? wx(car.x) : 0, z: car ? wz(car.y) : 0}; }
-      else if (event.type === 'rescue') blast(event.x, event.y, 4, 3);
+      else if (event.type === 'carDown') view.shake = .6;
     }
 
     // The player's cars.
@@ -944,6 +837,7 @@ export function createScene(win, doc) {
     for (const [id, item] of drawn.enemies) if (!seen.has(id)) { scene.remove(item.object); drawn.enemies.delete(id); }
 
     // The boss.
+    const smoking = [];
     if (go.boss && (drawn.bossKind !== go.boss.kind || !drawn.boss)) {
       if (drawn.boss) scene.remove(drawn.boss);
       drawn.boss = bossObject(go.boss.kind);
@@ -957,17 +851,12 @@ export function createScene(win, doc) {
         const flies = drawn.boss.userData.flies;
         drawn.boss.position.set(wx(boss.x), flies ? 9 + Math.sin(clock * 2) * .4 : 0, wz(boss.y));
         drawn.boss.rotation.set(flies ? .05 : 0, 0, flies ? Math.cos(boss.age * boss.def.swayRate) * -.12 : 0);
+        drawn.boss.updateMatrixWorld(true);
         for (const part of boss.parts) {
           const object = drawn.boss.userData.parts.get(part.id), dead = drawn.boss.userData.dead;
-          if (!part.alive && !dead.has(part.id)) {
-            dead.add(part.id);
-            object.visible = false;
-            const smoke = new THREE.Sprite(flipbook('smoke', .8));
-            smoke.scale.setScalar(6);
-            smoke.position.copy(object.position).setY(4);
-            drawn.boss.add(smoke);
-            smokes.push({sprite: smoke, age: hash(part.dx, part.dy) * 2});
-          }
+          if (!part.alive && !dead.has(part.id)) { dead.add(part.id); object.visible = false; }
+          // Where a part was shot away, the look keeps it burning.
+          if (!part.alive && smoking.length < 12) smoking.push(drawn.boss.localToWorld(spot.copy(object.position)).clone());
           lit(drawn.boss.userData.materials.get(part.id), part.hit > 0 ? .7 : 0);
         }
         // A boss shot down goes up in its blasts, and is gone.
@@ -990,32 +879,18 @@ export function createScene(win, doc) {
     }
     for (const [id, object] of drawn.people) if (!here.has(id)) { scene.remove(object); drawn.people.delete(id); }
 
-    // Shots, rockets, the raiders' shots, stars and cards.
-    let bullets = 0, rockets = 0;
+    // Rockets, stars and cards. The look draws the shots.
+    let rockets = 0;
     for (const bullet of go.bullets) {
-      const angle = Math.atan2(bullet.vx, bullet.vy);
+      if (bullet.kind !== 'rocket' || rockets >= 40) continue;
       shown.position.set(wx(bullet.x), 1.6, wz(bullet.y));
-      shown.rotation.set(0, angle, 0);
-      shown.scale.setScalar(bullet.kind === 'gun' ? 1 : .8);
+      shown.rotation.set(0, Math.atan2(bullet.vx, bullet.vy), 0);
+      shown.scale.setScalar(.8);
       shown.updateMatrix();
-      if (bullet.kind === 'rocket') { if (rockets < 40) rocketMesh.setMatrixAt(rockets++, shown.matrix); }
-      else if (bullets < MOST_BULLETS) bulletMesh.setMatrixAt(bullets++, shown.matrix);
+      rocketMesh.setMatrixAt(rockets++, shown.matrix);
     }
-    bulletMesh.count = bullets; rocketMesh.count = rockets;
-    bulletMesh.instanceMatrix.needsUpdate = rocketMesh.instanceMatrix.needsUpdate = true;
-    let shots = 0;
-    const pulse = 1 + Math.sin(clock * 20) * .12;
-    for (const shot of go.shots) {
-      if (shots >= 200) break;
-      shown.position.set(wx(shot.x), 1.6, wz(shot.y));
-      shown.rotation.set(0, 0, 0);
-      shown.scale.setScalar(pulse);
-      shown.updateMatrix();
-      shotCore.setMatrixAt(shots, shown.matrix);
-      shotGlow.setMatrixAt(shots++, shown.matrix);
-    }
-    shotCore.count = shotGlow.count = shots;
-    shotCore.instanceMatrix.needsUpdate = shotGlow.instanceMatrix.needsUpdate = true;
+    rocketMesh.count = rockets;
+    rocketMesh.instanceMatrix.needsUpdate = true;
     let stars = 0;
     for (const star of go.stars) {
       if (stars >= MOST) break;
@@ -1041,30 +916,6 @@ export function createScene(win, doc) {
     cardMesh.instanceMatrix.needsUpdate = true;
     if (cardMesh.instanceColor) cardMesh.instanceColor.needsUpdate = true;
 
-    // Blasts and smoke.
-    for (const item of blasts) {
-      if (!item.sprite.visible) continue;
-      item.age += dt;
-      const frameIndex = Math.min(63, Math.floor(item.age / item.life * 64));
-      item.sprite.material.map?.offset.set((frameIndex % 8) / 8, 1 - (Math.floor(frameIndex / 8) + 1) / 8);
-      item.sprite.position.z += SPEED_Z * dt;
-      if (item.age >= item.life) item.sprite.visible = false;
-    }
-    for (const item of smokes) {
-      item.age += dt;
-      const frameIndex = Math.floor(item.age * 24) % 64;
-      item.sprite.material.map?.offset.set((frameIndex % 8) / 8, 1 - (Math.floor(frameIndex / 8) + 1) / 8);
-    }
-    if (!drawn.boss && smokes.length) smokes.length = 0;
-    if (wave.userData.age != null) {
-      wave.userData.age += dt;
-      const t = wave.userData.age / (SPECIAL.flashSeconds + .4);
-      wave.position.set(wave.userData.x, .4, wave.userData.z);
-      wave.scale.setScalar(4 + t * 120);
-      waveMaterial.opacity = Math.max(0, .9 * (1 - t));
-      if (t >= 1) wave.userData.age = null;
-    }
-
     // The camera: the play view, shaken a little by hits and blasts; in the garage, close round the car.
     view.shake = Math.max(0, view.shake - dt);
     if (garage) {
@@ -1079,6 +930,7 @@ export function createScene(win, doc) {
       const s = view.shake * 1.2;
       place(new THREE.Vector3(view.target.x + Math.sin(clock * 53) * s, 0, view.target.z + Math.cos(clock * 47) * s), view.distance);
     }
+    look.frame(go, events, clock, camera, smoking);
     renderer.render(scene, camera);
   }
   async function warmUp() {
@@ -1086,11 +938,11 @@ export function createScene(win, doc) {
     const temp = [playerCar(0), playerCar(1), bike(), turret(), model('buggy', 1), model('truck', 1), person(1), person(2)];
     for (const kind of Object.keys(BOSSES)) temp.push(bossObject(kind));
     temp.forEach((object, i) => { object.position.set((i - temp.length / 2) * 6, 0, 0); scene.add(object); });
-    blast(FIELD.width / 2, FIELD.height / 2, 1);
-    for (const name of Object.keys(LANDS)) setLand(name);
+    // The first stage's land is painted now; the look paints the others a little in each frame, before their stages.
+    look.prepare();
+    setLand(STAGES[0].ground);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); } catch {}
     for (const object of temp) scene.remove(object);
-    for (const item of blasts) item.sprite.visible = false;
     land = null;
   }
 
@@ -1109,17 +961,14 @@ export function createScene(win, doc) {
       if (drawn.boss) scene.remove(drawn.boss);
       drawn.boss = null;
       drawn.bossKind = null;
-      smokes.length = 0;
-      for (const item of blasts) item.sprite.visible = false;
-      wave.userData.age = null;
-      waveMaterial.opacity = 0;
+      look.reset();
     },
     // Where a point of the field is on the window, in pixels (for the words over the picture).
     screenOf(x, y, lift = 0) {
       const p = new THREE.Vector3(wx(x), lift, wz(y)).project(camera);
       return {x: (p.x + 1) / 2 * width * ratio, y: (1 - p.y) / 2 * height * ratio};
     },
-    stats: () => ({calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,
+    stats: () => ({look: look.stats(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,
       textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries}),
   };
 }

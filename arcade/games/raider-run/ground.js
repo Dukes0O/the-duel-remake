@@ -1,13 +1,13 @@
-// ARCADE-GAMES-LOOK, Raider Run's ground for the look plan's test scene (docs/board/looks/arcade-games-look/plan.md).
+// Raider Run's ground (docs/board/cards/ARCADE-GAMES-LOOK.md; docs/board/looks/arcade-games-look/plan.md).
 // Each of the four lands is painted once in code on a canvas that repeats down the field: 256 metres across (wider than
 // the window shows) and 256 metres of scroll, about 24 seconds before it comes round. A land is first worked out
 // square by square from noise that tiles (its heights, and a colour from its height), shaded as if the sun stood to the
 // upper left, and then drawn over with its own marks: cobbles and driftwood in the Wash, cracked crust and tyre tracks
 // on the salt, glowing cracks in the Everburn's black crust, and the Dead Mall road's old asphalt and paint.
 // The game's own photographed ground stays as the fine grain over it. Banks rise at the field's sides as real shapes,
-// so they throw shadows and slide past. Nothing here reads the rules or changes a game file.
+// so they throw shadows and slide past. Nothing here reads the rules.
 import * as THREE from 'three';
-import {seeded, tiledNoise} from './fx.js';
+import {seeded, tiledNoise} from './look-fx.js';
 
 export const SPAN = 256;           // metres the painted land covers, across and along
 const BASE = 1024, FULL = 2048;    // the worked-out picture, and the one drawn over it
@@ -34,9 +34,10 @@ const LANDS = {
       const colour = ramp([[118, 104, 90], [146, 128, 106], [182, 160, 128], [206, 184, 148], [228, 210, 174]], t);
       return {high: bed * .5 + bars * .35 + big * .3, colour, wet: 1 - bed};
     },
-    marks(ctx, {rand, noise, px, track}) {
+    *marks(ctx, {rand, noise, px, track}) {
       // Cobbles, thick in the channels and thin on the bars: each a small stone with a lit side and its own shadow.
       for (let i = 0; i < 5200; i++) {
+        if (!(i & 31)) yield;
         const u = rand(), v = rand(), here = LANDS.wash.at(u, v, noise);
         if (rand() > here.wet * .9 + .08) continue;
         const r = px(.12 + rand() * rand() * .5), x = u * FULL, y = v * FULL, tone = 70 + rand() * 110;
@@ -46,6 +47,7 @@ const LANDS = {
       }
       // Driftwood left by the last flood, lying the way the water ran.
       for (let i = 0; i < 70; i++) {
+        if (!(i & 31)) yield;
         const x = rand() * FULL, y = rand() * FULL, long = px(1.5 + rand() * 4), a = Math.PI / 2 + (rand() - .5) * .9;
         ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(24,16,10,.45)'; ctx.lineWidth = px(.28); ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + 3 + Math.cos(a) * long, y + 3 + Math.sin(a) * long); ctx.stroke();
@@ -61,7 +63,11 @@ const LANDS = {
       // The crust's plates: their walls wander (the point is pushed about before its plate is found), thin and pale.
       const pu = u + (n.cloud(u, v, 9, 9, 2) - .5) * .03, pv = v + (n.cloud(u + .5, v, 9, 9, 2) - .5) * .03;
       const cell = n.cells(pu, pv, 34, 34), big = n.cloud(u, v, 3, 3, 4), wet = step(.5, .74, big);
-      const ridge = (1 - step(0, .1, cell.edge)) * (1 - wet * .85), crack = (1 - step(0, .02, cell.edge)) * (1 - wet);
+      // No two plates alike: some have a strong raised edge and some hardly any, and about one in three is shattered
+      // into small pieces by finer cracks.
+      const shattered = step(.62, .7, cell.name), fine = shattered > 0 ? 1 - step(0, .06, n.cells(pu, pv, 96, 96).edge) : 0;
+      const ridge = (1 - step(0, .1, cell.edge)) * (1 - wet * .85) * (.45 + cell.name * .9);
+      const crack = Math.max(1 - step(0, .02, cell.edge), fine * shattered * .8) * (1 - wet);
       const stain = step(.5, .8, n.cloud(u + .37, v + .11, 6, 6, 3));
       let colour = [230 + cell.name * 6, 224 + cell.name * 6, 210 + cell.name * 7];
       colour = colour.map((c, i) => mix(c, [224, 200, 170][i], stain * .4));
@@ -70,11 +76,12 @@ const LANDS = {
       colour = colour.map((c, i) => mix(c, [196, 186, 172][i], crack * .5));
       return {high: ridge * .3 + (1 - wet) * .2 + n.cloud(u, v, 12, 12, 2) * .25, colour, wet};
     },
-    marks(ctx, {rand, px, track}) {
+    *marks(ctx, {rand, px, track}) {
       // Tyre tracks stay for years on salt: dark pairs wandering down the flat.
       for (const [x, alpha] of [[-40, .3], [-9, .38], [18, .26], [47, .32], [5, .2]]) track(x, `rgba(120,104,88,${alpha})`, 1.9, .5);
       // Lumps of salt broken out of the crust, with hard little shadows.
       for (let i = 0; i < 900; i++) {
+        if (!(i & 31)) yield;
         const x = rand() * FULL, y = rand() * FULL, r = px(.1 + rand() * .3);
         ctx.fillStyle = 'rgba(90,96,110,.4)'; ctx.fillRect(x + r * .4, y + r * .4, r * 1.6, r * 1.3);
         ctx.fillStyle = '#fffdf6'; ctx.fillRect(x, y, r * 1.5, r * 1.2);
@@ -97,9 +104,10 @@ const LANDS = {
       colour = colour.map((c, i) => mix(c, [226, 84, 22][i], core));
       return {high: .5 + drift * .35 + grit * .15 - rim * .4, colour, glow: [core * .8 + rim * .16, core * .24 + rim * .02, core * .03]};
     },
-    marks(ctx, {rand, px, glow}) {
+    *marks(ctx, {rand, px, glow}) {
       // Burnt stumps: a black stub, soot round it, a fan of pale ash downwind.
       for (let i = 0; i < 80; i++) {
+        if (!(i & 31)) yield;
         const x = rand() * FULL, y = rand() * FULL, r = px(.5 + rand() * .9);
         const g = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
         g.addColorStop(0, 'rgba(6,4,4,.85)'); g.addColorStop(1, 'rgba(6,4,4,0)');
@@ -109,6 +117,7 @@ const LANDS = {
       }
       // Loose embers on the crust: bright specks, on the picture and in its glow.
       for (let i = 0; i < 320; i++) {
+        if (!(i & 31)) yield;
         const x = rand() * FULL, y = rand() * FULL, r = px(.05 + rand() * .07), hot = rand();
         for (const c of [ctx, glow]) { c.fillStyle = hot > .7 ? '#c8601c' : '#8a2a0c'; c.beginPath(); c.arc(c === glow ? x / 2 : x, c === glow ? y / 2 : y, c === glow ? Math.max(1, r / 2) : r, 0, TAU); c.fill(); }
       }
@@ -134,7 +143,7 @@ const LANDS = {
       const colour = sand.map((c, i) => mix(c, tar[i], cover));
       return {high: mix(big * .9 + ripple * .02, .42, on) + tongue * on * .12, colour, on: cover};
     },
-    marks(ctx, {rand, noise, px, track}) {
+    *marks(ctx, {rand, noise, px, track}) {
       const X = m => (m / SPAN + .5) * FULL, worn = (x, y) => LANDS.road.at(x / FULL, y / FULL, noise).on;
       // The paint: a double yellow line down the middle and white dashes for the lanes, worn through and sanded over.
       const stripe = (m, colour, dash) => {
@@ -147,11 +156,11 @@ const LANDS = {
         }
         ctx.globalAlpha = 1;
       };
-      stripe(-.22, '#d8b040', false); stripe(.22, '#d8b040', false);
-      stripe(-6.4, '#e8e2d2', true); stripe(6.4, '#e8e2d2', true);
-      stripe(-11.6, '#e8e2d2', false); stripe(11.6, '#e8e2d2', false);
+      for (const [m, colour, dash] of [[-.22, '#d8b040', false], [.22, '#d8b040', false], [-6.4, '#e8e2d2', true], [6.4, '#e8e2d2', true],
+        [-11.6, '#e8e2d2', false], [11.6, '#e8e2d2', false]]) { stripe(m, colour, dash); yield; }
       // Oil, skid marks and holes.
       for (let i = 0; i < 60; i++) {
+        if (!(i & 31)) yield;
         const x = X((rand() - .5) * 22), y = rand() * FULL;
         if (worn(x, y) < .6) continue;
         const r = px(.4 + rand() * 1.2), g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -160,11 +169,13 @@ const LANDS = {
       }
       ctx.lineCap = 'round';
       for (let i = 0; i < 26; i++) {
+        if (!(i & 31)) yield;
         const x = X((rand() - .5) * 20), y = rand() * FULL, long = px(4 + rand() * 9), lean = (rand() - .5) * px(3);
         ctx.strokeStyle = 'rgba(18,16,16,.3)'; ctx.lineWidth = px(.26);
         for (const gap of [0, px(1.7)]) { ctx.beginPath(); ctx.moveTo(x + gap, y); ctx.quadraticCurveTo(x + gap + lean, y + long / 2, x + gap + lean * 2.2, y + long); ctx.stroke(); }
       }
       for (let i = 0; i < 22; i++) {
+        if (!(i & 31)) yield;
         const x = X((rand() - .5) * 22), y = rand() * FULL, r = px(.4 + rand() * .7);
         ctx.fillStyle = 'rgba(190,150,104,.85)'; ctx.beginPath(); ctx.ellipse(x - 1, y - 1, r * 1.15, r * .85, rand() * 3, 0, TAU); ctx.fill();
         ctx.fillStyle = 'rgba(26,20,16,.9)'; ctx.beginPath(); ctx.ellipse(x + 1, y + 1, r, r * .7, rand() * 3, 0, TAU); ctx.fill();
@@ -177,8 +188,11 @@ const LANDS = {
 export const LAND_NAMES = Object.keys(LANDS);
 export const landLook = name => LANDS[name];
 
-// Paints a land: its picture, and its glow where it has one. About a third of a second each.
-function paintLand(doc, name) {
+// Paints a land: its picture, and its glow where it has one. A land takes about two seconds to paint, so it is painted
+// in small pieces: the function stops after every few hundred squares and whoever runs it decides when it goes on.
+// The first land is painted through before a go opens; the others a little in each frame after that (createGround's
+// `work`), long before their stages come.
+function* paintLand(doc, name) {
   const land = LANDS[name], noise = tiledNoise(land.seed), rand = seeded(land.seed * 7919);
   const high = new Float32Array(BASE * BASE), base = doc.createElement('canvas'), glowCanvas = doc.createElement('canvas');
   base.width = base.height = glowCanvas.width = glowCanvas.height = BASE;
@@ -197,6 +211,7 @@ function paintLand(doc, name) {
     data[i * 4] = here.colour[0]; data[i * 4 + 1] = here.colour[1]; data[i * 4 + 2] = here.colour[2]; data[i * 4 + 3] = 255;
     const g = here.glow;
     glowData[i * 4] = g ? Math.min(255, g[0] * 255) : 0; glowData[i * 4 + 1] = g ? Math.min(255, g[1] * 255) : 0; glowData[i * 4 + 2] = g ? Math.min(255, g[2] * 255) : 0; glowData[i * 4 + 3] = 255;
+    if ((i & 255) === 255) yield;
   }
   // The sun stands to the upper left: a slope that faces it is lit and one that faces away is in shade.
   for (let y = 0; y < BASE; y++) for (let x = 0; x < BASE; x++) {
@@ -204,14 +219,18 @@ function paintLand(doc, name) {
     const up = high[((y + BASE - 1) % BASE) * BASE + x], down = high[((y + 1) % BASE) * BASE + x];
     const shade = Math.min(1.45, Math.max(.62, 1 + ((right - left) * .7 + (down - up) * .7) * land.relief * 6));
     data[i * 4] = Math.min(255, data[i * 4] * shade); data[i * 4 + 1] = Math.min(255, data[i * 4 + 1] * shade); data[i * 4 + 2] = Math.min(255, data[i * 4 + 2] * shade);
+    if ((i & 16383) === 16383) yield;
   }
   bctx.putImageData(image, 0, 0);
+  yield;
   gctx.putImageData(glowImage, 0, 0);
+  yield;
   const canvas = doc.createElement('canvas');
   canvas.width = canvas.height = FULL;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(base, 0, 0, FULL, FULL);
+  yield;
   const px = metres => metres / SPAN * FULL;
   // A pair of tyre tracks wandering down the land at `x` metres from its middle; it meets itself at the edges.
   const track = (x, colour, gauge, sway = 1) => {
@@ -226,7 +245,7 @@ function paintLand(doc, name) {
       ctx.stroke();
     }
   };
-  land.marks(ctx, {rand, noise, px, track, glow: gctx});
+  yield* land.marks(ctx, {rand, noise, px, track, glow: gctx});
   const picture = new THREE.CanvasTexture(canvas);
   picture.colorSpace = THREE.SRGBColorSpace;
   picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
@@ -282,7 +301,7 @@ export function createGround(scene, doc, photo) {
   group.add(flat);
   scene.add(group);
 
-  const painted = new Map(), banks = new Map();
+  const painted = new Map(), jobs = new Map(), banks = new Map();
   let current = null, halfWidth = 72;
   // A bank: a strip of ground beside the field that rises to a rough top, two lengths of the painted land long, so it
   // can slide past and come round with no seam. Its shape meets itself every SPAN metres.
@@ -314,8 +333,31 @@ export function createGround(scene, doc, photo) {
   }
   return {
     group, material, uniforms,
-    // Paints a land ahead of its stage (a third of a second: between stages, never in play).
-    prepare(name) { if (!painted.has(name)) painted.set(name, paintLand(doc, name)); return painted.get(name); },
+    // Paints a land through, now: the first land before a go opens, and any land whose stage comes before `work` has
+    // finished it (a player who rides straight out to a late stage waits a moment at its banner).
+    prepare(name) {
+      if (!painted.has(name)) {
+        const job = jobs.get(name) ?? paintLand(doc, name);
+        let step = job.next();
+        while (!step.done) step = job.next();
+        jobs.delete(name);
+        painted.set(name, step.value);
+      }
+      return painted.get(name);
+    },
+    // Paints the lands not yet painted, for `ms` thousandths of a second and no longer, `first` before the others.
+    // True once every land is painted.
+    work(ms, first = null) {
+      const name = first && !painted.has(first) ? first : LAND_NAMES.find(land => !painted.has(land));
+      if (!name) return true;
+      if (!jobs.has(name)) jobs.set(name, paintLand(doc, name));
+      const job = jobs.get(name), until = performance.now() + ms;
+      do {
+        const step = job.next();
+        if (step.done) { jobs.delete(name); painted.set(name, step.value); break; }
+      } while (performance.now() < until);
+      return false;
+    },
     setLand(name, half) {
       if (current === name) return;
       current = name;
