@@ -1,6 +1,6 @@
 # PLAY-TEST-OWED: the play-tester's reports
 
-Status: in progress (items 1, 2 and 3 reported; Skylark's full race and the wheel still owed)
+Status: in progress (items 1, 2 and 3 reported; walk-solids and boxes-aside partly done; Skylark's full race and the wheel still owed)
 
 Changes no code. Each report was sent to the Director when its item finished. All drives ran on the laptop in a visible
 Chrome with real key events, in memory-only saves, on a private port.
@@ -62,3 +62,48 @@ stage-1 boss (a rig with turrets) with 1200 and about 900 points and about 41 st
 
 Night 5's East Road is covered by the first-cut line's sitting (Director, 10 December). Any other course
 whose card names the Director's hand drive.
+
+
+## 4. WALK-SOLIDS-HAND-WALKS (partly done, 10 December, one 90-minute sitting)
+
+Method. A fighter on foot in the open Scablands (memory-only save, own Chrome and own vite port, never 5174). For each
+drawn solid the fighter was put 3 to 4 m off it, turned to face it, and the real W key was held for 1.6 to 2.2 seconds
+through the browser's key events. The place it stopped was read back. The tool cannot judge "what the picture shows";
+it can only say where a person stopped against where the drawn solid is. Picture judgement is therefore thin.
+
+Stopped at the solid (no walk-through found):
+- Iron Line radio mast: both approaches stopped 1.3 and 1.45 m from the centre (the mast is 1 m across).
+- Everburn well, the two barricades, the sign, the mast, the three pots and the four rocks: every approach stopped
+  1 to 2.5 m short of the middle. (The well's second approach ended 1.3 m from its middle; its drawn rim is about 2 m
+  across, so check that one by eye.)
+- Tin Town gate: both fences, the right post and the anvil stopped a walker; one approach to the left post went through
+  the gap between the posts and kept going, which is what a gap is for.
+- Tin Town's forge shed and Bess's shed: one approach each stopped at the wall, the other walked to within 0.5 m of the
+  middle, so a doorway exists on that side. Not pictured, so not confirmed as the drawn door.
+- Hand-cut Tin Town blocks and Dead Mall walls (first 21 of about 180 tried): about half had a walker end within 0.5 to
+  3 m of the box's middle. These are the old boxes that cars meet; for walkers the town is drawn cells instead, so this
+  is not by itself a fault, but nobody compared them to the picture. Left as a card for a person to look at.
+
+Not done in this sitting (named so nothing reads as passed):
+- Boneyard wrecks, Ridge kit, river crossings, the Girder Bridge, the Pipe, Mrs Vane's kiosk and depot, Home Ground's
+  white kiosk, trench and sawpit, barricades and braziers, Night 1 ash banks, salt riders' lean-to, Scrapdome yard,
+  mission lookout, mall-road toll gate, Dry Pump. The big groups were too long for my 2-second hold to judge, and
+  Home Ground needs a built yard that this save did not have.
+- Hot Delivery's town-gate door: Hot Delivery no longer exists (removed by EVERBURN-REMOVE-LEFTOVERS), so there is no
+  door to walk. Everburn job 1 and its ash banks likewise.
+- Nothing was driven in a car; only walking was done.
+
+Found while doing it (for the director): putting the fighter somewhere without also setting its height made it
+refuse to move at Everburn, because the ground there is not at 0. This is a hazard of my method, not a game fault.
+
+## 5. BOXES-ASIDE-LOOK (one of four pictured)
+
+3. Home Ground burst gauge: reached by holding W and X on foot with the `home-ground` switch on. The BURST bar stands
+   at the lower left between the small map and the health strip, and touches neither. Picture:
+   `docs/board/looks/boxes-aside-look/home-ground-burst-gauge.jpg` (window 1296 by 810, not exactly 1280 by 720; the
+   grey "Menu QA" panel at the upper left belongs to the test page, not the game).
+2. SEEN bar in Everburn job 1: the job no longer exists in the game (removed), so there is no moment to see.
+1. Car reward line (rival wreck in an arena; gas, load and water jobs): not reached. It needs a won arena fight or a
+   gas run played through; I did not reach either in this sitting.
+4. The Deep's "Badge found": not reached. It needs a race to the coast ramp, the dive, and stopping at the glint with
+   the Deep kit; I did not reach it.
