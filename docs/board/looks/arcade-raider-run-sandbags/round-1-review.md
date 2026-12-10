@@ -17,3 +17,7 @@ Verdict: built to the card, for the look judge to score. At full size the bags a
 reads as a dark, lumpy ring round the turret, no longer a pale disc, though single bags are only a few pixels across
 there. What I would look at hardest: whether the dark ring on the Wash's mid-toned ground still keeps the turret's
 outline at 0.4 (the pale rim round the foot plate is there for that).
+
+The look judge's verdict (10 December 2026): pass, merge and close. The bags and their seams read at full size, and
+at the play camera the turret stands off the Wash about twice as clearly as before (a brightness difference of about
+76 against 34). No faults, no more pictures.

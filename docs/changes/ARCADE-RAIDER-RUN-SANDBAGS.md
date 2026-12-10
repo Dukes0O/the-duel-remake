@@ -1,6 +1,7 @@
 # ARCADE-RAIDER-RUN-SANDBAGS: Raider Run's sandbag rings drawn as bags
 
-Status: waiting on the look judge (`docs/board/looks/arcade-raider-run-sandbags/round-1.jpg`, before and after).
+Status: ready to merge. Round 1 passed the look judge (10 December 2026: "pass, merge and close";
+`docs/board/looks/arcade-raider-run-sandbags/round-1.jpg`, before and after).
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-RAIDER-RUN-SANDBAGS`, from Raider Run's tip 9f8f1136e with
 `origin/integration/wasteland` merged in. The card is the look judge's one leftover from Raider Run round 3: the
@@ -31,5 +32,4 @@ On the branch with integration 8e45d5462 merged in: the four arcade suites (`tes
 
 ## What is left
 
-- The look judge's score of `round-1.jpg`.
 - The headed `arcade-games` scene runs on the laptop at the merge.
