@@ -14,6 +14,7 @@ import {worldJobMapData} from '../route-map.js';
 import {SCABLANDS_PLACES} from './scablands.js';
 import {getLandPicture, createPictureCanvas, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, wayColour, wayLines, groundWords, wayKm, SMALL_MAP} from './scablands-map.js';
 import {atSawpit,drawSawpitMap} from './open/sawpit-map.js';
+import {atFarSide, drawFarSideBigMap, drawFarSideMap, farSideWayHome} from './far-side/far-side-map.js';
 import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, nearestOnLine} from './scablands-ways.js';
 import {LAND} from './scablands-names.js';
 import {scablandsSurfaceHeightAt} from './scablands-ground.js';
@@ -88,7 +89,23 @@ export function brandHudStep(step, state = {}, player = null) {
   return {target, line};
 }
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText} = {}, places = SCABLANDS_PLACES) {
+// DAY-3-SCREENS: Mabel's cut names the keys for the lever and the slope from the player's own machine bindings (W and S,
+// the up and down arrows, or a pad's sticks), as the controls help names them.
+export function mesaCutWords({leverUp, leverDown, slopeUp, slopeDown}) {
+  return `Raise the thrust lever with ${leverUp} to cut, lower it with ${leverDown} to clear a stall, and follow the survey with ${slopeUp} and ${slopeDown}.`;
+}
+
+const readBorerKeyNames = cacheControlWords(options => {
+  const name = action => {
+    const words = helpBindingName('machine', [action], {...options, form: 'prose'});
+    // "Left stick up" sits inside a sentence; a single key such as W keeps its capital.
+    return /^[A-Z][a-z]/.test(words) ? words.charAt(0).toLowerCase() + words.slice(1) : words;
+  };
+  const keys = {leverUp: name('driveForward'), leverDown: name('driveBack'), slopeUp: name('slopeUp'), slopeDown: name('slopeDown')};
+  return Object.values(keys).every(Boolean) ? keys : null;
+});
+
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText, borerKeys = null} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -98,7 +115,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       const distance = (borer?.distanceM ?? 0).toFixed(1);
       const lever = Math.round((borer?.lever ?? 0) * 100);
       const grade = survey ? ` Rise ${survey.riseM.toFixed(2)} m over ${survey.distanceM} m.` : '';
-      line = `Mabel: ${distance} / 40 m. Thrust ${lever}%.${grade} ${borer?.message ?? step.what}`;
+      line = `Mabel: ${distance} / 40 m. Thrust ${lever}%.${grade} ${borer?.message ?? (borerKeys ? mesaCutWords(borerKeys) : step.what)}`;
       break;
     }
     case 'roam':
@@ -226,8 +243,9 @@ function homeHudOf(worldJob) {
 export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
+  const borerKeys = step?.kind === 'mesa-bore' ? readBorerKeyNames(controlOptions) : null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render}, places);
+    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render, borerKeys}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
   if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached &&
       ['escort', 'day-3-road', 'day-4-ships', 'day-4-girders'].includes(step?.kind))
@@ -369,6 +387,16 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
   if (nearbyBlock) next.line = flame
     ? `Burn the block: get within 9 m and hold ${flame}.` : 'Get within 9 m to burn the block.';
+  // DAY-3-BRIDGE-FIGHT: a rider the player hit charges the car until its run is over, and R puts a lost car back on the road.
+  if (step?.kind === 'day-3-road' && !onFoot && job.stepState?.gasLoaded) {
+    const charging = (step.gasRaiders ?? []).some(def => def.turnsOnCar && worldJob.actors?.some(actor =>
+      actor.id === def.id && actor.turnedOnCar && !actor.leaving && actor.health > 0));
+    if (charging) next.line = flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
+      : 'An Ash rider is coming for your car. Burn him to send him off.';
+    const recover = controlNames?.recover ?? 'R';
+    if (worldJob.day3Lost) next.line = recover ? `Press ${recover} to put the car back on the road behind Bess.`
+      : 'Put the car back on the road behind Bess.';
+  }
   if (step?.ember && step.pickup && !step.pickup.atCar && finitePoint(player) && !onFoot) {
     const loaded = job.stepState.loaded;
     const ring = loaded ? step.destination : step.pickup.place;
@@ -435,7 +463,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     night1Handoff: !!night1Handoff,
     prompt: night1Handoff ? (onFoot ? NIGHT_1_HEARTH_PROMPT : night1GatePrompt(exit)) :
       potOnCar && step.id !== 'dot-oven' && entry ? `Hold ${entry} by your car to get back in.` :
-      night1Bank || renderControlText(raid?.prompt, controlOptions, onFoot) || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
+      night1Bank || renderControlText(raid?.prompt, controlOptions, onFoot) || renderControlText(worldJob?.open?.parts.missionBoard?.prompt, controlOptions, onFoot) ||
+      renderControlText(worldJob?.open?.parts.arcade?.prompt, controlOptions, onFoot) ||
+      renderControlText(worldJob?.open?.parts.trade?.on ? worldJob.open.parts.trade.prompt : '', controlOptions, onFoot) || hearthPrompt || townGatePrompt ||
       (step?.kind === 'onfoot' && !job?.stepState?.townEnding ?
         (onFoot ? entry && `HOLD ${entry} TO RETURN TO YOUR CAR` : exit && `HOLD ${exit} TO GET OUT`) : ''),
     // HOME-GROUND-1: what the ground's part says, its burst bar and its name box; nothing while its switch is off.
@@ -670,6 +700,8 @@ export function learnDrivenWays(knowledge, result, car) {
   return changed;
 }
 
+// A way's mark on the map and in its list: its talk number when the chapter gives one, otherwise its letter.
+export const wayMark = (way, index) => way.mark === undefined ? String.fromCharCode(65 + index) : way.mark ?? '';
 const escapeText = value => String(value).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 // Remember hazards only after the car meets them during this job.
 export function learnHotDeliveryDangers(knowledge, worldJob, car) {
@@ -682,8 +714,9 @@ export function learnHotDeliveryDangers(knowledge, worldJob, car) {
 }
 
 export function waysMarkup(result, targetName, knowledge, {hotDelivery = false} = {}) {
+  // DAY-3-SCREENS: a chapter's ways carry the number their choice has in its talk; a way not offered has none.
   if (result.authored) return '<h3>The ways home</h3><ol>' + result.ways.map((way, index) =>
-    `<li class="world-hud-way" style="--way:${wayColour(index)}"><b>${String.fromCharCode(65 + index)}</b><div><strong>${escapeText(way.name)}</strong><p>${escapeText(way.known)}</p></div></li>`
+    `<li class="world-hud-way${way.mark === null ? ' world-hud-way-unmarked' : ''}" style="--way:${wayColour(index)}"><b>${escapeText(wayMark(way, index))}</b><div><strong>${escapeText(way.name)}</strong><p>${escapeText(way.known)}</p></div></li>`
   ).join('') + '</ol>';
   if (hotDelivery) {
     const east = result.ways.find(way => way.id === 'east-road');
@@ -849,8 +882,28 @@ export function createWorldHud({host, app = null, picture = null}) {
   // making the picture of the land took.
   const stats = root.worldMapStats = {smallDraws: 0, smallMs: 0, smallMaxMs: 0, bigDraws: 0, bigMs: 0, waysMs: 0, pictureMs: 0, updateMs: 0, updates: 0};
   const clock = () => globalThis.performance?.now?.() ?? Date.now();
+  // FAR-REGION: in the Far Side the big map draws the valley and its way home (the Far Side lies outside the Scablands' picture).
+  const mapHeader = map?.querySelector?.('header b'), mapSub = map?.querySelector?.('.world-hud-map-sub');
+  const mapWords = {scablands: {title: 'THE SCABLANDS', sub: 'The whole land, north at the top. The game stands still while this is open.',
+    dialog: 'Scablands map', canvas: "Map of the whole land with your car, the job's place and the ways to it", ways: "Ways to the job's place"},
+  farSide: {title: 'THE FAR SIDE', sub: 'The valley through the tunnel, north at the top. The game stands still while this is open.',
+    dialog: 'Far Side map', canvas: 'Map of the Far Side with your car: the valley, the river, the Top Pond, the track and the tunnel home', ways: 'The way home'}};
+  const nameMap = words => {
+    if (mapHeader && mapHeader.textContent !== words.title) mapHeader.textContent = words.title;
+    if (mapSub && mapSub.textContent !== words.sub) mapSub.textContent = words.sub;
+    map?.setAttribute?.('aria-label', words.dialog); canvas?.setAttribute?.('aria-label', words.canvas); ways?.setAttribute?.('aria-label', words.ways);
+  };
   const drawBig = frame => {
     const began = clock();
+    nameMap(frame.farSide ? mapWords.farSide : mapWords.scablands);
+    if (frame.farSide) {
+      const home = farSideWayHome(frame.car);
+      ways.innerHTML = `<h3>THE WAY HOME</h3><ol><li class="world-hud-way" style="--way:${wayColour(0)}"><b>A</b><div><strong>${escapeText(home.name)}</strong> <em>${wayKm(home.metres)}</em><ul>${home.lines.map(line => `<li>${escapeText(line)}</li>`).join('')}</ul></div></li></ol>`;
+      amendsLine.hidden = true;
+      if (context) drawFarSideBigMap(context, frame, BIG_MAP);
+      stats.bigDraws++; stats.bigMs = clock() - began;
+      return;
+    }
     const hotDelivery = frame.worldJob?.definition?.id === 'everburn-hot-delivery';
     const target = hotDelivery ? LAND.at('tin-town') : frame.target;
     displayedNight1Plan = frame.worldJob?.night1?.plannedRoute;
@@ -863,11 +916,17 @@ export function createWorldHud({host, app = null, picture = null}) {
     if (context) drawBigMap(context, {...frame, ways: hotDelivery ? result.ways.filter(way => way.id === 'east-road' || frame.knowledge.ways.has(way.id)) : result.ways}, BIG_MAP);
     stats.bigDraws++; stats.bigMs = clock() - began;
   };
+  // DAY-3-SCREENS: a chapter's map that opens by itself at a talk's choices (Day 3's forge) stands beside them instead of
+  // over them: `besideTalk` is that talk step, and `closed` whether the player put the map away for the rest of it.
+  let besideTalk = null;
   // The caption sits on the map's lower edge while the game is paused for the map.
-  const setMapOpen = value => {
+  const setMapOpen = (value, beside = false) => {
+    if (value && !mapOpen && app?.duel.state.paused) return;
+    host.classList?.toggle('world-map-beside', value && beside);
+    // The menu keeps the talk's choices for a pad while the map stands beside them (src/screen-router.js).
+    if (app) app.worldMapBeside = value && beside;
     if (value === mapOpen) return;
     if (value && app) {
-      if (app.duel.state.paused) return;
       app.worldMapOpen = true;
       if (app.duel.state.arena?.worldJob?.job.steps[app.duel.state.arena.worldJob.job.stepIndex]?.kind !== 'talk') { app.togglePause(); pausedByMap = true; }
     }
@@ -876,10 +935,15 @@ export function createWorldHud({host, app = null, picture = null}) {
     if (!value && app) { app.worldMapOpen = false; if (pausedByMap && app.duel.state.paused) app.togglePause(); pausedByMap = false; }
     if (mapOpen && lastFrame) drawBig(lastFrame);
   };
+  // The player opening or closing the map: beside a talk, a map put away stays away until that talk step ends.
+  const playerSetsMap = value => {
+    if (besideTalk) besideTalk.closed = !value;
+    setMapOpen(value, !!besideTalk);
+  };
   registerMenuScope(map, {
     handle(action) {
       if (action !== 'menu-back') return false;
-      setMapOpen(false);
+      playerSetsMap(false);
       return true;
     },
   });
@@ -894,14 +958,14 @@ export function createWorldHud({host, app = null, picture = null}) {
     },
   });
   const click = event => {
-    if (event.target.closest?.('[data-world-map-close]')) setMapOpen(false);
-    else if (event.target.closest?.('.world-hud-map-button')) setMapOpen(!mapOpen);
+    if (event.target.closest?.('[data-world-map-close]')) playerSetsMap(false);
+    else if (event.target.closest?.('.world-hud-map-button')) playerSetsMap(!mapOpen);
   };
   const keydown = event => {
     if (!active || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
       /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName) || event.target?.isContentEditable) return;
-    if (event.code === 'KeyM') { event.preventDefault(); setMapOpen(!mapOpen); }
-    else if (event.code === 'Escape' && mapOpen) { event.preventDefault(); setMapOpen(false); }
+    if (event.code === 'KeyM') { event.preventDefault(); playerSetsMap(!mapOpen); }
+    else if (event.code === 'Escape' && mapOpen) { event.preventDefault(); playerSetsMap(false); }
   };
   root.addEventListener('click', click); doc.addEventListener('keydown', keydown);
   return {
@@ -911,7 +975,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       active = state?.arena?.mode === 'world-job' && ['countdown', 'racing'].includes(state.status);
       root.hidden = !active;
       host.classList?.toggle('world-minimap-on', active);
-      if (!active) { setMapOpen(false); caption?.classList.remove('bridge-line'); return; }
+      if (!active) { besideTalk = null; setMapOpen(false); caption?.classList.remove('bridge-line'); return; }
       const began = clock();
       // The picture of the land is made, a slice a frame, from the first frame of the first job; until it is whole the maps show what is done.
       if (!land.done) { const before = clock(); land.step(state.status === 'countdown' ? PICTURE_SLICE_COUNTDOWN_MS : PICTURE_SLICE_MS); stats.pictureMs += clock() - before; }
@@ -1053,6 +1117,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       if (!knowledge) knowledgeOf.set(worldJob, knowledge = createKnowledge());
       const frame = worldMapFrame({state, course: duel.course, model, knowledge, picture: land, canvas: landCanvas?.canvas ?? null});
       frame.landmarkLines = duel.course.realismThings?.landmarkLines ?? [];
+      frame.farSide = atFarSide(duel.course, frame.car); // FAR-REGION: the maps draw the valley there
       learn(knowledge, {car: frame.car, ...jobFacts(worldJob), crossings: land.marks.crossings, tunnels: duel.course.groundTunnels});
       if (worldJob?.definition?.id === 'everburn-hot-delivery') {
         let result = hotWaysOf.get(worldJob);
@@ -1079,8 +1144,18 @@ export function createWorldHud({host, app = null, picture = null}) {
       // On Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch.
       caption?.classList.toggle('bridge-line', !!(worldJob?.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridgeAsh));
       const currentStep = worldJob?.job?.steps[worldJob.job.stepIndex];
-      if (!night1Maps.has(worldJob) && (currentStep?.showChapterMap || worldJob?.night1 && currentStep?.id === 'gate') && worldJob.job.stepState.screen?.phase === 'options') {
-        night1Maps.add(worldJob); setMapOpen(true);
+      const talkPhase = worldJob?.job?.stepState?.screen?.phase;
+      if (currentStep?.showChapterMap && currentStep.kind === 'talk') {
+        // Beside the talk the map shows while its choices are up, steps aside for an answer and comes back with them.
+        if (besideTalk?.worldJob !== worldJob || besideTalk.stepIndex !== worldJob.job.stepIndex)
+          besideTalk = {worldJob, stepIndex: worldJob.job.stepIndex, closed: false};
+        const wanted = ['options', 'amounts'].includes(talkPhase) && !besideTalk.closed && !state.paused;
+        if (wanted !== mapOpen) setMapOpen(wanted, true);
+      } else {
+        if (besideTalk) { besideTalk = null; setMapOpen(false); }
+        if (!night1Maps.has(worldJob) && worldJob?.night1 && currentStep?.id === 'gate' && talkPhase === 'options') {
+          night1Maps.add(worldJob); setMapOpen(true);
+        }
       }
       if (mapOpen) {
         if (worldJob?.night1?.plannedRoute !== displayedNight1Plan) drawBig(frame);
@@ -1092,10 +1167,12 @@ export function createWorldHud({host, app = null, picture = null}) {
         lastSmall = now; lastKnowledgeVersion = knowledge.version;
         const before = clock();
         const sawpit = atSawpit(worldJob);
-        const marker = sawpit ? drawSawpitMap(smallContext,frame,SMALL_MAP) : drawSmallMap(smallContext, frame, SMALL_MAP);
+        // FAR-REGION: in the Far Side the small map draws the valley (it lies outside the Scablands' picture).
+        const farSideMap = !sawpit && frame.farSide;
+        const marker = sawpit ? drawSawpitMap(smallContext,frame,SMALL_MAP) : farSideMap ? drawFarSideMap(smallContext, frame, SMALL_MAP) : drawSmallMap(smallContext, frame, SMALL_MAP);
         const cost = clock() - before;
         stats.smallDraws++; stats.smallMs += cost; stats.smallMaxMs = Math.max(stats.smallMaxMs, cost);
-        const label = sawpit ? 'Map of the Sawpit: the clearing, Agnes, the timber and the south post home. North at the top.' : `Map of the land round your car, north at the top. ${frame.target ? (marker?.onMap ? `${frame.target.name} is on the map.` : `${frame.target.name} is ${marker?.km?.toFixed(1)} km away.`) : ''}`;
+        const label = sawpit ? 'Map of the Sawpit: the clearing, Agnes, the timber and the south post home. North at the top.' : farSideMap ? 'Map of the Far Side round your car: the valley, the river, the track and the tunnel home. North at the top.' : `Map of the land round your car, north at the top. ${frame.target ? (marker?.onMap ? `${frame.target.name} is on the map.` : `${frame.target.name} is ${marker?.km?.toFixed(1)} km away.`) : ''}`;
         const dace = frame.actors.find(actor => actor.id === 'dace');
         const tracking = dace?.kind === 'dace' ? ' Dace is in sight.' : dace ? ' Dace’s last seen position is marked.' : '';
         if (smallCanvas.getAttribute('aria-label') !== label + tracking) smallCanvas.setAttribute('aria-label', label + tracking);

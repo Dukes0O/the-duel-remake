@@ -125,7 +125,7 @@ mean to put the hearth out before it can spread.
 | **Night 2. Strangers at the gate** | The Walkers ask for one ember | Give it. Trade it for a watch. Take them in. Refuse | The Walkers' word. Word on the road. A watch on the fence. Dace |
 | **Day 3. Bess goes for gas** | Which road Big Bess takes home from the well, or whether to spend the day digging a new one | The bridge, through the Ash Men. The long road by the ships. The South Ford by night. Or no run today: bore under the mesa | How much gas comes home, so how many embers. The feud. The Deck Folk's watch. A road under the Ash Men for good |
 | **Day 4. Word gets round** | Who gets fire, now that people know, and whether wood is burned or built with | Dot's oven. Miss Quill's school. Odessa's plating for Bess. A watchtower. Then the town's rule: fire for work, fire for anyone, or fire for Tin Town | Who stands with you. How many come asking. What the town can see coming. Whether peace is possible. That night the Ash Men come over the wall |
-| **Night 5. The Long Cold** | A boy from the Ash Men asks for an ember for Old Smoke's sick stoker | Give it. Hold the boy. Send him away | Whether Old Smoke comes to talk before he comes to fight. Then the last night, and one of four endings |
+| **Night 5. The Long Cold** | A boy from the Ash Men asks for an ember for Old Smoke's sick stoker | Give it. Hold the boy. Send him away | Whether Old Smoke comes to talk before he comes to fight. Then the last night, and one of five endings |
 
 **Night 1 in a little more detail** (and in full in section 13). The pot run exists and keeps its rules: the ember fades with time, rough ground
 and hits, and is fed at braziers. What changes is that the ways are now a choice with a price that lasts.
@@ -170,7 +170,7 @@ Wasteland's story already has, and each ask is a different kind of sum:
 - Send Dace away, and he is seen riding with Clinker. On the last night one lamp is smothered before you reach it.
 - Set the rule to fire for Tin Town, and fewer people ask. Each family turned away is one more rider for Old Smoke.
 
-**The four endings, and what each opens** (the fifth night is in full in section 15).
+**The five endings, and what each opens** (the fifth night is in full in section 15).
 
 1. **The hearth holds, with friends on the fence.** Tin Town is a known light. People come to settle. The town-building
    strand opens from here, and the forge makes steel, as the Long Dry already says.
@@ -180,6 +180,8 @@ Wasteland's story already has, and each ask is a different kind of sum:
 4. **The cold town.** The hearth is put out. You drive the last ember out through the dark in the pot, to whichever
    friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The next act
    is bringing the fire back. Nothing is lost for good.
+5. **A cold night.** The hearth is put out, but the furnace's fire was banked in the kiln. The town has one cold night
+   and lights the hearth again at dawn, with a month of fire in store. (Added by NIGHT-5-COLD-ENDING, 9 December 2026.)
 
 After the act, the long aim is the one the old story had: relight the Everburn itself, so that embers stop being
 scarce. Who helps, and what it costs, comes from this ledger.
@@ -511,7 +513,7 @@ the unfinished telling or changing the player's saved journal.
 | The walker's arrow that leads by ways that can be walked | The chases on foot through the alleys |
 | The furnace on wheels and the field battle | The last night, when Old Smoke comes himself |
 | The feud and its four words; the two roads home | They become part of the ledger |
-| The town's reports with answers (`src/town/content/report-text.js`) | The start of the talk screen: a line, then choices that are whole sentences |
+| The town's reports with answers (`src/machines/work/content/report-text.js`) | The start of the talk screen: a line, then choices that are whole sentences |
 | The Scablands, Tin Town, the Wash, the South Ford, the Dead Mall, the bridge | Every place in the act exists on the land already |
 | Hollis, Cinder, Auntie Solder, Moss, Old Smoke, Clinker, Odessa, Dot, Miss Quill and Bo, Captain Imre | All keep their voices |
 
@@ -638,7 +640,7 @@ back is tomorrow's outing, and tomorrow is a day you needed for something else.
 
 Kyle: "Something that can allow a player to redo this story a few times and get different results."
 
-- **The Story Wall keeps score of what has been seen.** "Endings found: 1 of 4. Choices seen: 9 of 36." The gaps are
+- **The Story Wall keeps score of what has been seen.** "Endings found: 1 of 5. Choices seen: 9 of 36." The gaps are
   the reason to play again.
 - **Play a night again.** A finished night opens **What people remember** with the differences side by side. **Keep
   how it stands** has focus. **Keep this time** asks for confirmation before replacing the night's entry. The ledger
@@ -709,8 +711,9 @@ are friends. Rook, if his lost car was fetched.
 traded, one burned in the night), the Walkers Friendly and owing a watch, the Ash Men Watching, Word on the road 1.
 
 **How long the run is.** The well is eleven kilometres off and Bess is slow, so the road is not driven end to end. It
-is played as three stretches of two or three minutes each, with the empty road between them passed over in a line of
-text: leaving the well, the crossing, and the last kilometre to the gate. About eight minutes of driving in all.
+is played as three stretches, with the empty road between them passed over in a line of text: leaving the well, the
+crossing, and the road home to the gate. The first and the last take a minute or two each, and each holds something to
+watch or decide.
 
 ### Scene 1. The forge yard, first light
 
@@ -752,16 +755,42 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 | --- | --- | --- |
 | 1 | The Girder Bridge | Short. The Ash Men's ground. A toll or a fight |
 | 2 | The long road, by the ships | Long. There will be riders. Somebody lives on those ships |
-| 3 | The South Ford, by night | Only with the Walkers. No riders. Bess will weep gas the whole way |
+| 3 | The South Ford, by night | Only with the Walkers. No riders at the ford. Bess will weep gas the whole way |
 | 4 | Under the mesa | No run today. Embers 2 to 1 tonight and none baked. A road under the Ash Men from tomorrow, for good |
 
-### 1. The Girder Bridge
+### Leaving the well: the scout
 
-Leaving the well is the first stretch: nobody troubles you.
+Leaving the well is the first stretch on every way that runs today.
 
 > **Moss (radio):** Bess is full. Stay with us until we are clear of the well.
 
-The bridge is the second. There is ash heaped across it in
+An Ash scout on his bike waits off the road. As Bess comes level with him he sets off at her pace and rides beside her,
+well out on the sand, all the way to the turn. The small map marks him as a rider.
+
+> **Moss (radio):** There's a rider on our right, keeping pace with us. He's one of Old Smoke's scouts, and he's
+> counting our gas.
+>
+> **Moss (radio):** If he gets home, there will be riders waiting for us at the bend before the gate.
+
+| | You do | What happens |
+| --- | --- | --- |
+| a | Go after him | He bolts for the Ash Men's ground, weaving from side to side. A hit from the car stops him, and so does wrecking his bike. But once the car has been away from Bess for a few seconds, a second rider comes in at her tank. He comes only once |
+| b | Stay with Bess | He keeps pace with her to the turn, then rides off home |
+
+> **Moss (radio), as the car leaves:** Don't go far. They like it when we're on our own.
+>
+> **Moss (radio), when the second rider comes:** There's another one at the tank! He was waiting for you to leave us.
+
+Hit by the car, the scout leaves his bike and flies, and his bike rolls on without him before it falls over.
+
+> **Moss (radio), when the scout is stopped:** He flew farther than his bike did. He'll be walking home, and it's a
+> long walk.
+>
+> **Moss (radio), when the scout gets away:** He's away, so they'll know we're coming.
+
+### 1. The Girder Bridge
+
+The bridge is the second stretch. There is ash heaped across it in
 two banks, men on the girders above with sacks, and Clinker standing in the middle of the road.
 
 > **Clinker:** That's a lot of gas for such a small town. This is Old Smoke's bridge, and crossing it costs something.
@@ -775,7 +804,7 @@ two banks, men on the girders above with sacks, and Clinker standing in the midd
 | --- | --- | --- | --- |
 | a | Pay. Cinder hands down the pot | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
 | b | Refuse, and fight Bess across | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
-| c | Turn back for the long road | You lose the light. The last kilometre is driven in the dark, where riders are hard to see | |
+| c | Turn back for the long road | You lose the light. The road home is driven in the dark, where riders are hard to see | |
 
 **If Rook rides with Bess** (he does if you fetched his lost car):
 
@@ -869,9 +898,43 @@ If the apprentice is caught, Auntie Solder hears what happened:
 
 > **Auntie Solder (radio):** The Ash Men have our apprentice and Mabel. We'll have to go and get them.
 
-### How the day closes, on every way that brought gas home
+### The road home
 
-> **Moss (radio), on the last stretch:** There is nothing moving on the empty road. We are coming up to the last kilometre.
+What waits on the last stretch depends on the scout.
+
+**The scout stopped.** The road home is short and clear.
+
+> **Moss (radio):** There's nobody at the bend today, because their scout is still sitting in the sand by the well.
+>
+> **Moss (radio):** When word of this gets round, we'll have half the Scablands at our gate tomorrow.
+
+**The scout home.** Before Bess moves, Moss calls with the sums from the gas she carries, units in figures and embers
+in words, as Cinder counts them. In this example she carries 83 units, and the Ash Men are Watching.
+
+> **Moss (radio):** That scout got home before us. There are two riders waiting at the bend before the gate.
+>
+> **Moss (radio):** She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes
+> a unit out of her.
+>
+> **Moss (radio):** Over the plate, she'll come home with 77 units, which is 3 embers instead of 4.
+
+When the plate costs no ember, his last line says so: "Over the plate, she'll come home with 80 units, and that's still
+4 embers." After the paid bridge he says one line first: "Clinker sold us his bridge. He never said a word about the
+road."
+
+| | You say | What happens |
+| --- | --- | --- |
+| a | Keep to the road. I'll keep them off her. | The riders come out from the bend when Bess is partway along: two at Watching, three at Raiding or worse, and one fewer on Easy. The ships' watch marks them early |
+| b | Take her over the plate. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
+
+> **Moss (radio), at the first bump:** That's one. I'm counting, and so is Cinder.
+>
+> **Moss (radio), at the sixth bump:** That one nearly put me through the roof of the cab.
+
+At the sixth bump Bess's front wheels leave the ground. Nothing about the scout is saved: he changes only the gas Bess
+brings home.
+
+### How the day closes, on every way that brought gas home
 
 The kiln is lit at the gate. The count rises while you watch. In the example Bess came home by the long road with the
 ships' watch calling the riders early, and with a full tank.
@@ -1434,7 +1497,7 @@ About twenty minutes: six of talk, four or five on the outing, four in the raid.
 
 ## 15. Night 5 in full: The Long Cold
 
-The last night of the act, and its four endings. Old Smoke can be somebody you make peace with (Kyle's ruling of
+The last night of the act, and its five endings. Old Smoke can be somebody you make peace with (Kyle's ruling of
 18 November 2026, section 11).
 
 **People in it.** Everybody the ledger still holds. Old Smoke, who speaks slowly and is certain. Clinker. And one new
@@ -1668,16 +1731,18 @@ sitting on the step of it. Nobody is badly hurt.
 | b | Leave it lit, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
 | c | Put it out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
 
-This choice does not change which ending is reached. It is a mark, and it is the first thing the next act reads.
+This choice is a mark, and it is the first thing the next act reads. It changes which ending is reached only when the
+hearth is lost that night: banked in the kiln, the fire makes it a cold night (ending 5) instead of the cold town.
 
-### The four endings
+### The five endings
 
 | | Ending | What must be true at dawn | The last picture |
 | --- | --- | --- | --- |
 | 1 | **The hearth holds, with friends on the fence** | The hearth is alight, and two peoples or more who are Friendly or Sworn stood with you | Dawn. The lamps are lit. Auntie Solder is feeding people she does not know and complaining about every one of them |
 | 2 | **The hearth holds, alone** | The hearth is alight, and fewer than two stood with you | Dawn. The lamps are lit. The gate is shut. Nobody is in the road outside |
 | 3 | **Shared fire** | Old Smoke sat down at your hearth | Dawn. Old Smoke is asleep on Auntie Solder's stool. Out on the East Road, Clinker is leading a line of grey riders away, and his boy looks back |
-| 4 | **The cold town** | The hearth was smothered, or the store was empty at midnight | Dark. One lump in the pot, on your seat, and the road |
+| 4 | **The cold town** | The hearth was smothered, or the store was empty at midnight, and nothing was banked | Dark. The hearth is dead. The pot at Auntie Solder's feet glows for the embers it holds, and then the road |
+| 5 | **A cold night** | The hearth was smothered, or the store was empty at midnight, and the furnace's fire was banked in the kiln | A grey dawn. The lamps are still out. Cinder has lit the hearth from the kiln's pot, and the town's people stand round it wrapped in blankets |
 
 > **Auntie Solder:** *(1)* I'm not cooking for all of these people. Well, I'm cooking for most of them. Sit down,
 > whoever you are.
@@ -1689,14 +1754,21 @@ This choice does not change which ending is reached. It is a mark, and it is the
 > wakes.
 >
 > **Auntie Solder:** *(4)* Take the last ember and go wherever somebody will have you. We'll still be here. We'll be
-> cold, but we'll be here.
+> cold, but we'll be here. *(With more than one in the pot: "Take the town's three embers...")*
+>
+> **Auntie Solder:** *(5)* That was one cold night, with the hearth out and all of us wrapped in blankets, but the town
+> got through it.
+>
+> **Cinder:** *(5)* I've carried fire over from the kiln to light the hearth again, and there's enough banked in there
+> for thirty nights. *(The number is the store's.)*
 
-**The cold town's road.** In ending 4 you drive the last lump out through the dark, with riders after it, to whichever
-friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The surround can
-happen on this road too. If the last lump is handed down, Cinder still has the one she kept back, and the next act
-begins from that. Nothing is lost for good.
+**The cold town's road.** In ending 4 you drive the pot out through the dark, with riders after it, to whichever
+friend the ledger still holds: the Walkers' camp, Dot's, the ships, or the yard if there is nobody. The pot carries
+the whole store, and the captions say how many: the last ember, or the town's three embers. The surround can happen on
+this road too. If the pot is handed down, Cinder still has the one she kept back, the store is that one, and the next
+act begins from it. Nothing is lost for good.
 
-On every ending the page **What people remember** opens, and the Story Wall says what was found: "Endings found: 1 of 4."
+On every ending the page **What people remember** opens, and the Story Wall says what was found: "Endings found: 1 of 5."
 
 ### How you can lose tonight
 

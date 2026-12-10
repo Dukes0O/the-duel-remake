@@ -7,8 +7,8 @@ import {backupBeforeMigration, backupBeforeOriginBudget, captureCareer, createCo
 import {grantCareer, grantNoticeText} from './career-grant-2026-11-16.js';
 import {prepareScablandsStory} from './world/scablands-story-loader.js';
 import {prepareShipsSolids} from './world/ships-solids.js';
-import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, createBudgetCareerExport, ORIGIN_POINTER_KEY} from './career-budget.js';
-import {careerCopyAllowed, fetchLatestCopy, hasCareerData, startCareerCopies} from './career-copy.js';
+import {acquireCareerWriter, CAREER_WRITER_LOCK, prepareCareerBudget, ORIGIN_POINTER_KEY} from './career-budget.js';
+import {careerCopyAllowed, createCareerFile, fetchLatestCopy, hasCareerData, startCareerCopies} from './career-copy.js';
 import {createShowBoard} from './show-board-client.js';
 import {addStartNewCareer, copySentence, loadSavedCopy, LOST_CODE, showCopyCheckFailed, showCopyFound, startNewCareer} from './career-recovery.js';
 
@@ -43,10 +43,14 @@ async function downloadCareer(){
     try{snapshot=await backupStore.load('origin-primary-v1');}catch{}
     if(snapshot)throw new Error('The IndexedDB career snapshot needs recovery. Reload after restoring browser storage before exporting.');
   }
-  const content=budgetStorage?createBudgetCareerExport(budgetStorage.storage):await createCompleteCareerExport(undefined,backupStore);
+  // The export holds the towns the career names, as the laptop copy does.
+  const {text:content,warning}=budgetStorage?await createCareerFile(budgetStorage.storage)
+    :{text:await createCompleteCareerExport(undefined,backupStore),warning:''};
   const url=URL.createObjectURL(new Blob([content],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='the-duel-career-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  // The caller shows this instead of saying the career file is complete: the file was saved, so it is no failure.
+  return warning;
 }
 await (async()=>{
   // Private QA careers are tab-scoped; production tabs share one durable career.
@@ -105,7 +109,8 @@ await (async()=>{
     ?'The game could not verify the stored career. '+error.message+' Do not clear site data. Restore IndexedDB access and reload. A complete export can download only when every stored part is readable.'
     :'The game could not verify an automatic backup before updating this save. '+error.message+' Free browser storage or enable IndexedDB, then reload.';
   root.querySelector('#backup-export').addEventListener('click',event=>{
-    void downloadCareer().catch(exportError=>event.target.insertAdjacentText('afterend',' Export failed: '+exportError.message));
+    void downloadCareer().then(warning=>{if(warning)event.target.insertAdjacentText('afterend',' '+warning);})
+      .catch(exportError=>event.target.insertAdjacentText('afterend',' Export failed: '+exportError.message));
   });
   if(lost?.status==='none')addStartNewCareer(root,{onStart:()=>startNewCareer({
     physical:globalThis.localStorage,store:backupStore,writer:writerLease})});

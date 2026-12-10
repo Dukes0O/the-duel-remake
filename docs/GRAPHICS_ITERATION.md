@@ -60,7 +60,7 @@ Engine, nitro, handling, tires, brakes, suspension and nitro tank each have thre
 
 ## Checks and remaining limits
 
-Run `npm test` and `npm run build`. Asset changes can be rebuilt with `npm run assets:audio`, `npm run assets:export` and `npm run assets:unlocks`. The stable QA build uses `npm run qa:build` and `npm run qa:preview`; its `/tools/visual-check.html` page has visible scene, vehicle and crash controls. The ordinary `/` route starts in manual mode; `?autopilot=1` explicitly enables the demo driver.
+The checks a change needs are in `docs/HOW_WE_WORK.md` section 3. Asset changes can be rebuilt with `npm run assets:audio`, `npm run assets:export` and `npm run assets:unlocks`. The stable QA build uses `npm run qa:build` and `npm run qa:preview`; its `/tools/visual-check.html` page has visible scene, vehicle and crash controls. The ordinary `/` route starts in manual mode; `?autopilot=1` explicitly enables the demo driver.
 
 Focused suites check rendered route clearance, grounding, damage, material ownership, batch transforms, shortcuts, event objectives, audio scheduling and progression. Browser inspection remains necessary for shader compilation, appearance, frame times and audible quality. [Verification notes](VERIFICATION.md) describe tested snapshots, not guaranteed performance on every device.
 

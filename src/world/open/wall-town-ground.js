@@ -1,7 +1,7 @@
 import {canUseFrom} from '../jobs/steps/reach.js';
 import {KEPT_BUILDINGS} from './wall-town-kept-rule.js';
-import {buggyLineRoof, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
-import {RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
+import {buggyLineRoof, CHAIN_STEPS, WALL_TOWN as T, WALL_TOWN_ROOMS, WALL_TOWN_SOLID_BUILDINGS, WALL_TOWN_SPOTS} from './content/wall-town.js';
+import {PEN_WIRE_TOP, RATS_NEST_LAYOUT, ratsNestGround} from './looks/rats-nest-look.js';
 import {buildingWalls, roomAt} from './building-rule.js';
 
 const clamp = value => Math.max(0, Math.min(1, value));
@@ -110,6 +110,11 @@ export function createWallTown(origin, naturalAt) {
         if (row.id === 'ratchet/chain-hut' && way.id === 'door') {
           addRamp(id + '/approach', {x: -28.5, z: 23, y: oldFloor(-28.5, 23)}, {x: -28.5, z: 32, y: row.floor}, way.width);
           addPlate(id + '/porch', -29.25, 34, 2.25, 2, row.floor);
+          // RATCHET-WALKS-LEFT: both ramps above start on the north bank, which nobody reaches from inside the gate. Steps
+          // cut into the gate yard's south bank climb from the yard floor to the porch's east edge (CHAIN_STEPS).
+          const [foot, head] = CHAIN_STEPS;
+          addRamp(id + '/steps', {x: foot[0], z: foot[1], y: oldFloor(...foot)}, {x: head[0], z: head[1], y: row.floor},
+            way.width, 'steps');
         } else {
           const foot = {x: px + normal.x * 18, z: pz + normal.z * 18};
           addRamp(id + '/approach', {...foot, y: oldFloor(foot.x, foot.z)}, exterior, way.width);
@@ -275,8 +280,11 @@ export function createWallTown(origin, naturalAt) {
     roomAt: point => roomAt(point, rooms),
     clearing: {x: origin.x + 60, z: origin.z, radius: 165},
     replacedSolids: new Set(['rats-nest-sump-shack']),
+    // Under the wall the pen's stakes and barbed wire stand within its wrecks and tyre plugs, 3.13 m above the ground at
+    // the most: those solids reach that high, so a car in the air meets the wire too (RATCHET-WALKS-OUTLINES).
     nestSolids: RATS_NEST_LAYOUT.solids.filter(row => row.id !== 'rats-nest-sump-shack').map(row => ({...row,
-      ...world(row), base: oldFloor(row.x, row.z), verticalClearance: true})),
+      ...world(row), base: oldFloor(row.x, row.z), verticalClearance: true,
+      ...(/^rats-nest-pen-(wreck|plug)-/.test(row.id) ? {height: Math.max(row.height, PEN_WIRE_TOP)} : {})})),
   };
 }
 

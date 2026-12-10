@@ -1,6 +1,6 @@
 import {homeLampPoints, returnSneakSacks, stepHomeSneaks} from './home-sneak-rule.js';
 import {FOOT_FIGHT_RULE} from '../jobs/foot-fight-rule.js';
-import {homeBounds, growthStakes} from './content/home-bounds.js';
+import {homeBounds, growthStakes, HOME_SIDES} from './content/home-bounds.js';
 import {vaneRaidExtra} from './home-vane-rule.js';
 import {openHomeDitches} from './content/home-filter.js';
 // HOME-GROUND-4. A raid is outing state, never part of the saved home.
@@ -9,10 +9,14 @@ import {openHomeDitches} from './content/home-filter.js';
 import {makeRng} from '../../rng.js';
 import {hasHomeFolk, HOME_CROSSBOW} from './content/home-folk.js';
 import {sweepObstacle} from '../../collision.js';
-import {stepMover, TRUCK_GRADE} from '../scablands-movers.js';
+import {stepMover, TRUCK_GRADE, FOOT_GRADE} from '../scablands-movers.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {ratsGiveUpSeconds} from '../jobs/town-rats.js';
-import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, HOME_SNEAK, homeTowerHeight} from './content/home-ground.js';
+import {HOME_RAID as R, HOME_CUES, HOME_CONTROL_WORDS as HOME_WORDS, HOME_TOWER, HOME_LOOT, HOME_BRACING, HOME_CROPS, HOME_SNEAK, homeTowerHeight,
+  HOME_RAID_WAVES as W, HOME_KEEPER_WORDS} from './content/home-ground.js';
+import {createHoldout, stepHoldout, holdoutDraw} from './holdout-rule.js';
+import {stepKeepers, noteSaw, blindOf} from './home-keepers-rule.js';
+import {HOLDOUT, HOLDOUT_CUES, HOLDOUT_GROUPS, HOLDOUT_RIDERS} from './content/holdouts.js';
 import {groundPoint, groundCentre, outsideBy, buildInLand, buildingDoor, pieceInLand, homeSolids, powerStrength, outsideGarlic, cellarStored, toGrid} from './home-rule.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -20,17 +24,34 @@ const cue = name => ({type: 'homeCue', cue: name});
 const at = row => row.position ?? row;
 const tuning = difficulty => R[difficulty] ?? R.medium;
 
-export function raidInterval(seed, number) {
-  return makeRng((seed ^ 0x484f4d45 ^ Math.imul(number + 1, 2654435761)) >>> 0).range(R.earliest, R.latest);
+// RADIO-HOLDOUT-HOME: `word` is the Road Rats' feud word with the radio's switch on, and null (Watching) with it off.
+const raidWord = word => W.waves[word] ? word : 'Watching';
+
+// The same named draw as before the radio, spread over the word's range: Watching is exactly the gap as built.
+export function raidInterval(seed, number, word = null) {
+  const [earliest, latest] = W.gaps[raidWord(word)];
+  return makeRng((seed ^ 0x484f4d45 ^ Math.imul(number + 1, 2654435761)) >>> 0).range(earliest, latest);
 }
 
-export function openHomeSitting(home, seed) {
+// How many waves a real raid brings, read from the word when it starts. A lesson raid is always one bike.
+export function raidWaveCount(word, difficulty = 'medium') {
+  return Math.max(1, W.waves[raidWord(word)] + (W.more[difficulty] ?? 0));
+}
+
+export function openHomeSitting(home, seed, word = null) {
   const raids = home.raids;
   return {...home, raids: {...raids, sittings: raids.sittings + 1,
-    nextDue: raids.nextDue ?? raids.played + raidInterval(seed, raids.won + raids.lost)}};
+    nextDue: raids.nextDue ?? raids.played + raidInterval(seed, raids.won + raids.lost, word)}};
 }
 
-export function startHomeRaid(home, seed, test, difficulty = 'medium') {
+// RADIO-HOME-KEEPERS: the side the next raid comes from, by the draw startHomeRaid makes first, so Hetty's call a minute
+// early says the side that comes.
+export function raidSideName(home, seed) {
+  const rng = makeRng(seed ^ Math.imul(home.raids.won + home.raids.lost + home.raids.sittings + 1, 0x1b873593));
+  return HOME_SIDES[rng.int(0, 3)];
+}
+
+export function startHomeRaid(home, seed, test, difficulty = 'medium', word = null) {
   const rng = makeRng(seed ^ Math.imul(home.raids.won + home.raids.lost + home.raids.sittings + 1, 0x1b873593));
   const b = homeBounds(home), side = rng.int(0, 3), h = side === 0 || side === 2;
   const along = rng.int((h ? b.i0 : b.j0) + 3, (h ? b.i1 : b.j1) - 4);
@@ -50,7 +71,13 @@ export function startHomeRaid(home, seed, test, difficulty = 'medium') {
     return {id: id + '/' + index, kind, position, yaw: Math.atan2(centre.x - position.x, centre.z - position.z),
       health, maxHealth: health, entered: false, retreat: false, fled: false, blocked: 0, travel: 0};
   });
-  return {id, test, side, entry, normal, riders, sneaks: [], sacks: [], forcedDoors: [], seconds: 0, outcome: null, rattled: false};
+  const raid = {id, test, side, entry, normal, riders, sneaks: [], sacks: [], forcedDoors: [], seconds: 0, outcome: null, rattled: false};
+  // With the radio's switch off there is no word, and the raid is the raid as built on every difficulty. A raid at
+  // Watching on Easy or Medium carries nothing new either, so it is the raid as built, field for field.
+  const waves = test || !word ? 1 : raidWaveCount(word, difficulty);
+  if (waves > 1) raid.waves = waves;
+  if (!test && word && raidWord(word) !== 'Watching') raid.word = raidWord(word);
+  return raid;
 }
 
 // Magpie's oldest sale comes back at the fence, never on the harmless test lap.
@@ -87,6 +114,9 @@ export function ramHomePanels(home, from, to, speedKmh, kind) {
 function targetOf(raid, rider, home, view) {
   const p = rider.position;
   if (rider.ramBack && !rider.retreat) return rider.ramBack;
+  // RADIO-HOME-KEEPERS: a buggy hit in the windscreen by an egg drives straight on, blind, for three seconds.
+  const blind = !rider.retreat && blindOf(raid, rider.id, raid.seconds);
+  if (blind) return {x: p.x + Math.sin(blind.yaw) * 30, z: p.z + Math.cos(blind.yaw) * 30};
   if (rider.retreat) {
     // Leave through the approach gap. Running straight away from the coop can trap a bike against intact tin.
     const dx = p.x - raid.entry.x, dz = p.z - raid.entry.z;
@@ -223,7 +253,7 @@ export function useHomeFightPowers(raid, fighter, powers, pairs, {shove = false,
       z: row.position.z + Math.cos(yaw) * 4 * strength} : row.position;
     return {...row, position, health: 0, toppled: {at: now, thrown, from: row.position}};
   };
-  return {raid: {...raid, riders: raid.riders.map(topple), ...(raid.sneaks && {sneaks: raid.sneaks.map(topple)})}, used: true};
+  return {raid: {...raid, hand: true, riders: raid.riders.map(topple), ...(raid.sneaks && {sneaks: raid.sneaks.map(topple)})}, used: true};
 }
 
 export function finishHomeRaid(home, raid, outcome, seed) {
@@ -237,19 +267,19 @@ export function finishHomeRaid(home, raid, outcome, seed) {
   else {
     if (outcome === 'won') raids.won++;
     if (outcome === 'lost') raids.lost++;
-    raids.nextDue = raids.played + raidInterval(seed, raids.won + raids.lost);
+    raids.nextDue = raids.played + raidInterval(seed, raids.won + raids.lost, raid.word);
   }
   const news = raid.test && outcome !== 'left' ? HOME_WORDS.raidTest : outcome === 'left' ? HOME_WORDS.raidLeft :
     outcome === 'won' ? HOME_WORDS.raidWon : HOME_WORDS.raidLostStore.replace('{eggs}', eggs).replace('{scrap}', scrap);
   let loot = home.loot;
   if (outcome === 'won' && !raid.test) {
     const piece = (kind, position, yaw) => ({kind, position: {x: position.x, z: position.z, yaw}, worth: HOME_LOOT[kind].worth});
-    const wrecks = raid.riders.filter(row => row.health <= 0).map(row => piece(row.kind, row.position, row.yaw));
+    const wrecks = raid.riders.filter(row => !row.holdout && row.health <= 0).map(row => piece(row.kind, row.position, row.yaw));
     const rng = makeRng(seed ^ Math.imul(raids.won, 0x4c4f4f54));
     const crates = Array.from({length: rng.int(1, 2)}, (_, index) => piece('crate',
       {x: raid.entry.x + raid.normal.x * 3 + raid.normal.z * (index * 2 - 1),
         z: raid.entry.z + raid.normal.z * 3 - raid.normal.x * (index * 2 - 1)}, rng.range(-Math.PI, Math.PI)));
-    loot = [...(home.loot ?? []), ...wrecks, ...crates];
+    loot = [...(home.loot ?? []), ...wrecks, ...crates, ...wavesLoot(raid, seed, piece)];
   }
   const darkLost = home.version >= 12 ? Math.max(0, home.darkEggs - (home.eggs - eggs)) : 0;
   return {home: {...home, eggs: home.eggs - eggs, ...(home.version >= 12 ? {darkEggs: home.darkEggs - darkLost} : {}),
@@ -260,9 +290,20 @@ export function finishHomeRaid(home, raid, outcome, seed) {
 
 // The call site increments played using dt only. Leaving, including a job's own leave request, wins over loss.
 export function stepHomeRaid(home, raid, view, dt, seed) {
+  const done = stepHomeRaidOnce(home, raid, view, dt, seed);
+  return keepersAct(raid, view) && done.raid ? {...done, raid: noteSaw(done.raid, home, done.home, done.events)} : done;
+}
+
+// RADIO-HOME-KEEPERS: the keepers keep their posts in a real raid on the player's ground, with the radio's switch on.
+const keepersAct = (raid, view) => !!raid && !!view.homeRadio && !raid.test && !raid.collectionTarget;
+// The player's hand is any rider's body hurt by his weapons or car: the arena's body reports a health below the rule's row.
+const handOf = (before, after) => after.some((row, n) => row.health < before[n].health);
+
+function stepHomeRaidOnce(home, raid, view, dt, seed) {
   if (!raid || raid.outcome) return {home, raid, events: []};
   const where = view.onFoot ? view.fighter?.position : view.carPosition;
   if (!raid.collectionTarget && (view.leaving || !where || outsideBy(where.x, where.z, home) > R.near)) return finishHomeRaid(home, raid, 'left', seed);
+  if (raid.holdout) return stepRaidWaves(home, raid, view, dt, seed);
   const seconds = Math.min(raid.test ? R.testSeconds : R.seconds, raid.seconds + Math.max(0, dt));
   const tune = tuning(view.difficulty);
   const riders = raid.riders.map(row => {
@@ -275,6 +316,11 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
   let next = {...raid, seconds, riders, fighterHealth: null}, events = [];
   const towerFire = fireHomeTower(home, next, view, seconds, raid.seconds);
   next = towerFire.raid; events.push(...towerFire.events);
+  if (keepersAct(raid, view)) {
+    next.hand = !!raid.hand || handOf(raid.riders, riders);
+    const kept = stepKeepers(home, next, view, seconds - raid.seconds, seconds, raid.seconds);
+    home = kept.home; next = kept.raid; events.push(...kept.events);
+  }
   if (raid.test && !raid.rattled && seconds >= 5) {
     next.rattled = true; events.push(cue(HOME_CUES.raidRam));
   }
@@ -301,13 +347,16 @@ export function stepHomeRaid(home, raid, view, dt, seed) {
       if (knockout + 1e-9 < FOOT_FIGHT_RULE.down.seconds) return {home, raid: next, events};
       const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
       next = {...next, sneaks: [], forcedDoors: [], wakeAt: shed ? buildingDoor(shed) : groundCentre(home)};
-      const done = finishHomeRaid(home, next, allGone ? 'won' : 'lost', seed);
+      // In a raid in waves, a knock-out before the last wave has come is a lost raid (the card's Design).
+      const done = finishHomeRaid(home, next, allGone && !(raid.waves > 1) ? 'won' : 'lost', seed);
       return {...done, events: [...events, ...done.events, cue(HOME_CUES.raidWake)]};
     }
   }
   if (!allGone && !timedOut) return {home, raid: next, events};
   const inside = next.riders.some(row => row.health > 0 && !row.fled && outsideBy(row.position.x, row.position.z, home) === 0);
-  const done = finishHomeRaid(home, next, !raid.test && !allGone && inside ? 'lost' : 'won', seed);
+  const outcome = !raid.test && !allGone && inside ? 'lost' : 'won';
+  if (outcome === 'won' && raid.waves > 1) return startRaidWaves(home, next, view, seed, events);
+  const done = finishHomeRaid(home, next, outcome, seed);
   return {...done, events: [...events, ...done.events]};
 }
 
@@ -348,7 +397,8 @@ export function fireHomeTower(home, raid, view, seconds, previousSeconds) {
       player.y >= scablandsSurfaceHeightAt(post.x, post.z) + homeTowerHeight(tower) - .3);
   const lamps = !raid.collectionTarget ? homeLampPoints(home, view.partOfDay) : [];
   const night = !raid.collectionTarget && view.partOfDay === 'dark';
-  if (tower && !raid.test && !occupied) {
+  // RADIO-HOME-KEEPERS: a winded Finch sits down and does not shoot.
+  if (tower && !raid.test && !occupied && !raid.keepers?.winded?.finch) {
     const shots = Math.floor(seconds / HOME_CROSSBOW.seconds) - Math.floor(previousSeconds / HOME_CROSSBOW.seconds);
     for (let n = 0; n < shots; n++) {
       const target = next.riders.filter(row => row.health > 0 && !row.fled && !row.retreat &&
@@ -361,4 +411,272 @@ export function fireHomeTower(home, raid, view, seconds, previousSeconds) {
     }
   }
   return {raid: next, events};
+}
+
+// ---- RADIO-HOLDOUT-HOME: a raid in waves ------------------------------------------------------------------------------
+// After wave 1, the raid as built, the raid's `holdout` brings the rest by RADIO-HOLDOUT-RULE: the coop and the store
+// are its heart, the fence's four sides its approaches, and Home Ground's own mover, defences and bodies serve it.
+// The raid is still outing state; nothing here is saved.
+
+const SIDE_NORMALS = Object.freeze([{x: 0, z: -1}, {x: 1, z: 0}, {x: 0, z: 1}, {x: -1, z: 0}]);
+const holdoutLevel = difficulty => HOLDOUT_GROUPS['road-rats'].waves[difficulty] ? difficulty : 'medium';
+
+// The heart: the finished coop and the finished shed with one bar; the ground's middle when neither stands.
+export function homeHeartParts(home) {
+  const parts = home.builds.filter(row => (row.kind === 'coop' || row.kind === 'shed') && row.stage === 4).map(row => {
+    const at = buildInLand(row);
+    return {x: at.x, z: at.z, radius: Math.max(at.width, at.depth) / 2, kind: row.kind};
+  });
+  return parts.length ? parts : [{...groundCentre(home), radius: 0, kind: 'ground'}];
+}
+
+// Each side of the fence is an approach with its own entry, drawn by name; wave 1's side keeps wave 1's entry.
+export function homeApproaches(home, raid, seed) {
+  const b = homeBounds(home);
+  return SIDE_NORMALS.map((normal, side) => {
+    const h = side === 0 || side === 2;
+    const along = holdoutDraw(seed, `${raid.id}/side-${side}`).int((h ? b.i0 : b.j0) + 3, (h ? b.i1 : b.j1) - 4);
+    const entry = side === raid.side ? raid.entry : groundPoint(side === 1 ? b.i1 : side === 3 ? b.i0 : along + .5,
+      side === 0 ? b.j0 : side === 2 ? b.j1 : along + .5);
+    const out = metres => ({x: entry.x + normal.x * metres, z: entry.z + normal.z * metres});
+    return {id: HOME_SIDES[side], side, yaw: Math.atan2(normal.x, normal.z), entry: {x: entry.x, z: entry.z}, normal,
+      from: out(W.startMetres), via: [out(W.outsideMetres), out(-W.insideMetres)]};
+  });
+}
+
+// Wave k after the first brings the Road Rats' row k for the difficulty (rows from 0), so War party ends on the last push.
+export function homeRaidRows(waves, difficulty) {
+  const table = HOLDOUT_GROUPS['road-rats'].waves[holdoutLevel(difficulty)];
+  return Array.from({length: Math.max(0, waves - 1)}, (_, n) => table[Math.min(n + 2, table.length - 1)]);
+}
+
+export function homeHoldoutPlace(home, raid, seed, difficulty) {
+  const level = holdoutLevel(difficulty), hearts = homeHeartParts(home);
+  return {heart: hearts[0], hearts, approaches: homeApproaches(home, raid, seed), lamps: [],
+    crate: groundCentre(home), giveUpSeconds: tuning(level).blockedSeconds, retreat: W.retreat[level],
+    bar: W.bar[level][raid.waves] ?? Object.values(W.bar[level]).at(-1)};
+}
+
+function startRaidWaves(home, raid, view, seed, events) {
+  const level = holdoutLevel(view.difficulty);
+  let holdout = createHoldout({seed, group: 'road-rats', difficulty: level, id: raid.id + '/w',
+    place: homeHoldoutPlace(home, raid, seed, level), waves: homeRaidRows(raid.waves, level),
+    firstHorn: HOLDOUT.breathSeconds});
+  // RADIO-HOME-KEEPERS: with Lug moved in to Home Ground, the Rats' last wave is led by their leader and not by Lug.
+  if (view.homeRadio && hasHomeFolk(home, 'lug')) holdout = {...holdout, riders: holdout.riders.map(rider =>
+    rider.kind === 'lug' ? {...rider, name: HOME_KEEPER_WORDS.leader} : rider)};
+  // Wave 1's riders still standing turn for home through their gap, and the breath begins.
+  const riders = raid.riders.map(row => row.health > 0 && !row.fled ? {...row, retreat: true} : row);
+  events.push({type: 'holdoutWaveBroken', wave: -1}, {type: 'homeCue', cue: HOLDOUT_CUES.broken});
+  return {home, raid: {...raid, riders, holdout, routes: {}}, events};
+}
+
+// Round the ditch, as wave 1 goes round it. Wheels only; the route is kept while its goal and the ditches hold.
+function ditchStep(mover, rider, target, radius) {
+  mover.ditches ??= openHomeDitches(mover.home);
+  if (!mover.ditches.length) return null;
+  mover.signature ??= JSON.stringify(mover.ditches);
+  const goal = `${Math.round(target.x / 2)}/${Math.round(target.z / 2)}`, kept = mover.routes[rider.id];
+  let route = kept && kept.signature === mover.signature && kept.goal === goal ? kept.route :
+    ditchRoute(mover.home, rider.position, target, radius);
+  while (route.length > 1 && gap(rider.position, route[0]) < .15) route = route.slice(1);
+  mover.routes[rider.id] = {signature: mover.signature, goal, route};
+  return route[0] ?? null;
+}
+
+// The home's solids for the hold-out's mover, kept while the home and the gate are unchanged (a ram or a grab makes a
+// new home). Reading the ground's height for every panel on every tick was most of a raid's time.
+const solidsMemo = new WeakMap();
+function holdoutSolids(home, gateOpen) {
+  const kept = solidsMemo.get(home);
+  if (kept?.gateOpen === gateOpen) return kept.solids;
+  const solids = homeSolids(home, {gateOpen, heightAt: scablandsSurfaceHeightAt});
+  solidsMemo.set(home, {gateOpen, solids});
+  return solids;
+}
+
+// The hold-out's `move` at Home Ground: the same fences, gate, ditch, garlic and rams as wave 1.
+function homeHoldoutMove(mover, view) {
+  const garlic = powerStrength(view.homePowers?.stinkGarlic), fighter = view.onFoot ? view.fighter?.position : null;
+  const sourceGrid = view.peopleGrid?.movers ?? view.peopleGrid;
+  const solidsOf = () => mover.solids ??= holdoutSolids(mover.home, !!view.gateOpen);
+  const grid = {near(ax, az, bx, bz, pad) {
+    return [...(sourceGrid?.near(ax, az, bx, bz, pad) ?? []).filter(row => !String(row.id).startsWith('home/')),
+      ...solidsOf().map(row => ({...row, y: row.base}))];
+  }};
+  return (rider, from, to, target) => {
+    const row = HOLDOUT_RIDERS[rider.kind], foot = row.body === 'foot';
+    if (foot && mover.climbs[rider.id]) return climbStep(mover, rider.id);
+    const radius = foot ? .35 : rider.kind === 'bike' ? .45 : .85, step = gap(from, to);
+    if (!(step > 0)) return null;
+    // RADIO-HOME-KEEPERS: an egg in the windscreen sends a buggy straight on for three seconds.
+    const blind = !foot && !rider.retreat && !rider.home && !rider.crate && mover.blind?.[rider.id];
+    const blinded = blind && mover.now < blind.until;
+    let aim = blinded ? {x: from.x + Math.sin(blind.yaw) * step, z: from.z + Math.cos(blind.yaw) * step} : to;
+    const routed = !foot && !blinded && target ? ditchStep(mover, rider, target, radius) : null;
+    if (routed) {
+      const yaw = Math.atan2(routed.x - from.x, routed.z - from.z), reach = Math.min(step, gap(from, routed));
+      aim = {x: from.x + Math.sin(yaw) * reach, z: from.z + Math.cos(yaw) * reach};
+    }
+    aim = outsideGarlic(from, aim, fighter, garlic, step / HOLDOUT.tick, HOLDOUT.tick);
+    const leaving = rider.retreat || rider.home || rider.crate;
+    let back = null;
+    if (!foot && !leaving && !rider.heldBack && (row.does === 'ram' || row.does === 'shove')) {
+      const ram = ramHomePanels(mover.home, from, aim, row.mps * 3.6, 'buggy');
+      if (ram.fallen.length || ram.held.length) {
+        mover.home = ram.home; mover.solids = null;
+        mover.events.push(cue(HOME_CUES.raidRam), ...ram.fallen.map(() => cue(HOME_CUES.fenceFall)),
+          ...ram.held.map(() => cue(HOME_CUES.fenceHold)));
+        // A held panel backs him off, as it backs off a buggy of wave 1.
+        if (ram.held.length) {
+          const yaw = Math.atan2(aim.x - from.x, aim.z - from.z);
+          back = {x: from.x - Math.sin(yaw) * 4, z: from.z - Math.cos(yaw) * 4};
+        }
+      }
+    }
+    const solids = solidsOf(), yaw = Math.atan2(aim.x - from.x, aim.z - from.z);
+    const hit = solids.map(solid => {
+      const contact = sweepObstacle(from, aim, solid, yaw, {halfWidth: radius, halfLength: radius});
+      return contact && {...contact, solid};
+    }).filter(Boolean).sort((a, b) => a.t - b.t)[0];
+    // A Rat on foot climbs a tin panel as a sneak does; a braced panel holds him.
+    if (foot && hit && tinPanel(mover.home, hit.solid)) return startClimb(mover, rider.id, from, hit.solid);
+    const clipped = hit ? {x: from.x + (aim.x - from.x) * Math.max(0, hit.t - .01),
+      z: from.z + (aim.z - from.z) * Math.max(0, hit.t - .01)} : aim;
+    const moved = stepMover(from, clipped, {radius, grade: foot ? FOOT_GRADE : TRUCK_GRADE, grid});
+    return {x: moved.x, z: moved.z, ...(back ? {back} : {})};
+  };
+}
+
+const tinPanel = (home, solid) => String(solid.id).startsWith('home/panel/') &&
+  [...home.pieces, ...growthStakes(home)].some(piece => piece.kind === 'panel' && !piece.down && piece.level !== 2 &&
+    `home/panel/${piece.axis}/${piece.i}/${piece.j}` === solid.id);
+
+// Over the panel and 0.6 m past its line on the far side, in the sneak's time and with the sneak's sound.
+function startClimb(mover, id, from, panel) {
+  const normal = {x: Math.sin(panel.heading), z: Math.cos(panel.heading)};
+  const cross = (from.x - panel.x) * normal.x + (from.z - panel.z) * normal.z, past = cross + Math.sign(cross || 1) * .6;
+  mover.climbs[id] = {from: {x: from.x, z: from.z}, to: {x: from.x - normal.x * past, z: from.z - normal.z * past}, elapsed: 0};
+  mover.events.push(cue(HOME_CUES.sneakClimb));
+  return {x: from.x, z: from.z};
+}
+
+function climbStep(mover, id) {
+  const climb = mover.climbs[id], elapsed = Math.min(HOME_SNEAK.climb, climb.elapsed + HOLDOUT.tick);
+  const t = Math.max(0, Math.min(1, (elapsed / HOME_SNEAK.climb - .25) * 2));
+  const at = {x: climb.from.x + (climb.to.x - climb.from.x) * t, z: climb.from.z + (climb.to.z - climb.from.z) * t};
+  if (elapsed + 1e-9 >= HOME_SNEAK.climb) delete mover.climbs[id];
+  else mover.climbs[id] = {...climb, elapsed};
+  return at;
+}
+
+// The hold-out's riders who have set off, as rows of the raid: the arena's adapter gives them bodies and the raid's
+// look draws them. A bike is a bike, every other car a buggy, and a Rat on foot a wrecker.
+function mirrorRows(holdout, before, climbs = {}) {
+  const old = new Map(before.filter(row => row.holdout).map(row => [row.id, row]));
+  return holdout.riders.filter(rider => rider.order !== 'waiting').map(rider => {
+    const was = old.get(rider.id), foot = HOLDOUT_RIDERS[rider.kind].body === 'foot';
+    return {id: rider.id, kind: foot ? 'wrecker' : rider.kind === 'bike' ? 'bike' : 'buggy', holdout: rider.kind,
+      wave: rider.wave + 2, name: rider.name, foot, position: {x: rider.position.x, z: rider.position.z}, yaw: rider.yaw,
+      health: rider.health, maxHealth: rider.maxHealth, fled: rider.gone === 'fled', retreat: !!(rider.retreat || rider.home),
+      crate: !!rider.crate, entered: true, blocked: 0, ...(climbs[rider.id] ? {climb: {elapsed: climbs[rider.id].elapsed}} : {}),
+      travel: (was?.travel ?? 0) + (was ? gap(was.position, rider.position) : 0)};
+  });
+}
+
+function stepRaidWaves(home, raid, view, dt, seed) {
+  const step = Math.max(0, Number.isFinite(dt) ? dt : 0), seconds = raid.seconds + step, events = [];
+  const seen = row => {
+    const actor = (view.actors ?? []).find(body => body.id === row.id);
+    return actor ? Math.min(row.health, actor.health) : row.health;
+  };
+  let next = {...raid, seconds, fighterHealth: null, riders: raid.riders.map(row => ({...row, health: seen(row),
+    ...(!row.holdout ? {retreat: true} : {}),
+    ...(row.foodLeft !== undefined ? {foodLeft: Math.max(0, row.foodLeft - step)} : {})}))};
+  const keeping = keepersAct(raid, view);
+  if (keeping) next.hand = !!raid.hand || handOf(raid.riders, next.riders);
+  const towerFire = fireHomeTower(home, next, view, seconds, raid.seconds);
+  next = towerFire.raid; events.push(...towerFire.events);
+  if (keeping) {
+    const kept = stepKeepers(home, next, view, step, seconds, raid.seconds);
+    home = kept.home; next = kept.raid; events.push(...kept.events);
+  }
+  // Damage to a later wave's body, by the player or by Finch, goes to the rule as a hit.
+  const before = new Map(raid.riders.filter(row => row.holdout).map(row => [row.id, row.health]));
+  const hits = next.riders.filter(row => row.holdout && before.get(row.id) > row.health)
+    .map(row => ({id: row.id, damage: before.get(row.id) - row.health}));
+  let left = step;
+  while (left > 1e-9) {
+    const slice = Math.min(left, .05);
+    next.riders = next.riders.map(rider => {
+      if (rider.holdout) return rider;
+      const moved = moveRider(next, rider, home, slice, view);
+      home = moved.home; events.push(...moved.events); return moved.rider;
+    });
+    left -= slice;
+  }
+  const mover = {home, solids: null, routes: {...(raid.routes ?? {})}, climbs: {...(raid.climbs ?? {})}, events: [],
+    blind: next.keepers?.blind, now: seconds};
+  const stepped = stepHoldout(raid.holdout, {car: view.carPosition ?? null, carWrecked: !!view.carWrecked,
+    onFoot: !!view.onFoot, player: view.fighter?.position ?? null, hits, mending: !!view.mending,
+    favours: [], foods: [], move: homeHoldoutMove(mover, view)}, step);
+  home = mover.home; events.push(...mover.events);
+  for (const event of stepped.events) {
+    // Home Ground's own won and lost cues end the raid, as for any raid.
+    if (event.type === 'holdoutCue' && (event.cue === HOLDOUT_CUES.won || event.cue === HOLDOUT_CUES.lost)) continue;
+    events.push(event.type === 'holdoutCue' ? {type: 'homeCue', cue: event.cue} : event);
+  }
+  // A climber knocked off the fence climbs no further.
+  const climbs = Object.fromEntries(Object.entries(mover.climbs).filter(([id]) =>
+    stepped.holdout.riders.some(rider => rider.id === id && rider.gone === null && rider.health > 0)));
+  next = {...next, holdout: stepped.holdout, routes: mover.routes, climbs,
+    riders: [...next.riders.filter(row => !row.holdout), ...mirrorRows(stepped.holdout, next.riders, climbs)]};
+  const changed = stepHomeSneaks(home, next, view, step, events);
+  home = changed.home; next = changed.raid;
+  const down = view.onFoot && (view.fighter?.knockedDown || view.fighter?.health === 0 || next.fighterHealth === 0);
+  if (raid.knockout !== undefined || down) {
+    const knockout = (raid.knockout ?? 0) + (next.fighterHealth === 0 && !view.fighter?.knockedDown ? 0 : step);
+    next = {...next, knockout};
+    if (knockout + 1e-9 < FOOT_FIGHT_RULE.down.seconds) return {home, raid: next, events};
+    const shed = home.builds.find(row => row.kind === 'shed' && row.stage === 4);
+    next = {...next, sneaks: [], forcedDoors: [], wakeAt: shed ? buildingDoor(shed) : groundCentre(home)};
+    // Settled as the sneaks rule settles one: won only if the last wave has come and every rider is out, and the heart
+    // still stands (a last rider who rode off with a crate can break it while he is down).
+    const h = next.holdout, lastCame = h.wave === h.waves.length - 1;
+    const allOut = lastCame && h.outcome !== 'lost' && h.riders.every(rider => rider.gone !== null) &&
+      next.riders.every(row => row.holdout || row.health <= 0 || row.fled);
+    const done = finishHomeRaid(home, next, allOut ? 'won' : 'lost', seed);
+    return {...done, events: [...events, ...done.events, cue(HOME_CUES.raidWake)]};
+  }
+  if (!stepped.holdout.outcome) return {home, raid: next, events};
+  const done = finishHomeRaid(home, next, stepped.holdout.outcome, seed);
+  return {...done, events: [...events, ...done.events]};
+}
+
+// A won raid in waves leaves, for every wave after the first, one more wreck and one more crate outside its entry.
+function wavesLoot(raid, seed, piece) {
+  const h = raid.holdout;
+  if (!h) return [];
+  return h.waves.flatMap((_, k) => {
+    const rng = holdoutDraw(seed, `${raid.id}/loot-${k}`);
+    const out = W.lootMetres + 2 * k, across = rng.range(-2, 2);
+    const crateAt = {x: raid.entry.x + raid.normal.x * out + raid.normal.z * across,
+      z: raid.entry.z + raid.normal.z * out - raid.normal.x * across};
+    const wrecks = h.riders.filter(rider => rider.wave === k && rider.gone === 'wrecked' && HOLDOUT_RIDERS[rider.kind].body === 'car');
+    const fell = wrecks.find(rider => rider.kind !== 'bike') ?? wrecks[0];
+    const wreckAt = fell?.position ?? {x: crateAt.x + raid.normal.z * 2, z: crateAt.z - raid.normal.x * 2};
+    return [piece(fell && fell.kind !== 'bike' ? 'buggy' : 'bike', wreckAt, fell?.yaw ?? rng.range(-Math.PI, Math.PI)),
+      piece('crate', crateAt, rng.range(-Math.PI, Math.PI))];
+  });
+}
+
+// For the screen: one pennant a wave, fallen once its wave is broken, and the heart's bar from wave 2.
+export function raidWavesStatus(raid) {
+  if (!(raid?.waves > 1)) return null;
+  const h = raid.holdout;
+  const broken = Array.from({length: raid.waves}, (_, n) => n === 0 ? !!h :
+    !!h && h.wave >= n - 1 && h.riders.filter(rider => rider.wave === n - 1).every(rider => rider.gone !== null));
+  return {waves: raid.waves, broken, heart: h?.heart ?? null, bar: h?.bar ?? null, breath: !!h?.breath,
+    wave: h ? h.wave + 2 : 1, nextHornIn: h?.breath ? Math.max(0, h.nextHorn - h.seconds) : null,
+    outcome: raid.outcome ?? h?.outcome ?? null};
 }

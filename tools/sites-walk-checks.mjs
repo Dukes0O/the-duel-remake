@@ -8,7 +8,7 @@ import {Duel} from '../src/game.js';
 import {openRoamJob} from '../src/world/open/roam-job.js';
 import {prepareShipsSolids} from '../src/world/ships-solids.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
-import {townOutpostWorld} from '../src/town/town-outpost-world.js';
+import {townOutpostWorld} from '../src/world/neighbours/town-outpost-world.js';
 import {IRON_DAM} from '../src/world/iron-line-layout.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';

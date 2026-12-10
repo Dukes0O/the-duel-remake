@@ -166,7 +166,7 @@ Checked against the code on 21 November 2026.
 | A sign on the horizon | `src/world/smoke-column.js` draws a column seen from kilometres away in one draw | Smoke as a thread's sign |
 | Goodwill | The ledger's `word` effect and its five words. The town keeps a standing for each neighbour (`src/town/town-outposts.js`) | Favours owed, and one bridge between a word and a standing |
 | A party sent out | `src/town/town-dispatch.js` sends crews on jobs and has a `rescue` kind and a chance worked out from skill, vehicle and standing | Choosing who goes, from the ledger |
-| Wells, pipes, towers, outposts | The town's sim (`src/town/`), the drill rig and boring machine (`src/machines/`), the neighbours' outposts standing in the Scablands (`src/town/content/outposts-world.js`), the card TOWN-DEFEND | Finding a well site out in the land, and a site that grows (section 20) |
+| Wells, pipes, towers, outposts | The town's sim (`src/town/`), the drill rig and boring machine (`src/machines/`), the neighbours' outposts standing in the Scablands (`src/world/neighbours/content/outposts-world.js`), the card TOWN-DEFEND | Finding a well site out in the land, and a site that grows (section 20) |
 | Placing things by name | `land.at` and `land.between` (`src/world/scablands-names.js`): no bare positions | Every new table uses them |
 
 ## 12. The foundation as data
@@ -814,6 +814,9 @@ marked mile, first across the line. Every other scene uses a kind the land alrea
 `drive`. A dog that rides in the car and stands at a gate is new to draw, and its card says so under "Look owed".
 
 ## 20. The town in the same land
+
+> **Written before Home Ground.** Development of the town screen ended in late November 2026, so the parts of this
+> section that rest on the screen's own rules are not continued. See `docs/HOME_GROUND.md`.
 
 Answers Kyle's section 9: "integrating the wasteland tycoon into the scablands story."
 

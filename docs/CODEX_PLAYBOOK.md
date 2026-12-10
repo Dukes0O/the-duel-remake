@@ -77,9 +77,10 @@ replaced or explicitly dropped; being idle is not permission to remove one.
    build log pinned to that clean commit. Fix a real failure in the lane.
 5. Get one clear review. Use additional required save/art helpers only when
    rule 6 or the card calls for them. Claude judges art, six rounds being a guide and not a stop (SPEC 0.11).
-   Daytime builds do not add full, frame, browser or balance checks; the full
-   check owns those checks. `tools/full-check.mjs` uses a detached source copy;
-   builders keep merging and only its frame step requires a quiet laptop.
+   Which checks the builder and the merge run is in `docs/HOW_WE_WORK.md`
+   sections 3 and 4: a card names its browser scenario and look, and the merge
+   runs them. The full tier, the frame check and combat balance belong to the
+   night check (section 5).
 6. Hand the exact source, green lane/build evidence and review to the Integrator.
    An independent clean lane can merge after another lane without syncing
    or rerunning solely because integration advanced.
@@ -116,7 +117,8 @@ night when they name a changed file), and every suite that takes
 three minutes or more alone belongs there (Kyle, 16 November 2026, after the
 audit: two suites of 69 and 26 minutes were 63% of a lane run's check
 minutes). A card whose own subject is such a suite's subject names it and runs
-it in its narrowest form (`test-everburn-easy.mjs --job <name>`). The lane
+it in its narrowest form (`test-night-1-easy.mjs` with `NIGHT_1_EASY_ROUTE` set
+to the road in hand). The lane
 tier prints the long suites it left to the night. Unmapped game files do not
 trigger a full daytime run; deeper effects belong to the full check.
 A failing lane blocks that lane. A full-check failure puts its fix first while
@@ -127,34 +129,33 @@ check card, with no changed assertion or tolerance.
 Run node tools/build-status.mjs after merges and at session end. Commit its
 STATUS output and all board/inbox edits immediately. There is no merge-count
 or elapsed-time full deadline. The full check uses a detached copy of one
-commit; only its frame step runs alone. Exact release provenance still matters:
-finish source and release notes before the final release full run; a later
-commit needs its own full pass before release.
+commit; only its frame step runs alone.
 
-For release, keep build, full, combat balance --check (current rules), all browser scenarios,
-frames, art intake and applicable save/storage evidence. Unmeasured is not
-passed. Frames follow AGENTS rule 8: one busiest-view run per quality with
-eight cars, delivered p95 at most 18.5 ms and construction under one second.
-Never time an art round or hidden unfinished content. Do not alter existing
-assertions or fingerprints without a reviewed reason.
+For release, follow the release gate (`docs/HOW_WE_WORK.md` section 6, rule
+19); its release note names the nights, the released commit and what changed
+since. Unmeasured is not passed. A frame check is as section 5 of that page
+says (rule 8). Never time an art round or hidden unfinished content. Do not
+alter existing assertions or fingerprints without a reviewed reason.
 
 Before a lane hands over a change to a job's rules, places, lines or sounds,
 the builder searches `tools/` for that job's ids, place names, line ids and cue
 names and runs every suite found, once. A long one is run in its narrowest
-form for the job in hand (`test-everburn-easy.mjs --job <name>`); the whole of
+form for the job in hand (`test-night-1-easy.mjs` with `NIGHT_1_EASY_ROUTE` set
+to the road in hand); the whole of
 it, and `test-run-gas-medium.mjs` when the card does not change the gas run,
 are left to the night. Short rounds that run only the
 suites being worked on never meet these. At the merge of the remade Hot
 Delivery (16 November 2026) six older suites failed that no round had run. A
-new sound cue joins the old pin's exclusion list in `test-p4-audio.mjs`. A thing
+new sound cue needs no change in `test-p4-audio.mjs`; changing a released one
+replaces its line in `tools/audio/released-sounds.json`, with the reason. A thing
 placed beside a road's own line needs its own check in
 `test-scablands-size.mjs`; a thing placed from a named place uses whole eighths
 of a metre, so that it keeps its exact offset when that suite moves the place.
 
 Three more from the same merge, each found only by the last lane tier:
 
-- **A new solid** on the land: run `test-everburn-play-start.mjs` (every job's
-  car and camera start 3 m clear of every solid) before anything else.
+- **A new solid** on the land: run `test-scablands-things.mjs` and every
+  `test-night-*.mjs` and `test-day-*.mjs` suite before anything else.
 - **The renderer's text is read by suites.** `test-frame-metrics.mjs` and
   `test-scene-presentation.mjs` match the lines of `src/render3d.js` between the
   main view's draw and the mirror's. Put a new rule in the module that owns the
@@ -212,7 +213,7 @@ Never force-remove a worktree or rewrite history without explicit authorization.
 New features remain dev until their accepted design and applicable checks are
 complete. Claude makes art and sound picks and decides go-live (AGENTS rule 18);
 Kyle hears about each release afterwards and can overrule any pick.
-The Release Manager follows OPERATIONS: exact release full, master fast-forward,
+The Release Manager follows OPERATIONS: the release gate (HOW_WE_WORK section 6), master fast-forward,
 staged build, no retained rollback build, hashed assets before index/manifest, and no
 forced reload of an open race. The Release Manager pushes integration/wasteland
 after every release as a plain fast-forward; AGENTS rule 22 covers history.
@@ -268,8 +269,8 @@ Full check: Claude's, not Codex's (Kyle, 18 November 2026, to save Codex's allow
 `node tools/full-check.mjs --idle-awake --no-push` once a day; Claude reads the report, names the first merge after the
 last green full check for a failure, puts its fix first and allows other merges. Codex runs or cures a night check only
 when Claude hands it a card.
-Release Manager: only after Claude decides go-live (rule 18), require full on the exact
-release commit and all applicable evidence, then follow OPERATIONS safely.
+Release Manager: only after Claude decides go-live (rule 18), require the release gate
+(`docs/HOW_WE_WORK.md` section 6, rule 19) and all applicable evidence, then follow OPERATIONS safely.
 
 ## 13. Foundation history
 

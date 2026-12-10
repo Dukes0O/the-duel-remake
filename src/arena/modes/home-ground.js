@@ -12,10 +12,11 @@ import {HOME_TOWER} from '../../world/open/content/home-ground.js';
 import {sitePosition} from '../../world/open/site-rule.js';
 import {SCABLANDS_PLACES} from '../../world/scablands.js';
 import {stepMover, FOOT_GRADE} from '../../world/scablands-movers.js';
-import {selectFootGear} from '../../onfoot-weapons.js';
+import {footRocketCapacity, selectFootGear} from '../../onfoot-weapons.js';
+import {holdoutPowers} from '../../world/open/holdout-rule.js';
 import {DRIVE} from '../../config.js';
 import {wrapHeading} from '../../offroad-physics.js';
-import {startWorkVehicle} from '../../town/work-vehicles.js';
+import {startWorkVehicle} from '../../vehicles/work-vehicles.js';
 import {damageFighter, knockdownFighter, respawnFighter} from '../../onfoot.js';
 import {homeRaidNestSolids} from '../../world/open/home-raidout-rule.js';
 import {sawpitSolids} from '../../world/open/content/home-timber.js';
@@ -119,6 +120,12 @@ export function syncHomeGround(duel, world, dt = 0) {
       if (!fighter.health) knockdownFighter(fighter);
     }
     if (raid?.knockout !== undefined) fighter.knockdownRemaining = Math.max(fighter.knockdownRemaining, .15);
+    // RADIO-HOME-KEEPERS: the keepers carry him round the coop; the part says where he is and how high.
+    if (home.carry?.at) {
+      const at = home.carry.at, ground = scablandsSurfaceHeightAt(at.x, at.z), near = duel.course.nearest(at.x, at.z, fighter.s);
+      Object.assign(fighter, {x: at.x, z: at.z, y: ground + at.lift, groundY: ground, s: near.s, lateral: near.lateral,
+        airHeight: 0, verticalSpeed: 0, speed: 0});
+    }
     if (home.raidWake && world.homeRaidWoke !== home.raidWake.id) {
       world.homeRaidWoke = home.raidWake.id;
       const {x, z} = home.raidWake.at;
@@ -152,6 +159,7 @@ export function syncHomeGround(duel, world, dt = 0) {
     state.armor = state.maxArmor;
     world.fieldPatched = false;
   }
+  syncHoldoutPowers(duel, world, home.raid);
   if (state.fighter) state.fighter.homeIronStrength = powerStrength(home.powers?.ironBeets);
   const defender = state.onFoot && state.fighter;
   const garlic = defender && !defender.knockedDown ? powerStrength(home.powers?.stinkGarlic) : 0;
@@ -194,7 +202,7 @@ export function syncHomeGround(duel, world, dt = 0) {
     const prototype = zone.raiders[0];
     Object.assign(zone, {id: raid.id, warning: null, salvage: null, nextShotAt: Infinity, warnedLap: state.currentLap});
     zone.raiders = raid.riders.map(row => ({...prototype, id: row.id, ambushKey: raid.id,
-      homeRaid: true, health: row.health, knockedDown: false, knockdownRemaining: 0,
+      homeRaid: true, homeKind: row.kind, health: row.health, knockedDown: false, knockdownRemaining: 0,
       knockdownCounted: true, knockdownAwarded: true}));
     // A home raid leaves its loot to HOME-GROUND-4B. These bodies supply only combat contacts.
     state.raids ??= {zones: [], shots: 0};
@@ -209,6 +217,7 @@ export function syncHomeGround(duel, world, dt = 0) {
     delete actor.launch;
     delete actor.launchCount;
     if (row.kind === 'home-sneak') actor.homeSneak = true;
+    actor.homeKind = row.kind;
     world.homeRaidZone.raiders.push(actor); world.actors.push(actor);
   }
   if (raid) for (const row of liveRaidBodies) {
@@ -250,6 +259,35 @@ export function syncHomeGround(duel, world, dt = 0) {
     if (home.tower && !world.homeTower) selectFootGear(duel, 1);
   }
   world.homeTower = home.tower;
+}
+
+// RADIO-HOLDOUT-HOME: the pick-ups of a Home Ground hold-out reach the car, the launcher and the fighter through four
+// fields the combat code reads while the raid's waves last: holdoutCarTakes (the plates), holdoutRockets (the rocket
+// crates), holdoutThirds (the thirds) and holdoutHeart (the coop, where the hedgehog throws a bike's rider). A pie heals
+// the fighter at once and a rocket crate fills the launcher at once. When the raid ends the fields go, and rockets
+// above the launcher's own load go with them.
+function syncHoldoutPowers(duel, world, raid) {
+  const state = duel.state, holdout = raid?.holdout && !raid.outcome ? raid.holdout : null;
+  if (!holdout) {
+    if (!world.holdoutTaken) return;
+    for (const key of ['holdoutCarTakes', 'holdoutRockets', 'holdoutThirds', 'holdoutHeart']) delete state[key];
+    delete world.holdoutTaken;
+    const weapons = state.footWeapons;
+    if (weapons) weapons.ammo = Math.min(weapons.ammo, footRocketCapacity(state));
+    if (weapons && state.footGear?.name === 'LONGHORN RPG') state.footGear.ammo = weapons.ammo;
+    return;
+  }
+  const powers = holdoutPowers(holdout), coop = holdout.place.hearts?.[0] ?? holdout.place.heart;
+  Object.assign(state, {holdoutCarTakes: powers.carTakes, holdoutRockets: powers.rockets,
+    holdoutThirds: {tinCan: powers.tinCan, hedgehog: powers.hedgehog, fireworks: powers.fireworks},
+    holdoutHeart: {x: coop.x, z: coop.z}});
+  const taken = world.holdoutTaken?.id === holdout.id ? world.holdoutTaken : {id: holdout.id, pie: 0, rockets: 0};
+  if (holdout.stack.pie > taken.pie && state.fighter) state.fighter.health = state.fighter.maxHealth || state.fighter.health;
+  if (holdout.stack.rockets > taken.rockets && state.footWeapons) {
+    state.footWeapons.ammo = footRocketCapacity(state);
+    if (state.footGear?.name === 'LONGHORN RPG') state.footGear.ammo = state.footWeapons.ammo;
+  }
+  world.holdoutTaken = {id: holdout.id, pie: holdout.stack.pie, rockets: holdout.stack.rockets};
 }
 
 function placeRaidCar(duel, at, yaw = 0) {

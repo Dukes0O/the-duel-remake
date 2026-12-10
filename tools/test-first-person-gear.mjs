@@ -286,9 +286,10 @@ check('off-belt coil sits across the palm and pot and belt retain every released
     'ember-pot':'94f4ee658b027ea086df7c4cd84c6676c803f0288d233f8392e2aa9ffcdef27f',
   };
   for(const [item,expected] of Object.entries(retained)) {
+    // The loose pot gained its ember lumps and flame (NIGHT-5-COLD-ENDING round 2); only the released parts are pinned here.
     const {scene}=loadFootTool(item);
     scene.updateMatrixWorld(true);
-    const poses=meshes(scene).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
+    const poses=meshes(scene).filter(mesh=>!/^(Ember lump \d|Flame over the loose pot)$/.test(mesh.name)).map(mesh=>[mesh.name,...mesh.matrixWorld.toArray().map(value=>+value.toFixed(8))]);
     assert.equal(createHash('sha256').update(JSON.stringify(poses)).digest('hex'),expected,item);
   }
 });

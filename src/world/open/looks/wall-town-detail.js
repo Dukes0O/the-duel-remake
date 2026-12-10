@@ -1,4 +1,4 @@
-import {buggyLineRoof} from '../content/wall-town.js';
+import {buggyLineRoof, DUNK_LAMP} from '../content/wall-town.js';
 import {dressWayIn} from './wall-town-way-in-look.js';
 import {WALL_TOWN_FIRES} from '../content/wall-town.js';
 import {CAMP_CRATES} from '../wall-town-kept-rule.js';
@@ -662,14 +662,29 @@ export function dressTown(town, {add, box, beam, setRoom, setThing}) {
     // A mullion and hanging curtain break the blank luminous rectangle.
     box('wood', pane.x + Math.sin(pane.yaw) * .08, pane.y, pane.z + Math.cos(pane.yaw) * .08, .045, 1.1, .045);
   }
-  // Dunk's fixed lamp stands beside his authored chair spot, leaving his body
+  // Dunk's fixed lamp stands at the armoury door's west side, across the doorway from his chair, leaving his body
   // and hand-held lamp to PEOPLE. Cage joins existing batches; bulb joins panes.
-  const lamp = {x: 52.6, y: floor + 1.25, z: 39, yaw: Math.PI, dark: true, w: .14, h: .25, lamp: true};
+  const lamp = {x: DUNK_LAMP.x, y: floor + 1.25, z: DUNK_LAMP.z, yaw: Math.PI, dark: true, w: .14, h: .25, lamp: true};
   box('wood', lamp.x, floor + .75, lamp.z, .45, .07, .45);
   for (const dx of [-.17, .17]) box('wood', lamp.x + dx, floor + .37, lamp.z, .06, .74, .3);
   for (const up of [-.18, .19]) add('rust', new THREE.CylinderGeometry(.18, .2, .065, 10).translate(lamp.x, lamp.y + up, lamp.z));
   for (const dx of [-.14, .14]) beam('steel', [lamp.x + dx, lamp.y - .18, lamp.z], [lamp.x + dx, lamp.y + .22, lamp.z], .018);
   add('rust', new THREE.TorusGeometry(.13, .015, 5, 12, Math.PI).translate(lamp.x, lamp.y + .26, lamp.z));
+  // WALL-ASKS-LOOK: the lamp stands on a small slatted crate on its stand, its foot on the crate's lid. The stand, the
+  // crate and the cage above are walking outlines (the crate since RATCHET-WALKS-OUTLINES).
+  {
+    const low = floor + .785, high = lamp.y - .2125, crate = [];
+    const slat = (cx, cy, cz, w, h, d, colour) => crate.push(tint(new THREE.BoxGeometry(w, h, d).translate(cx, cy, cz), colour));
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+      const y = low + .02 + (i + .5) * (high - low - .04) / 3;
+      slat(lamp.x, y, lamp.z + side * .155, .32, .06, .02, i % 2 ? 0x8a7458 : 0x9c8664);
+      slat(lamp.x + side * .155, y, lamp.z, .02, .06, .28, i % 2 ? 0x9c8664 : 0x8a7458);
+    }
+    for (const dx of [-.15, .15]) for (const dz of [-.15, .15]) slat(lamp.x + dx, (low + high) / 2, lamp.z + dz, .035, high - low, .035, 0x6f5a44);
+    for (let i = 0; i < 4; i++) slat(lamp.x - .12 + i * .08, high - .01, lamp.z, .072, .02, .34, i % 2 ? 0xa18b6a : 0x8f7a5c);
+    slat(lamp.x, low + .01, lamp.z, .32, .02, .32, 0x6f5a44);
+    for (const geometry of crate) add('wood', geometry);
+  }
   windows.push(lamp);
   const gateLatch = dressWayIn(town, {add, box, beam, tint, tube, tyre, ground, sign, windows});
   dressRooms(town, {add, box, beam, setRoom, setThing, tint, panel, tube, tyre, cloth});

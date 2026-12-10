@@ -61,8 +61,9 @@ import {awayFor, boardLines, shortBoardLines, boardSpot, boxForEgg, boxInLand, b
   packTin, eatFromTin, stepHomePowers, powerStrength, pairHomePowers, proteinHomePower, tinWords, awayWords, homeFenceStack, outsideGarlic} from '../home-rule.js';
 import {homeLampPoints, homeLampsLit, homeSneakDoors, nearestSneakSack, recoverSneakSack} from '../home-sneak-rule.js';
 import {buildHomeLamp, fitGreenhouseLatch, homeLampRefusal, lampInLand} from '../home-rule.js';
-import {HOME_SNEAK} from '../content/home-ground.js';
-import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, towerAtLadder, stepHomeTower,
+import {HOME_SNEAK, HOME_RAID_WAVE_WORDS, HOME_KEEPER_WORDS} from '../content/home-ground.js';
+import {keeperFigures, afterRaidLine, carryAt, carryOver, keeperPosts, KEEPER_CUES} from '../home-keepers-rule.js';
+import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, raidSideName, towerAtLadder, stepHomeTower,
   ramHomePanels, useHomeFightPowers, feedTownRaider} from '../home-raid-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {makeRng} from '../../../rng.js';
@@ -71,7 +72,9 @@ import {machineMoveContact} from '../../../machines/yard-solids.js';
 import {stepMover} from '../../scablands-movers.js';
 import {stepHomeDigger} from '../home-digger.js';
 import {moveHomeBed, tearingBuild} from '../home-rule.js';
-import {HOME_FOLK, hasHomeFolk} from '../content/home-folk.js';
+import {HOME_FOLK, hasHomeFolk, HOME_KEEPERS} from '../content/home-folk.js';
+import {feudOf} from '../open-record.js';
+import {FEUD_WORDS} from '../register.js';
 import {folkInvitation, spareHomeHut, inviteHomeFolk, arriveHomeFolk, slackSawEggs, homeFolkWork} from '../home-folk-rule.js';
 import {postHomeOrders, canFillHomeOrder, fillHomeOrder, homeOrderLines, homeOrderPay} from '../home-order-rule.js';
 import {HOME_ORDERS} from '../content/home-ground.js';
@@ -95,7 +98,13 @@ const BUILD_NEAR = 4, GATE_OPENS = 7, PROMPT_NEAR = 14, BOARD_REACH = 2.5, CRATE
 // From above, a mark may be made where only the missing piece stops the building.
 const MARK_ANYWAY = ['noPanels', 'noGate'];
 const KEY_NAMES = ['build', 'turn', 'piece', 'view', 'burst', 'sprint', 'fire', 'interact', 'eat1', 'eat2', 'eat3', 'protein'];
+// RADIO-HOME-KEEPERS: the name a keeper's line goes under: the keeper if he keeps a post here (the crew always do), else
+// the first resident, else Wren at the tower or Cinder.
+const keeperName = (record, id) => id === 'rook' || id === 'wren' || hasHomeFolk(record, id) ? HOME_KEEPERS.names[id] :
+  HOME_FOLK.find(row => hasHomeFolk(record, row.id))?.name ?? (record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder');
+const nightLines = (world, view) => view.homeRadio && world.ledger.marks.includes(HOME_KEEPERS.marks.graduated) ? [HOME_KEEPER_WORDS.board] : [];
 const say = (key, text) => ({type: 'say', lineId: 'open/home-ground/' + key, ...captionControlText(text)});
+const ratsWordMark = word => 'home-ground/rats-word/' + word.toLowerCase().replace(/ /g, '-');
 const words = (key, fill = {}) => {
   const values = {...fill, storeEggs: fill.store === 1 ? 'egg' : 'eggs'};
   return HOME_WORDS[key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
@@ -114,7 +123,8 @@ function begin() {
     building: false, idle: 0, tool: null, strike: null, armed: false, onGround: false, flock: [], flockSeed: 1,
     board: null, boardShown: false, crateTalk: false, crewTalk: false, crewLesson: null, crewWalk: 0, crewKey: '', crewPeople: [],
     loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
-    lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null};
+    lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null,
+    keepers: {}, graduation: null, carry: null};
 }
 
 // The third speed. It empties in FOOT_BURST.seconds of use; once spent it refills fully before it can be used again.
@@ -244,6 +254,8 @@ export const homePart = {
     const {view, world} = context;
     if (view.homeGround !== true || !view.openRoam) return;
     const keys = view.homeKeys ?? {};
+    // RADIO-HOLDOUT-HOME: with the radio's switch on, the Road Rats' word sets how soon raids come and how many waves.
+    const ratsWord = view.homeRadio === true ? feudOf(world, 'road-rats') : null;
     const held = Object.fromEntries(KEY_NAMES.map(name => [name, !!(name === 'interact' ? view.interact : keys[name])]));
     const interacted = held.interact && !state.held.interact && !context.events?.some(e => e.type === 'wallTownUse');
     const events = [], requests = [], choices = [];
@@ -316,7 +328,7 @@ export const homePart = {
       if (returned.home.pond?.litres === HOME_POND.litres && kept.pond?.litres < HOME_POND.litres) events.push(cue(HOME_CUES.pondFill));
       if (returned.receipt) events.push(cue(HOME_CUES.cartersBack));
       let opened = openDeedSitting(openFilterSitting(openVaneSitting(openHomeSitting({...returned.home,
-        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed)), world.ledger.marks), context.seed, world.ledger.marks);
+        lastSeen: moment === null ? ripe.home.lastSeen : Math.max(moment, ripe.home.lastSeen ?? 0)}, context.seed, ratsWord)), world.ledger.marks), context.seed, world.ledger.marks);
       opened = openCollectionSitting(opened, world.ledger.marks);
       if (opened.collection?.notice === opened.raids.sittings && opened.collection !== kept.collection) {
         events.push(cue(COLLECTION_CUES.notice));
@@ -426,7 +438,8 @@ export const homePart = {
       ((!state.opened && next.opened.away > 0) || fighter && view.carPosition &&
         distance(view.carPosition, homeFolkWork(record, 'dace')) <= 4 && distance(fighter.position, view.carPosition) > 6);
     if (next.mended && !state.mended) events.push(cue('repair.complete'));
-    next.powers = stepHomePowers(state.powers, dt);
+    // RADIO-HOLDOUT-HOME: a food eaten in a raid's hold-out, or running when it starts, lasts until the raid ends.
+    next.powers = stepHomePowers(state.powers, state.raid?.holdout && !state.raid.outcome ? 0 : dt);
     for (const id of Object.keys(next.powers)) if (state.powers[id] > 0 && next.powers[id] === 0) {
       events.push(cue(HOME_CUES.powerEnd)); requests.push(say('power-end', words('powerEnded', {crop: HOME_CROPS[id].name})));
     }
@@ -456,6 +469,9 @@ export const homePart = {
     }
     if (next.powers.firePeppers > 0) next.burst = {charge: 1, spent: false,
       active: !!fighter && !next.above && !!keys.forward, shown: true, strength: powerStrength(next.powers.firePeppers)};
+    // RADIO-HOLDOUT-HOME: full of pie, the third pie, is the fastest of the three speeds on foot until the raid ends.
+    if (state.raid?.holdout?.over?.fullOfPie && !state.raid.outcome) next.burst = {charge: 1, spent: false,
+      active: !!fighter && !next.above && !!keys.forward, shown: true, strength: 1};
     const canUsePower = fighter && !fighter.knockedDown && !next.naming && !view.homeTalking && !next.above && !next.tower;
     const unbroken = breakVaneBottle(record, view);
     if (unbroken !== record) { record = unbroken; events.push(cue(VANE_CUES.break)); requests.push(say('vane-broken', VANE_WORDS.broke)); }
@@ -668,8 +684,11 @@ export const homePart = {
 
     const gate = gateOf(record);
     const gateMiddle = gate && pieceInLand(gate);
+    // RADIO-HOME-KEEPERS: with Slack at the gate in a raid, only the player opens it.
+    const slackShuts = view.homeRadio && !!gateMiddle && hasHomeFolk(record, 'slack') && !!state.raid && !state.raid.test &&
+      (state.mastNight === world.ledger.night || state.raid.seconds >= HOME_KEEPERS.toPostSeconds);
     next.gateOpen = !!gateMiddle && (!!where && distance(where, gateMiddle) < GATE_OPENS ||
-      (view.people ?? []).some(person => record.folk.some(row => row.id === person.id || row.id === 'growers' && person.id === 'marigold') && distance(person.position, gateMiddle) < GATE_OPENS));
+      !slackShuts && (view.people ?? []).some(person => record.folk.some(row => row.id === person.id || row.id === 'growers' && person.id === 'marigold') && distance(person.position, gateMiddle) < GATE_OPENS));
     const ladder = fighter && !fighter.knockedDown ? towerAtLadder(record, fighter.position) : null;
     const levelFaced = fighter && !fighter.knockedDown && !view.homeTalking && !state.above && (state.building || pressed('build')) ?
       facedThing(record, fighter.position, fighter.yaw) : null;
@@ -691,7 +710,8 @@ export const homePart = {
       where && outsideBy(where.x, where.z, record) <= HOME_RAID.near;
     if (early) {
       next.mastNight = world.ledger.night;
-      requests.push(say('mast-call', "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
+      requests.push(say('mast-call', view.homeRadio ? HOME_KEEPER_WORDS.mast.replace('{side}', raidSideName(record, context.seed)) :
+        "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }
     const currentTown = view.wallTown && world.open.wallTown?.version === WALL_TOWN_SAVE_VERSION && world.open.wallTown;
@@ -702,9 +722,9 @@ export const homePart = {
       choices.push({id: 'wall/diverted-raid', effects: [{type: 'wallTown', record: {...world.open.wallTown,
         asks: {...townAsks, raidDiverted: false}}}]});
       record = {...record, raids: {...record.raids,
-        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
+        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost, ratsWord)}};
     } else if (due && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near && !context.leave) {
-      next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty);
+      next.raid = startHomeRaid(record, context.seed, due === 'test', view.difficulty, ratsWord);
       if (due === 'real' && townTrade && (townTrade.earlyRaid || townTrade.foods.length)) {
         const food = townTrade.foods[0];
         next.raid = feedTownRaider(next.raid, food, context.seed);
@@ -715,7 +735,7 @@ export const homePart = {
       if (due === 'real' && record.rats.raids > 0) record = {...record, rats: {...record.rats, raids: record.rats.raids - 1}};
       // A quit cannot restore an overdue deadline and demand the same raid on reopening.
       if (due === 'real') record = {...record, raids: {...record.raids,
-        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost)}};
+        nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost, ratsWord)}};
       const towerHere = record.builds.some(row => row.kind === 'tower' && row.stage === 4);
       if (next.mastNight !== world.ledger.night) {
         requests.push(say('raid-call', towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall));
@@ -738,9 +758,31 @@ export const homePart = {
         record = {...record, towerDarkTold: true};
       }
       const stepped = stepHomeRaid(record, next.raid, {...view, walkingGrid, homePowers: next.powers, homeTower: next.tower,
-        sneakUse: takeSack && takeSack === liveSack, gateOpen: next.gateOpen, leaving: !!context.leave}, dt, context.seed);
+        homeWarned: next.mastNight === world.ledger.night, homeVan: world.ledger.marks.includes(HOME_KEEPERS.marks.van),
+        sneakUse: takeSack && takeSack === liveSack, gateOpen: next.gateOpen, leaving: !!context.leave,
+        mending: !!fighter && !fighter.knockedDown && !!keys.build}, dt, context.seed);
+      const holdout = next.raid.holdout;
       record = stepped.home; next.raid = stepped.raid;
       events.push(...stepped.events);
+      // RADIO-HOLDOUT-HOME: at each later wave's horn, somebody at Home Ground says which side they come at.
+      const lookout = () => hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' :
+        record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder';
+      for (const event of stepped.events) if (event.type === 'holdoutHorn') {
+        const [side, other] = event.approaches ?? [event.approach];
+        const line = (other ? HOME_RAID_WAVE_WORDS.hornTwo : HOME_RAID_WAVE_WORDS.horn).replace('{side}', side).replace('{other}', other);
+        requests.push({...say('raid-horn/' + event.wave, lookout() + ': “' + line + '”'), urgent: true});
+      } else if (event.type === 'homeKeeperWinded') {
+        // RADIO-HOME-KEEPERS: a rider got to a keeper's post and sat him down.
+        requests.push({...say('keeper-winded/' + stepped.raid.id + '/' + event.id, keeperName(record, event.id) + ': “' + HOME_KEEPER_WORDS.winded + '”'), urgent: true});
+      } else if (event.type === 'holdoutThird' && HOME_RAID_WAVE_WORDS.thirds[event.moment]) {
+        // The third of a kind has its moment: the lookout says what it does.
+        requests.push({...say('raid-third/' + event.moment, lookout() + ': “' + HOME_RAID_WAVE_WORDS.thirds[event.moment] + '”'), urgent: true});
+      }
+      // The raid's foods end with it.
+      if (holdout && stepped.raid.outcome) for (const id of Object.keys(next.powers)) if (next.powers[id] > 0) {
+        next.powers = {...next.powers, [id]: 0};
+        events.push(cue(HOME_CUES.powerEnd)); requests.push(say('power-end', words('powerEnded', {crop: HOME_CROPS[id].name})));
+      }
       if (stepped.events.some(event => event.type === 'homeSneakSeen')) {
         const lookout = hasHomeFolk(record, 'hetty') ? 'Hetty' : hasHomeFolk(record, 'finch') ? 'Finch' :
           record.builds.some(row => row.kind === 'tower' && row.stage === 4) ? 'Wren' : 'Cinder';
@@ -754,7 +796,57 @@ export const homePart = {
           next.raidWake = {at: next.raid.wakeAt, id: next.raid.id};
           requests.push({...say('raid-wake', (resident?.name ?? 'Cinder') + ': “' + HOME_WORDS.raidWake + '”'), urgent: true});
         } else requests.push(say('raid-result', stepped.news));
+        // RADIO-HOME-KEEPERS: one keeper says one line about what would have helped, and a raid in waves won without the
+        // player's hand is due the carry (once, by the ledger mark).
+        if (view.homeRadio && stepped.raid.saw && !stepped.raid.test && stepped.raid.outcome !== 'left') {
+          const line = afterRaidLine(record, stepped.raid);
+          requests.push(say('raid-keepers/' + stepped.raid.id, keeperName(record, line.id) + ': “' + line.text + '”'));
+          // Each raid settles it: a pending carry from an earlier raid is dropped unless this one qualifies too.
+          next.graduation = stepped.raid.outcome === 'won' && stepped.raid.waves > 1 && !stepped.raid.hand &&
+            !world.ledger.marks.includes(HOME_KEEPERS.marks.graduated) ? {id: stepped.raid.id} : null;
+        }
         next.raid = null;
+      }
+    }
+    // RADIO-HOME-KEEPERS: where each keeper's figure stands for the raid; and, once a raid in waves has been won without the
+    // player's hand, the carry when he is next on foot on his ground: round the coop on the keepers' shoulders, then the pond.
+    next.keepers = view.homeRadio && next.raid && !next.raid.test ?
+      keeperFigures(record, next.raid, {homeWarned: next.mastNight === world.ledger.night}) : {};
+    if (view.homeRadio) {
+      const mark = HOME_KEEPERS.marks.graduated;
+      const free = !!fighter && !fighter.knockedDown && !!view.onFoot && !next.tower && !state.above && !next.raid && !view.homeTalking &&
+        !!where && outsideBy(where.x, where.z, record) <= HOME_RAID.near;
+      if (state.carry && free) {
+        const t = state.carry.t + Math.max(0, dt);
+        if (carryOver(t)) {
+          const speaker = hasHomeFolk(record, 'finch') ? 'Finch' : 'Wren';
+          next.carry = null; next.graduation = null;
+          choices.push({id: mark, effects: [{type: 'mark', id: mark}]});
+          requests.push({...say('graduated', speaker + ': “' + HOME_KEEPER_WORDS.carried + '”'), urgent: true});
+          events.push(cue(KEEPER_CUES.cheer));
+          if (record.pond) events.push(cue(HOME_CUES.pondFill));
+        } else next.carry = {t, at: carryAt(record, t)};
+      } else if (state.carry) next.carry = null;
+      else if (state.graduation && free && !world.ledger.marks.includes(mark)) {
+        next.carry = {t: 0, at: carryAt(record, 0)};
+        events.push(cue(KEEPER_CUES.cheer));
+      }
+      if (next.carry) next.keepers = Object.fromEntries(record.folk.filter(row => row.arrived).map((row, n, all) => {
+        const angle = n / all.length * Math.PI * 2;
+        return [row.id, {at: {x: next.carry.at.x + Math.sin(angle) * 1.4, z: next.carry.at.z + Math.cos(angle) * 1.4}, sit: false, set: true}];
+      }));
+    }
+    // RADIO-HOLDOUT-HOME: the first time the Road Rats' word reaches Raiding, Hunting or War party, somebody at Home Ground
+    // says so, once; a ledger mark keeps it said.
+    if (ratsWord && !view.homeTalking && !next.raid && where && outsideBy(where.x, where.z, record) <= HOME_RAID.near) {
+      const reached = FEUD_WORDS.slice(1, FEUD_WORDS.indexOf(ratsWord) + 1)
+        .filter(word => !world.ledger.marks.includes(ratsWordMark(word)));
+      if (reached.length) {
+        const resident = HOME_FOLK.find(row => hasHomeFolk(record, row.id));
+        requests.push(say('rats-word/' + ratsWordMark(ratsWord).split('/').pop(),
+          (resident?.name ?? 'Cinder') + ': “' + (ratsWord === 'War party' && hasHomeFolk(record, 'lug') ? HOME_KEEPER_WORDS.warPartyNoLug : HOME_RAID_WAVE_WORDS[ratsWord]) + '”'));
+        choices.push({id: 'home-ground/rats-word/' + reached.map(word => ratsWordMark(word).split('/').pop()).join('/'),
+          effects: reached.map(word => ({type: 'mark', id: ratsWordMark(word)}))});
       }
     }
     // The marker that led him here goes once he stands on his ground.
@@ -987,7 +1079,7 @@ export const homePart = {
           catchUp(); record = handToCrew(record, offer, record.lastSeen);
           choices.push(choice('crew-hand', record)); events.push(cue(HOME_CUES.crewArrive));
         }
-        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record, true), ...folkLines]), until: now + BOARD_SECONDS};
+        next.board = {lines: shortBoardLines([...(view.missionBoard ? [BOARD_POINTER] : vaneBoardLines(record, world)), ...boardLines(next.opened, record, true), ...folkLines, ...nightLines(world, view)]), until: now + BOARD_SECONDS};
         events.push(cue(HOME_CUES.boardRead));
       } else if (atBoard) Object.assign(next, {naming: true, namingHen: null, namingKey: 'ground'});
       else if (atCrate && !state.crateTalk) {
@@ -1273,6 +1365,9 @@ export const homePart = {
     next.crewPath = state.crewPath?.key === crewPathKey ? state.crewPath : {key: crewPathKey, path: crewPath(record)};
     next.crewPeople = crewPlaces(record, next.crewWalk, next.crewLesson, next.crewPath.path);
     if (apprenticeAway(record)) next.crewPeople = next.crewPeople.filter(row => row.id !== 'wren');
+    // RADIO-HOME-KEEPERS: Rook and Wren stand at the second tower for a raid.
+    for (const id of ['rook', 'wren']) if (next.keepers?.[id]) next.crewPeople = next.crewPeople.map(person => person.id !== id ? person :
+      {...person, x: next.keepers[id].at.x + (id === 'rook' ? -.5 : .5), z: next.keepers[id].at.z, working: false});
     if (canUsePower && next.powers.stinkGarlic > 0) next.crewPeople = next.crewPeople.map(person => {
       const from = state.crewPeople.find(old => old.id === person.id) ?? person;
       const at = outsideGarlic(from, person, fighter.position, powerStrength(next.powers.stinkGarlic), 3, dt);
@@ -1309,7 +1404,7 @@ export const homePart = {
     if (canReadBoard && atOrders && !next.naming && !next.above)
       next.board = {lines: homeOrderLines(record, world), until: now + BOARD_SECONDS, orders: true};
     if (next.board) next.board = canReadBoard && now <= next.board.until
-      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record, true), ...folkLines])} : null;
+      ? {...next.board, orders: atOrders, lines: atOrders ? homeOrderLines(record, world) : shortBoardLines([...(view.missionBoard ? [BOARD_POINTER, ...(record.collection?.ending ? collectionNews(record) : []), ...(view.ironLine && record.mule.met ? muleNews(record) : []), ...(record.filter.plan ? filterBoardLines(record) : []), ...deedNews(record), ...(record.vane.land ? vaneBoardLines(record, world) : [])] : [...collectionNews(record), ...(view.ironLine ? muleNews(record) : []), ...deedNews(record), ...filterBoardLines(record), ...vaneBoardLines(record, world)]), ...boardLines(next.opened, record, true), ...folkLines, ...nightLines(world, view)])} : null;
 
     if (next.raidOut) {
       const stepped = stepHomeRaidOut(record, next.raidOut, {...view, homePowers: next.powers, leaving: !!context.leave}, dt,
@@ -1320,6 +1415,9 @@ export const homePart = {
       const party = new Set(stepped.raid.friends.map(row => row.id));
       next.crewPeople = next.crewPeople.filter(row => !party.has(row.id));
       if (stepped.news) {
+        // RADIO-HOLDOUT-HOME: a raid-out the Rats saw raises their word one step, with the radio's switch on.
+        if (ratsWord && stepped.raid.loud) choices.push({id: 'home-ground/raidout-feud/' + stepped.raid.id,
+          effects: [{type: 'feud', of: 'road-rats', by: 1}]});
         next.opened = {...next.opened, raid: stepped.news, news: shortBoardLines([stepped.news, ...(next.opened.news ?? [])])}; requests.push(say('raidout-return', stepped.news));
         next.raidReturn = {id: stepped.raid.id, lost: stepped.raid.outcome === 'lost', at: stepped.raid.from};
         next.raidOut = null; requests.push({type: 'marker', place: null});

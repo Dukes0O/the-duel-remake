@@ -10,7 +10,9 @@ import {corrugatedSurface} from './home-hens-look.js';
 import {dressTown, isTownBus, townWreck} from './wall-town-detail.js';
 import {createKeptCarry} from './wall-town-kept-look.js';
 import {roomCamera} from '../building-view.js';
-import {townBandPlaying} from '../wall-town-people-rule.js';
+import {dunkChairPlace, townBandPlaying} from '../wall-town-people-rule.js';
+import {WALL_TOWN_PEOPLE} from '../content/wall-town-people.js';
+import {STORY_FIGURES} from '../../jobs/story-people.js';
 
 const COLORS = {tin: 0x817767, steel: 0x58646a, block: 0x8b8677, wood: 0x735238,
   rust: 0x92543b, rock: 0x675347, black: 0x282a27, glass: 0x213532, cloth: 0x8d8560, wreck: 0xffffff, sign: 0xffffff};
@@ -371,7 +373,10 @@ export function buildWallTown(town, inspectWalkingPart) {
   chair.name = 'Ratchet/Sump-chair';
   const at = townPenChair(town);
   chair.position.set(at.x - origin.x, at.y, at.z - origin.z);
-  const chairWood = new THREE.MeshStandardMaterial({color: 0x685140, roughness: .92});
+  // WALL-ASKS-LOOK: the six boards are the pen chair's walking outline and keep their places and sizes. The wood is worn
+  // and grained like the town's; the rungs and the lower back rail are walked through.
+  const chairWood = new THREE.MeshStandardMaterial({color: 0x4f3b2c, roughness: .95});
+  grain.apply(chairWood);
   for (const [x, y, z, w, h, d] of [
     [0, .45, 0, .53, .07, .48], [0, .83, -.22, .53, .25, .06],
     [-.22, .24, .18, .06, .48, .06], [.22, .24, .18, .06, .48, .06],
@@ -381,6 +386,30 @@ export function buildWallTown(town, inspectWalkingPart) {
     part.position.set(x, y, z);
     chair.add(part);
   }
+  const chairDress = new THREE.Mesh(mergeGeometries([
+    ...[-.22, .22].map(x => new THREE.BoxGeometry(.035, .035, .36).translate(x, .14, -.01)),
+    new THREE.BoxGeometry(.44, .035, .035).translate(0, .19, .18),
+    new THREE.BoxGeometry(.44, .05, .03).translate(0, .6, -.22),
+  ]), chairWood);
+  chairDress.userData.walkThrough = 'the pen chair\'s rungs and lower back rail';
+  chair.add(chairDress);
+  // Dunk's chair stands at his post and faces the way he sits there (WALL-PEOPLE-POSTS gives the post no heading, so
+  // he faces north, to the armoury door). Anyone seated with no seat of their own sits on the people drawing's
+  // folding stool, which stays inside this chair's seat, and Dunk sleeps on that stool in the dark, slumped in the
+  // chair (townSleepSeat), so the chair never moves (dunkChairPlace). It is cut into the walking outlines where it is
+  // drawn (tools/ratchet-outlines.mjs), and the car meets it as townDunkPostRequest's box.
+  const dunkStature = STORY_FIGURES[WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').figure].height;
+  // In its own group, as the pen chair is: the town's twelve batches stay twelve.
+  const dunkChair = new THREE.Group(), dunkSeat = new THREE.Mesh(woodenChair(dunkStature * .263 + .012), chairWood);
+  dunkChair.name = 'Ratchet/Dunk-chair';
+  dunkSeat.castShadow = dunkSeat.receiveShadow = true;
+  dunkChair.add(dunkSeat);
+  {
+    const at = dunkChairPlace();
+    dunkChair.position.set(at.x, floor, at.z);
+    dunkChair.rotation.y = at.heading;
+  }
+  group.add(dunkChair);
   const penLamp = new THREE.PointLight(0xffc27d, 36, 10, 2);
   penLamp.position.set(at.x - origin.x - 2, at.y + 2.4, at.z - origin.z + 2);
   chair.visible = penLamp.visible = false;
@@ -436,9 +465,10 @@ export function buildWallTown(town, inspectWalkingPart) {
     marker.userData.lookOnly = true; marker.userData.parts = data.parts;
     group.add(marker);
   }
-  group.userData.updateRoom = (id, feet, kept, asks) => {
+  // A door held open for a town person passing through it is drawn open (townDoorHeld, RATCHET-WALKS-OUTLINES).
+  group.userData.updateRoom = (id, feet, kept, asks, held) => {
     const missing = missingTownThings(kept, asks);
-    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] &&
+    for (const [way, panel] of panels) panel.visible = !!kept && !kept.openings[way] && !held?.includes(way) &&
       !(id && way.startsWith(id + '/'));
     const missingKey = [...missing].join('/');
     const missingChanged = missingKey !== lastMissing;
@@ -468,4 +498,26 @@ export function buildWallTown(town, inspectWalkingPart) {
   group.userData.dispose = () => { wreckMap?.dispose(); rockMap?.dispose(); details.signs?.dispose();
     group.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); }); };
   return group;
+}
+
+// WALL-ASKS-LOOK: a plain wooden chair with a slatted back, its seat's top at `seat` and its front toward +z, in one
+// geometry. Its centre is the middle of the seat on the ground.
+function woodenChair(seat) {
+  const parts = [], wide = .56, deep = .48, back = -.22, front = .2, side = .25;
+  const piece = (w, h, d, x, y, z) => parts.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
+  piece(wide, .045, deep, 0, seat - .0225, -.01);
+  for (const x of [-side, side]) {
+    piece(.045, seat - .045, .045, x, (seat - .045) / 2, front);
+    piece(.05, seat + .5, .05, x, (seat + .5) / 2, back);
+    piece(.035, .035, front - back, x, .15, (front + back) / 2);
+    piece(.035, .06, front - back - .04, x, seat - .08, (front + back) / 2);
+  }
+  piece(2 * side, .035, .035, 0, .21, front);
+  piece(2 * side, .06, .03, 0, seat - .08, front);
+  piece(2 * side + .05, .08, .04, 0, seat + .46, back);
+  piece(2 * side, .05, .03, 0, seat + .1, back);
+  for (const x of [-.12, 0, .12]) piece(.055, .3, .02, x, seat + .27, back);
+  const chair = mergeGeometries(parts);
+  for (const geometry of parts) geometry.dispose();
+  return chair;
 }

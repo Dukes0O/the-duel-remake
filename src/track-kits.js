@@ -1,8 +1,9 @@
 import {isSummitAttack} from './summit-attack.js';
-import {beechTreePlacements} from './vegetation.js';
+import {beechTreePlacements, oldBeeches} from './vegetation.js';
 import * as THREE from 'three';
 import {renderedGroundHeight} from './rendered-ground.js';
 import {escapeFrame} from './escape-roads.js';
+import {kitStandsClearOfRoad} from './kit-footprints.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {applyNightWash} from './night-wash.js';
@@ -88,6 +89,9 @@ export function normalizeKitPlacements(course, entries) {
     const bands = entry.bands;
     if (bands && (!Array.isArray(bands) || !bands.length || !bands.every(band => Array.isArray(band) && band.length === 3 && band.every(finite))))
       fail('bands must be a list of [r,g,b] colours.');
+    // `roadClear`: a piece far out on the land, left out where it would stand nearer the road (src/kit-footprints.js).
+    if (entry.roadClear !== undefined && !(finite(entry.roadClear) && entry.roadClear > 0))
+      fail('roadClear must be a positive distance.');
     return Object.freeze({id:entry.id,s:entry.s,lateral:entry.lateral,
       heading:entry.heading ?? 0,scale:Object.freeze(scale),lift:entry.lift ?? 0,
       ...(bands ? {bands:Object.freeze(bands.map(band => Object.freeze([...band])))} : {}),
@@ -95,6 +99,7 @@ export function normalizeKitPlacements(course, entries) {
       ...(snowmanId ? {snowmanId} : {}),
       ...(patch ? {physicalPatch:patch} : {}),
       ...(nodeTranslations ? {nodeTranslations} : {}),
+      ...(entry.roadClear !== undefined ? {roadClear:entry.roadClear} : {}),
       ...(worldPosition !== undefined ? {worldPosition:Object.freeze({x:worldPosition.x,z:worldPosition.z})} : {})});
   }));
 }
@@ -432,7 +437,7 @@ export function createTrackKits(course, options) {
   let activeView = null;
   let brokenSnowmen = new Set();
   const rearScopes = [];
-  let retired = false, failed = false, status = 'loading', error = null, rows = [];
+  let retired = false, failed = false, status = 'loading', error = null, rows = [], standing = [];
   const loader = loadAsset ? null : new GLTFLoader();
   const load = loadAsset ?? (path => loader.loadAsync(path));
   const release = resource => {
@@ -456,6 +461,9 @@ export function createTrackKits(course, options) {
   try {
     if (typeof validateClearance !== 'boolean') fail('clearance option must be boolean.');
     rows = normalizeKitPlacements(course,[...placements,...extraPlacements,...(options?.placements===undefined?beechTreePlacements(course):[])]);
+    // A piece far out on the land that would stand near this course's road is kept in its row (so every row keeps its
+    // index) but never drawn (`roadClear`, src/kit-footprints.js).
+    standing = rows.map(row=>kitStandsClearOfRoad(course,row));
     if (!Array.isArray(requiredIds) || !requiredIds.every(id => approved.has(id))) fail('required id is unknown.');
   } catch (caught) {failed = true;status = 'error';error = caught;}
   const stats = {high:0,low:0,visibleChunks:0,
@@ -479,6 +487,7 @@ export function createTrackKits(course, options) {
       for (const version of ['high','low']) {
         const asset = assetFor(row,version);
         placedBounds.union((asset.visualBounds ?? asset.bounds).clone().applyMatrix4(matrix));
+        if (!standing[index]) continue;
         if (!validateClearance) stats.clearance.runtimeSkipped++;
         else if (checkPlacementClearance(course,row,asset.model,matrix,asset.visualBounds ?? asset.bounds,roadBoxes))
           stats.clearance.trianglePlacements++;
@@ -605,7 +614,8 @@ export function createTrackKits(course, options) {
     for (const chunk of chunks.values()) {
       const version = !view.rear && view.high && position &&
         chunk.bounds.distanceToPoint(position) <= LOD_DISTANCE ? 'high' : 'low';
-      const selected = chosen.has(chunk) ? chunk.entries.filter(({instance,row}) => {
+      const selected = chosen.has(chunk) ? chunk.entries.filter(({instance,row,index}) => {
+        if(!standing[index])return false;
         if(row.snowmanId && brokenSnowmen.has(row.snowmanId))return false;
         if (frustum && !frustum.intersectsBox(instance.bounds)) return false;
         if (!position) return true;
@@ -676,7 +686,9 @@ export function createTrackKits(course, options) {
     for (const instance of instances) for (const lamp of instance.lamps)
       lamp.material.emissiveIntensity = lamp.index <= lights ? lamp.intensity : 0;
   }
-  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds])];
+  // A course with old beeches (src/vegetation.js `oldBeeches`) draws them from the beech kit's leaves.
+  const domes = course.features?.trees && oldBeeches(course).length ? ['ardennes-beech'] : [];
+  const ids = failed ? [] : [...new Set([...rows.map(row=>row.id),...requiredIds,...domes])];
   const ready = failed ? Promise.resolve(false) : !ids.length ? Promise.resolve(true) :
     Promise.all(ids.flatMap(id => ['high','low'].map(async version => {
       const path = '/assets/models/circuits/kits/'+id+(version === 'low' ? '-lod' : '')+'.glb';
@@ -755,6 +767,19 @@ export function createTrackKits(course, options) {
       if (status === 'ready' && !retired && activeView) applyView(activeView);
     },
     getPlacementPose(index) {return instances[index]?.matrix.clone() ?? null;},
+    // The beech kit's own bark and leaf materials (shared, owned here), for the old beeches' domes (src/vegetation.js).
+    beechParts() {
+      if(retired || status!=='ready')return null;
+      const scene=assets.get('ardennes-beech/high')?.model.scene, found={};
+      scene?.traverse(node=>{
+        if(!node.isMesh)return;
+        const name=node.material?.name ?? '';
+        if(name.startsWith('smooth grey beech bark'))found.bark=node.material;
+        else if(name.startsWith('summer beech leaves'))found.leaves=node.material;
+        else if(name.startsWith('dark beech leaf underside'))found.underside=node.material;
+      });
+      return found.bark&&found.leaves&&found.underside?found:null;
+    },
     // Clones share the approved owner resources; presentation must retire before this owner.
     snowmanPart(name,high=true) {
       if(retired || status!== 'ready' || !['hat','carrot'].includes(name))return null;

@@ -18,10 +18,14 @@ const carrier = at => `(() => { const w = window.__qaApp.duel.state.arena.worldJ
   w.actors = (w.actors || []).filter(actor => actor.id !== 'look-thief');
   ${at ? `w.actors.push({id: 'look-thief', x: ${at.x}, y: 0, z: ${at.z}, yaw: ${Math.atan2(escape.x - store.x, escape.z - store.z)}, position: {x: ${at.x}, y: 0, z: ${at.z}}});` : ''}
   return true; })()`;
+// The lights are a fixed set that stays in the raid's scene (src/world/ember-theft-look.js): each ember's light is the one
+// standing nearest its tongs.
 const measure = `(() => { const shown = node => { for (let n = node; n; n = n.parent) if (!n.visible) return false; return true; };
-  const held = window.__render.scene.getObjectByName('Embers carried off from the store').children.filter(node => node.name === 'Ember in the tongs' && shown(node));
+  const theft = window.__render.scene.getObjectByName('Embers carried off from the store');
+  const lights = theft.children.filter(node => node.name === 'Light of the stolen ember');
+  const held = theft.children.filter(node => node.name === 'Ember in the tongs' && shown(node));
   return held.map(node => ({x: +node.position.x.toFixed(2), y: +node.position.y.toFixed(2), z: +node.position.z.toFixed(2),
-    light: +node.getObjectByName('Light of the stolen ember').intensity.toFixed(1)})); })()`;
+    light: +lights.reduce((best, light) => node.position.distanceTo(light.position) < node.position.distanceTo(best.position) ? light : best).intensity.toFixed(1)})); })()`;
 
 export async function run(context) {
   await startNight5(context, nightLedger([]), 'Store look');

@@ -35,6 +35,13 @@
 .bowl-panel .segmented { display: flex; gap: 6px; margin: 12px 0; }
 .bowl-panel .choice.on { background: #6d4524; border-color: #ffc75f; }
 .bowl-panel footer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+/* BOWL-INSANE-MODE: the switch beside the list of nights, and the bolt that marks an insane mode score. */
+.bowl-insane { display: flex; gap: 12px; align-items: center; margin: 10px 0; }
+.bowl-insane button { flex: none; min-width: 190px; }
+.bowl-panel .bowl-insane .choice.on { background: #8c2f14; border-color: #ffc75f; }
+.bowl-insane p { margin: 0; font-size: 13px; color: #d9c7a4; }
+.bowl-board-insane-title { margin: 14px 0 0; font-size: 14px; letter-spacing: .12em; color: #ffc06a; }
+.bowl-board-bolt { width: 9px; height: 13px; margin-right: 6px; fill: #ff8a1f; vertical-align: -1px; }
 .bowl-nights { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
 .bowl-night-row {
   display: grid;
@@ -274,3 +281,40 @@
 .bowl-board .bowl-board-mine td { color: #ffc06a; font-weight: 700; }
 .bowl-board .bowl-board-mine b { font-size: 11px; letter-spacing: .08em; margin-left: 6px; }
 .bowl-board .bowl-board-gap td { text-align: center; font-size: 12px; color: #b9a98d; }
+
+/* BOWL-MISSILE: the sight over the picture. */
+.bowl-sight { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.bowl-sight::before { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, #0000 34%, #0007 78%, #000a 100%); }
+.bowl-sight-ring {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  border: 2px solid #ffe27a; border-radius: 50%; box-shadow: 0 0 0 2px #000b, inset 0 0 0 2px #000b;
+}
+/* The cross hairs stop short of the middle, so the thing aimed at is never covered. */
+.bowl-sight-ring i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.bowl-sight-ring i:first-child { width: 230%; height: 2px; filter: drop-shadow(0 0 2px #000);
+  background: linear-gradient(90deg, #ffe27a 0 38%, #0000 38% 49.4%, #ffe27a 49.4% 50.6%, #0000 50.6% 62%, #ffe27a 62%); }
+.bowl-sight-ring i:last-child { width: 2px; height: 230%; filter: drop-shadow(0 0 2px #000);
+  background: linear-gradient(180deg, #ffe27a 0 38%, #0000 38% 62%, #ffe27a 62%); }
+.bowl-sight-ring.bowl-sight-locked { border-color: #ff3a2a; border-width: 4px; }
+.bowl-sight-ring.bowl-sight-locked i:first-child {
+  background: linear-gradient(90deg, #ff3a2a 0 38%, #0000 38% 49.4%, #ff3a2a 49.4% 50.6%, #0000 50.6% 62%, #ff3a2a 62%); }
+.bowl-sight-ring.bowl-sight-locked i:last-child {
+  background: linear-gradient(180deg, #ff3a2a 0 38%, #0000 38% 62%, #ff3a2a 62%); }
+.bowl-sight-range { font-size: 22px; font-variant-numeric: tabular-nums; }
+.bowl-sight-text {
+  position: absolute; top: 64%; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff2c9; text-shadow: 0 1px 3px #000;
+}
+.bowl-sight-words { margin: 0; padding: 2px 10px; background: #000a; border-radius: 4px; font-size: 15px; white-space: nowrap; }
+.bowl-sight-load { width: 160px; height: 10px; }
+
+/* BOWL-REPLAY: the word in the corner, a thin bar top and bottom, and the fade back to play. */
+.bowl-replay { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.bowl-replay-fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+.bowl-replay-frame { position: absolute; inset: 0; border-top: 4vh solid #000d; border-bottom: 4vh solid #000d; }
+.bowl-replay-word { position: absolute; top: 12px; right: 18px; color: #fff2c9; font-size: 24px; letter-spacing: .18em; text-shadow: 0 1px 3px #000; }
+.bowl-replay-skip { position: absolute; bottom: calc(4vh + 14px); right: 22px; padding: 6px 14px; border-radius: 4px; background: #000a; color: #fff2c9; font-size: 22px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 1px 3px #000; }
+
+/* BOWL-FIREWORKS: the show goes on round the results card, so nothing blurs or darkens it there. */
+.modal-layer:has(.bowl-result[data-fireworks]) { background: none; backdrop-filter: none; }

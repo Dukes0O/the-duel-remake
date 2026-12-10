@@ -78,6 +78,22 @@ after 04:00 waits for the next night's check.
 2. CAREER-GRANT-REMOVE waits for one fact: has the game shown Spikey Ferns "notoriety rank 9, and 20,000 scrap
    added"?
 
+## Codex's lines from 10 December 2026
+
+Codex has quota again from 10 December. Each line is one continuing Codex session, model Sol, that works through its
+cards in order, on `codex/<CARD>` branches, and hands each back for integration:
+
+| Codex line | Cards, in order |
+| --- | --- |
+| Radio trade | `RADIO-WANTS`, `RADIO-CALLS`, `RADIO-CALLS-PLACES`, `RADIO-GOODWILL`, `RADIO-FORGE-UPGRADES`, `RADIO-ARCADE-TREAT` |
+| Radio marks | after `RADIO-CALLS` merges: `RADIO-LOOKOUT`, `RADIO-RIM`, `RADIO-WATCH-LINE`, `RADIO-OUTPOST-MAST`, `RADIO-MARKS-TROUBLE` |
+| Show Night challenge | after the insane-mode batch frees the Bowl's locks: `SHOW-NIGHT-CHALLENGE-BOUT`, `-CANNON`, `-WAGON`, `-HOME`, `-RADIO` |
+| People photographs (Astra) | `PEOPLE-PHOTOS-REST` |
+
+The radio's fight cards stay with the Claude cloud line (`RADIO-HOME-KEEPERS`, `RADIO-RAID-MATCHES-DEFENCE`,
+`RADIO-HOME-TIMBER`), and the arcade's with the arcade line. A card that only adds saved fields with defaults takes no
+`save-shape` lock (`docs/FACTORY.md`).
+
 ## Kyle's order of 8 December 2026
 
 Kyle, 8 December 2026, after the Everburn and the older strands were dropped: the game keeps a balance of freedom and
@@ -100,26 +116,83 @@ merging, so that Claude does not hold up the work. Fixed job lists, and items ma
 built now, except the cards that rest on a recipe still being refined, which wait for it: the car cards wait for
 `CAR-RECIPE` (the Skyline, the Wasteland paints, the art pages) and the course cards for `WHEEL-COURSES` (Eifel Crown,
 Kogane Pass). Show Night round 3 is built now as insane mode. Each line is one session that works through its cards in
-order and hands each one back on its own branch, with `Status: ready to merge` at the top of its change note. Ground and
-walks and Rain run in the cloud on `cloud/<CARD>`; the others run on the laptop on `lane/<CARD>`:
+order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `cloud/<CARD>` in the cloud), with
+`Status: ready to merge` at the top of its change note:
 
-| Line | Cards, in order |
-| --- | --- |
-| Insane mode | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
-| Clear-out (Codex's cards until Friday) | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
-| Town parts | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
-| Ground and walks | `WASH-SAND-SEEN-ALWAYS`, `RATCHET-WALKS-LEFT` |
-| Rain | `FAR-RAIN`, round 2 |
-| Tools and saves | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+| Line | Where | Cards, in order |
+| --- | --- | --- |
+| Insane mode | laptop | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
+| Clear-out (Codex's cards until Friday) | laptop | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
+| Town parts | laptop | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
+| Tools and saves | laptop | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
+| People's motion | laptop | `NIGHT-2-OUTLINES-RECUT` first (`test-walk-solids` fails on integration until it merges), `CREW-BOOT-SOLES`, `PEOPLE-MOTION-HOME-SHEET`, `PEOPLE-CARRY-VALVE-LAMP` |
+| Car recipe | laptop | `CAR-RECIPE`, round by round |
+| First cut play | laptop | `FIRST-CUT-PLAY` |
+| Ground and walks | cloud | `WASH-SAND-SEEN-ALWAYS` (round 2, from Claude's answers), `RATCHET-WALKS-LEFT` |
+| Wheel courses | cloud | `WHEEL-COURSES`, round 3 (the far land) |
+| Ratchet looks | cloud | `WALL-DRESS-LOOK`, `WALL-ASKS-LOOK` |
+| Show Night challenge | cloud | `SHOW-NIGHT-CHALLENGE`: the design, then its build cards in backlog |
+| The Far Side | cloud | `FAR-REGION` |
 
-The people's motion cards (`CREW-BOOT-SOLES`, `NIGHT-2-OUTLINES-RECUT`, `PEOPLE-MOTION-HOME-SHEET`,
-`PEOPLE-CARRY-VALVE-LAMP`) need laptop pictures and start on the laptop when a helper there finishes.
+Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
+
+**Overnight, 8 to 10 December 2026 (Kyle, 8 December, evening).** Kyle asked to build as much as possible until the
+quota resets on Thursday at 10 p.m. Kyle skipped the 4 a.m. full check on 9 and 10 December to build
+instead; its next run is Friday 11 December at 4 a.m., and whether that one runs is Kyle's call. The laptop runs two heavy jobs at a time and has under 20 GB of disk
+free, so no new laptop line starts: new lines run in the cloud, which runs its own checks.
+
+The staff (director, integrator, look judge, watcher and session keeper), their sheets and their models are listed
+in `docs/roles/README.md`. The lines in the table above are contractors.
+
+**Models and effort (Kyle, 8 December 2026, night: "if extra effort isn't required, let's tone it down. if sonnet 5.5
+can do the work, then it should.").** Sonnet 5.5 builds, merges and plays: integration, the clear-out, tools and
+saves and town parts at medium effort; insane mode (it changes the save) and the first-cut play at high. Opus keeps
+only the car recipe, at high, because the cars are judged against photographs and the recipe itself is being worked
+out. The alarm clock runs on Haiku and the session review on Sonnet. A new line or helper starts on Sonnet at medium,
+and goes higher only when its card changes a save, scrap or pay, or is graphics judged at 95 per cent as seen. Cloud
+sessions keep the model they started with; a new cloud line starts on Sonnet unless its card is design or graphics.
+
+A laptop line that has to wait for a free heavy-job slot ends its turn, and the alarm clock wakes it within 30
+minutes to count again. When a card waits on something outside its line, the director sets `waiting_on` on the board,
+and the alarm clock leaves that line alone.
+
+**Waiting for Kyle:** trying the arcade cabinet and Skylark Downs once Claude has played them; playing the five nights
+(above); whether his phone's Command Center companion may show the factory panel (`FACTORY-STATUS-FEED`); and, at the
+first weekly review, which game specifics in Claude's notes become written rules.
 
 **Integration.** One laptop session merges every lane's hand-back. It fetches the `cloud/*`, `codex/*` and helper
 branches, reads each diff (damaged encoding, stray files, a test made weaker), and runs the card's own suites, the four
 guards, the laptop-only checks and the build on the result with current integration merged in. Then it merges,
-publishes and closes the card. A look or a play verdict goes to Claude, and a fault goes back to the lane that made it.
+publishes and closes the card. A look verdict comes from the look judge and a play verdict from the director; a fault goes back to the lane that
+made it.
 Claude directs: the order, the designs, the verdicts and Kyle's questions.
+
+**Questions from a line.** A line never waits on a question. A cloud line writes it to
+`docs/board/questions/<CARD>.md` on its own branch (what needs deciding, the choices, the one it picked), pushes at
+once and carries on with its pick. A laptop line may message the director instead. A line stops the card
+(`Status: stopped` and why) only when the question touches saves, scrap or pay, or only Kyle can settle it. The watcher
+sends each new questions file to the director. Claude answers in the card's own file on `integration/wasteland`, under "Claude answers" with the date, and
+messages the line too, because a cloud session that has gone idle reads nothing more until a message reaches it. The
+line then merges `origin/integration/wasteland`, follows the answer, and removes its questions file in its next
+commit. A question only Kyle can settle, Claude puts to Kyle.
+
+## Five Cold Nights by 25 December (director, 9 December 2026)
+
+The five nights are Gratian's Christmas present (Kyle, 9 December 2026): Kyle tries them, Gratian does not play them
+before Christmas. Every story switch stays `dev` (Preview only) in the live game until Kyle gives the word to switch
+them on for Christmas, so the code can ship to the live game first with the switches off.
+
+| Step | What | When |
+| --- | --- | --- |
+| 1 | Night 5's last cards: `NIGHT-5-COLD-ENDING` (one short look round), `NIGHT-5-ROADS`, `NIGHT-5-SCREENS`, `NIGHT-5-BUGGY-LOOK` | by 11 December |
+| 2 | Day 4's last cards: `DAY-4-SHIPS`, then `DAY-4-SCREENS` (both hold `story-day-4`) | by 11 December |
+| 3 | `FIRST-CUT-PLAY` plays Day 4 and Night 5 by hand on the merged result, and mends what it finds | 11 to 12 December |
+| 4 | Kyle plays the five nights in Preview | about 12 December |
+| 5 | Mends from Kyle's play; release with the story switches off in the live game | 14 to 16 December |
+| 6 | Kyle's word: switch the story on for Christmas | before 25 December |
+
+Risk: several hundred changes have gone unreleased since 7 December, so the release in step 5 checks every area the
+batches touched, and starts early enough to leave a week of margin.
 
 ## Story nights first (Kyle, 5 December 2026)
 
@@ -131,7 +204,7 @@ So the remaining chapters of Five Cold Nights come before every other line of wo
 are nine cards in three lines (the table below, and section 17 of `docs/story/five-cold-nights.md`). When the Codex
 director has a free session, a card of these lines is taken before any other ready card. `NIGHTS-GROUNDWORK` starts
 now, and both story lines open from its merge. Each chapter stays behind its own switch until Claude has played it by
-hand; Kyle's and Gratian's play of Nights 1 and 2 still comes, and what it finds is mended in these chapters too.
+hand; Kyle's play of the five nights still comes, and what it finds is mended in these chapters too.
 
 Day 3's road under the mesa does not wait for the Dig (Kyle, 5 December 2026: "if they are actually independent, then
 remove the artificial gate"). The hold on the Dig above is on the Dig in the Scrapdome yard.

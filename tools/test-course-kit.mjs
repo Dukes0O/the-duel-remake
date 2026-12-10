@@ -179,6 +179,8 @@ test('adding only one course and its own reference/replay/signature files regist
   }
   try {
     await cp(join(root, 'src'), join(fixtureRoot, 'src'), {recursive: true});
+    // The game's code also reads the arcade cabinet's own folder.
+    await cp(join(root, 'arcade'), join(fixtureRoot, 'arcade'), {recursive: true});
     await cp(join(root, 'package.json'), join(fixtureRoot, 'package.json'));
     await cp(join(root, 'tools/replays'), join(fixtureRoot, 'tools/replays'), {recursive: true});
     await cp(join(root, 'tools/fixtures/world-signatures'), join(fixtureRoot, 'tools/fixtures/world-signatures'), {recursive: true});

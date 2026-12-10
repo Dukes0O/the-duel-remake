@@ -46,6 +46,10 @@ const expectedMisses = [
     'fixture/lead/6 fixture/pin/6'],
   ['49.5,44',
     'fixture/rockets'],
+  // Dunk's chair stands on his post (RATCHET-WALKS-OUTLINES). He, or the guard who keeps the post, is talked to from
+  // beside it, and the armoury guard's place is used from beside it.
+  ['55,38.7',
+    'person/dunk/armoury person/ratchet-relief-guard/armoury place/guard-armoury'],
   ['65,30.7',
     'fixture/panels'],
   ['138,71',

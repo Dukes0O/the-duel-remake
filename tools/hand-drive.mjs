@@ -127,8 +127,10 @@ if (command === 'start') {
   const mouse = type => browser.send('Input.dispatchMouseEvent', {type, x: 900, y: 520, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1});
   // In the Dig (a machine yard, not a race) there is no race to pause: `window.__theDig` runs on its own.
   const running = on => browser.evaluate(`(() => { const a = window.__qaApp; if (!a || window.__theDig?.host?.isConnected) return; if (a.duel.state.paused === ${on}) a.togglePause(); })()`);
+  // The whole view, without a clip: on 8 December 2026 a clipped, scaled capture kept returning an old frame on a laptop
+  // screen scaled to 150 per cent, and hid a pause screen and the map for minutes (FIRST-CUT-PLAY).
   const shot = async name => {
-    const {data} = await browser.send('Page.captureScreenshot', {format: 'jpeg', quality: 60, clip: {x: 0, y: 0, width: 1282, height: 716, scale: .5}});
+    const {data} = await browser.send('Page.captureScreenshot', {format: 'jpeg', quality: 55});
     await writeFile(join(here, `${name}.jpg`), Buffer.from(data, 'base64'));
   };
   for (const step of steps) {
@@ -140,7 +142,8 @@ if (command === 'start') {
       // The pause screen lies over the view for a moment after the game goes on, and a press on it does not reach the game.
       const twice = codes.indexOf('Mouse2');
       if (twice >= 0) codes[twice] = 'Mouse';
-      if (codes.includes('Mouse')) await sleep(350);
+      // A key needs the same wait: a talk's number key pressed at once reached the pause screen and chose nothing (8 December 2026).
+      if (codes.length) await sleep(350);
       if (twice >= 0) { await mouse('mousePressed'); await sleep(80); await mouse('mouseReleased'); await sleep(400); }
       for (const code of codes) await (code === 'Mouse' ? mouse('mousePressed') : key('rawKeyDown', code));
       await sleep(ms);

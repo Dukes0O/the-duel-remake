@@ -1,5 +1,5 @@
 // BOWL-SOUND: every other Show Night cue, cut and layered from CC0 Freesound recordings kept in the library outside
-// the repository (docs/board/cards/BOWL-SOUND.md). The crush set has its own script (build-bowl-crush.mjs), whose
+// the repository; each cue is a recipe in tools/audio/catalog.json. The crush set has its own script (build-bowl-crush.mjs), whose
 // renderer this one shares.
 //   node tools/audio/build-bowl-sound.mjs              rebuild every take and its catalog rows
 //   node tools/audio/build-bowl-sound.mjs --sheet DIR  render a listening sheet beside the car-to-car crash
@@ -138,6 +138,44 @@ export const BOWL_SOUND_RECIPES = Object.freeze(Object.fromEntries([
   one('bowl.purse', -21, [cut(485718, .4, 2), cut(202531, .9, 1.3, {gain: .6, at: .3})]),
   one('bowl.turn.up', -22, [cut(457922, 0, 2)]),
   one('bowl.turn.winner', -18, [cut(859009, .5, 3.5, {fadein: .1}), cut(611113, 0, 1.5, {gain: .6})]),
+  // BOWL-TOW (insane mode): a lighter hook than the Scrapasaurus's, and the scrape of what is dragged.
+  one('bowl.tow.fire', -18, [cut(521493, 0, .7, {rate: 1.3, highpass: 300}), cut(453961, .5, .9, {gain: .8, at: .06})]),
+  one('bowl.tow.bite', -18, [cut(457454, 0, .29, {rate: .6}), cut(741351, .15, .8, {gain: .8, at: .03})]),
+  one('bowl.tow.drag', -22, [cut(337830, 2, 1.9, {rate: .8, lowpass: 3500, fadein: .15})]),
+  one('bowl.tow.snap', -17, [cut(151624, 0, .5, {rate: 1.2}), cut(556714, 4.5, .9, {rate: 1.3, gain: .8, at: .05})]),
+  one('bowl.tow.letgo', -22.5, [cut(457455, 0, .5, {rate: .7}), cut(453961, 1.8, .7, {gain: .7, at: .08})]),
+  one('bowl.tow.bonus', -20, [cut(485718, .4, 1.4, {rate: 1.15}), cut(611113, 0, 1.4, {gain: .7, at: .25})]),
+  one('bowl.crowd.delivered', -18, [cut(730129, 1.2, 1.6, {fadein: .05}), cut(267248, .6, 2.6, {gain: .9, at: .7, fadein: .2})]),
+  // BOWL-MISSILE: the seek is one low beep, the lock three quick high ones, so they are told apart with eyes shut.
+  one('bowl.missile.sight', -22, [cut(683807, 0, .8, {rate: 1.2}), cut(844616, 0, .14, {gain: .8, at: .55})]),
+  one('bowl.missile.seek', -24, [cut(747200, 0, .16, {rate: .85, lowpass: 3000}),
+    cut(747200, 0, .16, {rate: .85, lowpass: 1500, gain: .12, at: .3})]),
+  one('bowl.missile.lock', -20, [cut(747200, 0, .14, {rate: 1.7}), cut(747200, 0, .14, {rate: 1.7, at: .15}),
+    cut(747200, 0, .3, {rate: 1.7, at: .3})]),
+  one('bowl.missile.fire', -15, [cut(854473, 0, 1.8), cut(521493, 0, .8, {lowpass: 700, gain: .5})]),
+  one('bowl.missile.fly', -20, [cut(855733, 0, .45, {rate: .5, fadein: .05}), cut(854476, .8, 1.6, {lowpass: 5000, gain: .7})]),
+  one('bowl.missile.hit', -14.5, [cut(523089, 0, 1.2), cut(397691, 0, 2, {lowpass: 400, gain: .6}), cut(859154, 0, 1.2, {gain: .5, at: .08})]),
+  one('bowl.missile.miss', -17, [cut(504626, .05, 1.4, {rate: .7}), cut(523089, .1, 1.1, {rate: .8, lowpass: 1400, gain: .8})]),
+  one('bowl.missile.loaded', -23, [cut(453961, 0, .5), cut(389705, 0, .4, {gain: .9, at: .35})]),
+  // BOWL-REPLAY: a tape winding back, and the shutter that ends it.
+  one('bowl.replay.start', -22, [cut(829013, 0, .9, {rate: 2.2, highpass: 900}), cut(579876, 0, .3, {gain: .8})]),
+  one('bowl.replay.end', -23, [cut(579876, 0, .3), cut(485242, 0, .8, {gain: .7, at: .06})]),
+  // BOWL-FIREWORKS: a shell's bang with its crackle behind it, and the crowd once.
+  one('bowl.firework.burst', -18, [cut(523089, 0, 1.2, {rate: 1.35, highpass: 160}),
+    cut(868895, .5, 1.3, {highpass: 2200, gain: 1.4, at: .18})]),
+  one('bowl.firework.crowd', -19, [cut(875590, .5, 3.4, {fadein: .15}), cut(267246, 1, 3, {gain: .8, at: .2, fadein: .2})]),
+  // BOWL-REX-3: the eye beam and the bombs.
+  one('bowl.rex.eyes.aim', -19, [cut(881280, 0, 1.6, {rate: 1.25, fadein: .3})]),
+  one('bowl.rex.eyes.lock', -18, [cut(747200, 0, .22, {rate: .6}), cut(747200, 0, .22, {rate: .6, at: .32})]),
+  one('bowl.rex.beam', -16, [cut(881279, 0, .9, {rate: .8}), cut(398274, .2, 1.8, {gain: .8, at: .05})]),
+  one('bowl.rex.beam.over', -21, [cut(764101, .4, 2, {fadein: .05})]),
+  one('bowl.rex.bomb.hatch', -18, [cut(682775, .3, 1.2, {rate: 1.2}), cut(514980, 0, 1.2, {gain: .5, at: .25})]),
+  one('bowl.rex.bomb.launch', -17, [cut(870741, 0, 1.1, {rate: 1.2, lowpass: 2500})]),
+  one('bowl.rex.bomb.whistle', -20, [cut(855733, 0, .45, {rate: .45, highpass: 600, fadein: .1})]),
+  one('bowl.rex.bomb.land', -18, [cut(406557, 0, 1.1, {rate: .75})]),
+  one('bowl.rex.bomb.tick', -23, [cut(844616, 0, .14, {rate: .65}), cut(844616, 0, .14, {rate: .5, gain: .12, at: .28})]),
+  one('bowl.rex.bomb.burst', -15, [cut(397691, 0, 2.4, {rate: .9}), cut(703248, 0, 1.2, {gain: .6, at: .1})]),
+  one('bowl.rex.stagger', -17, [cut(132874, 0, 1.3, {rate: .7, lowpass: 3000}), cut(504626, .05, 1.4, {rate: .8, gain: .7, at: .45})]),
 ]));
 export const BOWL_SOUND_FILES = Object.freeze(Object.fromEntries(Object.entries(BOWL_SOUND_RECIPES)
   .map(([cue, takes]) => [cue, takes.map(spec => spec.file)])));

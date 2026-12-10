@@ -40,7 +40,7 @@ export const CAREER_KEYS = Object.freeze([
 const JSON_KEYS = new Set([PROFILE_KEY, PLAYERS_KEY, LEADERBOARD_KEY, GHOST_KEY, LEGACY_SHARED_BEST_KEY]);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const has = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
-const careerStringify = value => JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? { $townBigInt: String(item) } : item, 2);
+export const careerStringify = value => JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? { $townBigInt: String(item) } : item, 2);
 const careerParse = text => JSON.parse(text, (_key, item) => item && typeof item === 'object' && Object.keys(item).length === 1 && typeof item.$townBigInt === 'string' ? BigInt(item.$townBigInt) : item);
 function sameEntries(left, right) {
   const keys = Object.keys(left);
@@ -240,19 +240,39 @@ export async function createCompleteCareerExport(storage, store=createIndexedDbB
   if(townRecords.some((record,index)=>!record||record.id!==townIds[index]))throw new Error('A saved town could not be read. No partial export was made.');
   return careerStringify({format:CAREER_FORMAT,version:2,exportedAt:now().toISOString(),entries,archives,townRecords});
 }
+// The records of these towns as the game would open them: an unfinished load is settled first, and a damaged record
+// gives way to the last good copy. Call it only under the town save lock. A town with nothing saved is undefined.
+export async function openedTownRecords(townStore, ids) {
+  const records = [];
+  for (const id of ids) {
+    const {town} = await townStore.load(id);
+    const [record] = await townStore.towns([id]);
+    records.push(town ? {...(record ?? {id, mayors: town.mayors}), town} : record);
+  }
+  return records;
+}
 // Adds the saved towns to a career export that was built without them, as the laptop copy is.
 export async function addTownRecords(text, storage, townStore) {
   const archive = careerParse(text);
   if (!has(archive.entries, TOWN_POINTER_KEY)) return text;
   const towns = await townApi(townStore);
-  const ids = towns.readTownPointer(storage);
-  const records = await towns.store.towns(ids);
-  if (records.some((record, index) => !record || record.id !== ids[index])) {
-    throw new Error('A saved town could not be read. No partial export was made.');
-  }
-  return careerStringify({ ...archive, townRecords: records });
+  // The same lock a career load holds, so a half-written load is never read, or settled as if it had failed.
+  const {withTownSaveLock: whileNoTownIsWritten} = await import('./town/town-store.js');
+  return whileNoTownIsWritten(async () => {
+    if (storage.getItem(TOWN_POINTER_KEY) !== archive.entries[TOWN_POINTER_KEY]) {
+      throw new Error('The career changed during export. Retry.');
+    }
+    const ids = towns.readTownPointer(storage);
+    const records = await openedTownRecords(towns.store, ids);
+    // A record that no career load would accept must never go into a file, or it would become the newest laptop copy.
+    if (records.some((record, index) => record?.id !== ids[index] || record.town?.id !== ids[index] ||
+      !Array.isArray(record.town.mayors))) {
+      throw new Error('A saved town could not be read. No partial export was made.');
+    }
+    return careerStringify({ ...archive, townRecords: records });
+  });
 }
-export function parseCareerExport(text) {
+export function parseCareerExport(text, { allowUnheldTowns = false } = {}) {
   let archive;
   try { archive = careerParse(text); } catch { throw new Error('This is not a valid JSON career file.'); }
   if (!isObject(archive) || archive.format !== CAREER_FORMAT || ![1,2].includes(archive.version) ||
@@ -281,8 +301,13 @@ export function parseCareerExport(text) {
       throw new Error('The complete career contains duplicate or discarded archive records.');
     }
   }
+  // A file a player chooses to import, made before towns were saved, names towns it does not hold. It loads without
+  // them, and the towns already in the game stay as they are. A laptop copy is never accepted this way: a copy that
+  // names a town it does not hold is a partial copy.
   if(has(archive.entries,TOWN_POINTER_KEY)&&archive.townRecords===undefined){
-    throw new Error('This career file omits its saved towns.');
+    if(!allowUnheldTowns)throw new Error('This career file omits its saved towns.');
+    const {[TOWN_POINTER_KEY]:_unheld,...kept}=archive.entries;
+    archive={...archive,entries:kept};
   }
   if (archive.townRecords !== undefined && (!Array.isArray(archive.townRecords) ||
     archive.townRecords.some(record => record?.id !== record?.town?.id || !Array.isArray(record?.town?.mayors)))) {
@@ -434,7 +459,7 @@ function applyEntries(storage, entries) {
   if (!sameEntries(captureCareer(storage), entries)) throw new Error('Career storage verification failed.');
 }
 async function importCareerUnlocked(text, { storage, backupStore = createIndexedDbBackupStore(), townStore } = {}) {
-  const archive = parseCareerExport(text), source = storageOrThrow(storage), prior = captureCareer(source);
+  const archive = parseCareerExport(text, { allowUnheldTowns: true }), source = storageOrThrow(storage), prior = captureCareer(source);
   const backup = await backupCareer(source, backupStore, 'before-import');
   if (!sameEntries(captureCareer(source), prior)) {
     throw new Error('The current career changed while its backup was being made. Retry the import.');
@@ -443,6 +468,11 @@ async function importCareerUnlocked(text, { storage, backupStore = createIndexed
   try {
     const entries={...archive.entries};
     delete entries[LEGACY_SHARED_BEST_KEY];
+    // A file with no town leaves the towns the career names now as they are.
+    if(!archive.townRecords?.length){
+      const named=source.getItem(TOWN_POINTER_KEY);
+      if(named!==null)entries[TOWN_POINTER_KEY]=named;
+    }
     let restoreId;
     let importedArchives=null;
     if(archive.version===2){

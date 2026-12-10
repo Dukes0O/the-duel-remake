@@ -5,9 +5,9 @@
 // town (`town.missions.settled`), so a result handed over twice (a retry of the save, a second press, a replayed event) changes
 // the town once. The field is made the first time a result is settled, so a town saved before this card loads exactly as it
 // was and is given nothing it did not have. Mission pay still goes to the wallet through the arena's own settlement.
-import {goodDefinition, storeGood, stockpileAt} from './town-goods.js';
-import {answerReport} from './town-reports.js';
-import {stepTown} from './town-sim.js';
+import {goodDefinition, storeGood, stockpileAt} from '../machines/work/town-goods.js';
+import {answerReport} from '../machines/work/town-reports.js';
+import {stepTown} from '../machines/work/town-sim.js';
 import {townJobRow, TOWN_CHAPTER_JOBS} from './content/jobs.js';
 import {OUTPOST_CHAPTERS} from './content/neighbours.js';
 import {changeTownNeighbourStanding, setTownOutpostProtection} from './town-outposts.js';

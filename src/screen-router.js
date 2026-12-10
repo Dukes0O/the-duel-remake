@@ -84,7 +84,7 @@ import {DRIVERS, getEquippedDriverId} from './drivers.js';
 import {driverMenuMarkup} from './driver-ui.js';
 import {isCourseUnlocked,courseUnlockRequirement} from './course-access.js';
 import {parseCareerExport} from './career-backup.js';
-import {importBudgetCareer} from './career-budget.js';
+import {importBudgetCareer, latestImportBackup, restoreImportBackup} from './career-budget.js';
 
 const modalControls = 'button, select, input, summary, a[href], .story-replay-comparison';
 const modalRows = 'article, li, tr, label, [role="row"]';
@@ -166,7 +166,7 @@ const jumpHeightReadout = createJumpHeightReadout();
 const arrow = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>';
 const sound = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>';
 const choices = app.getRaceChoices();
-let uiDisposed=false,lastScreen, garageOpen = false, armoryOpen = false, garageCar = choices.car, armoryCar = choices.car, garageMessage = '', playersOpen=false,playerMessage='',backupMessage='',leaderboardOpen=false;
+let uiDisposed=false,lastScreen, garageOpen = false, armoryOpen = false, garageCar = choices.car, armoryCar = choices.car, garageMessage = '', playersOpen=false,playerMessage='',backupMessage='',importBackup=null,leaderboardOpen=false;
 let journalOpen=false,coursesOpen=false,courseMessage='',yardPanel='home',arenaOpponents=3,arenaMode='last-car-rolling',arenaVenue='scrapdome';
 let cardArt=null;
 let lastModalScope, promptRevision = 0;
@@ -189,11 +189,15 @@ root.innerHTML = screenMarkup({choices, arrow, sound, escapeHTML,
   controlsSetup: app._switches?.().enabled('controls-setup') === true, earnedCars: app._switches?.().enabled('earned-cars') === true, frontDoor: frontDoorOn?{facts:currentDoorFacts()}:null, nextUp: nextUpOn?{facts:currentDoorFacts()}:null});
 const controlCoursesOn = app._switches?.().enabled('controls-setup') &&
   app._switches?.().enabled('control-courses');
-const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, controlCoursesOn ? {
-  controlCourses: CONTROL_COURSES,
-  startCourse: (id, pad) => app.startControlCourse(id, pad),
-  coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
-} : undefined) : null;
+const controllerSetup = app._switches?.().enabled('controls-setup') ? mountControllerSetup(root, {
+  // BOWL-TOW: the tow hook is a job only while insane mode's switch is on.
+  without: app._switches().enabled('bowl-insane') ? [] : ['car.tow-hook'],
+  ...(controlCoursesOn ? {
+    controlCourses: CONTROL_COURSES,
+    startCourse: (id, pad) => app.startControlCourse(id, pad),
+    coursesAvailable: () => app.duel.state.status === 'menu' && !app.labOpen,
+  } : {}),
+}) : null;
 const coursePrompt = controlCoursesOn ? root.ownerDocument.createElement('aside') : null;
 const coursePromptText = coursePrompt?.appendChild(root.ownerDocument.createElement('p'));
 if (coursePrompt) {
@@ -288,7 +292,7 @@ const time = seconds => { const t = Math.floor(Math.max(0, Number(seconds)||0)*1
 const menuScreen = createMenuScreen({app, choices, profile, credits, escapeHTML, text, ui, root, coursePreview, time, onFrontDoor:refreshFrontDoor, nextUpFacts:nextUpOn?currentDoorFacts:null, onRaceSetup:()=>refreshRaceSetup()});
 const {updateMenuCar, updateMenuScene, updatePlayers, refreshNextUp} = menuScreen;
 let labWasOpen=false;
-const playerScreen = createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage:()=>playerMessage, getBackupMessage:()=>backupMessage,navigation:!!menuNavigation});
+const playerScreen = createPlayerScreen({app, profile, escapeHTML, credits, getPlayerMessage:()=>playerMessage, getBackupMessage:()=>backupMessage, getImportBackup:()=>importBackup,navigation:!!menuNavigation});
 const leaderboardScreen = createLeaderboardScreen({app, boardFilter, escapeHTML, credits, time});
 const garageScreen = createGarageScreen({app, profile, credits, escapeHTML, getGarageCar:()=>garageCar, getGarageMessage:()=>garageMessage, arrow, action:(label,verb,primary)=>screenAction(label,verb,primary,arrow), clamp});
 const armoryScreen = createArmoryScreen({profile, credits, escapeHTML,
@@ -441,7 +445,7 @@ root.addEventListener('click',e => {
   if(button.dataset.challenge!=null){const stageIndex=Number(button.dataset.challenge);if(!isCourseUnlocked(profile(),stageIndex)){garageOpen=false;coursesOpen=true;courseMessage='Unlock the recommended course here, then select it.';lastScreen=null;renderState(app.duel.state);return;}choices.startStage=stageIndex;updateMenuScene();closeGarage();return;}
   if (button.dataset.garageCar) { garageCar = button.dataset.garageCar; app.menuCar = garageCar; garageMessage = ''; lastScreen = null; renderState(app.duel.state); return; }
   if(button.dataset.roofLook){const selected=app.selectRoofLook(garageCar,button.dataset.roofLook==='none'?null:button.dataset.roofLook);refreshGarage(selected.ok?'Roof look selected.':selected.reason);return;}
-  if(button.dataset.paint){const options={muddyHollowEnabled:true,yetiEnabled:app._switches().enabled('yeti'),labEnabled:app._switches().enabled('lab'),deepEnabled:app._switches().enabled('the-deep'),wastelandTownEnabled:app._switches().enabled('wasteland-town')},preset=paintPresetFor(profile(),garageCar,button.dataset.paint,options);if(!preset)return;const result=app.purchasePaint(garageCar,button.dataset.paint);refreshGarage(result.ok?`${preset.name} applied to ${CARS[garageCar].name}.${result.purchased?` Purchased for ${credits(result.cost)} ${preset.currency==='scrap'?'scrap':'credits'}.`:''}`:result.reason);return;}
+  if(button.dataset.paint){const options={muddyHollowEnabled:true,yetiEnabled:app._switches().enabled('yeti'),labEnabled:app._switches().enabled('lab'),deepEnabled:app._switches().enabled('the-deep'),wastelandPaintsEnabled:app._switches().enabled('wasteland-paints')},preset=paintPresetFor(profile(),garageCar,button.dataset.paint,options);if(!preset)return;const result=app.purchasePaint(garageCar,button.dataset.paint);refreshGarage(result.ok?`${preset.name} applied to ${CARS[garageCar].name}.${result.purchased?` Purchased for ${credits(result.cost)} ${preset.currency==='scrap'?'scrap':'credits'}.`:''}`:result.reason);return;}
   if(handleDriverAction(button,{app,refreshGarage,root,garageCar,credits}))return;
   if(handleGarageUpgrade(button,{app,garageCar,refreshGarage,profile,credits}))return;
   if(handleTuneAction(button,{app,garageCar,refreshGarage,root}))return; // LAB-TUNE-VIEW
@@ -518,6 +522,11 @@ root.addEventListener('click',e => {
         .catch(error=>{garageMessage='The machine yard could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);console.warn('THE DIG failed to open:',error?.message||error);});
       return;
     }
+    // FAR-REGION: the dev drive to the Far Side.
+    case 'yard-far-side':
+      if(!app.isYardHomeActive?.()||app._switches().enabled('far-side-open')!==true)return;
+      if(app.startFarSideVisit?.()){yardPanel='home';lastScreen=null;}
+      return;
     case 'yard-the-town': {
       if(!app.isYardHomeActive?.()||app._switches().enabled('wasteland-town')!==true)return;
       const onOpenError=error=>{garageMessage=error?.message||'The town could not open. Return to the yard and try again.';lastScreen=null;renderState(app.duel.state);};
@@ -607,18 +616,25 @@ root.addEventListener('click',e => {
     case 'courses':if(app.duel.state.status!=='menu')return;coursesOpen=true;garageOpen=playersOpen=leaderboardOpen=false;courseMessage='';lastScreen=null;break;
     case 'courses-close':coursesOpen=false;lastScreen=null;break;
     case 'unlock-next':app.returnToMenu();Object.assign(choices,app.getRaceChoices());updateMenuScene();coursesOpen=true;garageOpen=playersOpen=leaderboardOpen=false;courseMessage='Unlock the next course, then select it.';lastScreen=null;break;
-    case 'new-player':playersOpen=true;coursesOpen=leaderboardOpen=garageOpen=false;playerMessage=backupMessage='';lastScreen=null;renderState(app.duel.state);root.querySelector('#new-player-name')?.focus();return;
+    case 'new-player':playersOpen=true;coursesOpen=leaderboardOpen=garageOpen=false;playerMessage=backupMessage='';lastScreen=null;renderState(app.duel.state);root.querySelector('#new-player-name')?.focus();void refreshImportBackup();return;
     case 'player-name-preset':
       if (playersOpen && menuNavigation) root.querySelector('#new-player-name').value = button.dataset.namePreset;
       return;
     case 'player-close':playersOpen=false;lastScreen=null;break;
     case 'career-export':
       if(app.duel.state.status!=='menu'||!playersOpen)return;
-      void downloadCareer().then(()=>{backupMessage='Career file downloaded. Keep it somewhere safe.';lastScreen=null;renderState(app.duel.state);})
+      void downloadCareer().then(warning=>{backupMessage=warning||'Career file downloaded. Keep it somewhere safe.';lastScreen=null;renderState(app.duel.state);})
         .catch(error=>{backupMessage='Export failed: '+error.message;lastScreen=null;renderState(app.duel.state);});return;
     case 'career-import':
       if(app.duel.state.status!=='menu'||!playersOpen)return;
       root.querySelector('#career-import-file')?.click();return;
+    case 'career-restore':{
+      if(app.duel.state.status!=='menu'||!playersOpen||!importBackup)return;
+      const saved=importBackup;
+      if(!window.confirm('Put back the career saved on '+backupDate(saved.createdAt)+', just before the last import? The career you have now is saved first, so this can be undone.'))return;
+      void restoreImportBackup(saved.id,{storage:budgetStorage.storage,store:backupStore}).then(()=>window.location.reload())
+        .catch(error=>{backupMessage='Restore failed: '+error.message;lastScreen=null;renderState(app.duel.state);});return;
+    }
     case 'leaderboard':leaderboardOpen=true;coursesOpen=playersOpen=garageOpen=false;boardFilter.stage=choices.startStage;boardFilter.laps=choices.laps;boardFilter.driverId=getEquippedDriverId(profile());lastScreen=null;break;
     case 'leaderboard-close':leaderboardOpen=false;lastScreen=null;break;
     case 'armory': if(app.duel.state.status!=='menu')return;armoryOpen=true;armoryCar=choices.car;garageOpen=coursesOpen=playersOpen=leaderboardOpen=false;garageMessage='';lastScreen=null;break;
@@ -669,9 +685,9 @@ root.addEventListener('change',event=>{
     const file=event.target.files?.[0];if(!file||app.duel.state.status!=='menu'||!playersOpen)return;
     void (async()=>{
       try{
-        const content=await file.text(),archive=parseCareerExport(content);
+        const content=await file.text(),archive=parseCareerExport(content,{allowUnheldTowns:true});
         const count=archive.entries['the-duel-players-v2']?JSON.parse(archive.entries['the-duel-players-v2']).players.length:1;
-        if(!window.confirm('Replace every local player, record and setting with the '+count+' player career in '+file.name+'? The current save will be backed up first.'))return;
+        if(!window.confirm(archive.townRecords?.length?'Replace every local player, record, setting and town with the '+count+' player career in '+file.name+'? The current save will be backed up first.':'Replace every local player, record and setting with the '+count+' player career in '+file.name+'? The file holds no town, so the town you have now stays as it is. The current save will be backed up first.'))return;
         await importBudgetCareer(content,{storage:budgetStorage.storage,store:backupStore});
         window.location.reload();
       }catch(error){backupMessage='Import failed: '+error.message;lastScreen=null;renderState(app.duel.state);root.querySelector('[data-action="career-import"]')?.focus();}
@@ -680,6 +696,18 @@ root.addEventListener('change',event=>{
   }
   const key=event.target.dataset.boardFilter;if(!key)return;boardFilter[key]=key==='stage'?Number(event.target.value):event.target.value;lastScreen=null;renderState(app.duel.state);
 },{signal:domEvents.signal});
+// The date a backup was saved, in the player's own words, for the Players menu.
+function backupDate(iso){
+  const when=new Date(iso);
+  return Number.isNaN(when.getTime())?'an earlier day':when.toLocaleString(undefined,{dateStyle:'long',timeStyle:'short'});
+}
+// Finds the "before import" backup the Players menu offers, each time that menu opens.
+async function refreshImportBackup(){
+  const found=await latestImportBackup(backupStore,budgetStorage.storage).catch(()=>null);
+  if(found?.id===importBackup?.id&&found?.createdAt===importBackup?.createdAt)return;
+  importBackup=found?{...found}:null;
+  if(playersOpen&&app.duel.state.status==='menu'){lastScreen=null;renderState(app.duel.state);}
+}
 function renderState(s) {
   buildUpdates.syncState();
   const menuStrip = ui['menu-controls-strip'];
@@ -905,7 +933,8 @@ function activeMenu() {
   if (teamRoom.isOpen) return {root: root.querySelector('.team-room-layer')};
   const story = root.querySelector('.story-layer');
   if (story) return {root: story};
-  const map = app.worldMapOpen && root.querySelector('.world-hud-map:not([hidden])');
+  // DAY-3-SCREENS: a map beside a talk's choices leaves the menu to the talk.
+  const map = app.worldMapOpen && !app.worldMapBeside && root.querySelector('.world-hud-map:not([hidden])');
   if (map) return {root: map};
   const name = root.querySelector('.world-hud-name:not([hidden])');
   if (name?.checkVisibility()) return {root: name};

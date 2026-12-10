@@ -8,7 +8,7 @@ import { hillLocal, hillReach, hillHeight, runWeight, basinReach } from './circu
 import { makeRng } from './rng.js';
 import { renderedGroundHeight } from './rendered-ground.js';
 import {installPitLane, pitAt} from './pit-lane.js';
-import { KIT_FOOTPRINTS } from './kit-footprints.js';
+import { KIT_FOOTPRINTS, kitStandsClearOfRoad } from './kit-footprints.js';
 
 // Cars are slower than the course's top speed on tight corners; the racing line
 // is stored for a reference car and computer racers scale it to their own. A
@@ -247,9 +247,10 @@ function scatterScenery(course) {
     // stand on a jittered grid of `spacing` m inside `radius`, thinner and smaller toward a ragged edge. Trees may crowd
     // each other to `crowd` crown widths. A grove with fewer than `minGrove` trees is dropped, and a tree that would stand
     // against the sky as seen from the road beside it (no ground behind it rises above its top) is dropped too unless
-    // `lone` other trees stand within 14 m, so only groves, never single trees, reach the ridge lines.
+    // `lone` other trees stand within 14 m, so only groves, never single trees, reach the ridge lines. With `swell`, a
+    // grove starts only on far land that high (see below).
     function plantGroves() {
-      const { every, chance, radius: [rLeast, rMost], spacing: grid, crowd = 1.6, size = .3, lone = 5, minGrove = 6, rise = 0 } = band.groves;
+      const { every, chance, radius: [rLeast, rMost], spacing: grid, crowd = 1.6, size = .3, lone = 5, minGrove = 6, rise = 0, swell = 0 } = band.groves;
       const sky = band.groves.skyline ?? {}, seeAhead = sky.reach ?? 1100;
       const eyeHeight = sky.eye ?? 6, topHeight = sky.top ?? 6.5;
       const clearOf = (n, scale) => cleared(n.s, n.lateral, 2.5 * scale) || zones.length && ownClear(n.s, n.lateral, 2.5 * scale);
@@ -269,7 +270,11 @@ function scatterScenery(course) {
       for (const side of [-1, 1]) for (let base = 6; base < course.length - 6; base += every) {
         const s = base + random.float() * every, depth = from + (to - from) * random.float();
         if (random.float() > chance || random.float() < thin * (depth - from) / Math.max(1, to - from)) continue;
-        const centre = course.worldAt(s, side * (course.roadHalfWidthAt(s) + depth)), radius = random.range(rLeast, rMost);
+        const centre = course.worldAt(s, side * (course.roadHalfWidthAt(s) + depth));
+        // `swell` (a course with far land, circuit-hills.js): a grove starts only on a swell at least that high, so the
+        // clumps stand on the swells and their flanks, never in the hollows between.
+        if (swell > 0 && !(course.farLandAt?.(centre.x, centre.z) >= swell)) continue;
+        const radius = random.range(rLeast, rMost);
         const found = [];
         for (let u = -radius; u <= radius; u += grid) for (let v = -radius; v <= radius; v += grid) {
           const x = centre.x + u + (random.float() - .5) * grid * jitter, z = centre.z + v + (random.float() - .5) * grid * jitter;
@@ -357,6 +362,28 @@ function scatterScenery(course) {
   const shoreForest = course.def.scenery?.shoreForest;
   if (shoreForest) plantBand(shoreForest, makeRng(0x73686f ^ (course.def.stage + 1) * 0x2545f491), 'shore-forest',
     {zones: shoreForest.clear ?? [], drawnGround: true});
+  // Mature trees (`scenery.mature: { clear, trees: [{ s, lateral, scale, angle, clear, crown }] }`, WHEEL-COURSES rounds
+  // 4 and 5):
+  // trees a circuit places one by one, each at its own scale (a mature beech 15 to 25 m tall, or a small one in a
+  // hedge), on the drawn ground. A tree is planted only where it stands at least `clear` (its own, or the list's)
+  // beyond the edge of the road nearest it on the course being built:
+  // its place is read along the road, and on another road built from the same list (a reverse) it lands somewhere
+  // else. Planted last and with no random draw, so every other tree stands where it did and a circuit without them is
+  // as it was. A course whose beeches reach its far forest (`beech.farForest`) makes every one a beech at its own scale
+  // (vegetation.js); on any other course they are drawn as the far forest's firs.
+  const mature = course.def.scenery?.mature;
+  if (mature) mature.trees.forEach((row, index) => {
+    const p = course.worldAt(row.s, row.lateral), n = course.nearest(p.x, p.z);
+    if (Math.abs(n.lateral) - course.roadHalfWidthAt(n.s) < (row.clear ?? mature.clear)) return;
+    const tree = add(`mature-${index}`, 'tree', row.s, row.lateral, .23 * row.scale, .23 * row.scale, row.angle ?? 0, { scale: row.scale });
+    tree.y = renderedGroundHeight(course, tree); tree.farForest = true; tree.mature = true;
+    // `crown` (`low` or `high`): an old beech, drawn as one (vegetation.js `matureBeechCrown`) on a course of beeches.
+    if (row.crown !== undefined) {
+      if (row.crown !== 'low' && row.crown !== 'high') throw Error(`Mature tree ${index}: crown is low or high.`);
+      tree.crown = row.crown;
+    }
+    f.trees.push(tree);
+  });
   // `scenery.onDrawnGround` (KOGANE-PASS-C6): on steep switchbacks the ground drawn beside the road can lie tens of
   // metres above or below the course's own height formula, which left trees hanging in the air or buried and
   // boulders standing in the slope. A circuit that sets it plants every tree on the drawn ground and drops a
@@ -430,7 +457,7 @@ const THIN_PIECE = .8;
 function kitSolids(course) {
   const solids = [];
   (course.def.kitPlacements ?? []).forEach((piece, index) => {
-    if (!piece.solid) return;
+    if (!piece.solid || !kitStandsClearOfRoad(course, piece)) return;
     const foot = KIT_FOOTPRINTS[piece.id];
     if (!foot) throw new TrackScriptError(`Kit piece "${piece.id}" is marked solid but has no footprint in src/kit-footprints.js.`);
     const scale = Array.isArray(piece.scale) ? piece.scale : Array(3).fill(piece.scale ?? 1);

@@ -1,11 +1,12 @@
 import {townClearLine} from './foot-reach.js';
-import {townGateChainRequest} from './wall-town-bell-rule.js';
+import {TOWN_GATE_CHAIN, townGateChainRequest} from './wall-town-bell-rule.js';
+import {TOWN_GATE_GAP} from './content/wall-town-way-in.js';
 import {TOWN_ASK_WORDS} from './content/wall-town-asks.js';
 import {townAskBandTime, townDunkOnDuty} from './wall-town-asks-rule.js';
-import {stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
+import {KEPT_BUILDINGS, stepWallTownKept, townDressShelter} from './wall-town-kept-rule.js';
 import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS, LAST_SONG_SECONDS} from './content/wall-town-people.js';
 import {DUSK_START, DARK_START} from './day-rule.js';
-import {WALL_TOWN} from './content/wall-town.js';
+import {DUNK_LAMP, WALL_TOWN} from './content/wall-town.js';
 import {routinePose, followRoutine, createRoutineRouteStep} from './routine-rule.js';
 import {FOOT_GRADE} from '../scablands-movers.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
@@ -52,43 +53,174 @@ const around = (town, places, p) => {
   return places.filter(place => place.room ? place.id === room : place.within(p));
 };
 // Metres outside the door's wall (less than nought inside), and whether a walker there is in line with the gap.
+// A walker heading through a doorway is clear of it when his straight line to the point 3 m beyond it stays half a metre
+// inside both jambs where his shoulders pass them: a wall's end stops a walker as a square corner, as far out as his
+// shoulder reaches (about half a metre either side of the wall). Close to the doorway that is stricter than being in line
+// with it: half a metre off the middle, the back guard and worker 4 caught the Flat Tyre's street door jamb on their way
+// out, backed off until they were in line again and caught it again (RATCHET-WALKS-LEFT). A walker on a clear line stays
+// clear along it.
 const doorway = (door, p) => {
-  const dx = p.x - door.at.x, dz = p.z - door.at.z;
-  const out = dx * door.normal.x + dz * door.normal.z;
-  return {out, inLine: Math.abs(dx * door.normal.z - dz * door.normal.x) <= Math.max(.3, door.width / 2 - .3)};
+  const dx = p.x - door.at.x, dz = p.z - door.at.z, half = door.width / 2;
+  const out = dx * door.normal.x + dz * door.normal.z, across = Math.abs(dx * door.normal.z - dz * door.normal.x);
+  return {out, inLine: across <= Math.max(.3, half - .3),
+    clear: across <= Math.max(.3, Math.min(half - .3, (half - .5) * (3 + Math.abs(out)) / 3.5))};
 };
 const nearestDoor = (doors, cost) => doors.reduce((best, door) => cost(door) < cost(best) ? door : best);
 const aimAt = (point, target) => ({x: point.x, y: point.y, z: point.z, yaw: target.yaw,
   task: target.travelTask ?? 'walk', travelTask: target.travelTask});
 // Between the gate yard and the town a walker goes round the sunken Rats' Nest, past its drain pit and two lean-tos,
-// and over the drain by the back door: too far for one search. A walker going between the gate side and the town
-// follows these corners, the next one ahead each time; someone in the nest between follows them toward either
-// end. A walker on them keeps to the guards' round at the gate yard and passes east of the pit, clear of the
-// lean-tos.
-const GATE_WAY = [[-30, 29], [10.5, 29], [11, 18], [11.5, -4], [17, -6], [17, -15], [32, -16]];
+// and over the drain by the back door: too far for one search. A walker going between the gate side, the Nest and the
+// town follows these corners, the next one ahead each time. A walker on them keeps to the guards' round at the gate
+// yard and passes east of the pit, clear of the lean-tos. A walker makes for the next corner a metre before he reaches
+// one, so the turn at the back passage's west mouth stands a metre clear of the rock toe of its north wall, with a
+// corner between that toe and the lean-to: from a turn at (17, -15) a walker from the town clipped the toe and stepped
+// back and forth on the spot (RATCHET-WALKS-LEFT). The Nest's drawn clutter (its walking outlines, there while it is a
+// den) leaves one clear lane through it: down its west side at x 10.4 to z 9.5, east at z 7.75, south along its east side
+// by the bank, and west of the lean-to by the back passage. The corners follow that lane, and every straight line
+// between them, and from a metre short of each to the one after in either direction, is clear for a walker of 0.47 m
+// to each side: on the old corners, laid on the town's box solids, Lug, the guards and the traders met the clutter and
+// stood there or stepped down into the drain pit (RATCHET-WALKS-OUTLINES). Where the first line crosses the gate yard it
+// passes north of a low piece of the Nest's clutter at (-1.3, 29.2).
+const GATE_WAY = [[-30, 29], [10.5, 31.5], [10.4, 15], [10.4, 9.5], [11.75, 7.75], [16.75, 7.75], [18.4, 8], [18, 1.75],
+  [16.4, -1.25], [16.25, -4.5], [16.5, -12.5], [17, -16], [32, -16]];
+// The back passage, between its rock walls from x 17.5 to 30 with the back door's posts at x 24, is part of the way: a
+// walker counted in the town as soon as he passed x 20 turned for his place inside the passage and met the door's north
+// post (RATCHET-WALKS-OUTLINES).
 const townSide = (town, p) => {
   const x = p.x - town.origin.x, z = p.z - town.origin.z;
-  return x < 9 && z > 21 || x < -45 ? 'gate' : x > 20 || z < -20 ? 'town' : 'nest';
+  const passage = x > 17 && x < 30.5 && z > -19 && z < -13;
+  return x < 9 && z > 21 || x < -45 ? 'gate' : x > 20 && !passage || z < -20 ? 'town' : 'nest';
 };
+// A walker follows them only as far as the point on them nearest his place, then goes straight there, and one already
+// inside the Nest follows them too while he is on them: from the back passage, a straight line to Sump's shack crossed
+// the drain pit. A walker more than two metres beyond either end of the corners' line first makes for that end: the
+// next corner along from the town's end lay behind a rock toe for one coming from the far side of the town
+// (RATCHET-WALKS-LEFT).
 function gateWayAim(town, from, target) {
   const start = townSide(town, from), end = townSide(town, target);
-  if (start === end || end === 'nest') return null;
+  if (start === end && start !== 'nest') return null;
   const corners = GATE_WAY.map(([x, z]) => wallTownPostAt(town, x, z));
   const along = [0];
   for (let i = 1; i < corners.length; i++) along.push(along[i - 1] + near(corners[i - 1], corners[i]));
-  let at = 0, gap = near(from, corners[0]);
-  for (let i = 1; i < corners.length; i++) {
-    const a = corners[i - 1], b = corners[i], length = along[i] - along[i - 1];
-    const t = Math.max(0, Math.min(1, ((from.x - a.x) * (b.x - a.x) + (from.z - a.z) * (b.z - a.z)) / length ** 2));
-    const d = Math.hypot(from.x - a.x - (b.x - a.x) * t, from.z - a.z - (b.z - a.z) * t);
-    if (d < gap) [at, gap] = [along[i - 1] + length * t, d];
+  const place = p => {
+    let at = 0, gap = near(p, corners[0]), point = corners[0];
+    for (let i = 1; i < corners.length; i++) {
+      const a = corners[i - 1], b = corners[i], length = along[i] - along[i - 1];
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / length ** 2));
+      const d = Math.hypot(p.x - a.x - (b.x - a.x) * t, p.z - a.z - (b.z - a.z) * t);
+      if (d < gap) [at, gap, point] = [along[i - 1] + length * t, d,
+        {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t}];
+    }
+    return {at, gap, point};
+  };
+  const here = place(from), there = place(target);
+  if (start === end && here.gap > 2 || Math.abs(there.at - here.at) < 1) return null;
+  if (here.gap > 2 && (here.at < .01 || here.at > along.at(-1) - .01)) return aimAt(here.point, target);
+  const forward = there.at > here.at;
+  const ahead = forward ? along.findIndex(s => s > here.at + 1) : along.findLastIndex(s => s < here.at - 1);
+  const beyond = ahead < 0 || (forward ? along[ahead] > there.at : along[ahead] < there.at);
+  return aimAt(beyond ? there.point : corners[ahead], target);
+}
+
+// Ways between two levels, each from its foot to its head, with the ground each joins (RATCHET-WALKS-LEFT): Chain's
+// steps from the gate yard to his porch, and the stairs from the Stores yard to the ledge and the House of Doors. A
+// walker on one level bound for the other makes for the way's near end by the ordinary rule (through the Stores gate,
+// or round the Nest by its corners), then follows the way's corners, the next one ahead each time. Every corner of the
+// ledge stairs lies inside the boards: the landing's corner, one a metre up the upper flight, one on the flight's
+// middle line a metre below its head (the rock under the ledge overhangs the flight's north edge) and the last a metre
+// onto the ledge, whose edge runs straight on from the stair head. Chain's steps start from a corner on the yard
+// floor beside their foot, so that a walker coming down steps off them sideways: the gate lies back along their line.
+const STAIR_WAYS = [
+  {ramp: 'ratchet/chain-hut/door/steps', beside: [-13, 31.5],
+    raised: (x, z, rise) => rise > 1 && x > -37.5 && x < -14.5 && z > 22 && z < 37.6},
+  {points: [[98, 48, 0], [98, 56.5, 3.6], [98.6, 58, 3.6], [100.45, 58.31, 3.84], [117, 63.68, 7.76], [118.5, 65, 8]],
+    raised: (x, z, rise) => rise > .3 && x > 95 && x < 165 && z > 47 && z < 79},
+];
+const raisedOn = (town, way, p) => way.raised(p.x - town.origin.x, p.z - town.origin.z, (p.y ?? town.floor) - town.floor);
+function stairAim(town, from, target) {
+  for (const way of STAIR_WAYS) {
+    const ramp = way.ramp && town.ramps?.find(row => row.id === way.ramp);
+    if (way.ramp && !ramp) continue;
+    const corners = ramp ? [wallTownPostAt(town, ...way.beside), ramp.from, ramp.to]
+      : way.points.map(([x, z, rise]) => wallTownPostAt(town, x, z, rise));
+    const along = [0];
+    for (let i = 1; i < corners.length; i++) along.push(along[i - 1] + near(corners[i - 1], corners[i]));
+    let at = 0, gap = near(from, corners[0]), y = corners[0].y, leg = 1;
+    for (let i = 1; i < corners.length; i++) {
+      const a = corners[i - 1], b = corners[i], length = along[i] - along[i - 1];
+      const t = Math.max(0, Math.min(1, ((from.x - a.x) * (b.x - a.x) + (from.z - a.z) * (b.z - a.z)) / length ** 2));
+      const d = Math.hypot(from.x - a.x - (b.x - a.x) * t, from.z - a.z - (b.z - a.z) * t);
+      if (d < gap) [at, gap, y, leg] = [along[i - 1] + length * t, d, a.y + (b.y - a.y) * t, i];
+    }
+    // Someone standing on the way, or at the end he set off from, keeps to it until he is off at the other end, whatever
+    // level each end counts as. On the yard floor between the foot of Chain's steps and the corner beside them, that is
+    // within half a metre of the line: Chain, stepped off at the corner and pushed back by a guard coming the other way,
+    // stood a metre from the line, counted as on it, and turned back and forth between the corner and the gate
+    // (RATCHET-WALKS-OUTLINES).
+    const bound = raisedOn(town, way, target);
+    const on = gap <= (way.beside && leg === 1 ? .5 : 1) && Math.abs((from.y ?? y) - y) < .5 &&
+      (bound ? at < along.at(-1) - .5 : at > .5);
+    if (!on && raisedOn(town, way, from) === bound) continue;
+    if (!on) return aimAt(wallTownWayTo(town, from, bound ? corners[0] : corners.at(-1)), target);
+    // On a stair a walker turns at each corner itself, not a metre before it: the flights are narrow.
+    const ahead = bound ? along.findIndex(s => s > at + .4) : along.findLastIndex(s => s < at - .4);
+    return aimAt(corners[ahead < 0 ? (bound ? corners.length - 1 : 0) : ahead], target);
   }
-  const ahead = end === 'town' ? along.findIndex(s => s > at + 1) : along.findLastIndex(s => s < at - 1);
-  return ahead < 0 ? null : aimAt(corners[ahead], target);
+  return null;
+}
+
+// The children's plank road over the Rows, 3.6 m up: from their den east to the spine, along the spine and west over
+// the roofs of homes 6 to 10. A straight line from roof to roof crosses the gaps between homes, so a child on the
+// planks bound for a place on them steps onto the road, follows it and steps off beside his place (RATCHET-WALKS-LEFT).
+const PLANK_ROAD = {rise: 3.6, points: [[59, -40], [97, -40], [97, -28], [38, -28]]};
+const onPlanks = (town, p) => {
+  const x = p.x - town.origin.x, z = p.z - town.origin.z;
+  return Math.abs((p.y ?? town.floor) - town.floor - PLANK_ROAD.rise) < .5 && x > 30 && x < 100 && z > -45 && z < -24;
+};
+function plankAim(town, from, target) {
+  if (!onPlanks(town, from) || !onPlanks(town, target)) return null;
+  const corners = PLANK_ROAD.points.map(([x, z]) => wallTownPostAt(town, x, z, PLANK_ROAD.rise));
+  const along = [0];
+  for (let i = 1; i < corners.length; i++) along.push(along[i - 1] + near(corners[i - 1], corners[i]));
+  const place = p => {
+    let best = {at: 0, gap: near(p, corners[0]), point: corners[0]};
+    for (let i = 1; i < corners.length; i++) {
+      const a = corners[i - 1], b = corners[i], length = along[i] - along[i - 1];
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / length ** 2));
+      const point = {...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t};
+      if (near(p, point) < best.gap) best = {at: along[i - 1] + length * t, gap: near(p, point), point};
+    }
+    return best;
+  };
+  const here = place(from), there = place(target);
+  if (Math.abs(here.at - there.at) < 1) return target;
+  if (here.gap > .5) return aimAt(here.point, target);
+  const ahead = there.at > here.at ? along.findIndex(s => s > here.at + .4) : along.findLastIndex(s => s < here.at - .4);
+  const beyond = ahead < 0 || (there.at > here.at ? along[ahead] > there.at : along[ahead] < there.at);
+  return aimAt(beyond ? there.point : corners[ahead], target);
+}
+
+// By day the chain across the cutting leaves a gap a metre wide beside Chain's hut (TOWN_GATE_GAP). A walker whose way
+// crosses the chain's line goes through it: first to the mouth on his own side, in line with the gap, then on to a pace
+// and a half beyond the far side, and from there by the ordinary rule. Making straight for his stall, a trader from
+// outside met the chain a few metres short of the gap and stood against it all day (RATCHET-WALKS-OUTLINES).
+function gapAim(town, from, target) {
+  const {x, z, halfWidth} = TOWN_GATE_CHAIN;
+  const fx = from.x - town.origin.x, fz = from.z - town.origin.z, tx = target.x - town.origin.x;
+  if (fx < x === tx < x) return null;
+  const middle = z + halfWidth - TOWN_GATE_GAP / 2, side = fx < x ? -1 : 1;
+  const lined = Math.abs(fz - middle) < .15 && Math.abs(fx - x) < 1.6;
+  return aimAt(wallTownPostAt(town, x + (lined ? -side : side) * 1.5, middle), target);
 }
 
 export function wallTownWayTo(town, from, target) {
   if (!town?.ways || !town.rooms || !from || !target) return target;
+  const gap = gapAim(town, from, target);
+  if (gap) return gap;
+  const planks = plankAim(town, from, target);
+  if (planks) return planks;
+  const stairs = stairAim(town, from, target);
+  if (stairs) return stairs;
   const places = placesOf(town);
   const here = around(town, places, from), there = around(town, places, target);
   // Just out of a doorway, a walker carries on clear of the wall before turning.
@@ -97,18 +229,68 @@ export function wallTownWayTo(town, from, target) {
     const door = place.doors.find(d => (({out, inLine}) => inLine && out > -.2 && out < 1)(doorway(d, from)));
     if (door) return aimAt(door.outside, target);
   }
+  // Just in through a doorway, the same, unless his place is nearer the door than that: Lug, turning for his seat as soon
+  // as he was through the Flat Tyre's street door, caught its jamb (RATCHET-WALKS-LEFT).
+  for (const place of there) {
+    if (!here.includes(place)) continue;
+    const door = place.doors.find(d => (({out, inLine}) => inLine && out < .2 && out > -1)(doorway(d, from)) &&
+      doorway(d, target).out < -1);
+    if (door) return aimAt(door.inside, target);
+  }
   let shared = 0;
   while (shared < here.length && here[shared] === there[shared]) shared++;
   if (here.length > shared) {
     const door = nearestDoor(here.at(-1).doors, d => near(from, d.inside) + near(d.outside, target));
-    return aimAt(doorway(door, from).inLine ? door.outside : door.inside, target);
+    return aimAt(doorway(door, from).clear ? door.outside : door.inside, target);
   }
   const corner = gateWayAim(town, from, target);
   if (corner) return corner;
   if (there.length === shared) return target;
   const door = nearestDoor(there[shared].doors, d => near(from, d.outside) + near(d.inside, target));
-  const {out, inLine} = doorway(door, from);
-  return aimAt(inLine && out <= 3.4 ? door.inside : door.outside, target);
+  const {out, clear} = doorway(door, from);
+  return aimAt(clear && out <= 3.4 ? door.inside : door.outside, target);
+}
+
+// A kept building's door that a player opens without a key (townKeptWay) opens for a town person whose way goes through
+// it, while he is within reach of it, and shuts behind him. The counting house is Spanner's by day and Sump's from noon;
+// with its door shut as a new player finds it they could neither leave at dusk nor come back by day, and stood inside
+// it, or outside it, all through the part (RATCHET-WALKS-OUTLINES). The player's own record of the doors he opened
+// (kept.openings) is never changed by it. Returns the door's way id, or null.
+const DOOR_REACH = 3.5;
+const keptDoors = new WeakMap();
+export function townDoorHeld(town, position, aim) {
+  if (!town?.ways || !position || !aim) return null;
+  if (!keptDoors.has(town)) keptDoors.set(town, town.ways.filter(way => KEPT_BUILDINGS.includes(way.building.slice(8)) &&
+    way.kind === 'door' && way.side !== 'roof' && !/\/(iron|padlocked)-door$/.test(way.id)));
+  const at = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const way = keptDoors.get(town).find(way => (at(aim, way.inside) < .05 || at(aim, way.outside) < .05) &&
+    at(position, way.at) < DOOR_REACH && Math.abs(position.y - way.at.y) < 1.5);
+  return way?.id ?? null;
+}
+
+// Dunk's chair (WALL-ASKS-LOOK) stands at his post, facing north, and he sits in it by day and sleeps slumped in it in the
+// dark, so it never moves (RATCHET-WALKS-OUTLINES, round 2). Metres from the Nest's middle; heading 0 faces +z. The
+// drawing, the walking outlines and the car's solid all take its place from here.
+export const DUNK_CHAIR = Object.freeze({halfX: .31, halfZ: .25, z: -.01, height: 1.05});
+export function dunkChairPlace() {
+  const [x, z] = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine.day.at;
+  return {x, z: z - .033, heading: 0};
+}
+
+// The seat a sleeper sleeps in, if his sleeping post names one: Dunk sleeps in his chair, on the people drawing's stool
+// inside its seat, drawn slumped with his head dropped and his arms loose, not lying down like the rest of the open land.
+export const townSleepSeat = person =>
+  person.task === 'sleep' ? WALL_TOWN_PEOPLE.find(row => row.id === person.id)?.routine.dark.seat : undefined;
+
+// Dunk's chair and his lamp as a car meets them. People on foot meet both in the walking outlines instead
+// (installRatchetWalking). Every solid in town.solids is drawn as a box, so these two are sent here.
+export function townDunkPostRequest(town) {
+  const at = dunkChairPlace(), {halfX, halfZ, z, height} = DUNK_CHAIR;
+  const middle = {x: at.x - Math.sin(at.heading) * z, z: at.z + Math.cos(at.heading) * z};
+  const box = (id, x, z, heading, halfX, halfZ, height) => ({id, kind: 'post', shape: 'box', x: town.origin.x + x,
+    z: town.origin.z + z, heading, halfX, halfZ, base: town.floor, height, verticalClearance: true});
+  return {type: 'solids', id: 'ratchet/dunk-post', solids: [box('ratchet/dunk-chair', middle.x, middle.z, at.heading, halfX, halfZ, height),
+    box('ratchet/dunk-lamp', DUNK_LAMP.x, DUNK_LAMP.z, 0, DUNK_LAMP.half, DUNK_LAMP.half, DUNK_LAMP.height)]};
 }
 
 export const townBandPlaying = (part, darkSeconds = 0, extraSong = 0) => part === 'dusk' || part === 'dark' && darkSeconds < LAST_SONG_SECONDS + extraSong;
@@ -343,6 +525,8 @@ export function stepWallTownVisit(previous = {}, context, dt, routeStep = create
   const closed = !isDay(part) || noticed.state?.bell?.remaining > 0 || noticed.waitSeconds > 0 || waitSeconds > 0;
   if (closed !== previous.chainClosed) requests.push(townGateChainRequest(town, closed));
   state.chainClosed = closed;
+  if (!previous.dunkPost) requests.push(townDunkPostRequest(town));
+  state.dunkPost = true;
   const townRecord = noticed.choices.findLast(c => c.effects.some(e => e.type === 'wallTown'))?.effects.find(e => e.type === 'wallTown')?.record ?? world.open.wallTown;
   const trade = stepWallTownTrade(previous.trade, state, {...context,
     view: {...view, jobEvents: [...(view.jobEvents ?? []), ...(kept?.events ?? [])]},

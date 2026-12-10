@@ -60,8 +60,15 @@ function glowTexture() {
   return map;
 }
 
+// Three compiles every material again whenever the number of lights in view changes, and that stood the town raid still for
+// seconds each time a thief lifted an ember or the ember went away (DAY-4-RAID-STALLS). So the lights are a fixed set that
+// stays in the scene, at nothing, for as long as a raid is on, and only their strength and place change. The first three
+// carriers hold a light; a fourth carries the glow alone.
+export const EMBER_LIGHTS = 3;
+
 export function createEmberTheft({capacity = 6} = {}) {
   const group = new THREE.Group();
+  let raided = false;
   group.name = 'Embers carried off from the store';
   const tongs = tongsShape(), iron = new THREE.MeshStandardMaterial({color: 0x2b2522, roughness: .7, metalness: .5});
   const coalShape = new THREE.DodecahedronGeometry(.06, 0).scale(1, .8, .9);
@@ -76,10 +83,11 @@ export function createEmberTheft({capacity = 6} = {}) {
     const coal = new THREE.Mesh(coalShape, new THREE.MeshStandardMaterial({color: 0x3a1f14, emissive: 0xff5a12, emissiveIntensity: 1.6, roughness: 1, flatShading: true}));
     coal.name = 'Stolen ember';
     holder.add(coal);
-    const light = new THREE.PointLight(EMBER_THEFT.light.colour, 0, EMBER_THEFT.light.distance, EMBER_THEFT.light.decay);
-    light.name = 'Light of the stolen ember';
-    light.position.y = .12;
-    holder.add(light);
+    const light = index < EMBER_LIGHTS ? new THREE.PointLight(EMBER_THEFT.light.colour, 0, EMBER_THEFT.light.distance, EMBER_THEFT.light.decay) : null;
+    if (light) {
+      light.name = 'Light of the stolen ember';
+      group.add(light);
+    }
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({map, color: 0xff8a3c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false}));
     halo.name = 'Glow of the stolen ember';
     halo.scale.setScalar(1.1);
@@ -96,7 +104,10 @@ export function createEmberTheft({capacity = 6} = {}) {
     slot.holder.position.set(x, y, z);
     slot.holder.rotation.set(0, yaw, 0);
     const breath = .85 + .15 * Math.sin(seconds * 6.3 + slot.index) * Math.sin(seconds * 2.9 + slot.index * 2);
-    slot.light.intensity = EMBER_THEFT.light.intensity * breath * fade;
+    if (slot.light) {
+      slot.light.position.set(x, y + .12, z);
+      slot.light.intensity = EMBER_THEFT.light.intensity * breath * fade;
+    }
     slot.coal.material.emissiveIntensity = 1.6 * breath * Math.max(.3, fade);
     slot.halo.material.opacity = .75 * breath * fade;
     slot.sparks.visible = fade > .2;
@@ -105,7 +116,11 @@ export function createEmberTheft({capacity = 6} = {}) {
   return {
     group,
     // `carriers`: [{id, x, y, z, yaw}] for each man carrying an ember now; `seconds` the scene's clock.
-    update(carriers = [], seconds = 0) {
+    // `active`: whether a raid is on. The lights come into the scene with the first raid and stay at nothing after it: taking
+    // them out again would be one more change of the lights in view, which is the stall this set exists to avoid.
+    update(carriers = [], seconds = 0, active = true) {
+      raided ||= active || carriers.length > 0;
+      group.visible = raided;
       const now = new Set();
       for (const carrier of carriers.slice(0, capacity)) {
         let slot = slots.find(item => item.id === carrier.id) ?? slots.find(item => item.id === null) ?? slots.find(item => item.goneAt !== null);
@@ -120,11 +135,11 @@ export function createEmberTheft({capacity = 6} = {}) {
       }
       for (const slot of slots) {
         if (slot.id === null || now.has(slot.id)) continue;
-        if (!slot.last) { slot.id = null; slot.holder.visible = slot.sparks.visible = false; continue; }
+        if (!slot.last) { slot.id = null; slot.holder.visible = slot.sparks.visible = false; if (slot.light) slot.light.intensity = 0; continue; }
         // Gone over the wall: the light climbs over it and goes away beyond, fading.
         if (slot.goneAt === null) slot.goneAt = seconds;
         const t = seconds - slot.goneAt, fade = 1 - Math.min(1, t / away.seconds);
-        if (fade <= 0) { Object.assign(slot, {id: null, last: null, goneAt: null}); slot.holder.visible = slot.sparks.visible = false; continue; }
+        if (fade <= 0) { Object.assign(slot, {id: null, last: null, goneAt: null}); slot.holder.visible = slot.sparks.visible = false; if (slot.light) slot.light.intensity = 0; continue; }
         const {x, y, z, yaw} = slot.last, {run, lift} = overTheWall(t);
         place(slot, x + Math.sin(yaw) * run, y + lift, z + Math.cos(yaw) * run, yaw, fade * fade, seconds);
       }

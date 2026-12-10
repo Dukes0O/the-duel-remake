@@ -10,7 +10,7 @@ import {controlKey} from '../../../control-text.js';
 // and the gate's tap never runs dry but is slower and further. The result says plainly what was saved and what burnt down.
 //
 // Real numbers, and where they come from:
-// - The truck's tank and pump (src/town/content/work-vehicles.js): 3,000 L and 1,000 L a minute. A deck gun at that flow
+// - The truck's tank and pump (src/vehicles/content/work-vehicles.js): 3,000 L and 1,000 L a minute. A deck gun at that flow
 //   throws its water about 40 m; beyond 25 m the wind takes part of it.
 // - How much water a fire needs: the National Fire Academy's fire flow formula, used by fire services to plan an attack. A
 //   building fully alight needs its floor area in square feet divided by 3, in US gallons a minute: 13.6 L a minute for each

@@ -205,6 +205,8 @@ test('medal cars: hidden while off; labels, locked pages, rewards and racing any
   const scratch = await mkdtemp(join(root, '.qa-dist', 'earned-ui-test-'));
   try {
     await cp(join(root, 'src'), join(scratch, 'src'), {recursive: true});
+    // The game's code also reads the arcade cabinet's own folder.
+    await cp(join(root, 'arcade'), join(scratch, 'arcade'), {recursive: true});
     await cp(join(root, 'package.json'), join(scratch, 'package.json'));
     await mkdir(join(scratch, 'tools/blender'), {recursive: true});
     await cp(join(root, 'tools/blender/gunn-turret.json'), join(scratch, 'tools/blender/gunn-turret.json'));
