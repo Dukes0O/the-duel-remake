@@ -87,3 +87,17 @@ independent review with memory-only storage, and the contract in `docs/ARCADE.md
   - the medal count at a stage's end.
 - A scripted player clears stage 1 on a first go about half the time.
 - The four guards and the build pass.
+
+## Director's answers, 9 December 2026 (to `docs/board/questions/ARCADE-RAIDER-RUN.md` on `cloud/ARCADE-RAIDER-RUN`)
+
+1. **Where the cabinet stands:** as picked. Move Hold the Wall 15 cm south along the east wall, put Junk Giant at
+   (2.05, -0.25) facing north and Raider Run at (1.45, 0.55) facing east, and update the suites that pin them. Each
+   cabinet keeps its F-reach. A third enterable building is not needed now.
+2. **Stand-ins:** as picked. The rig is the Longhaul towing the convoy tanker, the gunship is the Kestrel in the guards'
+   paint, and Ratchet's gate is drawn in code from the wall's planks.
+3. **Bikes:** as picked, a code shape in the raiders' red, as in Hold the Wall.
+4. **The second car:** the stars and anything bought with them go to the saved profile that is playing, as picked. The
+   score board is separate: each car's score that earns a place is entered under its own driver's initials, so the
+   second driver is asked for initials when their score places.
+5. **The price:** 10 scrap a go, no continue, and the stars are free to keep, as picked. This takes scrap, so the card
+   needs one independent review of that change before it merges.

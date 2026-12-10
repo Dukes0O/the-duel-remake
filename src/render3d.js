@@ -1,5 +1,5 @@
 import {promptControlOptions} from './controls-help.js';
-import {scablandsActorFeet, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
+import {scablandsActorFeet, scablandsActorHeightAt, scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {night1Carry, night1CarPot} from './world/night-1-presentation.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {createNight1WorldCarry} from './first-person-night-1.js';
@@ -780,6 +780,11 @@ export function attachRenderer(host, app) {
     const selectedCar=(menu&&app.menuCar)||st.car,carKey=Object.hasOwn(CARS,selectedCar)?selectedCar:'falcone_f42';
     const selectedFinish=app.getPaintPreset?.(carKey,{menu})?.id;
     const modelFinish=carKey==='falcone_sirena'&&app._switches?.().enabled('lab')===true&&selectedFinish==='sea-wreck'?'sea-wreck':null;
+    // Start each armour kit file loading now: the gates below can hold the first fight frame for most of the countdown.
+    // A convoy's rival is the tanker, which wears no kit.
+    if(!menu)combatScene.preloadArmorKits(app.duel,[carKey,
+      st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid'?null:vehicleLook(st.rival,st.rival?.car)||carKey,
+      ...(st.opponents||[]).slice(1).map(opponent=>vehicleLook(opponent,opponent.car))]);
     if(!prepareVehicle(carKey,{finish:modelFinish})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!prepareKitWorld(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     const selectedRoof=app.getRoofLook?.(carKey,{menu})??null;
@@ -1344,7 +1349,7 @@ export function attachRenderer(host, app) {
       if(driver&&actor.empty===true){driver.visible=false;entry.mesh.userData.emptyHidden=true;}
       else if(driver&&entry.mesh.userData.emptyHidden){driver.visible=true;entry.mesh.userData.emptyHidden=false;}}
       actorMeshes.set(actor,entry.mesh);
-      placeWorldJobVehicle(entry.mesh,actor,course,st.s);
+      placeWorldJobVehicle(entry.mesh,actor,course,st.s,course.def?.scablands?scablandsActorHeightAt:null);
       entry.mesh.position.y+=drawnShift(actor.position.x,actor.position.z,actor.hasFloorHeight?actor.position.y:undefined,undefined,entry.mesh,undefined,ON_TYRES);
       entry.mesh.userData.updateWorldRide?.(drawnGround);
       // DAY-3-SCOUT: a bike whose rider was thrown falls on its side (its roll about its own length).

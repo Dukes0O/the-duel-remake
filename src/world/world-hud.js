@@ -105,7 +105,14 @@ const readBorerKeyNames = cacheControlWords(options => {
   return Object.values(keys).every(Boolean) ? keys : null;
 });
 
-export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText, borerKeys = null} = {}, places = SCABLANDS_PLACES) {
+// DAY-4-SCREENS: the crane's lines name the car's interact, steer-right and throttle from the player's own bindings.
+const readCraneKeyNames = cacheControlWords(options => {
+  const name = action => helpBindingName('car', [action], {...options, form: 'prose'});
+  const keys = {hook: name('interact'), swing: name('steerRight'), lift: name('throttle')};
+  return Object.values(keys).every(Boolean) ? keys : null;
+});
+
+export function worldHudStep(step, {actors = [], inventory = [], found = [], stepState = {}, marker = null, spray, render = formatControlText, borerKeys = null, craneKeys = null} = {}, places = SCABLANDS_PLACES) {
   if (!step) return {kind: null, line: 'Drive the Scablands', target: null};
   const actor = id => actors.find(item => item.id === id);
   let target = null, line;
@@ -133,7 +140,7 @@ export function worldHudStep(step, {actors = [], inventory = [], found = [], ste
       line = step.embers > 0 ? `Embers baked: ${stepState.baked ?? 0} of ${step.embers}` : '';
       break;
     case 'day-4-crane':
-      line = day4CraneLine(stepState);
+      line = day4CraneLine(stepState, craneKeys);
       break;
     case 'haul':
       // TOWN-HAUL-JOB: to the pile until the truck sets off loaded, then to the drop.
@@ -244,8 +251,9 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
   const borerKeys = step?.kind === 'mesa-bore' ? readBorerKeyNames(controlOptions) : null;
+  const craneKeys = step?.kind === 'day-4-crane' ? readCraneKeyNames(controlOptions) : null;
   const next = worldHudStep(step, {actors: worldJob?.actors, inventory: worldJob?.inventory,
-    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render, borerKeys}, places);
+    found, stepState: job?.stepState, marker: worldJob?.marker, spray, render, borerKeys, craneKeys}, places);
   if (worldJob?.open && step?.openPerson && worldJob.definition?.steps[0]?.kind === 'roam') next.line = '';
   if (worldJob?.mesaRadioAnswer === 'go-now' && !worldJob.mesaReached &&
       ['escort', 'day-3-road', 'day-4-ships', 'day-4-girders'].includes(step?.kind))

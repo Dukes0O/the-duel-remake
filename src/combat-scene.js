@@ -1025,6 +1025,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     onFootFigures,
     update,
     detachVehicle,
+    preloadArmorKits: (duel, carKeys) => armorKits.preload(duel, carKeys),
     prepareSmokeCamera,
     dispose(){
       flightGlow.dispose();
