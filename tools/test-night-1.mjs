@@ -760,6 +760,7 @@ for (const feud of ['Watching', 'Raiding']) {
 assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'),
   /arena\.worldJob \? worldJobHeading\(arena\)/, 'the Night 1 corner omits the internal step number');
 assert.equal(worldJobHeading({modeLabel: 'Light the town'}), 'LIGHT THE TOWN');
+assert.doesNotMatch(worldJobHeading({modeLabel: 'The Long Cold'}), /STEP|\d/i, 'no world job heading carries a step number');
 assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
 
 // Night 1 shows a warning on the deck before the same patch begins to fall.
