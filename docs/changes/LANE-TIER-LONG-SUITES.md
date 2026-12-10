@@ -1,6 +1,6 @@
 # LANE-TIER-LONG-SUITES
 
-Status: building (checks owed after 15:00; see the end)
+Status: ready to merge
 
 From Codex's RADIO-WANTS lane: the lane tier picked long suites that section 3 keeps for the night, and the lane stopped them by hand;
 one stopped suite printed PASS because the stopped process returned zero.
@@ -25,5 +25,7 @@ the runner cannot tell that from a pass. Stopping by hand is no longer needed.
 
 ## Checks
 
-Quick: the new unit block passes (11 checks). The heavy checks (the four guards, `test-test-runner` in full, `test-laptop-turn`, the build)
-wait until after 15:00 on the Director's word.
+Passed on the final code, with current integration merged in: `src/test.js`, `test-replays`, `test-combat-replays`, `test-world-composition`,
+`test-laptop-turn`, the whole `test-test-runner` (it also passed the 781 s run before the final heavy-list edit) and `npm run build`.
+Two faults of mine were found and mended by those checks: the plan was given an extra field (an exact-plan check failed), and the runner
+test's own list of long suites lacked the five new ones.
