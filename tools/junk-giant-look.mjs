@@ -116,6 +116,46 @@ const punchNow = s => s.run(press({punch: true}), .06);
 // The strip holds the camera on the building, so the giant moves through it from picture to picture.
 const STRIP = {distance: 470, turn: 0, dy: 30, at: 'tower'};
 const CLIMB_SEED = 11;
+// JUNK-GIANT-FACING-EXAMPLE (LOOK_SET=facing): for Kyle, which way the giant faces on a wall. Each edge mid-punch at the
+// play camera, as the game draws it (facing the camera, his back to the wall) and turned to face the wall (his back to
+// the camera). The turned picture changes nothing in the game: after the game draws the moment, the tool mirrors the
+// giant's pose across his own middle and turns him by the same mirror, which is his reflection front to back. He keeps
+// his place, his outline and the punch's reach, and the fist going in becomes his other hand.
+const atLeftEdge = () => staged(CLIMB_SEED, s => s.run(none, 0).until(press({move: 1}), () => s.giant.x >= s.left.x - 2)
+  .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= 8).run(press({punch: true}), .05));
+const atRightEdge = () => staged(CLIMB_SEED, s => { s.giant.x = s.right.x + 30; s.until(press({move: -1}), () => s.giant.x <= s.right.x + 2)
+  .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= 8).run(press({punch: true}), .05); });
+const FACING_SHOTS = [
+  ['Left edge, as now', atLeftEdge, null, {}],
+  ['Left edge, turned to the wall', atLeftEdge, null, {turned: true}],
+  ['Right edge, as now', atRightEdge, null, {}],
+  ['Right edge, turned to the wall', atRightEdge, null, {turned: true}],
+];
+function turnToWall() {
+  let eye = null;
+  scene.scene.traverse(item => { if (!eye && item.isMesh && item.material?.emissive?.getHex() === 0xff7010) eye = item; });
+  let giant = eye;
+  while (giant.parent !== scene.scene) giant = giant.parent;
+  const flip = (to, from) => to.rotation.set(from.x, -from.y, -from.z);
+  const same = (a, b) => Math.abs(a - b) < 1e-6;
+  const mirror = (a, b) => {
+    const was = a.rotation.clone();
+    flip(a, b.rotation);
+    if (a !== b) flip(b, was);
+    const ga = a.children.filter(item => item.type === 'Group'), gb = b.children.filter(item => item.type === 'Group');
+    if (a !== b) { ga.forEach((item, i) => mirror(item, gb[i])); return; }
+    const done = new Set();
+    for (const item of ga) {
+      if (done.has(item)) continue;
+      const p = item.position, twin = same(p.x, 0) ? item
+        : ga.find(other => other !== item && same(other.position.x, -p.x) && same(other.position.y, p.y) && same(other.position.z, p.z)) ?? item;
+      done.add(item); done.add(twin);
+      mirror(item, twin);
+    }
+  };
+  for (const part of giant.children) mirror(part, part);
+  giant.rotation.y = Math.PI - giant.rotation.y;
+}
 const CLIMB_SHOTS = [
   ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
   ['First seconds: the first hint', () => staged(CLIMB_SEED, s => s.run(none, 2))],
@@ -149,7 +189,7 @@ const SET = ${JSON.stringify(process.env.LOOK_SET ?? '')};
 // Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
 // LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
-const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'facing' ? FACING_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
 const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;
@@ -159,7 +199,7 @@ out.fillStyle = '#18141c'; out.fillRect(0, 0, sheet.width, sheet.height);
 const gl = scene.renderer.domElement, full = document.createElement('canvas');
 full.width = ${WIDTH}; full.height = ${HEIGHT};
 const frames = [], failures = [], costs = [];
-for (let [i, [name, make, close]] of SHOTS.entries()) {
+for (let [i, [name, make, close, how = {}]] of SHOTS.entries()) {
   const x = gap + (i % COLS) * (w + gap), y = gap + Math.floor(i / COLS) * (h + bar + gap);
   try {
     console.log('shot ' + (i + 1) + ' ' + name + ' at ' + Math.round(performance.now()) + ' ms');
@@ -176,6 +216,7 @@ for (let [i, [name, make, close]] of SHOTS.entries()) {
     if (note) name = name + ' (' + note + ')';
     const start = performance.now();
     scene.frame(go, [], go.seconds, start);
+    if (how.turned) { turnToWall(); scene.renderer.shadowMap.needsUpdate = true; scene.renderer.render(scene.scene, scene.camera); }
     const ms = performance.now() - start;
     const stats = scene.stats();
     hud.size(stats.width, stats.height, stats.ratio);
