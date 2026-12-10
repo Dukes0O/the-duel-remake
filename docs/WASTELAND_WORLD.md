@@ -314,13 +314,14 @@ These are settled. A card's own open question goes in writing first (AGENTS.md).
 
 ## 9. Art recipes
 
-All original Blender recipes in `tools/blender/`, one recipe per family, each an entry in
-`tools/test-blender-output.mjs`. Reuse first: existing yard, Rustwall, Salt Flats, tanker
-and crew models and `C:/Users/kyleb/dev/art-library/` where they fit, with credits. Gritty,
-never toy-like. Three rounds at most. Round sheets are made in Blender (`kit-sheet.py`,
-`fidelity-sheet.py`), as Chrome is not available to Codex, and go to
-`docs/board/looks/<family>/` with a short note; Claude judges and sends the pick to Kyle.
-Nothing times frames on art (rule 9).
+New art starts from `docs/ART_LINE.md`: its kit table says which tool makes what (a vehicle or building by `carve_object` in
+`photo_carve.py`, a person by the jointed-body recipe, fire and smoke in game code), and SPEC 0.11 says rounds are a guide, not a
+stop. Look rounds are judged in the game against reference pictures and go to `docs/board/looks/<family>/` with a short note;
+Claude judges and sends the pick to Kyle. Reuse first: existing yard, Rustwall, Salt Flats, tanker and crew models and
+`C:/Users/kyleb/dev/art-library/` where they fit, with credits. Gritty, never toy-like. Nothing times frames on art (rule 9).
+
+The recipes below are the sources of their files, one recipe per family, each an entry in `tools/test-blender-output.mjs`. They
+are the way to change those files, not examples to follow for new work.
 
 | Family | Recipe | Goes in | Budget (triangles, file) |
 | --- | --- | --- | --- |

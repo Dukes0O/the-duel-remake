@@ -54,14 +54,16 @@ here." A toy-like or cartoon result fails the consistency score outright.
 3. **Keep the source's strengths.** Reuse its rig, actions and topology.
    Recolour, retexture, combine, trim and make distant versions in Blender;
    do not re-sculpt.
-4. **Judge in the game.** Each round's sheet shows the current game art and
-   the fitted model in the game renderer, near and at racing or walking
-   distance, High and Performance, scored with SPEC 0.3's 1 to 5 scale. Pass at
-   4 on every item. At most three rounds per run; two rounds without a gain
-   stop the card with the gap written down (SPEC 0.11).
+4. **Judge in the game.** Each round's picture is taken in the game's own
+   renderer, showing the current game art and the fitted model near and at
+   racing or walking distance, High and Performance, scored with SPEC 0.3's 1
+   to 5 scale. Pass at 4 on every item. Rounds are a guide, not a stop: about
+   six, another while each one improves the piece, and a change of method after
+   two rounds without a gain (SPEC 0.11).
 5. **Better than now, or not at all.** If the fitted model does not beat the
-   current game art on the same sheet by round 3, keep the current art, close
-   the card with the reason, and propose a different source.
+   current game art on the same pictures once the rounds have run out of gain,
+   keep the current art, close the card with the reason, and propose a
+   different source.
 6. **Budgets.** Crew: near 6,500 triangles, distant 2,000, one skinned draw per
    figure. Hands with the held tool: 8,000. Rustwall: no more than today's
    54,858 triangles and 10 draws for the wall. Arenas: SPEC 0.3's frame budget
