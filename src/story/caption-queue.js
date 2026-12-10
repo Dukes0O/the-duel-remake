@@ -96,14 +96,14 @@ export function createCaptionQueue() {
     waiting = waiting.filter(line => !yields(line));
   }
   return {
-    add(text, urgent, time, fixedTime, paused = false, readingText = text, {group, givesWay = false} = {}) {
+    add(text, urgent, time, fixedTime, paused = false, readingText = text, {group, givesWay = false, plate = false} = {}) {
       advance(time, paused);
       if (group) giveWay(group, time);
       if (!text) return;
       const fixed = Number.isFinite(fixedTime) ? Math.max(INTERRUPT_AFTER_SECONDS, fixedTime) : undefined;
       const line = present({text, urgent: !!urgent, fixed: fixed !== undefined, duration: fixed ?? captionSeconds(readingText),
         deadline: fixed === undefined ? undefined : time + fixed, waited: 0, batch: time,
-        ...(group ? {group, givesWay: !!givesWay, added: time} : {})});
+        ...(plate ? {plate: true} : {}), ...(group ? {group, givesWay: !!givesWay, added: time} : {})});
       if (urgent) {
         const index = waiting.findIndex(item => !item.urgent);
         waiting.splice(index < 0 ? waiting.length : index, 0, line);
@@ -111,6 +111,8 @@ export function createCaptionQueue() {
       if (!paused) advance(time);
     },
     advance,
+    // DAY-4-RIDERS-CALL-PLATE: whether the line on screen was added with `plate: true` (its caller asked for a dark plate behind it).
+    plated: () => current?.plate === true,
     clear(time = 0) { current = null; waiting = []; now = time; },
   };
 }
