@@ -55,13 +55,18 @@ export function fireworksSince(state, turnView = null) {
 const part = (index, salt) => { const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453; return value - Math.floor(value); };
 // The first shell is the opener: a big gold willow in the middle of the open sky. The next is a big ring to one side.
 export const isOpener = index => index === 0;
+// Colours go round green, gold, red, blue, white; the opener is gold and so is not one of the greens.
+export const isGreen = index => index > 0 && index % 5 === 0;
 // How far ahead of the camera, how far to the side and how high (degrees above its level) shell `index` bursts, and how
 // big it is. Each is the same every time.
 export function shellOffset(index) {
   if (isOpener(index)) return {far: FIREWORKS.ahead + 6, side: 0, deg: FIREWORKS.lowDeg + 3, size: 2.1};
-  return {far: FIREWORKS.ahead + (part(index, 1) - .5) * 18,
+  return {far: FIREWORKS.ahead + (part(index, 1) - .5) * 18 - (isGreen(index) ? 12 : 0),
     side: (index % 2 ? -1 : 1) * (FIREWORKS.sideMin + part(index, 2) * (FIREWORKS.side - FIREWORKS.sideMin)),
-    deg: FIREWORKS.lowDeg + part(index, 3) * (FIREWORKS.highDeg - FIREWORKS.lowDeg), size: index === 1 ? 1.25 : 1 + part(index, 5) * .2};
+    // The green shells are rings, which read smaller than a ball of the same speed, so they are bigger and a little nearer, and they go a little
+    // higher so the big screen never stands in front of them.
+    deg: FIREWORKS.lowDeg + part(index, 3) * (FIREWORKS.highDeg - FIREWORKS.lowDeg) + (isGreen(index) ? 5 : 0),
+    size: (index === 1 ? 1.25 : 1 + part(index, 5) * .2) * (isGreen(index) ? 1.7 : 1)};
 }
 // 0 ball, 1 willow, 2 ring. The opener is a willow.
 export const shapeOf = index => isOpener(index) ? 1 : index % 3;

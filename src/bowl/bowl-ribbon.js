@@ -16,29 +16,30 @@ const FACE = `vec3 along=aOther-position; along=length(along)<1e-5?vec3(0.0,1.0,
 export function createSmokeTrail({max = 220, seconds = 2, width = [.22, 1.5], name = 'Bowl smoke trail'} = {}) {
   const samples = [];
   const position = new Float32Array(max * 2 * 3), other = new Float32Array(max * 2 * 3);
-  const side = new Float32Array(max * 2), age = new Float32Array(max * 2);
+  const side = new Float32Array(max * 2), age = new Float32Array(max * 2), tip = new Float32Array(max * 2);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('aOther', new THREE.BufferAttribute(other, 3));
   geometry.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
   geometry.setAttribute('aAge', new THREE.BufferAttribute(age, 1));
+  geometry.setAttribute('aTip', new THREE.BufferAttribute(tip, 1));
   const index = [];
   for (let i = 0; i < max - 1; i++) index.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
   geometry.setIndex(index);
   geometry.setDrawRange(0, 0);
   const material = new THREE.ShaderMaterial({
     uniforms: {uNoise: {value: scrapNoise()}, uWidth: {value: new THREE.Vector2(width[0], width[1])}},
-    vertexShader: `attribute vec3 aOther;attribute float aSide;attribute float aAge;uniform vec2 uWidth;
-      varying float vSide;varying float vAge;
+    vertexShader: `attribute vec3 aOther;attribute float aSide;attribute float aAge;attribute float aTip;uniform vec2 uWidth;
+      varying float vSide;varying float vAge;varying float vTip;
       void main(){${FACE}
         float w=mix(uWidth.x,uWidth.y,sqrt(aAge));
-        vSide=aSide;vAge=aAge;
+        vSide=aSide;vAge=aAge;vTip=aTip;
         gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position+across*aSide*w,1.0);}`,
-    fragmentShader: `uniform sampler2D uNoise;varying float vSide;varying float vAge;
+    fragmentShader: `uniform sampler2D uNoise;varying float vSide;varying float vAge;varying float vTip;
       void main(){
         float edge=1.0-smoothstep(.2,1.0,abs(vSide));
         float n=texture2D(uNoise,vec2(vAge*1.7+vSide*.12,vSide*.3+vAge*.6)).r;
-        float a=clamp(edge*(.7+.7*n)*pow(1.0-vAge,1.0)*.9,0.0,1.0);
+        float a=clamp(edge*(.7+.7*n)*pow(1.0-vAge,1.0)*.9*smoothstep(0.0,1.0,vTip),0.0,1.0);
         vec3 colour=mix(vec3(1.0,.8,.5),vec3(.66,.64,.61),smoothstep(0.0,.2,vAge));
         gl_FragColor=vec4(colour,a);
         #include <colorspace_fragment>
@@ -58,8 +59,11 @@ export function createSmokeTrail({max = 220, seconds = 2, width = [.22, 1.5], na
         position[v * 3] = at.x; position[v * 3 + 1] = at.y; position[v * 3 + 2] = at.z;
         other[v * 3] = to.x; other[v * 3 + 1] = to.y; other[v * 3 + 2] = to.z;
         side[v] = k ? 1 : -1; age[v] = clamp01(at.age / seconds);
+        // The newest few pieces thin out to nothing, so the head of the trail never ends in a straight cut.
+        tip[v] = Math.min(1, (count - 1 - i) / 7);
       }
     }
+    geometry.attributes.aTip.needsUpdate = true;
     geometry.attributes.position.needsUpdate = geometry.attributes.aOther.needsUpdate = true;
     geometry.attributes.aSide.needsUpdate = geometry.attributes.aAge.needsUpdate = true;
     geometry.setDrawRange(0, Math.max(0, count - 1) * 6);
