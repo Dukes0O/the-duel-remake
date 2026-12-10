@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {followGround} from '../src/vehicle-grounding.js';
 import {applyChoice, bankHearth, createLedger} from '../src/story/ledger.js';
 import {replayTelling} from '../src/story/ledger-replay.js';
 import {brazierSpotsFor} from '../src/world/ember-pot.js';
@@ -277,6 +279,38 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   const state = finishLastNight(chooseLastNightEnding(startLastNight(midnight)));
   assert.ok(replayTelling(state.ledger, changed, 4).ledger.toldBeforeChange.includes(5),
     'a past telling changes what the night read, while the saved Night 5 ending remains');
+}
+
+// NIGHT-5-BUGGY-LOOK: a waiting buggy tilts to the ground under its four wheels.
+{
+  const buggy = () => {
+    const car = new THREE.Group(), wheels = [];
+    for (const [x, z] of [[.95, 1.35], [-.95, 1.35], [.95, -1.23], [-.95, -1.23]]) {
+      const pivot = new THREE.Group(), wheel = new THREE.Group();
+      pivot.position.set(x, .4, z); wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .3, 8)));
+      pivot.add(wheel); car.add(pivot); wheels.push(wheel);
+    }
+    car.userData.wheels = wheels;
+    return car;
+  };
+  const stand = (heading, heightAt) => {
+    const car = buggy(); car.position.set(10, 0, 20); car.rotation.y = heading;
+    car.updateMatrixWorld(true);
+    assert.equal(followGround(car, {heading, position: {x: 10, y: 0, z: 20}}, heightAt), true);
+    return car;
+  };
+  const level = stand(0, () => 0);
+  assert.ok(Math.abs(level.rotation.x) < 1e-9 && Math.abs(level.rotation.z) < 1e-9 && Math.abs(level.position.y) < 1e-9, 'level ground leaves a buggy level');
+  const nose = stand(0, (x, z) => .2 * z);
+  assert.ok(nose.rotation.x < -.05 && Math.abs(nose.rotation.z) < 1e-9, 'a rise ahead lifts the nose');
+  assert.ok(Math.abs(Math.tan(-nose.rotation.x) - .2) < 1e-9, 'the pitch follows the ground under the wheels');
+  const turned = stand(Math.PI / 2, (x, z) => .2 * x);
+  assert.ok(turned.rotation.x < -.05 && Math.abs(turned.rotation.z) < 1e-9, 'facing +x, a rise along +x lifts the nose');
+  const side = stand(0, x => .1 * x);
+  assert.ok(side.rotation.z > .02 && Math.abs(side.rotation.x) < 1e-9, 'a rise on the +x side rolls the body to it');
+  assert.ok(Math.abs(side.position.y - (.1 * 10 - .1 * 10)) < 1e-9, 'the body stands at the mean ground of its four wheels');
+  const high = stand(0, () => 3);
+  assert.ok(Math.abs(high.position.y) < 1e-9, 'only the slope changes the stand, not the ground level the actor already holds');
 }
 
 console.log('Night 5 last: both job routes, five endings, furnace, reserve road and midnight heat passed.');

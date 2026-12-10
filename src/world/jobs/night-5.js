@@ -79,7 +79,8 @@ const parleyListener = bridgeSide(roadAt(bridgeAlong - 47), 3.2);
 const ashLamp = offset(parleyListener, -1.5, .5);
 const hearthLight = {...tilt(offset(hearth, .2, 2.6), 1.1), intensity: 27};
 const gateLight = {...tilt(offset(gateMeeting.position, -2.2, -1.4), 2.4), intensity: 38};
-const bridgeLight = {...tilt(potAtBridge, .44), intensity: 14};
+// NIGHT-5-ROADS round 2: the pot's light on the deck and on Clinker has to show from the road, so it is nearly twice what it was.
+const bridgeLight = {...tilt(potAtBridge, .9), intensity: 30};
 const parleyLight = {...tilt(ashLamp, 1.15), intensity: 19};
 const smokeWalk = sliceLine(east, bridgeAlong - 85, bridgeAlong - 54).map(point => bridgeSide(point, 4.1));
 const smokeWalking = person('old-smoke', smokeFrom, facing(smokeFrom, smokeStops),
