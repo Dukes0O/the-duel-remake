@@ -1353,6 +1353,33 @@ tasks:
     details: "docs/board/cards/DAY-4-SCREENS.md"
 
   # Left by FIRST-CUT-PLAY's Night 5 play, 9 December 2026 (sheet docs/board/looks/first-cut-play/round-3.jpg).
+  - id: DAY-4-ARRIVAL-AND-GATE
+    title: "Day 4: stopping in the ships' ring can cost a lump, the flatbed pinned at the gate corner, a girder that falls at an ordinary speed"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Day 3 mends, on branch cloud/DAY-4-ARRIVAL-AND-GATE"
+    lane: "SIM"
+    size: "S"
+    needs: []
+    locks: [story-day-4]
+    flag: "story-day-4"
+    details: "docs/board/cards/DAY-4-ARRIVAL-AND-GATE.md"
+
+  - id: NIGHT-5-DOT-AND-BRIDGE-END
+    title: "Night 5: a lone dot after THE LONG COLD, and the bridge step ends mid-deck at speed"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    status: "ready"
+    lane: "SIM"
+    size: "S"
+    needs: [NIGHT-5-LAST-NIGHT-MENDS]
+    locks: [story-night-5]
+    flag: "story-night-5"
+    details: "docs/board/cards/NIGHT-5-DOT-AND-BRIDGE-END.md"
+
   - id: NIGHT-5-LAST-NIGHT-MENDS
     title: "Night 5's last night: a raid that cannot end, a walk pocket, the wall at the road's end, the cold-night picture"
     owner: "claude-cloud"
