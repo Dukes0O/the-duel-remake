@@ -54,6 +54,7 @@ import {stepMover, FOOT_GRADE, TRUCK_GRADE} from '../../world/scablands-movers.j
 import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
+import {jobBodyOf} from '../../world/jobs/job-bodies.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_GATE} from '../../world/tin-town-gate.js';
@@ -547,7 +548,7 @@ export function initializeWorldJob(duel, definition) {
   worldJob.actors = [];
   for (const actor of definition.steps[0]?.waitingActors ?? []) updateJobActor(duel, worldJob, actor, 0);
   for (const actor of definition.steps[0]?.saltRiders ?? []) updateJobActor(duel, worldJob, actor, 0);
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   state.worldJobThingsHit = [];
   if (definition.steps[0]?.faceOriginToPlace && definition.steps[0]?.origin && definition.steps[0]?.place?.position) {
     const target = definition.steps[0].place.position;
@@ -772,9 +773,20 @@ export function ringJobVehicleBell(duel) {
   return rung.rang;
 }
 
-function syncJobCarSolids(worldJob) {
-  if (!worldJob.night2 && !worldJob.night1 && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
-  worldJob.solidGrid?.setCars(worldJob.actors.filter(actor => actor.renderCar && actor.position));
+// SOLID-BY-DEFAULT: every job actor with a body is solid to the player's car, in every job and step (src/world/jobs/job-bodies.js). The job grid
+// is made the first time one has a body, so a job that never asked for one is not left with the course's own, which has no cars in it.
+export function syncJobCarSolids(worldJob, duel = null) {
+  const bodies = [];
+  for (const actor of worldJob.actors ?? []) {
+    if (!actor.position) continue;
+    const body = jobBodyOf(actor);
+    if (body) bodies.push({actor, body});
+  }
+  if (!worldJob.solidGrid) {
+    if (!bodies.length || !duel?.course?.solidGrid) return;
+    worldJob.solidGrid = createJobSolidGrid(duel.course.solidGrid);
+  }
+  worldJob.solidGrid.setCars(bodies);
 }
 
 // The swept car contact and a rider's pursuit share one meeting and one ram cost.
@@ -790,6 +802,9 @@ function takeJobCarContacts(duel, worldJob) {
         continue;
       }
     }
+    // SOLID-BY-DEFAULT: a car that meets Big Bess or the furnace is stopped by the body and does nothing more to it (the furnace's door is rammed by its
+    // own rule, `ramsOpenDoor`; Bess takes no harm she would not take from a rider).
+    if (jobBodyOf(rider)?.machine) continue;
     if (step?.bellows && rider.id === step.targetId) continue;
     // DAY-3-SCOUT: the car meeting the scout stops him only when the car is coming at him.
     if (rider.id === step?.day3Scout?.id) { strikeDay3Scout(duel, worldJob, rider, hit); continue; }
@@ -960,9 +975,10 @@ function updateJobActors(duel, worldJob, dt) {
     }
   }
   updateBellowsRiders(duel, worldJob, dt);
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   // FIELD-BATTLE-ASH: an escort step may also carry the furnace that hunts the escorted truck.
   if (step?.furnaceActor) updateBattleFurnace(duel, worldJob, step, dt);
+  if (step?.furnaceActor) syncJobCarSolids(worldJob, duel);
   // Night 5's road riders wait by the road from the step's start, firepots lit, so they can be found from the road;
   // they give chase once the furnace is out (ASH-VEHICLES-FIXES).
   if (step?.roadRiders) {
@@ -1466,6 +1482,7 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
       renderCar: (duel.featureFlags?.enabled('ash-vehicles') && actorDef.physicsCar) || actorDef.renderCar || null,
       stretchHealth: actorDef.health ?? 100,
       ...(actorDef.vehicleLook && {vehicleLook: actorDef.vehicleLook}),
+      ...(typeof actorDef.passable === 'string' && actorDef.passable.length && {passable: actorDef.passable}),
       ...(actorDef.plated && {plated: true}),
       ...(actorDef.lastNightRider && {lastNightRider: true}),
       ...(named && (actorDef.path?.length ?? 0) > 1 ? {pathIndex: 1, pathProgress: 1 / (actorDef.path.length - 1)} : {}),
@@ -1693,7 +1710,8 @@ function updateBattleFurnace(duel, worldJob, step, dt) {
   if (!actor) {
     if (metres < def.battle.comesOutAtMetres - .5) return;
     actor = {id: def.id, position: {x: 0, y: 0, z: 0}, health: def.health ?? 3, pathProgress: 0, speed: 0, renderCar: null,
-      startedAtSec: worldJob.clockSec ?? 0, furnace: createFurnace(def, duel.state.cpuDifficulty)};
+      startedAtSec: worldJob.clockSec ?? 0, furnace: createFurnace(def, duel.state.cpuDifficulty),
+      ...(typeof def.passable === 'string' && def.passable.length && {passable: def.passable})};
     syncFurnaceActor(actor);
     worldJob.actors.push(actor);
   }
@@ -2067,7 +2085,7 @@ export function applyBellowsRestart(duel, worldJob, request) {
   worldJob.lastKmh = 0;
   worldJob.riderHitKmh = 0;
   worldJob.riderContactShedKmh = 0;
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   return true;
 }
 
@@ -2300,7 +2318,7 @@ function enterNight2(duel, worldJob) {
   worldJob.night2.footFight = null;
   for (const actor of riders) updateJobActor(duel, worldJob, actor, 0);
   if (!riders.length) worldJob.actors = worldJob.actors.filter(actor => !actor.id.startsWith('wash-rider-'));
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   if (!scout && !worldJob.night2?.scoutDowned) worldJob.actors = worldJob.actors.filter(actor => actor.id !== NIGHT_2_SCOUT.id);
   if (step?.kind === 'talk' || step?.kind === 'rider-fight') {
     worldJob.marker = null;
@@ -2420,7 +2438,7 @@ export function retryWorldNight1(duel) {
   placeNight1Car(duel, world.definition.steps[0].carStart, duel.state.maxArmor);
   enterWorldNight1(duel, world);
   applyStepLoan(duel, world);
-  syncJobCarSolids(world);
+  syncJobCarSolids(world, duel);
   return true;
 }
 
@@ -2592,7 +2610,7 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.recoveryAnchor = null;
   world.job.stepState.scoopTime = 0;
   world.job.stepState.scoopBrazier = null;
-  syncJobCarSolids(world);
+  syncJobCarSolids(world, duel);
   duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
@@ -2616,7 +2634,7 @@ export function recoverDay3Road(duel) {
   world.carContacts = [];
   world.day3Still = null;
   world.day3Lost = false;
-  syncJobCarSolids(world);
+  syncJobCarSolids(world, duel);
   sayLine(duel, world, 'day-3-recovered');
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
@@ -2652,7 +2670,7 @@ export function recoverNight5Road(duel) {
   world.carContacts = [];
   world.night5Still = null;
   world.night5Lost = false;
-  syncJobCarSolids(world);
+  syncJobCarSolids(world, duel);
   duel._callout('You are back on the road at the last marker, facing the way on.', 2);
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
@@ -2985,7 +3003,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   // STORY-NIGHT-2-FLOW: the rider laying siege circles the Walkers' camp (a talk passes no time, so it stands still then).
   if (worldJob.night2 && dt > 0 && stepNight2Siege(worldJob, dt,
-    state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob);
+    state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob, duel);
   let resumeTalk = null;
   if (talkStep?.kind === 'talk') {
     // OPEN-ROAM: external movement or leaving the driver's seat of the talk
