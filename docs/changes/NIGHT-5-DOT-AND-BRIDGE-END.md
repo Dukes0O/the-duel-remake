@@ -41,4 +41,6 @@ So on Medium the first door breaks within Bess's first life in every careful run
 
 ## Checks
 
-CHECKS
+With current `integration/wasteland` merged, 27 of 27 suites pass: the four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`), `test-night-5`, `-bridge` (with the new after-the-step block), `-last`, `-roads`, `-standoff`, `test-world-hud`, `test-night-1` and its Easy run, `test-night-2*`, `test-day-3*`, `test-day-4`, `test-world-job-mode`, `test-scablands-solid`, `test-repo-hygiene*` and `test-board`. Run on their own afterwards: the new `test-night-5-furnace` (8 s) and `npm run build`; both pass. Nothing here touches saves, money or pay.
+
+Owed on the laptop: the `story-night-5` scene (it times out in this container on the unchanged branch as well), a hand drive of Medium's furnace fight with the riders, and, if the lone dot is still seen, the name of the element that shows it.
