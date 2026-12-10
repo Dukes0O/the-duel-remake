@@ -25,3 +25,8 @@ People's round 1 sheet on another lane).
 The cream half-round blocks in Day 4's queue were the "Bedding by the families" in `src/world/day-4-look.js`. They are now
 bedrolls in dusty cloth colours (sheet: `docs/board/looks/day-4-bedding/round-1.jpg`, scene `tools/scenarios/look-day-4-bedding.mjs`).
 The Night 2 salt's top faces are also lifted a little, since the story's "salt" step points at the pile.
+
+## Part 3: bedding round 2
+
+Argus's round 1 asks for the bedrolls (spiral ends and loose edge, fatter between the ties, matte) are in `src/world/day-4-look.js`;
+pictures in `docs/board/looks/day-4-bedding/round-2.jpg` and the review beside it.

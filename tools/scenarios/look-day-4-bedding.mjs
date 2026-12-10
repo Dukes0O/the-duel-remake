@@ -26,4 +26,14 @@ export async function run(context) {
   await context.evaluate('new Promise(done => setTimeout(done, 800))');
   await call(() => { window.__render.renderFrame(); });
   await context.screenshot('bedding-3m');
+  // The school scene's own camera (Miss Quill and Bo), where a roll lies beside a person's feet.
+  await call((gate) => {
+    const app = window.__qaApp, world = app.duel.state.arena.worldJob, step = world.job.steps[world.job.stepIndex];
+    const at = (dx, dy, dz) => ({x: gate.x + dx, y: gate.y + dy, z: gate.z + dz});
+    step.sceneCamera = {position: at(8.7, 2.7, 13), target: at(1.1, 1.05, 7), fov: 48, keepFrame: true};
+    for (let i = 0; i < 3; i++) { app.onFrame(app.duel.state, 0); window.__render.renderFrame(); }
+  }, gate);
+  await context.evaluate('new Promise(done => setTimeout(done, 800))');
+  await call(() => { window.__render.renderFrame(); });
+  await context.screenshot('talk-camera');
 }
