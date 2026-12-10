@@ -22,8 +22,9 @@ export function readWalk(app, target, box) {
   let place = null;
   const point = at => (at && Number.isFinite(at.x) && Number.isFinite(at.z) ? {x: at.x, z: at.z} : null);
   if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(target)) place = {x: Number(target.split(',')[0]), z: Number(target.split(',')[1])};
-  else if (target === 'marker') place = point(state.arena.markers?.[0]);
   else if (target === 'step') place = point(step?.place?.position ?? step?.place ?? step?.position);
+  // The marker is drawn once the game has run a moment on the step; until then the step's own place is the same spot.
+  else if (target === 'marker') place = point(state.arena.markers?.[0]) ?? point(step?.place?.position ?? step?.place ?? step?.position);
   else if (target.startsWith('person:')) {
     const wanted = target.slice(7);
     place = point([...(world.storyPeople ?? []), ...(world.solidGrid?.storyPeople ?? [])].find(person => person.id === wanted)?.position);

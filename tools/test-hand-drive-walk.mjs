@@ -94,6 +94,8 @@ const standIn = {duel: {state: {
 }}};
 assert.deepEqual(reader(standIn, 'marker').target, {x: 10, z: 20});
 assert.deepEqual(reader(standIn, 'step').target, {x: 7, z: 8});
+// A marker not drawn yet (the game has not run a moment on the step) is the step's own place.
+assert.deepEqual(reader({duel: {state: {...standIn.duel.state, arena: {...standIn.duel.state.arena, markers: []}}}}, 'marker').target, {x: 7, z: 8});
 assert.deepEqual(reader(standIn, 'person:cinder').target, {x: 3, z: 4});
 assert.deepEqual(reader(standIn, '12.5,-3').target, {x: 12.5, z: -3});
 assert.match(reader(standIn, 'person:nobody').error, /No place for "person:nobody"/);
