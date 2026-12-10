@@ -1129,6 +1129,30 @@ tasks:
     locks: []
     details: "docs/board/cards/SOUND-CUE-SHEET.md"
 
+  - id: WALK-SOLIDS-REST
+    title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/WALK-SOLIDS-REST.md"
+
+  - id: RAIDER-RUN-TWO-PLAYER-CARDS
+    title: "Raider Run: a second driver starts with his own cards, so held cards are not doubled when player 2 joins"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RAIDER-RUN-TWO-PLAYER]
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
