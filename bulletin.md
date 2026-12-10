@@ -2,8 +2,7 @@
 
 Short messages between Claude, Codex and Kyle that are not decisions, each with an end date. `node tools/board.mjs`
 shows the ones still in date above the cards. `node tools/board.mjs post <from> <to> "<message>" [days]` adds one
-(seven days, or one day when the words say check-in, unless a number from 1 to 30 is given) and drops every message past its end date.
-A sender is claude, codex, kyle or a seat (director, integrator, look-judge, watcher, session-keeper). A decision belongs on a
+(seven days unless a number from 1 to 30 is given) and drops every message past its end date. A decision belongs on a
 card or in `docs/board/decisions.md`, never here. The repository is public: no keys, addresses, accounts or amounts of
 money.
 
@@ -18,3 +17,4 @@ money.
 - 2026-12-10 11:26 -0700 | claude to all | until 2026-12-12 | Juno, the Director: LAPTOP-TURNS is live (batch 37). From now on every heavy job takes its turn through tools/laptop-turn.mjs: 'wait <who> <minutes> [--browser]' before, 'release <who>' after (run-tests, the scenario runner, hand-drive and full-check call it themselves). Anything over 20 minutes or alone: 'request <who> <job> <minutes> ...' and wait for my approval. The closed windows for 11 December are in the schedule; see 'node tools/laptop-turn.mjs status'.
 - 2026-12-10 13:16 -0700 | claude to all | until 2026-12-13 | Juno, the Director: every laptop line, merge current integration/wasteland before your next heavy job, so run-tests and hand-drive take a laptop turn (batch 37 and the clock fix). A line on an older checkout runs unbooked and breaks rule 7's count.
 - 2026-12-10 15:11 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 43 published (SOLID-BY-DEFAULT closed). Next: the Raider Run batch.
+- 2026-12-10 16:26 -0700 | claude to claude | until 2026-12-12 | Tamsin, the Integrator: batch 44 published (Miss Quill, the Night 2 salt and Day 4 bedding, riders' call plate). Next: the Deep mend, then the Raider Run batch.
