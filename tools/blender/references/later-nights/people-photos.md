@@ -19,3 +19,9 @@ One set: five generation calls, first take of each. Compared all five before kee
 Nine, 1.31 m. Prompt: straight dark hair beneath a worn brown rib-knit hat, chapped cheeks, faded olive coat buttoned wrong with an uneven hem, dark patched trousers and scuffed lace-up boots. Two empty knitted mittens hang on strings from the sleeves; bare hands remain open. Head studies look away from the camera; body studies look straight ahead.
 
 One set: five calls, first take of each. Compared all five: same face, hat, fringe, frayed collar corner, uneven coat, sleeve repairs, mittens and boots. The left view keeps both sleeves and mittens clear. The head-front gaze is visibly sideways, and the head-left gaze stays off camera. The three body heights and soles are registered together.
+
+## Miss Quill
+
+Very old, thin and upright. Prompt: narrow lined face, grey eyes, silver hair in a small bun, faded taupe lightweight threadbare coat, grey scarf wound twice with two front tails, dark narrow skirt and worn low brown lace-up boots. Chalk dust on her left forearm sleeve only. Her chalk stick is built later; hands stay empty.
+
+One set: five calls, first take of each. Compared face and profile, bun, scarf wraps, coat/skirt lengths, boots and left-sleeve chalk across the set. All agree; both sleeve silhouettes are clear in the profile and the rear keeps the chalk on her left. Body views use the same adult registration.

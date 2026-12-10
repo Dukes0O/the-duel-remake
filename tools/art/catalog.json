@@ -4030,6 +4030,36 @@
           "sha256": "bd36c9b8a89e550d220391ef88829e45ff3394eeadc56848eed35e97c04e23e4"
         }
       ]
+    },
+    {
+      "id": "miss-quill-later-nights",
+      "character": "Miss Quill",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-front.jpg",
+          "sha256": "8fc6e6874afe99f469380beda049427f745f9b36cb55a6b977b8da5f7165af1a"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-left.jpg",
+          "sha256": "267ee7f0217fd28c68e07b3eea3b3f0ff2317242b5c2df7985e63e7de79158ab"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-rear.jpg",
+          "sha256": "64f4fc72eb5055c9d6081187fdf6d3a86f77204d8715a1e7f44b0e31bcb398ba"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-head-front.jpg",
+          "sha256": "0b10649ed82cab58332171152d6b49bb0d2dfe492046fc589ca3582f63858293"
+        },
+        {
+          "path": "tools/blender/references/later-nights/miss-quill-head-left.jpg",
+          "sha256": "3a0abdf0e22de9f02391289ae17c7d10c91fca132998498e51a8e290ff0bc02f"
+        }
+      ]
     }
   ]
 }

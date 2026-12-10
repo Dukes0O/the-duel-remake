@@ -4,7 +4,8 @@ Status: Part 1 in progress
 - Method, scale and prompt set: `tools/blender/references/later-nights/people-photos.md`; source hashes and credits added.
 - Scope: Part 1 only by the Director's brief. No merge, push, Blender, game changes, guards or build.
 - Bo: five photographs, first take each; likeness, clothes and off-camera head gaze checked. Clinker's boy landed first in `1326e2889`.
-- Remaining: Miss Quill, Old Smoke, Part 1 sheet and named checks. Claude judges the finished sheet.
+- Miss Quill: five photographs, first take each; face, bun, scarf, clothes and left-sleeve chalk checked.
+- Remaining: Old Smoke, Part 1 sheet and named checks. Claude judges the finished sheet.
 - Checks: not yet run.
 - Changed assertions: none. New player text or speech: none. Saves, money and pay: untouched.
 - Removed: nothing.
