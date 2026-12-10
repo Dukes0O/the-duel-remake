@@ -400,8 +400,9 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       text('penalty-time','');
       text('lap-number',arena.modeLabel);
       text('lap-time',worldJob ? '' : arena.scoreText);
-      // NIGHT-1-FIX-7 and NIGHT-2-FIX-7: the story nights show their name only, never the job's internal step count.
+      // NIGHT-1-FIX-7 and NIGHT-2-FIX-7: the story nights show their name only, never the job's internal step count. NIGHT-5-EMBERS-ON-FOOT: so does Night 5.
       text('stage-label',arena.worldJob ? s.arena.worldJob.night1 ? arena.modeLabel.toUpperCase() : s.arena.worldJob.night2 ? arena.modeLabel.toUpperCase()
+        : s.arena.worldJob.job?.id === 'story-night-5' ? arena.modeLabel.toUpperCase()
         : `${arena.modeLabel.toUpperCase()} · STEP ${s.arena.worldJob.job.stepIndex+1}` : `${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||'medium').toUpperCase()} · SCRAPDOME`);
       text('stage-objective',arena.worldJob ? '' : arena.ambush ? arena.enemyText : arena.convoy ? arena.scoreText : s.arena.mode === 'warlord' ?
         'FIRST TO THREE WRECKS' : arena.bounty ? 'HUNT THE BEACON · SURVIVE WITH THE BOUNTY' :
