@@ -929,6 +929,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "review"
+    claimed_by: "Claude (laptop session), line FIRST-CUT-PLAY: built 9 December 2026 on branch lane/HAND-DRIVE-TALKS (change note docs/changes/HAND-DRIVE-TALKS.md); owed: a walk step that routes round buildings"
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-TALKS.md"
