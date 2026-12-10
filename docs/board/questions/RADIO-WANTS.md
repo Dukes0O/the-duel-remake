@@ -22,3 +22,7 @@ Cargo ownership and bought food: uncollected wreck boxes stay at the wreck; pick
 the player. Bought eggs return to Home Ground's store and bought water to its tanks. If there is no Home Ground,
 or its tanks are full, refund the actual cost of what cannot be stored. This preserves loads on leaving without
 paying for boxes the player never collected. A picked-up box set down again still returns to the store.
+
+On-foot use: the second short F must still trade the parked car's load. Pick: keep that tap for trading both on
+foot and in the car; while reading on foot, hold F briefly to ask about an errand. A stopped pump with parts uses
+the existing ten-second wrench hold instead. The prompt names the extra hold, so no hidden key is needed.
