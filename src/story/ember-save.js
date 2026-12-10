@@ -1,7 +1,7 @@
-// The Everburn's optional save marks. Pure profile operations; loading alone
+// The Everburn's optional save marks (read only now: nothing in the game writes a job mark any more; saves that hold them keep them).
+// Pure profile operations; loading alone
 // does not add the story, and earning never mutates the profile it receives.
 import {FEUD_WORDS} from './people.js';
-import {getProfileWeapons, getSavedProfileWeapons} from '../weapon-upgrades.js';
 import {registerStory, storyIsNewer, storyOf, writeStory} from './story-save.js';
 
 export const EMBER_KEY = 'ember';
@@ -108,40 +108,3 @@ export function applyBattleEnding(profile, ending, {countRun = true} = {}) {
   return {...written, ending, feudBefore: before, feudAfter: after, runs: written.ok ? emberRuns(written.profile) : emberRuns(profile),
     furnaceDead: written.ok ? emberFurnaceDead(written.profile) : emberFurnaceDead(profile)};
 }
-
-function grantJobReward(profile, jobId) {
-  // A save from a newer Wasteland build belongs to that build. Never edit or
-  // downgrade its career schema while applying this older reward path.
-  if (Number.isSafeInteger(profile?.wasteland?.version) && profile.wasteland.version > 1) return profile;
-  if (jobId === EMBER_JOBS[2]) {
-    const saved = getSavedProfileWeapons(profile);
-    if (!getProfileWeapons(profile).unlocked.includes('flamethrower')) {
-      const weapons = {...saved, unlocked: [...saved.unlocked, 'flamethrower'],
-        levels: {...saved.levels, flamethrower: saved.levels.flamethrower ?? 0}};
-      return {...profile, wasteland: {...profile.wasteland, version: 1, weapons}};
-    }
-  }
-  if (jobId === EMBER_JOBS[5]) {
-    const current = object(profile.wasteland?.crew) ? profile.wasteland.crew : {};
-    const unlocked = Array.isArray(current.unlocked) ? current.unlocked : [];
-    if (!unlocked.includes('cinder')) return {...profile, wasteland: {
-      ...profile.wasteland, version: 1,
-      crew: {...current, unlocked: [...unlocked, 'cinder']},
-    }};
-  }
-  return profile;
-}
-
-// Marks a completed job and applies its permanent reward once. Job 1's
-// temporary flamethrower is supplied by the job loadout and never saved here.
-export function markEmberJob(profile, jobId) {
-  if (Number.isSafeInteger(profile?.wasteland?.version) && profile.wasteland.version > 1)
-    return {ok: false, changed: false, profile, reason: 'This career needs a newer game build.'};
-  const marked = writeStory(profile, EMBER_KEY, 'job', jobId);
-  if (!marked.ok) return marked;
-  const rewarded = grantJobReward(marked.profile, jobId);
-  return {...marked, profile: rewarded, changed: marked.changed || rewarded !== marked.profile};
-}
-
-export const markEmberRead = profile => writeStory(profile, EMBER_KEY, 'read');
-export const markEmberEnd = profile => writeStory(profile, EMBER_KEY, 'end');

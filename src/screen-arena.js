@@ -416,9 +416,8 @@ export function arenaPauseScreen(state, {metric, action, time, escapeHTML = Stri
       };
     }
     const name = worldJob?.definition?.name ?? 'The job';
-    const place = worldJob?.definition?.id === 'everburn-hot-delivery' ? ', the Scablands' : '';
     return {eyebrow: 'THE SCABLANDS / PAUSED', title: 'JOB<br>ON HOLD.',
-      description: escapeHTML(step?.what ? `${name}${place}. ${step.what}` : `${name}${place}.`),
+      description: escapeHTML(step?.what ? `${name}. ${step.what}` : `${name}.`),
       metrics: metric('TIME ON THE JOB', time(Math.max(0, state.stageTimeSec ?? 0)), true),
       extra: chapter?.pauseHelp ? `<p>${chapter.pauseHelp}</p>` : '',
       ...(chapter?.pauseHelp ? {showPauseHelp: false} : {}),
