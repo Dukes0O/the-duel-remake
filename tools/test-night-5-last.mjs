@@ -131,6 +131,8 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     assert.equal(rows['last-dawn'].hearthEmbers, 2, 'the dawn shows a fire caught in the hearth, enough for the forge to light its named flames');
     assert.equal(picture.hearthEmbers, 2);
     assert.equal(picture.deadHearth, undefined, 'the relit hearth is not drawn as ash');
+    assert.equal(picture.greyDawn, true, 'a cold night is lit as a grey dawn, not midday');
+    assert.equal(rows['last-dawn'].greyDawn, true, 'so is its dawn still');
     // Tin Town's forge (its flames, its glow) is drawn and run only while the car is near the town. After the road fight the car is
     // out on the East Road, so the lit hearth showed a pot and a glow but never a flame: the picture brings the car back, behind the camera.
     for (const row of [rows['last-dawn'], picture]) {
@@ -168,6 +170,7 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(card.potEmbers, 1, 'the pot on the card holds what the count left');
   assert.equal(card.showYard, undefined, 'the card is Tin Town, not the yard');
   assert.equal(card.deadHearth, true, 'the card draws the dead hearth as a grate of ash');
+  assert.equal(card.greyDawn, undefined, 'the cold town keeps its night');
   assert.equal(one.rows['last-picture'].deadHearth, true, 'so does the cold town\'s ending picture');
   // The pot's light follows its count: one ember a small dim red glow, two a little wider and warmer, never the old wide pool.
   {
