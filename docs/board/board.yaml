@@ -969,6 +969,18 @@ tasks:
     locks: []
     details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
 
+  - id: NIGHT-5-BRIDGE-WEDGE
+    title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-night-5]
+    details: "docs/board/cards/NIGHT-5-BRIDGE-WEDGE.md"
+
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
