@@ -5,7 +5,7 @@ same moments of play), and two more the judge asked for: 13, a wave of raiders a
 of buggies swooping in on the Dead Mall road's ground (the stages' scripts send buggies only in pairs, and the
 scripted player shoots them soon, so they are seldom on the field with others). Drawn by the game's own scene at 1920 by 1080, three across at 0.4 of full size.
 
-Crops: `round-3-crops.jpg`. Each boss, one raider bike, one buggy and one turret, cut at full size (1920 by 1080, not
+Crops: `look-3.jpg`. Each boss, one raider bike, one buggy and one turret, cut at full size (1920 by 1080, not
 0.4) at the game camera, round 2 on the left and round 3 on the right, from the same moment of the same go (the look
 tool now writes where each picture's boss and raiders are, in its pixels, so the crops are cut at those places).
 

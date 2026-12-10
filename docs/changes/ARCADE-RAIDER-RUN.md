@@ -1,6 +1,6 @@
 # ARCADE-RAIDER-RUN: Raider Run, the arcade's third game
 
-Status: round 3 built for the look judge (`docs/board/looks/arcade-raider-run/round-3.jpg` and `round-3-crops.jpg`,
+Status: round 3 built for the look judge (`docs/board/looks/arcade-raider-run/round-3.jpg` and `look-3.jpg`,
 the judge's six round 2 faults fixed); round 2 passed the look judge, and keeping progress and the 10-scrap price each
 passed one independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot
 pass in this cloud container, which draws in software).
@@ -121,7 +121,7 @@ director's play.
 
 Round 2 (`round-2.jpg`) drew the director's answers: the Longhaul towing the tanker, the plank gate. The look judge
 passed it and kept the card open for six faults, which round 3 fixes (`round-3.jpg`, fourteen moments, and
-`round-3-crops.jpg`, each boss, a bike, a buggy and a turret cut at full size, round 2 beside round 3, from the same
+`look-3.jpg`, each boss, a bike, a buggy and a turret cut at full size, round 2 beside round 3, from the same
 moment of the same go; `round-3-review.md` goes through them fault by fault):
 
 - The rigs' gun pods were orange boxes on black bars: they are now mounts with their own shapes (a ring of sandbags
