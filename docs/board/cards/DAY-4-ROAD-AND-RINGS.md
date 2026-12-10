@@ -17,3 +17,10 @@ Three places where Day 4's ground fights the player:
 Keep the walking outlines current: recut them for any place whose drawn shapes move, and run test-walk-solids. Done
 when the change note shows a scripted drive of each place that goes through without stopping, and the story-day-4
 scenes, test-walk-solids, the four guards and the build pass. The laptop drives them afterwards.
+
+## Director's answers, 10 December 2026 (to `docs/board/questions/DAY-4-ROAD-AND-RINGS.md` on `cloud/DAY-4-ROAD-AND-RINGS`)
+
+All three picks stand. The bend is signed (a named marker and one radio word, 450 m short, above 70 km/h), with no roads
+redrawn. The forge lane is left as it is, with its width held in a test; the laptop's Day 4 drive tries the flatbed again,
+and if it wedges, it reports the exact spot for a round 2. The Boneyard ring moves 40 m back along the road, clear of every
+wreck.
