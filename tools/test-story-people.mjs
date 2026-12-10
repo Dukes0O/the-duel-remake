@@ -196,7 +196,7 @@ const approvedBorrowers = {
   'road-rat-lamp': 'lug ratchet-lamp-guard ratchet-stores-guard', // WALL-PEOPLE-POSTS, Claude 8 December 2026
   'road-rat-lookout': 'chain dunk lug parrot',
   sump: 'gasket',
-  'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
+  'tin-child': 'slack sprat', // NIGHT-5-GATE, Claude 5 December 2026; Clinker's boy has his own body since PEOPLE-REBUILD-LATER-NIGHTS
   'tin-cook': 'ma-clutch wick',
   'walker-1-old': 'captain-imre fathom pim',
   'walker-2-old': 'magpie mr-pell sumps-rider the-tollkeeper', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026

@@ -11,7 +11,7 @@ import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
 import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
-import {allowsCastBody, bodyIdFor, CAST_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
+import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
 import {JOINTS} from '../../tools/people-limits.mjs';
 import {runDuty, runStride, walkStride, WALK_STANCE} from '../stride.js';
 
@@ -66,7 +66,7 @@ function sourceFor(person) {
 // PEOPLE-TRIAL: only the camera stand names a trial body on a person. No job, save or screen sets `trialBody`. A body
 // built for trial comes from the trial folder, and a rebuilt Night 2 body from the game's own, so the stand can show a
 // walker's body in any mix of face and shade (the crowd row).
-const REBUILT = new Set(Object.values(NIGHT_2_BODIES));
+const REBUILT = new Set([...Object.values(NIGHT_2_BODIES), ...Object.values(LATER_NIGHTS_BODIES)]);
 function trialSource(person) {
   if (!person.trialBody) return null;
   if (!/^[a-z0-9-]+$/.test(person.trialBody)) throw new Error('Not a trial body: ' + person.trialBody);

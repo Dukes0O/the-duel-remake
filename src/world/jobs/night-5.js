@@ -126,14 +126,14 @@ export function night5Remembered(ledger) {
 
 function gatePeople(state) {
   return [
-    person('clinkers-boy', boyAtGate, facing(boyAtGate, gateMeeting.position), {figure: 'tin-child', action: 'show-hands'}),
+    person('clinkers-boy', boyAtGate, facing(boyAtGate, gateMeeting.position), {action: 'show-hands'}),
     ...(state.bo ? [person('bo', boAtGate, facing(boAtGate, gateMeeting.position), {figure: 'wim'})] : []),
   ];
 }
 
 const clinker = () => person('clinker', clinkerAt, clinkerYaw, {action: 'sleep'});
 const hearthWithBoy = () => [...atHearth(), person('clinkers-boy', offset(hearth, -1.9, .1), Math.PI / 2,
-  {figure: 'tin-child', action: 'sit'})];
+  {action: 'sit'})];
 
 const nextFromGate = state => state.bo && !state.boAnswer ? 'bo' : {
   'give-boy-ember': 'boy-runs',
@@ -284,7 +284,7 @@ export function night5Job(seed, {world, snapshot = null}) {
       talk('bo', night5Bo(state.ledger.stocks.embers), 'walk-hearth', {camera: gateCut, sceneLight: gateLight}),
       action('boy-runs', 'still', 'walk-hearth', {seconds: 4.5, camera: gateCut, sceneLight: gateLight,
         chapterStage: stage([person('clinkers-boy', boyAtGate, facing(boyAtGate, boyRunPath[0]),
-          {figure: 'tin-child', action: 'run', path: boyRunPath})])}),
+          {action: 'run', path: boyRunPath})])}),
       {id: 'bridge-road', kind: 'night-5-road', then: 'bridge-talk', path: roadMarks, ember: {start: 100}, braziers: [],
         what: 'Carry the ember to Clinker along the East Road.',
         // NIGHT-5-ROADS: Clinker's pot-light is up on the bridge from the first metre, with Clinker beside it, so the road
