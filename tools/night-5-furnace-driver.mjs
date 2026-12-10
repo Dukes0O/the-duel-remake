@@ -2,7 +2,9 @@
 // as a careful player would, through the car's own inputs and nothing else:
 //   - follow Big Bess until the furnace is out, then match the furnace's pace and hold a car-width off the side of the next door
 //     (left, then right, then the rear), a metre behind its front, while the door stokes;
-//   - when the door glows, drive into it (the ram is the game's own: the car's centre within reach of an open door's edge);
+//   - when the door glows, drive into it (the ram is the game's own: the car's centre within reach of an open door's edge). The furnace and Big Bess
+//     are solid boxes of their drawn size (SOLID-BY-DEFAULT), so the car's side lies flush along the furnace's side, or its nose meets the back face;
+//     it never stops dead in front of the furnace's nose, and does not keep driving at a rider it has already driven off;
 //   - while a rider is near Bess and no door is about to glow, drive at the rider instead (they burn her fast);
 //   - after a rest, drive back to the furnace.
 // It is a measuring tool: `play()` returns when and where each door broke, how often Bess rested, and whether the furnace was stopped.
@@ -39,7 +41,9 @@ export function play(difficulty, {ambushes = false, riders = true, seconds = 420
     const car = carPos(), bess = bessOf(duel), fa = furnaceOf(duel);
     let input = {...idle, brake: 0};
     const posOf = a => a.position ?? {x: a.x, z: a.z};
-    const live = worldOf(duel).actors.filter(a => (a.ambushKey || /rider/.test(a.id)) && a.health > 0 && Number.isFinite(posOf(a).x));
+    const live = worldOf(duel).actors.filter(a => (a.ambushKey || /rider/.test(a.id)) && a.health > 0 && Number.isFinite(posOf(a).x) &&
+      // A rider the car has already hit is driven off and stops being a threat; its body is solid now, so the car must not keep driving into it.
+      !(a.ramRetreat || a.ramContact));
     const threat = bess ? live.filter(a => Math.hypot(posOf(a).x - bess.position.x, posOf(a).z - bess.position.z) < (tune.threatRange ?? 90))
       .sort((a, b) => Math.hypot(posOf(a).x - car.x, posOf(a).z - car.z) - Math.hypot(posOf(b).x - car.x, posOf(b).z - car.z))[0] : null;
     if (s.status !== 'racing') { duel.setInput({...idle, brake: 0}); duel.step(dt); continue; }
@@ -75,12 +79,21 @@ export function play(difficulty, {ambushes = false, riders = true, seconds = 420
       const stationLat = sideSign * (tune.stationLat ?? 4.2);
       let target, wantAlong;
       if (glowing) {
-        // Ram: aim at the door spot itself, a metre inside it.
-        target = {x: spot.x + right.x * sideSign * -0.2, z: spot.z + right.z * sideSign * -0.2};
-        wantAlong = door === 'rear' ? -4.2 : -1;
+        // Ram: the furnace is a solid box (halfX 2.12, its back face 4.22 behind its middle) and the car is 1.9 wide and 4.4 long, so the car's side
+        // lies flush along the furnace's side (centre 3.2 out) for a side door, and its nose meets the back face (centre 6.5 behind) for the rear door:
+        // both put the car's centre inside the ram's reach (2.8 m) of the door's spot.
+        wantAlong = door === 'rear' ? -6.5 : -1;
+        const ramLat = sideSign * (tune.ramLat ?? 3.2);
+        target = {x: f.x + fwd.x * wantAlong + right.x * ramLat, z: f.z + fwd.z * wantAlong + right.z * ramLat};
       } else {
         target = {x: f.x + fwd.x * stationAlong + right.x * stationLat, z: f.z + fwd.z * stationAlong + right.z * stationLat};
         wantAlong = stationAlong;
+      }
+      // Ahead of its place (the furnace is a solid box now, and the car in front of its nose is pushed): do not turn back across the nose;
+      // keep the same side line and drop back along it.
+      if (rel.along > wantAlong + 2 && rel.along < wantAlong + 25 && Math.abs(rel.lateral) < 15) {
+        const lat = glowing ? sideSign * (tune.ramLat ?? 3.2) : stationLat;
+        target = {x: f.x + fwd.x * rel.along + right.x * lat, z: f.z + fwd.z * rel.along + right.z * lat};
       }
       // Look ahead of the target along the furnace's way so that the car arrives going the furnace's way.
       const lead = Math.max(6, speed * .35);
@@ -88,7 +101,8 @@ export function play(difficulty, {ambushes = false, riders = true, seconds = 420
       const bearing = Math.atan2(aim.x - car.x, aim.z - car.z);
       const turn = wrap(bearing - car.heading);
       const alongErr = wantAlong - rel.along;
-      let want = vel + Math.max(-vel, Math.min(35, alongErr * (tune.kAlong ?? 1.1)));
+      // The furnace is a solid box now: never stop dead ahead of it (it would run the car down), only fall back from it at up to `dropBack` m/s.
+      let want = vel + Math.max(-Math.min(vel, tune.dropBack ?? 5), Math.min(35, alongErr * (tune.kAlong ?? 1.1)));
       if (Math.abs(rel.along) > 40) want = 32;
       if (glowing) want = Math.max(want, vel + 4);
       want = Math.max(0, want);
@@ -108,6 +122,7 @@ export function play(difficulty, {ambushes = false, riders = true, seconds = 420
       }
     }
     duel.setInput(input);
+    if (log && t > 98 && t < 98.12) { const cp = carPos(); console.log('TICK', t.toFixed(3), 'car', cp.x.toFixed(2), cp.z.toFixed(2), 'mph', s.speedMph.toFixed(2), 'thr', input.throttle.toFixed(2), 'brk', input.brake.toFixed(2), 'steer', input.steer.toFixed(2), 'hit', s.scablandsHitKmh, 'furn', fa ? fa.furnace.x.toFixed(2) + ',' + fa.furnace.z.toFixed(2) : '-', 'phase', fa?.furnace.phase); }
     duel.step(dt);
     if (duel.state.status === 'arena_result' || duel.state.arena.result != null) { out.ended = out.ended ?? 'result'; break; }
   }
