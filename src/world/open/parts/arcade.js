@@ -14,7 +14,7 @@
 // launcher keeps each game's under its own key (src/arcade/cabinet-rule.js).
 import {controlKey} from '../../../control-text.js';
 import {arcadeGame} from '../../../../arcade/registry.js';
-import {backLine, canPay, initialsFrom, payChoice, refundChoice, shortLine} from '../../../arcade/cabinet-rule.js';
+import {MOST_CONTINUES, backLine, canPay, continueChoice, initialsFrom, payChoice, refundChoice, shortLine} from '../../../arcade/cabinet-rule.js';
 import {CABINETS, cabinetsFor} from '../arcade-place.js';
 import {roomAt} from '../building-rule.js';
 import {applyEffects} from '../open-effects.js';
@@ -77,6 +77,21 @@ export function beginCabinetGo(worldJob, screen) {
   const go = screen?.cabinet?.go;
   if (!worldJob || !Number.isSafeInteger(go)) return false;
   worldJob.arcadeBegun = go;
+  return true;
+}
+
+// ARCADE-JUNK-GIANT: a monster that is out asks for another go inside its own go. The land stands still while the
+// launcher is up, so the scrap is taken here, at once, by the land's own scrap effect and under its own id, and the
+// answer goes back to the game: true when the price was taken. Only a go whose game has begun may continue, never past
+// MOST_CONTINUES, and never with too little scrap (nothing is taken then). A continue is never given back: it stays
+// spent when the outing ends, as a go does once it has started.
+export function continueCabinetGo(worldJob, screen, player) {
+  const go = screen?.cabinet?.go, game = arcadeGame(screen?.cabinet?.game), open = worldJob?.open;
+  if (!game || !Number.isSafeInteger(go) || !open?.world || worldJob.arcadeBegun !== go || (player !== 0 && player !== 1)) return false;
+  const world = open.world, prefix = 'arcade/continue/' + go + '/';
+  const taken = world.open.journal.filter(change => change.night === world.ledger.night && String(change.choiceId).startsWith(prefix)).length;
+  if (taken >= MOST_CONTINUES || !canPay(world.scrap, game.price)) return false;
+  open.world = applyEffects(world, continueChoice(go, taken + 1, game.price)).world;
   return true;
 }
 

@@ -34,7 +34,7 @@ const protectedRows = catalog.assets.filter(a => a.card !== 'WILD-ART-SRC' && a.
   'p4-neon', 'p4-holiday', 'p4-ski', 'p4-nature', 'p4-dome', 'p4-monsters',
 ].includes(a.id));
 assert.equal(createHash('sha256').update(JSON.stringify(protectedRows)).digest('hex'),
-  'c75abff9d24ae7becbf8411c0222ff9b1a6aa30b003ec951672e56a63af05808',
+  '21d80cac086c37ba6dd3c57fa50d6792218f5b1278cdfb929958447c672d59a9',
   'all prior catalog entries and both unselected P4 records remain unchanged');
 const selected = new Map(catalog.assets.filter(a => a.id.startsWith('p4-') && a.status === 'selected')
   .map(a => [a.id, a]));

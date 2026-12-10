@@ -32,7 +32,8 @@ import {shipsHullSolids, shipsSolids, shipsSolidsReady} from '../../world/ships-
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
 import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
-import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM} from '../../world/jobs/steps/escort.js';
+import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM, alongPath} from '../../world/jobs/steps/escort.js';
+import {DAY_3_SCOUT, bikeRoll, scoutContactHit, scoutHitByCar, stepScout} from '../../world/jobs/day-3-scout.js';
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord, captionWithControls} from '../../story/story-lines.js';
@@ -89,6 +90,7 @@ import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
 import {townGuard} from '../../world/open/wall-town-notice-rule.js';
+import {townSleepSeat} from '../../world/open/wall-town-people-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
 import {timberEggs} from '../../world/open/trade-rule.js';
@@ -104,6 +106,10 @@ import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../.
 import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
+
+// DAY-4-RAID-STALLS: the collision samples a raider's route search may spend in one step, so that a man arriving does not
+// stand the game still while his way across the town is worked out.
+const RAID_ROUTE_SAMPLES_PER_STEP = 1000;
 
 export const worldJobPosition = (duel, actor) => {
   const at = duel.course.worldAt(actor.s, actor.lateral);
@@ -782,6 +788,8 @@ function takeJobCarContacts(duel, worldJob) {
       }
     }
     if (step?.bellows && rider.id === step.targetId) continue;
+    // DAY-3-SCOUT: the car meeting the scout stops him only when the car is coming at him.
+    if (rider.id === step?.day3Scout?.id) { strikeDay3Scout(duel, worldJob, rider, hit); continue; }
     if (rider.health <= 0 || rider.ramContact || rider.ramRetreat) continue;
     rider.ramContact = true;
     worldJob.riderHitKmh = Math.max(worldJob.riderHitKmh ?? 0, hit.kmh);
@@ -814,6 +822,7 @@ function updateJobActors(duel, worldJob, dt) {
     updateJobActor(duel, worldJob, actor, dt);
     pursueJobRider(duel, worldJob, actor, dt);
   }
+  if (step?.secondRider) placeDay3SecondRider(duel, worldJob, step);
   if (step?.gasLoad) for (const def of step.gasRaiders ?? []) {
     const count = step.gasRaidCount ?? (duel.state.cpuDifficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount);
     if (!worldJob.job.stepState.gasRaids?.includes(def.raidId) || def.raidIndex >= count) continue;
@@ -845,6 +854,7 @@ function updateJobActors(duel, worldJob, dt) {
     }
     for (const actor of step.saltRiders) if (worldJob.saltWarned) pursueJobRider(duel, worldJob, actor, dt);
   }
+  if (step?.day3Scout) updateDay3Scout(duel, worldJob, step, dt);
   // The scout is a job rider, so it uses the same actor and hit-target path.
   if (step?.scout && worldJob.job.stepState.loaded) {
     updateJobActor(duel, worldJob, step.scout, 0);
@@ -1001,6 +1011,101 @@ function stopScout(duel, worldJob, scout) {
   scout.speed = 0;
   worldJob.job.stepState.scoutStopped = true;
   sayLine(duel, worldJob, worldJob.job.stepState.campAwake ? 'scout.stopped.awake' : 'scout.stopped', true);
+}
+
+// DAY-3-SCOUT: the scout on Day 3's well road (src/world/jobs/day-3-scout.js holds his mind and numbers). He waits at his
+// post, keeps level with Bess once she comes level with him, and bolts for the Ash Men's ground when the car comes near.
+// The car coming at him stops him, and so does his bike's health running out: his rider is thrown as raiders are thrown
+// (src/raider-flight.js) and the bike rolls on without him, then falls on its side. His state is the step's own
+// (`stepState.scout`), read by Day 3's road rule at the turn; nothing of it is saved.
+const DAY_3_RIDING = new Set(['waiting', 'pacing', 'bolting']);
+function updateDay3Scout(duel, worldJob, step, dt) {
+  const def = step.day3Scout, memory = worldJob.job.stepState.scout ?? {phase: 'waiting'};
+  if (memory.phase === 'gone' || !worldJob.job.stepState.gasLoaded) return;
+  updateJobActor(duel, worldJob, def, 0);
+  const scout = worldJob.actors.find(actor => actor.id === def.id);
+  if (!scout) return;
+  if (memory.phase === 'stopped') { rollDay3Bike(worldJob, scout, memory, dt); return; }
+  const bess = worldJob.actors.find(actor => actor.id === step.actorId);
+  if (!bess?.position) return;
+  if (DAY_3_RIDING.has(memory.phase) && scout.health <= 0) { stopDay3Scout(duel, worldJob, scout, memory, 0); return; }
+  if (strikeDay3Scout(duel, worldJob, scout)) return;
+  const car = position(duel, duel.state);
+  const mind = stepScout(def, memory, {scout, bessAlong: alongPath(step.path, bess.position).metres, car,
+    points: step.path.map(row => row.position), dt, easy: duel.state.cpuDifficulty === 'easy'});
+  for (const lineId of mind.said) sayLine(duel, worldJob, lineId, true);
+  worldJob.job.stepState.scout = mind.state;
+  if (mind.state.phase === 'away' && Math.hypot(car.x - scout.position.x, car.z - scout.position.z) > DAY_3_SCOUT.goneMetres) {
+    worldJob.actors = worldJob.actors.filter(actor => actor !== scout);
+    worldJob.job.stepState.scout = {...mind.state, phase: 'gone'};
+    return;
+  }
+  moveDay3Bike(worldJob, scout, mind.target, mind.speed, dt);
+}
+
+function moveDay3Bike(worldJob, scout, target, speed, dt) {
+  if (!target || !(dt > 0) || !(speed > 0)) { scout.speed = 0; return; }
+  const dx = target.x - scout.position.x, dz = target.z - scout.position.z, distance = Math.hypot(dx, dz);
+  const travel = Math.min(distance, speed * dt);
+  if (!(travel > 1e-3)) { scout.speed = 0; return; }
+  const before = scout.position;
+  const moved = stepMover(before, {x: before.x + dx / distance * travel, z: before.z + dz / distance * travel},
+    {radius: 1.3, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+  if (travel > .05) scout.heading = Math.atan2(dx, dz);
+  scout.position = {x: moved.x, y: moved.y, z: moved.z};
+  scout.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
+}
+
+// The car's middle within 3 m of the scout's and coming at him; or `contact`, a meeting the car's own sweep found
+// (src/sim-contacts.js), with the car's part of its closing speed. Returns whether it stopped him.
+function strikeDay3Scout(duel, worldJob, scout, contact = null) {
+  const memory = worldJob.job.stepState.scout ?? {phase: 'waiting'};
+  if (!DAY_3_RIDING.has(memory.phase) || duel.state.onFoot || !scout.position) return false;
+  const scoutVelocity = {x: Math.sin(scout.heading ?? 0) * (scout.speed || 0), z: Math.cos(scout.heading ?? 0) * (scout.speed || 0)};
+  let carMps;
+  if (contact) {
+    const scoutToward = scoutVelocity.x * contact.nx + scoutVelocity.z * contact.nz;
+    if (!scoutContactHit({closingKmh: contact.kmh, scoutToward})) return false;
+    carMps = contact.kmh / 3.6 - scoutToward;
+  } else {
+    const pose = worldPose(duel, duel.state), speed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
+    const carVelocity = {x: Math.sin(pose.heading) * speed, z: Math.cos(pose.heading) * speed};
+    if (!scoutHitByCar({car: position(duel, duel.state), carVelocity, scout: scout.position, scoutVelocity})) return false;
+    carMps = Math.abs(speed);
+  }
+  worldJob.riderHitKmh = Math.max(worldJob.riderHitKmh ?? 0, carMps * 3.6);
+  stopDay3Scout(duel, worldJob, scout, memory, carMps);
+  return true;
+}
+
+function stopDay3Scout(duel, worldJob, scout, memory, speedMps) {
+  worldJob.job.stepState.scout = {...memory, phase: 'stopped', rolled: 0, rollSpeed: scout.speed || 0};
+  scout.riderThrown = true;
+  const at = scout.position;
+  launchRaider(duel, {id: `${scout.id}/rider`, x: at.x, y: at.y, z: at.z, yaw: scout.heading ?? 0, riderCrew: true,
+    crewId: 'tusk', health: 1}, {speedMps, carHit: false});
+  sayLine(duel, worldJob, 'day-3-scout.stopped', true);
+  duel.emit({arenaTell: {id: 'day-3-scout-down', targetId: 'player', seconds: 0, cue: 'night.ash-man.down', position: {...at}}});
+}
+
+// The bike without its rider rolls on along its heading, slowing, then falls on its side.
+function rollDay3Bike(worldJob, scout, memory, dt) {
+  const rolled = (memory.rolled ?? 0) + Math.max(0, dt), roll = bikeRoll(rolled);
+  const speed = (memory.rollSpeed ?? 0) * roll.speedShare, heading = scout.heading ?? 0;
+  if (speed > 0) moveDay3Bike(worldJob, scout, {x: scout.position.x + Math.sin(heading) * 10,
+    z: scout.position.z + Math.cos(heading) * 10}, speed, dt);
+  else scout.speed = 0;
+  scout.heading = heading;
+  scout.lean = roll.lean;
+  worldJob.job.stepState.scout = {...memory, rolled};
+}
+
+// The second rider comes out of the plain where Day 3's road rule placed him when it started his raid.
+function placeDay3SecondRider(duel, worldJob, step) {
+  const state = worldJob.job.stepState, from = state.secondRiderFrom;
+  if (!from || !state.gasRaids?.includes(step.secondRider)) return;
+  for (const def of step.gasRaiders ?? []) if (def.raidId === step.secondRider && !worldJob.actors.some(actor => actor.id === def.id))
+    updateJobActor(duel, worldJob, {...def, start: {position: {x: from.x, y: 0, z: from.z}}}, 0);
 }
 
 // Job movers pass through job cars (a car is solid only to the player), so two riders chasing one car met on one spot
@@ -1734,11 +1839,17 @@ function wearEscort(worldJob, step, difficulty, dt, now) {
   if (!truck?.position || !(truck.health > 0)) return;
   const rate = AMBUSH_WEAR_PER_SECOND[difficulty] ?? AMBUSH_WEAR_PER_SECOND.medium;
   let standing = 0;
+  // NIGHT-5-ROADS: who is on her this tick, for a step that names them (`roadWatch`); nothing here changes the wear itself.
+  const onHer = [];
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.bopStaggerUntil > now || raider.taserUntil > now) continue;
-    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) standing++;
+    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) {
+      standing++;
+      onHer.push({x: raider.x, z: raider.z, key: raider.ambushKey});
+    }
   }
+  worldJob.escortRiders = onHer;
   if (standing) truck.health = Math.max(0, truck.health - standing * rate * dt);
 }
 
@@ -1839,8 +1950,10 @@ export function applyBrandRequest(duel, worldJob, request) {
       const exact = raid && !raidLamp || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
       // Bound raid routes by the whole town so opposite-side alleys remain in reach.
       const entries = raid ? step.entries : step.ashEntries ?? [];
+      // A raider's route across the whole town is worked out over a few steps, not all in the one the man arrives in.
+      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {budget: RAID_ROUTE_SAMPLES_PER_STEP} : {})};
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
-        actor.footFightKind ? {grade: FOOT_GRADE, exact} : undefined)};
+        Object.keys(routeOptions).length ? routeOptions : undefined)};
     }
     return true;
   }
@@ -2634,6 +2747,8 @@ function syncOpenPeople(worldJob) {
     if (worldJob.wallTown) {
       const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
       people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
+      // Dunk sleeps slumped in his chair, not lying down (townSleepSeat).
+      people[i].seat = townSleepSeat(person);
     }
   });
   if (worldJob.peopleHarmOn)
@@ -2899,7 +3014,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (talkStep.scene.autoAdvance && previousScreen && next.stepState.talk?.phase === before?.phase &&
         next.stepState.talk?.index === before?.index) next.stepState.screen = previousScreen;
     worldJob.talkAction = null;
-    worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+    worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next, {difficulty: duel.state.cpuDifficulty});
     playChapterCues(duel, next.events, position(duel, state));
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
@@ -3245,6 +3360,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     ...night1Road,
     walkingGrid: worldJob.night1 || state.onFoot
       ? worldJob.footFightWalking ?? worldJob.solidGrid?.walking : undefined,
+    ...(currentStep?.roadWatch ? {ridersOnTruck: worldJob.escortRiders ?? []} : {}),
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],
@@ -3354,6 +3470,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeRadio: duel.featureFlags?.enabled('scablands-radio') === true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
         muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
+        homeKeepers: worldJob.open.parts.home?.keepers ?? null,
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
@@ -3422,7 +3539,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
     if (worldJob.tinTownEjectionPending) return null;
   }
-  worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+  worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next, {difficulty: duel.state.cpuDifficulty});
   playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
@@ -3577,6 +3694,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (currentStep?.gasLoad && event.type === 'gasFlash') duel.emit({arenaTell:{id:'gas-flash', cue:'world.gas.flash',
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
     if (event.type === 'day3Sack') duel.emit({arenaTell:{id:'bridge-sack', cue:'night.lamp.sack', position:{...point}}});
+    if (event.type === 'day3SecondRider') duel.emit({arenaTell:{id:'day-3-second-rider', cue:'world.ashmen.horn',
+      seconds:0, position:{...event.position}}});
+    if (event.type === 'day3Bump') duel.emit({arenaTell:{id:'day-3-plate-bump', cue:'world.bess.leak',
+      seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position ?? {...point}}});
     if (event.type === 'day3Ember') duel.emit({arenaTell:{id:'kiln-ember', cue:'world.ember.spark', position:{...point}}});
     if (event.type === 'ford-wheel') duel.emit({arenaTell:{id:'ford-wheel', cue:'world.bess.leak', position:{...point}}});
     if (event.type === 'ford-free') duel.emit({arenaTell:{id:'ford-free', cue:'world.bess.plug', position:{...point}}});

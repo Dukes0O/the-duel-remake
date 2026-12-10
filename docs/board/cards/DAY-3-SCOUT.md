@@ -74,3 +74,78 @@ rides beside Bess on the well road; if he gets home, riders wait on the road hom
 
 - A hand drive of each way, chasing and staying, before Kyle and Gratian play Day 3.
 - Whether Old Smoke names the stopped scout on Night 5 waits for a story card; it would need a saved mark.
+
+## Settled, 9 December 2026
+
+Taken by Claude in the cloud on `cloud/DAY-3-SCOUT`, with the director's leave for the Day 3 mends line ("build it after
+the other three; all nine picks stand"). Its six picks were asked in `docs/board/questions/DAY-3-SCOUT.md` and stand
+(Claude's answers are below).
+
+1. **The roads.** The well road ends 720 m along Bess's road from where she starts, 36 m from the well. The road home is
+   the last 700 m of the east road when the scout got home and the last 450 m when he was stopped. The plate runs in a
+   straight line from the longer road home's start to the road 60 m short of its end, just outside the gate: 622 m,
+   19.7 m or more from every solid, with its six bumps at 89, 178, 267, 356, 444 and 533 m.
+2. **The scout** (`src/world/jobs/day-3-scout.js`, the rules; `src/arena/modes/world-job.js`, the moving). He waits on
+   the side of the well road facing the Ash Men's ground by the Girder Bridge, so that he bolts away from the road; his
+   whole line beside her is 255 m or more from any solid. He keeps level with Bess at up to 45 km/h. The car within
+   120 m sends him off along a line for the Ash Men's ground, weaving 12 m to each side of it every 3 s. He is away at
+   500 m from the car, or once Bess is 60 m from the turn (about seven seconds, so that Moss's line is heard before
+   the cut to the crossing). A scout who got away is taken off the land once 700 m from the car. The small map marks
+   him as a rider until he is stopped or away.
+3. **The hit.** The car stops him when its own speed toward him is 1 m/s or more and the two are closing: within 3 m
+   middle to middle by the job's own check, or at a meeting the car's sweep found, with the sweep's closing speed from
+   before the knock. His bike's health at nothing stops him too. He is thrown with `raider-flight`'s far flight, and
+   his bike rolls on for 2.5 s, slowing, then falls on its side.
+4. **The second rider** is one gas raid of one `ash-raider-buggy`, which no share of the road sets off. Day 3's road
+   rule starts it when the car has been more than 250 m from Bess for 5 s (10 s on Easy), and places him 165 m off her
+   other side, 40 m ahead. It comes once. Moss warns as the car first passes 150 m from her.
+5. **The road home.** Every way onto the road home goes first to Moss's call when the scout got home (the bridge, the
+   ships, the ford, after the watch talk). Its sums use the whole units she carries; the riders' count uses the feud
+   and the difficulty. "Keep to the road" gives the 700 m road with one raid at 300 m; "Take her over the plate" gives
+   the plate, where each bump takes one unit (never her last), splashes gas from her filler and jolts her, and the
+   sixth lifts her front wheels (`src/world/day-3-plate-look.js`, drawing only).
+6. **A wreck on the well road** goes to the tow at dawn: Bess comes home empty, and the wreck is banked as
+   DAY-3-BRIDGE-FIGHT banks it (armour at nothing and the mark `day-3-player-car-wrecked`).
+
+## The cost run, 9 December 2026
+
+The ships way driven through the real App by a simple autopilot, seed 37, the ledger at Night 3's start (the Ash Men
+Watching, so the bend holds two riders on Medium and one on Easy). The autopilot follows 16 m behind Bess and
+rams any rider within 60 m of the car or 80 m of Bess; chasing, it drives at the scout until he is stopped, then comes
+back. Gas is in units; Bess starts with 100.
+
+| Run | Well road | Ships road | Road home | Home with |
+| --- | --- | --- | --- | --- |
+| Medium, chasing | 7.5 (the second rider; the scout stopped 8 s after Moss named him, the car 13.8 s more than 250 m from Bess) | 18 | 0 (clear) | 74.5 |
+| Medium, staying, the road | 0 | 18 | 0 (the two riders rammed off within 10 s) | 82 |
+| Medium, staying, the plate | 0 | 18 | 6 | 76 |
+| Medium, staying, the road, the car never ramming | 0 | 18 | 82 | 0 |
+| Easy, chasing | 9.8 (the car 18.2 s more than 250 m from Bess) | 12.6 | 0 (clear) | 77.5 |
+| Easy, staying, the road | 0 | 9 | 0 | 91 |
+| Easy, staying, the plate | 0 | 9 | 6 | 85 |
+| Easy, staying, the road, the car never ramming | 0 | 9 | 23.6 | 67.4 |
+
+A quick chase cost 7.5 units on Medium, under the card's ten, so the second rider's wait stays at 5 s. The riders at the
+bend cost nothing to a car that rams them as they come and most of her tank to one that only follows her, so the plate's
+sure six units sit between the two, as the design meant. The chase's cost on Easy is higher than on Medium in this run
+because the autopilot's way back to Bess took longer; one seed and one driver each, so these are a guide for the hand
+drive, not a balance.
+
+## Claude answers, 9 December 2026
+
+The director's answer to the line's six questions: all six picks stand. The questions file is removed.
+
+1. **The flight.** A scout hit by the car takes `raider-flight`'s far flight, and Moss's line is said over its caption.
+2. **The hit.** One rule with two ways in: the job's own 3 m check, and a meeting the car's sweep found, with the
+   sweep's closing speed from before the knock. Either way the car's own part of the closing is 1 m/s or more.
+3. **The turn.** He is away once Bess is 60 m from the turn.
+4. **A wreck on the well road** goes to the tow at dawn, and Bess comes home empty, banked as DAY-3-BRIDGE-FIGHT banks
+   a wreck.
+5. **The plate** is 622 m, ends 60 m short of the road's end, and has six evenly spaced bumps.
+6. **The riders.** The second rider starts 165 m out on Bess's other side from the scout, and the bend's riders are one
+   `day3Riders` raid at 300 m along the road home.
+
+Repeated 9 December 2026 on the code merged with the bridge fight's riders, which now turn on the car: the quick chase
+costs the same (7.5 on Medium, 9.8 on Easy) and the road home and plate cost the same (Medium 0, 82 and 6 with the car
+ramming, never ramming and over the plate; Easy 0, 23.6 and 6). The merged ships road's riders wreck the run's simple
+ramming driver on Medium, so that run measured the road home from the gas the earlier one carried to it.

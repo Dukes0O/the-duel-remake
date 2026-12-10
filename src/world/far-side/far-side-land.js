@@ -12,7 +12,7 @@
 // Bottom; the gravel track from the mouth down the river's west bank, over the ford to the mill, and on to the low road; the
 // Long Bottom's mud on the river's south bank; the Top Pond on its shelf on the south-west hill, its bank facing the valley;
 // and the Teeth all round, too steep to drive.
-import {FAR_KIT_PADS} from './far-side-kit.js';
+import {FAR_KIT, FAR_KIT_PADS} from './far-side-kit.js';
 
 const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
 const smooth = value => { value = clamp(value); return value * value * (3 - 2 * value); };
@@ -130,6 +130,44 @@ const longBottomShare = (x, z) => {
   return Math.hypot(u, v);
 };
 
+// The Top Pond's shore (slice 4: the director saw a perfect ellipse with a clean edge, a grey disc laid on the grass). The
+// margin is at least 1.8 m wide, because the ground's mesh is a 2 m grid and cannot draw a narrower band. Away
+// from its stone bank the shore wanders in and out by up to a fifth of the pond's width, in long bays and small points; its
+// bank climbs from the water at a slope that changes round the pond, gentle where a muddy margin lies along the water and
+// steeper where the bank stands close; and a low crest stands a few metres back from the water, so that the ground dips down
+// to it. Along the built stone bank (the kit's `top-pond-bank`, on the downhill side) the shore keeps its line as built.
+// `pondShoreAt(angle)` gives, for a direction from the pond's middle (radians, x east and z south): the shore's `radius`, the
+// bank's `slope`, the basin's `depth` under it, the muddy `margin`'s width in metres and the crest's height (`crest`).
+const POND_DAM = FAR_KIT.find(item => item.part === 'top-pond-bank');
+const DAM_ANGLE = Math.atan2(POND_DAM.z - POND.z, POND_DAM.x - POND.x);
+const DAM_SLOPE = 2 * 2.6 / FAR_LAND.pondBasin;
+export const POND_SHAPE = freeze({wander: freeze([[3, .095, .7], [5, .06, 2.1], [9, .035, 4.2], [15, .028, 1.9], [23, .02, 5.3]]), damReach: .5,
+  slopes: freeze([.13, .26]), margins: freeze([1.8, 4.2]), crest: freeze({height: .9, back: 7, width: 6})});
+const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+export function pondShoreAt(angle) {
+  // 0 along the stone bank, 1 away from it.
+  const natural = 1 - Math.exp(-((wrapAngle(angle - DAM_ANGLE) / POND_SHAPE.damReach) ** 2));
+  const wander = POND_SHAPE.wander.reduce((sum, [times, share, phase]) => sum + share * Math.sin(times * angle + phase), 0);
+  const steep = .5 + .5 * Math.sin(2 * angle + 1.3), patchy = .6 + .4 * Math.sin(5 * angle + .4);
+  const [gentle, steepest] = POND_SHAPE.slopes, [narrow, wide] = POND_SHAPE.margins;
+  const radius = FAR_LAND.pondBasin * (1 + natural * wander), slope = DAM_SLOPE + natural * (gentle + (steepest - gentle) * steep - DAM_SLOPE);
+  return freeze({radius, slope, depth: slope * radius / 2, margin: natural * (narrow + (wide - narrow) * (1 - steep) * patchy),
+    crest: natural * POND_SHAPE.crest.height * (.45 + .55 * steep), natural});
+}
+const pondShoreAtPoint = (x, z) => pondShoreAt(Math.atan2(z - POND.z, x - POND.x));
+/**
+ * How much of (x, z) is the Top Pond's muddy margin, 0 to 1: from a little under the water to its width up the shore, with an
+ * edge that comes and goes along the shore (the ground's drawing and its driving both read it; over a half it drives as mud).
+ */
+export function pondMarginAt(x, z) {
+  const fromPond = Math.hypot(x - POND.x, z - POND.z);
+  if (fromPond > FAR_LAND.pondShelfRadius) return 0;
+  const shore = pondShoreAtPoint(x, z), fromShore = fromPond - shore.radius;
+  if (!(shore.margin > 0)) return 0;
+  const ragged = .5 + .5 * Math.sin(x * .061 - z * .047 + 1.3) * Math.sin(z * .053 + x * .029);
+  return (1 - smooth((fromShore - shore.margin * (.75 + .5 * ragged)) / 1.2)) * smooth((fromShore + 1.2) / .8);
+}
+
 // Ground before the places are flattened.
 function naturalAt(x, z) {
   const river = nearestOnLine(FAR_RIVER, x, z);
@@ -150,6 +188,11 @@ function naturalAt(x, z) {
   // The Top Pond's shelf.
   const fromPond = Math.hypot(x - POND.x, z - POND.z);
   if (fromPond < FAR_LAND.pondShelfRadius + 30) height += (FAR_LAND.pondShelf - height) * (1 - smooth((fromPond - FAR_LAND.pondShelfRadius) / 30));
+  // Its crest, a few metres back from the water (the basin cuts the slope down from it to the water).
+  if (fromPond < FAR_LAND.pondShelfRadius + 10) {
+    const shore = pondShoreAtPoint(x, z), {back, width} = POND_SHAPE.crest;
+    height += shore.crest * (1 - smooth(Math.abs(fromPond - shore.radius - back) / width));
+  }
   return {height: height + face, river};
 }
 
@@ -173,12 +216,15 @@ function channel(height, x, z, river) {
 }
 
 // The Top Pond's basin: dished under its water, and its shore going on at the dish's own slope until it meets the shelf, so
-// that the shore is one smooth slope (slice 1 stepped a metre from the dish's rim up to the shelf).
-const POND_DEPTH = 2.6, POND_RIM = FAR_LAND.pondWater - .05, POND_SHORE = 2 * POND_DEPTH / FAR_LAND.pondBasin;
+// that the shore is one smooth slope (slice 1 stepped a metre from the dish's rim up to the shelf). The dish's depth goes
+// with the bank's slope round the pond, so that dish and bank meet at the same slope at the water's edge.
+const POND_RIM = FAR_LAND.pondWater - .05;
 function basin(height, x, z) {
   const r = Math.hypot(x - POND.x, z - POND.z);
-  if (r >= FAR_LAND.pondBasin) return Math.min(height, POND_RIM + POND_SHORE * (r - FAR_LAND.pondBasin));
-  return Math.min(height, POND_RIM - POND_DEPTH * (1 - (r / FAR_LAND.pondBasin) ** 2));
+  if (r > FAR_LAND.pondShelfRadius) return height;
+  const shore = pondShoreAtPoint(x, z);
+  if (r >= shore.radius) return Math.min(height, POND_RIM + shore.slope * (r - shore.radius));
+  return Math.min(height, POND_RIM - shore.depth * (1 - (r / shore.radius) ** 2));
 }
 
 /** The Far Side's ground height (world metres) at (x, z) in its own frame. */
@@ -195,7 +241,7 @@ export function farSideHeightAt(x, z) {
 
 /** Water at (x, z), or null: {kind: 'river' or 'pond', surface (world y), depth (m)}. */
 export function farSideWaterAt(x, z) {
-  if (Math.hypot(x - POND.x, z - POND.z) < FAR_LAND.pondBasin) {
+  if (Math.hypot(x - POND.x, z - POND.z) < pondShoreAtPoint(x, z).radius + 1) {
     const ground = farSideHeightAt(x, z);
     return ground < FAR_LAND.pondWater ? freeze({kind: 'pond', surface: FAR_LAND.pondWater, depth: FAR_LAND.pondWater - ground}) : null;
   }
@@ -203,6 +249,40 @@ export function farSideWaterAt(x, z) {
   if (river.distance >= FAR_LAND.riverHalfWidth) return null;
   const ground = farSideHeightAt(x, z);
   return ground < river.y ? freeze({kind: 'river', surface: river.y, depth: river.y - ground}) : null;
+}
+
+/**
+ * Where reeds and stones stand at the Top Pond's edge (slice 4), the same every time: reeds in patches along the gentle,
+ * muddy stretches of the shore, from a metre or so out in the shallows to a metre up the margin; stones in a few small
+ * groups where the bank is steep, half in the water. None along the stone bank. Each is {x, z, y (the ground under it),
+ * yaw, size}; `y` is the ground's height, under water where the reed or stone stands in it.
+ */
+let pondEdge = null;
+export function farPondEdge() {
+  if (pondEdge) return pondEdge;
+  let n = 41;
+  const next = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
+  const at = (angle, out, yaw, size) => {
+    const shore = pondShoreAt(angle), r = shore.radius + out, x = POND.x + r * Math.cos(angle), z = POND.z + r * Math.sin(angle);
+    return freeze({x, z, y: farSideHeightAt(x, z), yaw, size, angle});
+  };
+  const reeds = [], stones = [];
+  for (let tries = 0; reeds.length < 90 && tries < 4000; tries++) {
+    const angle = next() * Math.PI * 2, out = -1.4 + next() * 2.4, yaw = next() * Math.PI * 2, size = .8 + next() * .45;
+    const shore = pondShoreAt(angle), patch = Math.sin(6 * angle + .9);
+    if (shore.natural < .7 || shore.slope > .2 || patch < .1) continue;
+    const reed = at(angle, out, yaw, size);
+    if (reed.y < FAR_LAND.pondWater - .55) continue;
+    reeds.push(reed);
+  }
+  for (let tries = 0; stones.length < 12 && tries < 400; tries++) {
+    const angle = next() * Math.PI * 2, shore = pondShoreAt(angle);
+    if (shore.natural < .6 || shore.slope < .19 || stones.some(stone => Math.abs(Math.atan2(Math.sin(stone.angle - angle), Math.cos(stone.angle - angle))) < 1)) continue;
+    // A group of two to four, along a few metres of the shore.
+    for (let k = 2 + Math.floor(next() * 3), i = 0; i < k && stones.length < 12; i++)
+      stones.push(at(angle + (next() - .5) * .16, -.6 + next() * 1.8, next() * Math.PI * 2, .35 + next() * .45));
+  }
+  return (pondEdge = freeze({reeds: freeze(reeds), stones: freeze(stones)}));
 }
 
 /** True inside the Long Bottom's mud (its edge is a little ragged, as mud's is). */

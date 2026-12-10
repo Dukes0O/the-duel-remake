@@ -54,4 +54,24 @@ export async function run(context) {
   })()`);
   if(result.imported!=='Imported QA'||result.observed!=='Imported QA'||result.backups<1||!result.sameTab||result.databases.length)
     throw Error('Valid import, actual memory recovery or isolated reload was missing.');
+  // CAREER-IMPORT-MENDS: the Players menu offers the "before import" career, asks, and puts it back.
+  await context.evaluate('document.querySelector("[data-action=new-player]").click()');
+  await context.waitFor('document.querySelector("[data-action=career-restore]")', 'the way back to the career before the import');
+  const offer=await context.evaluate('document.querySelector(".player-panel").textContent');
+  if(!/Before the last import this browser saved your career on /.test(offer))throw Error('The restore offer does not say when the backup was saved.');
+  await context.screenshot('career-restore-offer');
+  // Declining changes nothing.
+  await context.evaluate('window.__asked=null;window.confirm=text=>{window.__asked=text;return false;};document.querySelector("[data-action=career-restore]").click()');
+  await context.waitFor('window.__asked', 'the restore question');
+  const asked=await context.evaluate('window.__asked');
+  if(!/Put back the career saved on .* just before the last import\? The career you have now is saved first/.test(asked))throw Error('The restore question is not plain: '+asked);
+  if(JSON.parse(await context.evaluate("localStorage.getItem('the-duel-players-v2')")).players[0].name!=='Imported QA')throw Error('Declining the restore changed the career.');
+  await context.reloadAfterAction(`(() => {
+    window.confirm=()=>true;
+    window.addEventListener('beforeunload',()=>sessionStorage.setItem('career-restored-before-reload','yes'),{once:true});
+    document.querySelector('[data-action=career-restore]').click();
+  })()`);
+  await context.waitFor("sessionStorage.getItem('career-restored-before-reload') && window.__qaApp && document.querySelector('#stage.in-menu')", 'restored career after real reload');
+  const restored=await context.evaluate("localStorage.getItem('the-duel-players-v2')");
+  if(restored!==await context.evaluate("sessionStorage.getItem('career-before-import')"))throw Error('The career before the import did not come back as it was.');
 }

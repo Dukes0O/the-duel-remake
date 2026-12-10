@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import {PHOTO_FUNCTIONS} from '../scablands-ground-look.js';
 import {scrapNoise} from '../scrap-look.js';
 import {FAR_LAND, FAR_TRACK} from './far-side-land.js';
+import {RAIN_LOOK} from '../../render/rain-look.js';
 
 // Each photograph: its file, the metres one copy covers and its average colour (linear), so that the grain can be laid over
 // the code's colour without shifting it. `relief` is the scan's relief picture where it has one; mud and grass have none,
@@ -174,38 +175,189 @@ export function createFarGroundMaterial({mouths = [], photos = null} = {}) {
 }
 
 /**
- * The water's material: dark and rough under a grey sky, so that it neither mirrors the sky nor catches the sun's glint. The
- * mesh carries `aDepth`, the water's depth at each corner (negative where the ground stands above it), which fades the water
- * out where it meets the bank, so that the shore follows the ground rather than the mesh's edge. `animate(seconds)` moves its
- * small waves.
+ * The water: under the Far Side's grey, rainy sky it mirrors the sky, so it is a pale grey, a little lighter than its
+ * banks and darker than the sky, brighter the lower the eye looks across it (round 3: the director's word on round 2,
+ * where dark water nearly disappeared at the ford and the mill). The sky it mirrors is the scene's fog colour, which the
+ * rain greys; small moving waves break the sheen, rain rings spread on it near the eye while rain falls, and it darkens
+ * in a band where it meets the bank. Its own light from the sun stays small (`specularIntensity` caps how much it mirrors
+ * at a low angle, so the low sun cannot glare off a reach of the river).
+ *
+ * The mesh carries `aDepth`, the water's depth at each corner (negative where the ground stands above it), which shapes
+ * the shore. `animate(seconds)` moves the waves and the rings; `rain(level)` is how hard rain falls on it, 0 to 1.
+ * Each mesh drawn with it stands at `FAR_WATER.renderOrder`, after rain's wet ground (src/render/rain-view.js, 1.5), so
+ * that the wet ground's puddles in the river's bed are not drawn over the water.
  */
+export const FAR_WATER = Object.freeze({
+  colour: 0x29302f, renderOrder: 2,
+  mirror: Object.freeze({facing: .35, low: .6}),          // the share of the sky it mirrors, looked at from above and across
+  waves: .22,                                              // how much the waves break the sheen
+  rings: Object.freeze({cell: 1.1, seconds: 1.1, width: 12, reach: 40, bright: 1}),
+  edge: Object.freeze({from: .03, to: .5, dark: .55}),     // the darker band at the shore, by the water's depth in metres
+  alpha: Object.freeze({shallow: .78, deep: .95}),
+  sky: Object.freeze([.3, .31, .33]),                      // the sky's grey where a scene has no fog
+});
 export function createFarWaterMaterial() {
-  // `specularIntensity` also caps how much the water mirrors at a low angle (three.js: the reflectance there is this, not 1),
-  // so the low sun over the valley cannot turn a reach of the river into a pale glare (round 2's look at the ford, with 0.45
-  // and roughness 0.3).
-  const material = new THREE.MeshPhysicalMaterial({color: 0x1b2523, roughness: .5, metalness: 0, specularIntensity: .2,
-    envMapIntensity: .5, transparent: true, depthWrite: false});
-  const uniforms = {uFarNoise: {value: scrapNoise()}, uFarTime: {value: 0}};
+  const material = new THREE.MeshPhysicalMaterial({color: FAR_WATER.colour, roughness: .6, metalness: 0, specularIntensity: .15,
+    envMapIntensity: .3, transparent: true, depthWrite: false});
+  const uniforms = {uFarNoise: {value: scrapNoise()}, uFarTime: {value: 0}, uFarRain: {value: 0}};
+  const {mirror, rings, edge, alpha} = FAR_WATER, f = value => Number(value).toFixed(4);
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aDepth;varying float vFarDepth;varying vec2 vFarWater;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFarDepth=aDepth;vFarWater=(modelMatrix*vec4(transformed,1.0)).xz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFarDepth;varying vec2 vFarWater;uniform sampler2D uFarNoise;uniform float uFarTime;')
+      .replace('#include <common>', `#include <common>
+        varying float vFarDepth;varying vec2 vFarWater;uniform sampler2D uFarNoise;uniform float uFarTime,uFarRain;
+        float farHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float fDeep=smoothstep(0.0,.9,vFarDepth);
-        // Shallow water shows the bed through it; at the shore it is gone.
-        diffuseColor.a=smoothstep(0.0,.12,vFarDepth)*mix(.6,.94,fDeep);
-        diffuseColor.rgb*=mix(1.4,1.0,fDeep);`)
+        float fDeep=smoothstep(0.0,.9,vFarDepth),fEdge=1.0-smoothstep(${f(edge.from)},${f(edge.to)},vFarDepth);
+        // At the shore line it gives way to the bank over a few centimetres of depth.
+        diffuseColor.a=smoothstep(0.0,.035,vFarDepth)*mix(${f(alpha.shallow)},${f(alpha.deep)},fDeep);
+        diffuseColor.rgb*=1.0-${f(edge.dark)}*fEdge;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 fW1=texture2D(uFarNoise,vFarWater/5.0+vec2(uFarTime*.021,uFarTime*.013)).gb-.5;
         vec2 fW2=texture2D(uFarNoise,vFarWater/1.6-vec2(uFarTime*.037,-uFarTime*.029)).gb-.5;
         vec2 fTilt=fW1*.24+fW2*.18;
-        normal=normalize((viewMatrix*vec4(normalize(vec3(fTilt.x,1.0,fTilt.y)),0.0)).xyz);`);
+        // Rain rings: one to a cell, each on its own beat, spreading and fading; only near the eye, where they read.
+        float fRing=0.0;vec2 fRingTilt=vec2(0.0);
+        if(uFarRain>0.0){
+          vec2 rc=vFarWater/${f(rings.cell)},ri=floor(rc),rf=fract(rc)-.5-(vec2(farHash(ri+5.0),farHash(ri+9.0))-.5)*.5;
+          float phase=fract(uFarTime/${f(rings.seconds)}+farHash(ri+13.0)),rd=length(rf),ring=(rd-phase*.48)*${f(rings.width)};
+          fRing=exp(-ring*ring)*(1.0-phase)*uFarRain*(1.0-smoothstep(${f(rings.reach * .6)},${f(rings.reach)},length(vViewPosition)));
+          fRingTilt=normalize(rf+1e-5)*fRing*sin(ring*2.0)*.45;
+        }
+        normal=normalize((viewMatrix*vec4(normalize(vec3(fTilt.x+fRingTilt.x,1.0,fTilt.y+fRingTilt.y)),0.0)).xyz);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        // The sky it mirrors: the fog's grey, which the rain sets.
+        #ifdef USE_FOG
+          vec3 fSky=fogColor;
+        #else
+          vec3 fSky=vec3(${FAR_WATER.sky.map(f).join(',')});
+        #endif
+        float fFacing=clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+        float fMirror=mix(${f(mirror.facing)},${f(mirror.low)},pow(1.0-fFacing,2.0));
+        fMirror*=(1.0+${f(FAR_WATER.waves)}*(fTilt.x-fTilt.y)+${f(rings.bright)}*fRing)*(1.0-${f(edge.dark)}*fEdge);
+        totalEmissiveRadiance+=fSky*fMirror;`);
   };
-  material.customProgramCacheKey = () => 'far-side-water-2';
-  return {material, animate: seconds => { uniforms.uFarTime.value = seconds; }};
+  material.customProgramCacheKey = () => 'far-side-water-3';
+  return {material, animate: seconds => { uniforms.uFarTime.value = seconds; },
+    rain: level => { uniforms.uFarRain.value = Math.max(0, Math.min(1, Number(level) || 0)); return uniforms.uFarRain.value; },
+    uniforms};
+}
+
+/**
+ * Reeds at the Top Pond's edge (slice 4), drawn in code: one clump is two dozen tapering blades, 1.1 to 1.9 m tall, leaning
+ * a little every way from a hand's width of ground, dark olive at the foot and a dull olive-straw at the tip, and three seed heads on
+ * stalks of their own. `createReeds(transforms)` gives one instanced mesh of every clump (a THREE.Matrix4 each: where it
+ * stands, its turn and its size). About 70 triangles a clump.
+ */
+export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x2f3b1c, tip: 0x77764a, head: 0x3a2a1b,
+  // The sway: a blade bends with the square of its height over `reach`; in still air it nods by `calm` at that height, in
+  // full rain by `calm + storm`, and leans `lean` with the wind that drives the rain (RAIN_LOOK.fall.wind). Gusts run
+  // downwind across the pond, `gust.length` apart and `gust.seconds` apart, so that neighbouring clumps move together.
+  sway: Object.freeze({seconds: 2.4, calm: .05, storm: .12, lean: .16, reach: 2.2, gust: Object.freeze({length: 18, seconds: 6}),
+    wind: Object.freeze(RAIN_LOOK.fall.wind.map(v => v / Math.hypot(...RAIN_LOOK.fall.wind)))}),
+});
+/**
+ * How far the point of a reed `height` metres above its foot is moved by the sway at `seconds`, with rain falling at
+ * `rain` (0 to 1), for the clump whose foot stands at (`x`, `z`) in the Far Side's frame: `{x, z}` across the ground and
+ * `drop`, how far the point comes down as the blade bends. The reeds' shader draws the same bend (farReedBend below).
+ */
+export function reedSwayAt(x, z, height, seconds, rain) {
+  const {sway} = FAR_REEDS, [wx, wz] = sway.wind, wet = Math.max(0, Math.min(1, Number(rain) || 0)), turn = Math.PI * 2;
+  const h = Math.max(0, height), k = (h / sway.reach) ** 2, phase = x * .37 + z * .53;
+  if (k === 0) return {x: 0, z: 0, drop: 0};
+  const gust = .5 + .5 * Math.sin((x * wx + z * wz) * turn / sway.gust.length - seconds * turn / sway.gust.seconds);
+  const amount = sway.calm + sway.storm * wet;
+  const along = sway.lean * wet * (.6 + .4 * gust) + amount * (.45 + .55 * gust) * Math.sin(seconds * turn / sway.seconds + phase);
+  const across = amount * .35 * Math.sin(seconds * turn * 1.7 / sway.seconds + phase * 1.3);
+  const ox = (wx * along - wz * across) * k, oz = (wz * along + wx * across) * k;
+  return {x: ox, z: oz, drop: (ox * ox + oz * oz) / (2 * Math.max(h, .2))};
+}
+// The same bend in GLSL, for the reeds and for their shadows. `p` is the point after the clump's own placing, `foot` the
+// clump's foot, both in the Far Side's frame.
+function reedBendShader(shader, uniforms) {
+  const {sway} = FAR_REEDS, f = value => Number(value).toFixed(4), turn = f(Math.PI * 2);
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+      uniform float uFarReedTime,uFarReedRain;
+      vec3 farReedBend(vec3 p,vec3 foot){
+        float h=max(p.y-foot.y,0.0),k=h/${f(sway.reach)};k*=k;
+        vec2 w=vec2(${f(sway.wind[0])},${f(sway.wind[1])}),q=vec2(-w.y,w.x);
+        float phase=foot.x*.37+foot.z*.53;
+        float gust=.5+.5*sin(dot(foot.xz,w)*${turn}/${f(sway.gust.length)}-uFarReedTime*${turn}/${f(sway.gust.seconds)});
+        float amount=${f(sway.calm)}+${f(sway.storm)}*uFarReedRain;
+        float along=${f(sway.lean)}*uFarReedRain*(.6+.4*gust)+amount*(.45+.55*gust)*sin(uFarReedTime*${turn}/${f(sway.seconds)}+phase);
+        float across=amount*.35*sin(uFarReedTime*${turn}*1.7/${f(sway.seconds)}+phase*1.3);
+        vec2 off=(w*along+q*across)*k;
+        return vec3(p.x+off.x,p.y-dot(off,off)/(2.0*max(h,.2)),p.z+off.y);
+      }`)
+    .replace('#include <project_vertex>', `vec4 mvPosition=vec4(transformed,1.0);
+      #ifdef USE_INSTANCING
+        mvPosition=instanceMatrix*mvPosition;
+        vec3 fReedFoot=instanceMatrix[3].xyz;
+      #else
+        vec3 fReedFoot=vec3(0.0);
+      #endif
+      mvPosition.xyz=farReedBend(mvPosition.xyz,fReedFoot);
+      mvPosition=modelViewMatrix*mvPosition;
+      gl_Position=projectionMatrix*mvPosition;`);
+}
+export function reedClumpGeometry() {
+  let n = 7;
+  const next = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
+  const positions = [], colours = [], foot = new THREE.Color(FAR_REEDS.foot), tip = new THREE.Color(FAR_REEDS.tip), head = new THREE.Color(FAR_REEDS.head);
+  const push = (x, y, z, colour) => { positions.push(x, y, z); colours.push(colour.r, colour.g, colour.b); };
+  for (let i = 0; i < FAR_REEDS.blades; i++) {
+    const a = next() * Math.PI * 2, r = next() * .22, x = r * Math.cos(a), z = r * Math.sin(a), height = 1.1 + next() * .8;
+    const lean = .05 + next() * .2, leanTo = next() * Math.PI * 2, face = next() * Math.PI, w = .018 + next() * .014;
+    const topX = x + Math.cos(leanTo) * lean * height, topZ = z + Math.sin(leanTo) * lean * height;
+    const sx = Math.cos(face) * w, sz = Math.sin(face) * w, midX = x + (topX - x) * .5, midZ = z + (topZ - z) * .5;
+    const mid = foot.clone().lerp(tip, .45), top = foot.clone().lerp(tip, .85 + next() * .15);
+    // Two quads up to the middle and a point at the tip.
+    push(x - sx, 0, z - sz, foot); push(x + sx, 0, z + sz, foot); push(midX + sx * .7, height * .5, midZ + sz * .7, mid);
+    push(x - sx, 0, z - sz, foot); push(midX + sx * .7, height * .5, midZ + sz * .7, mid); push(midX - sx * .7, height * .5, midZ - sz * .7, mid);
+    push(midX - sx * .7, height * .5, midZ - sz * .7, mid); push(midX + sx * .7, height * .5, midZ + sz * .7, mid); push(topX, height, topZ, top);
+  }
+  for (let i = 0; i < FAR_REEDS.heads; i++) {
+    const a = next() * Math.PI * 2, r = .05 + next() * .12, x = r * Math.cos(a), z = r * Math.sin(a), height = 1.5 + next() * .4;
+    const stalk = foot.clone().lerp(tip, .5), sx = .008, low = height - .26;
+    push(x - sx, 0, z, foot); push(x + sx, 0, z, foot); push(x, low, z, stalk);
+    // The head: a thin six-sided spindle.
+    for (let k = 0; k < 6; k++) {
+      const a0 = k / 6 * Math.PI * 2, a1 = (k + 1) / 6 * Math.PI * 2, hr = .028;
+      const p0 = [x + Math.cos(a0) * hr, z + Math.sin(a0) * hr], p1 = [x + Math.cos(a1) * hr, z + Math.sin(a1) * hr];
+      push(p0[0], low, p0[1], head); push(p1[0], low, p1[1], head); push(p1[0], height, p1[1], head);
+      push(p0[0], low, p0[1], head); push(p1[0], height, p1[1], head); push(p0[0], height, p0[1], head);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.computeVertexNormals(); geometry.computeBoundingSphere();
+  return geometry;
+}
+export function createReeds(transforms) {
+  const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide});
+  const uniforms = {uFarReedTime: {value: 0}, uFarReedRain: {value: 0}};
+  material.onBeforeCompile = shader => reedBendShader(shader, uniforms);
+  material.customProgramCacheKey = () => 'far-side-reeds-1';
+  const depth = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide});
+  depth.onBeforeCompile = shader => reedBendShader(shader, uniforms);
+  depth.customProgramCacheKey = () => 'far-side-reeds-depth-1';
+  const mesh = new THREE.InstancedMesh(reedClumpGeometry(), material, transforms.length);
+  transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'Top Pond reeds';
+  mesh.customDepthMaterial = depth;
+  // The contact shading draws its own depth without the bend, so it leaves the swaying reeds out (src/ambient-shading.js).
+  mesh.userData.excludeAmbientOcclusion = true;
+  mesh.computeBoundingSphere();
+  if (mesh.boundingSphere) mesh.boundingSphere.radius += .6; // the tips sway out of the still clumps' sphere
+  mesh.userData.farReeds = {uniforms, animate: seconds => { uniforms.uFarReedTime.value = Number(seconds) || 0; },
+    rain: level => { uniforms.uFarReedRain.value = Math.max(0, Math.min(1, Number(level) || 0)); return uniforms.uFarReedRain.value; }};
+  return mesh;
 }
 
 /**

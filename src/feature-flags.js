@@ -114,6 +114,9 @@ export const FEATURE_STATES = Object.freeze({
   'titan-bowl': 'on',
   // BOWL-REX-3: the Scrapasaurus's eye beam and bombs the hook can send back. Off, night five's fight is as released.
   'bowl-rex-3': 'dev',
+  // BOWL-INSANE-MODE: Show Night's insane mode (round 3: the tow, the missile, the replay of a hit and the fireworks).
+  // Off, Show Night plays as released and shows no switch.
+  'bowl-insane': 'dev',
   'arena-tricks': 'dev',
   // WARLORD-NINE: Magnus the Magnet, the ninth warlord (docs/SCRAPDOME.md), after Baron Blackiron; chapter 9 of the Water Road. On in the game (2 November 2026, no Preview step).
   'warlord-nine': 'on',

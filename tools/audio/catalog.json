@@ -10081,6 +10081,535 @@
     },
     {
       "source": "freesound",
+      "key": "668805",
+      "title": "Chicken clucking 1",
+      "author": "MBPL",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/MBPL/sounds/668805/",
+      "download": "https://cdn.freesound.org/previews/668/668805_14585550-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.999021,
+      "file": "freesound/668805-chicken-clucking-1.ogg",
+      "sha256": "b057c21298e88d966a0774fc6b0daa91da70a2f972c05124c6599593a2986fd3",
+      "bytes": 29506,
+      "fetched": "2026-11-28",
+      "cue": "home.hen.cluck",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/hen-cluck.ogg",
+          "loudness": -23,
+          "layers": [
+            {
+              "source": "668805",
+              "start": 0,
+              "duration": 0.99,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/hen-cluck.ogg",
+        "sha256": "54747428cbc78e5d6476b35a8c426828e34152399cd1946e751eefc31e5d8578",
+        "bytes": 13670,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.99,
+        "integratedLufs": -23.05,
+        "truePeakDbtp": -8.74
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "668804",
+      "title": "Chicken clucking 2",
+      "author": "MBPL",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/MBPL/sounds/668804/",
+      "download": "https://cdn.freesound.org/previews/668/668804_14585550-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.717708,
+      "file": "freesound/668804-chicken-clucking-2.ogg",
+      "sha256": "8aec559193822f928b9c7b1c39ca38d7e6ba1a7429c8445161b66da022dc8a59",
+      "bytes": 19780,
+      "fetched": "2026-11-28",
+      "cue": "home.hen.lay",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/hen-lay.ogg",
+          "loudness": -23,
+          "layers": [
+            {
+              "source": "668804",
+              "start": 0,
+              "duration": 0.7,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/hen-lay.ogg",
+        "sha256": "ecb61e04fec187e562716ce7a227856928564311dd97dcb0a537dfd7c537eed2",
+        "bytes": 10625,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.7,
+        "integratedLufs": -22.96,
+        "truePeakDbtp": -10.24
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "500283",
+      "title": "Box Falling Down",
+      "author": "danlucaz",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/danlucaz/sounds/500283/",
+      "download": "https://cdn.freesound.org/previews/500/500283_9996727-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.04751,
+      "file": "freesound/500283-box-falling-down.ogg",
+      "sha256": "9ead7ca1efb620045552cd32b9dc22a5987332043c4f8ac8020b9c932b1adf29",
+      "bytes": 14002,
+      "fetched": "2026-11-28",
+      "cue": "home.box.up",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/box-up.ogg",
+          "loudness": -24,
+          "layers": [
+            {
+              "source": "500283",
+              "start": 0,
+              "duration": 1,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/box-up.ogg",
+        "sha256": "4ba90a382efb592c41e2fdf8fb960687c9c94926be7d1c85e7fbb34065b10c6b",
+        "bytes": 10957,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 1,
+        "integratedLufs": -24.02,
+        "truePeakDbtp": -5.27
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "452600",
+      "title": "door wood kick open rattle creak.wav",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/452600/",
+      "download": "https://cdn.freesound.org/previews/452/452600_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.96029,
+      "file": "freesound/452600-door-wood-kick-open-rattle-creak-wav.ogg",
+      "sha256": "029a86378f4fa0fe542bec265061a701e7519e008a91c356cb474c6fa7a553d7",
+      "bytes": 26766,
+      "fetched": "2026-11-28",
+      "cue": "home.shed.door",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/shed-door.ogg",
+          "loudness": -25,
+          "layers": [
+            {
+              "source": "452600",
+              "start": 0,
+              "duration": 2,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/shed-door.ogg",
+        "sha256": "1d3668806a3b4a4751cc3f6f05dfd10f54f2dcb41678c239c6d7be6ef1e29b82",
+        "bytes": 20981,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 1.96,
+        "integratedLufs": -24.8,
+        "truePeakDbtp": -5.58
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "816237",
+      "title": "Crunch",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/qubodup/sounds/816237/",
+      "download": "https://cdn.freesound.org/previews/816/816237_71257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.39875,
+      "file": "freesound/816237-crunch.ogg",
+      "sha256": "922977ec647b09a2eae454f1975693137188cd519528bd40f19eb00d786371e7",
+      "bytes": 12344,
+      "fetched": "2026-11-28",
+      "cue": "home.eat",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/eat.ogg",
+          "loudness": -28,
+          "layers": [
+            {
+              "source": "816237",
+              "start": 0,
+              "duration": 0.4,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            },
+            {
+              "source": "816237",
+              "start": 0,
+              "duration": 0.4,
+              "rate": 1,
+              "gain": 0.5,
+              "at": 0.25,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/eat.ogg",
+        "sha256": "60dd8ccabd04cabb0ad448d831756290bb0e4321324c9049f865c103368ad702",
+        "bytes": 12005,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.649,
+        "integratedLufs": -27.9,
+        "truePeakDbtp": -9.84
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "384887",
+      "title": "Knight Right Footstep on Gravel 1 (With Chainmail)",
+      "author": "Ali_6868",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Ali_6868/sounds/384887/",
+      "download": "https://cdn.freesound.org/previews/384/384887_984733-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.5,
+      "file": "freesound/384887-knight-right-footstep-on-gravel-1-with-chainmail.ogg",
+      "sha256": "cc4a1a6569333d5e986dca424d4a9ae4191b93b667af41954c2018aa199eb3cd",
+      "bytes": 14668,
+      "fetched": "2026-11-28",
+      "cue": "foot.sprint",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sprint.ogg",
+          "loudness": -26,
+          "layers": [
+            {
+              "source": "384887",
+              "start": 0,
+              "duration": 0.49,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/sprint.ogg",
+        "sha256": "8ff70af166527c754d376a0ac2b334faa051b0744d1d872d8a6d3eae35b7dfcb",
+        "bytes": 8581,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.49,
+        "integratedLufs": -25.85,
+        "truePeakDbtp": -5.85
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "270588",
+      "title": "Anvil Hit 2",
+      "author": "michorvath",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/michorvath/sounds/270588/",
+      "download": "https://cdn.freesound.org/previews/270/270588_3094998-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.37143,
+      "file": "freesound/270588-anvil-hit-2.ogg",
+      "sha256": "36b923bd287417542786662c004dba79c79a3c19dba5d538702f740df151d18a",
+      "bytes": 18248,
+      "fetched": "2026-11-21",
+      "cue": "home.fence.hammer",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/fence-hammer.ogg",
+          "loudness": -26,
+          "layers": [
+            {
+              "source": "270588",
+              "start": 0.35,
+              "duration": 0.55,
+              "rate": 1,
+              "gain": 1,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 7500
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/fence-hammer.ogg",
+        "sha256": "310503270d95d7a82a8bb97b150e17aaf936fd11d624304fc6002d04d0612ef2",
+        "bytes": 8467,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 0.55,
+        "integratedLufs": -26.07,
+        "truePeakDbtp": -13.15
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "707527",
+      "title": "Hand Saw.wav",
+      "author": "LiezelDippenaar",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/LiezelDippenaar/sounds/707527/",
+      "download": "https://cdn.freesound.org/previews/707/707527_14747739-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 9.97956,
+      "file": "freesound/707527-hand-saw-wav.ogg",
+      "sha256": "7a54ec6019f69048014ce457dd5b3dfeb495d15c8cbd5629c7ff11a2454ec448",
+      "bytes": 178669,
+      "fetched": "2026-11-28",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      },
+      "runtime": {
+        "file": "public/assets/audio/home-ground/sawpit.ogg",
+        "sha256": "dd25fec40c664c7b351077911432b58d7f3937fea34ea11da23f0c8de0002edf",
+        "bytes": 98064,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 10,
+        "integratedLufs": -29.02,
+        "truePeakDbtp": -6.91
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "853112",
+      "title": "Birdsong with Blackcap, Nightingale, Robin, Chaffinch and Woodland Birds Ambience",
+      "author": "hoshisato",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/hoshisato/sounds/853112/",
+      "download": "https://cdn.freesound.org/previews/853/853112_17756109-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 98.748,
+      "file": "freesound/853112-birdsong-with-blackcap-nightingale-robin-chaffinch-and-woodl.ogg",
+      "sha256": "433ce02dd0e697dc2c85408c6f8af094232db09a674908e78a6c6767148afbd2",
+      "bytes": 1085611,
+      "fetched": "2026-10-29",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "454072",
+      "title": "loop smooth muffled rushing air tone skyline traffic distant wind trees forest.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/454072/",
+      "download": "https://cdn.freesound.org/previews/454/454072_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 175.008,
+      "file": "freesound/454072-loop-smooth-muffled-rushing-air-tone-skyline-traffic-distant.ogg",
+      "sha256": "b4b8d800e2d9232b442027c612c5db8ecd012caa373c260fef0a66c321162071",
+      "bytes": 3485183,
+      "fetched": "2026-10-14",
+      "cue": "home.timber.sawpit",
+      "processing": {
+        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "codec": "Vorbis q5",
+        "recipe": {
+          "file": "home-ground/sawpit.ogg",
+          "loudness": -29,
+          "layers": [
+            {
+              "source": "707527",
+              "start": 0,
+              "duration": 9.5,
+              "rate": 1,
+              "gain": 0.32,
+              "at": 0.5,
+              "highpass": 60,
+              "lowpass": 6500,
+              "fadein": 0.2
+            },
+            {
+              "source": "853112",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.6,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            },
+            {
+              "source": "454072",
+              "start": 0,
+              "duration": 10,
+              "rate": 1,
+              "gain": 0.24,
+              "at": 0,
+              "highpass": 60,
+              "lowpass": 10000,
+              "fadein": 0.3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "source": "freesound",
       "key": "83887",
       "title": "hydraulicdoorsnd.wav",
       "author": "Jedimichael",
@@ -16639,532 +17168,2289 @@
     },
     {
       "source": "freesound",
-      "key": "668805",
-      "title": "Chicken clucking 1",
-      "author": "MBPL",
+      "key": "521493",
+      "title": "air_blast_Large_1_4s.wav",
+      "author": "typeoo",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/MBPL/sounds/668805/",
-      "download": "https://cdn.freesound.org/previews/668/668805_14585550-hq.ogg",
+      "page": "https://freesound.org/people/typeoo/sounds/521493/",
+      "download": "https://cdn.freesound.org/previews/521/521493_11540209-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 0.999021,
-      "file": "freesound/668805-chicken-clucking-1.ogg",
-      "sha256": "b057c21298e88d966a0774fc6b0daa91da70a2f972c05124c6599593a2986fd3",
-      "bytes": 29506,
-      "fetched": "2026-11-28",
-      "cue": "home.hen.cluck",
+      "duration": 1.70957,
+      "file": "freesound/521493-air-blast-large-1-4s-wav.ogg",
+      "sha256": "c4ec88b43a9a6e64868e06247a06965cc83d1c366c31b6c10ceafc118cedcb46",
+      "bytes": 25035,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.fire",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/hen-cluck.ogg",
-          "loudness": -23,
-          "layers": [
-            {
-              "source": "668805",
-              "start": 0,
-              "duration": 0.99,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
+        "uses": [
+          {
+            "take": "bowl/tow-fire.ogg",
+            "source": "521493",
+            "start": 0,
+            "duration": 0.7,
+            "rate": 1.3,
+            "gain": 1,
+            "at": 0,
+            "highpass": 300,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
       },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/hen-cluck.ogg",
-        "sha256": "54747428cbc78e5d6476b35a8c426828e34152399cd1946e751eefc31e5d8578",
-        "bytes": 13670,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 0.99,
-        "integratedLufs": -23.05,
-        "truePeakDbtp": -8.74
-      }
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-fire.ogg",
+          "sha256": "daa049a9304cdff8d59532a9d9ed2f817c5ea777ed7e404fbd7a06e5a85a9dd1",
+          "bytes": 14055,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.96,
+          "integratedLufs": -17.97,
+          "truePeakDbtp": -7.12
+        }
+      ]
     },
     {
       "source": "freesound",
-      "key": "668804",
-      "title": "Chicken clucking 2",
-      "author": "MBPL",
-      "license": "CC0 1.0",
-      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/MBPL/sounds/668804/",
-      "download": "https://cdn.freesound.org/previews/668/668804_14585550-hq.ogg",
-      "quality": "preview-hq-ogg",
-      "duration": 0.717708,
-      "file": "freesound/668804-chicken-clucking-2.ogg",
-      "sha256": "8aec559193822f928b9c7b1c39ca38d7e6ba1a7429c8445161b66da022dc8a59",
-      "bytes": 19780,
-      "fetched": "2026-11-28",
-      "cue": "home.hen.lay",
-      "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
-        "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/hen-lay.ogg",
-          "loudness": -23,
-          "layers": [
-            {
-              "source": "668804",
-              "start": 0,
-              "duration": 0.7,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
-      },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/hen-lay.ogg",
-        "sha256": "ecb61e04fec187e562716ce7a227856928564311dd97dcb0a537dfd7c537eed2",
-        "bytes": 10625,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 0.7,
-        "integratedLufs": -22.96,
-        "truePeakDbtp": -10.24
-      }
-    },
-    {
-      "source": "freesound",
-      "key": "500283",
-      "title": "Box Falling Down",
-      "author": "danlucaz",
-      "license": "CC0 1.0",
-      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/danlucaz/sounds/500283/",
-      "download": "https://cdn.freesound.org/previews/500/500283_9996727-hq.ogg",
-      "quality": "preview-hq-ogg",
-      "duration": 1.04751,
-      "file": "freesound/500283-box-falling-down.ogg",
-      "sha256": "9ead7ca1efb620045552cd32b9dc22a5987332043c4f8ac8020b9c932b1adf29",
-      "bytes": 14002,
-      "fetched": "2026-11-28",
-      "cue": "home.box.up",
-      "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
-        "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/box-up.ogg",
-          "loudness": -24,
-          "layers": [
-            {
-              "source": "500283",
-              "start": 0,
-              "duration": 1,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
-      },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/box-up.ogg",
-        "sha256": "4ba90a382efb592c41e2fdf8fb960687c9c94926be7d1c85e7fbb34065b10c6b",
-        "bytes": 10957,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 1,
-        "integratedLufs": -24.02,
-        "truePeakDbtp": -5.27
-      }
-    },
-    {
-      "source": "freesound",
-      "key": "452600",
-      "title": "door wood kick open rattle creak.wav",
+      "key": "453961",
+      "title": "door lock slide chain rattle.flac",
       "author": "kyles",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/kyles/sounds/452600/",
-      "download": "https://cdn.freesound.org/previews/452/452600_612689-hq.ogg",
+      "page": "https://freesound.org/people/kyles/sounds/453961/",
+      "download": "https://cdn.freesound.org/previews/453/453961_612689-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 1.96029,
-      "file": "freesound/452600-door-wood-kick-open-rattle-creak-wav.ogg",
-      "sha256": "029a86378f4fa0fe542bec265061a701e7519e008a91c356cb474c6fa7a553d7",
-      "bytes": 26766,
-      "fetched": "2026-11-28",
-      "cue": "home.shed.door",
+      "duration": 4.66667,
+      "file": "freesound/453961-door-lock-slide-chain-rattle-flac.ogg",
+      "sha256": "acf6879d1116ed062439c091e159974c5c89b1a5a03f01c422e0248d3139f51c",
+      "bytes": 119439,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.fire",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/shed-door.ogg",
-          "loudness": -25,
-          "layers": [
-            {
-              "source": "452600",
-              "start": 0,
-              "duration": 2,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
+        "uses": [
+          {
+            "take": "bowl/tow-fire.ogg",
+            "source": "453961",
+            "start": 0.5,
+            "duration": 0.9,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0.06,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
       },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/shed-door.ogg",
-        "sha256": "1d3668806a3b4a4751cc3f6f05dfd10f54f2dcb41678c239c6d7be6ef1e29b82",
-        "bytes": 20981,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 1.96,
-        "integratedLufs": -24.8,
-        "truePeakDbtp": -5.58
-      }
+      "runtime": []
     },
     {
       "source": "freesound",
-      "key": "816237",
-      "title": "Crunch",
+      "key": "457454",
+      "title": "Karabiner_Click_04.wav",
+      "author": "Rudmer_Rotteveel",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Rudmer_Rotteveel/sounds/457454/",
+      "download": "https://cdn.freesound.org/previews/457/457454_4921277-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.30415,
+      "file": "freesound/457454-karabiner-click-04-wav.ogg",
+      "sha256": "73847ce71162b7c5b8afa50ad1e6c665cd8f0ec4a929280e3433eb0c3f9d2ff9",
+      "bytes": 14410,
+      "fetched": "2026-10-15",
+      "cue": "bowl.tow.bite",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/tow-bite.ogg",
+            "source": "457454",
+            "start": 0,
+            "duration": 0.29,
+            "rate": 0.6,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-bite.ogg",
+          "sha256": "3d9dbf9594870b8338815cfa6c67dc76ff5b75d3d352d2d3f56e7ff14ce009db",
+          "bytes": 11614,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.83,
+          "integratedLufs": -18.06,
+          "truePeakDbtp": -1.68
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "741351",
+      "title": "Metal Clank (Medium)",
+      "author": "Mish7913",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Mish7913/sounds/741351/",
+      "download": "https://cdn.freesound.org/previews/741/741351_16104671-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.10955,
+      "file": "freesound/741351-metal-clank-medium.ogg",
+      "sha256": "3aa5e795cdbd7543a9a2613d07d8d48d47e4348e7002c22a0d8295ad7d5490d8",
+      "bytes": 32127,
+      "fetched": "2026-11-20",
+      "cue": "bowl.tow.bite",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/tow-bite.ogg",
+            "source": "741351",
+            "start": 0.15,
+            "duration": 0.8,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0.03,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "337830",
+      "title": "long-metal-scrape-02.wav",
+      "author": "newagesoup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/newagesoup/sounds/337830/",
+      "download": "https://cdn.freesound.org/previews/337/337830_4067257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.08717,
+      "file": "freesound/337830-long-metal-scrape-02-wav.ogg",
+      "sha256": "1a1c229c83dc529a0246c083c57a2a2fdc1de35a31ee2fa3df9424827be997dc",
+      "bytes": 96319,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.drag",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/tow-drag.ogg",
+            "source": "337830",
+            "start": 2,
+            "duration": 1.9,
+            "rate": 0.8,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 3500,
+            "fadein": 0.15,
+            "loudness": -22
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-drag.ogg",
+          "sha256": "95d2c141299b7acd700da0277bddf66adc36fb15a4cc1d7fd2fa95095967a375",
+          "bytes": 21467,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2.375,
+          "integratedLufs": -22.04,
+          "truePeakDbtp": -4.08
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "151624",
+      "title": "Clank Car Crash Collision",
       "author": "qubodup",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/qubodup/sounds/816237/",
-      "download": "https://cdn.freesound.org/previews/816/816237_71257-hq.ogg",
+      "page": "https://freesound.org/people/qubodup/sounds/151624/",
+      "download": "https://cdn.freesound.org/previews/151/151624_71257-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 0.39875,
-      "file": "freesound/816237-crunch.ogg",
-      "sha256": "922977ec647b09a2eae454f1975693137188cd519528bd40f19eb00d786371e7",
-      "bytes": 12344,
-      "fetched": "2026-11-28",
-      "cue": "home.eat",
+      "duration": 0.539773,
+      "file": "freesound/151624-clank-car-crash-collision.ogg",
+      "sha256": "7dae26f7a5a8a9e0c2e9efe6bcc8c82b10e5b1820927b8a4a5787f721dd73d02",
+      "bytes": 17846,
+      "fetched": "2026-11-20",
+      "cue": "bowl.tow.snap",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/eat.ogg",
-          "loudness": -28,
-          "layers": [
-            {
-              "source": "816237",
-              "start": 0,
-              "duration": 0.4,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            },
-            {
-              "source": "816237",
-              "start": 0,
-              "duration": 0.4,
-              "rate": 1,
-              "gain": 0.5,
-              "at": 0.25,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
+        "uses": [
+          {
+            "take": "bowl/tow-snap.ogg",
+            "source": "151624",
+            "start": 0,
+            "duration": 0.5,
+            "rate": 1.2,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -17
+          }
+        ]
       },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/eat.ogg",
-        "sha256": "60dd8ccabd04cabb0ad448d831756290bb0e4321324c9049f865c103368ad702",
-        "bytes": 12005,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 0.649,
-        "integratedLufs": -27.9,
-        "truePeakDbtp": -9.84
-      }
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-snap.ogg",
+          "sha256": "36f59e80ff404691a6a377d3fe24ebbefb6767ecd6c8191971f5f3361145b3b5",
+          "bytes": 8509,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.742,
+          "integratedLufs": -17.26,
+          "truePeakDbtp": -1.66
+        }
+      ]
     },
     {
       "source": "freesound",
-      "key": "384887",
-      "title": "Knight Right Footstep on Gravel 1 (With Chainmail)",
-      "author": "Ali_6868",
+      "key": "556714",
+      "title": "Bending Metal",
+      "author": "NachtmahrTV",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/Ali_6868/sounds/384887/",
-      "download": "https://cdn.freesound.org/previews/384/384887_984733-hq.ogg",
+      "page": "https://freesound.org/people/NachtmahrTV/sounds/556714/",
+      "download": "https://cdn.freesound.org/previews/556/556714_5620304-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 0.5,
-      "file": "freesound/384887-knight-right-footstep-on-gravel-1-with-chainmail.ogg",
-      "sha256": "cc4a1a6569333d5e986dca424d4a9ae4191b93b667af41954c2018aa199eb3cd",
-      "bytes": 14668,
-      "fetched": "2026-11-28",
-      "cue": "foot.sprint",
+      "duration": 5.85073,
+      "file": "freesound/556714-bending-metal.ogg",
+      "sha256": "181924c060366fa7ad70c631b51dbc160ca75fa9b210fb2d4db98f7406cd7be9",
+      "bytes": 80544,
+      "fetched": "2026-11-20",
+      "cue": "bowl.tow.snap",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/sprint.ogg",
-          "loudness": -26,
-          "layers": [
-            {
-              "source": "384887",
-              "start": 0,
-              "duration": 0.49,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000
-            }
-          ]
-        }
+        "uses": [
+          {
+            "take": "bowl/tow-snap.ogg",
+            "source": "556714",
+            "start": 4.5,
+            "duration": 0.9,
+            "rate": 1.3,
+            "gain": 0.8,
+            "at": 0.05,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -17
+          }
+        ]
       },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/sprint.ogg",
-        "sha256": "8ff70af166527c754d376a0ac2b334faa051b0744d1d872d8a6d3eae35b7dfcb",
-        "bytes": 8581,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 0.49,
-        "integratedLufs": -25.85,
-        "truePeakDbtp": -5.85
-      }
+      "runtime": []
     },
     {
       "source": "freesound",
-      "key": "270588",
-      "title": "Anvil Hit 2",
-      "author": "michorvath",
+      "key": "457455",
+      "title": "Karabiner_Click_03.wav",
+      "author": "Rudmer_Rotteveel",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/michorvath/sounds/270588/",
-      "download": "https://cdn.freesound.org/previews/270/270588_3094998-hq.ogg",
+      "page": "https://freesound.org/people/Rudmer_Rotteveel/sounds/457455/",
+      "download": "https://cdn.freesound.org/previews/457/457455_4921277-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 1.37143,
-      "file": "freesound/270588-anvil-hit-2.ogg",
-      "sha256": "36b923bd287417542786662c004dba79c79a3c19dba5d538702f740df151d18a",
-      "bytes": 18248,
-      "fetched": "2026-11-21",
-      "cue": "home.fence.hammer",
+      "duration": 0.767732,
+      "file": "freesound/457455-karabiner-click-03-wav.ogg",
+      "sha256": "04aee342e748d87a4084812c7aed8af0ef544b6225a17644d80db626fb278cd1",
+      "bytes": 27734,
+      "fetched": "2026-10-14",
+      "cue": "bowl.tow.letgo",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/fence-hammer.ogg",
-          "loudness": -26,
-          "layers": [
-            {
-              "source": "270588",
-              "start": 0.35,
-              "duration": 0.55,
-              "rate": 1,
-              "gain": 1,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 7500
-            }
-          ]
-        }
+        "uses": [
+          {
+            "take": "bowl/tow-letgo.ogg",
+            "source": "457455",
+            "start": 0,
+            "duration": 0.5,
+            "rate": 0.7,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -22.5
+          }
+        ]
       },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/fence-hammer.ogg",
-        "sha256": "310503270d95d7a82a8bb97b150e17aaf936fd11d624304fc6002d04d0612ef2",
-        "bytes": 8467,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 0.55,
-        "integratedLufs": -26.07,
-        "truePeakDbtp": -13.15
-      }
-    },
-    {
-      "source": "freesound",
-      "key": "707527",
-      "title": "Hand Saw.wav",
-      "author": "LiezelDippenaar",
-      "license": "CC0 1.0",
-      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/LiezelDippenaar/sounds/707527/",
-      "download": "https://cdn.freesound.org/previews/707/707527_14747739-hq.ogg",
-      "quality": "preview-hq-ogg",
-      "duration": 9.97956,
-      "file": "freesound/707527-hand-saw-wav.ogg",
-      "sha256": "7a54ec6019f69048014ce457dd5b3dfeb495d15c8cbd5629c7ff11a2454ec448",
-      "bytes": 178669,
-      "fetched": "2026-11-28",
-      "cue": "home.timber.sawpit",
-      "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
-        "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/sawpit.ogg",
-          "loudness": -29,
-          "layers": [
-            {
-              "source": "707527",
-              "start": 0,
-              "duration": 9.5,
-              "rate": 1,
-              "gain": 0.32,
-              "at": 0.5,
-              "highpass": 60,
-              "lowpass": 6500,
-              "fadein": 0.2
-            },
-            {
-              "source": "853112",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.6,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            },
-            {
-              "source": "454072",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.24,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            }
-          ]
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-letgo.ogg",
+          "sha256": "81cc079874a5a87460bfaa5d39d8af7307224fc43131bc82a6f242e7c143bb63",
+          "bytes": 13406,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.78,
+          "integratedLufs": -23.19,
+          "truePeakDbtp": -1.68
         }
-      },
-      "runtime": {
-        "file": "public/assets/audio/home-ground/sawpit.ogg",
-        "sha256": "dd25fec40c664c7b351077911432b58d7f3937fea34ea11da23f0c8de0002edf",
-        "bytes": 98064,
-        "sampleRate": 48000,
-        "channels": 1,
-        "duration": 10,
-        "integratedLufs": -29.02,
-        "truePeakDbtp": -6.91
-      }
+      ]
     },
     {
       "source": "freesound",
-      "key": "853112",
-      "title": "Birdsong with Blackcap, Nightingale, Robin, Chaffinch and Woodland Birds Ambience",
-      "author": "hoshisato",
-      "license": "CC0 1.0",
-      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/hoshisato/sounds/853112/",
-      "download": "https://cdn.freesound.org/previews/853/853112_17756109-hq.ogg",
-      "quality": "preview-hq-ogg",
-      "duration": 98.748,
-      "file": "freesound/853112-birdsong-with-blackcap-nightingale-robin-chaffinch-and-woodl.ogg",
-      "sha256": "433ce02dd0e697dc2c85408c6f8af094232db09a674908e78a6c6767148afbd2",
-      "bytes": 1085611,
-      "fetched": "2026-10-29",
-      "cue": "home.timber.sawpit",
-      "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
-        "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/sawpit.ogg",
-          "loudness": -29,
-          "layers": [
-            {
-              "source": "707527",
-              "start": 0,
-              "duration": 9.5,
-              "rate": 1,
-              "gain": 0.32,
-              "at": 0.5,
-              "highpass": 60,
-              "lowpass": 6500,
-              "fadein": 0.2
-            },
-            {
-              "source": "853112",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.6,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            },
-            {
-              "source": "454072",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.24,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            }
-          ]
-        }
-      }
-    },
-    {
-      "source": "freesound",
-      "key": "454072",
-      "title": "loop smooth muffled rushing air tone skyline traffic distant wind trees forest.flac",
+      "key": "453961",
+      "title": "door lock slide chain rattle.flac",
       "author": "kyles",
       "license": "CC0 1.0",
       "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-      "page": "https://freesound.org/people/kyles/sounds/454072/",
-      "download": "https://cdn.freesound.org/previews/454/454072_612689-hq.ogg",
+      "page": "https://freesound.org/people/kyles/sounds/453961/",
+      "download": "https://cdn.freesound.org/previews/453/453961_612689-hq.ogg",
       "quality": "preview-hq-ogg",
-      "duration": 175.008,
-      "file": "freesound/454072-loop-smooth-muffled-rushing-air-tone-skyline-traffic-distant.ogg",
-      "sha256": "b4b8d800e2d9232b442027c612c5db8ecd012caa373c260fef0a66c321162071",
-      "bytes": 3485183,
-      "fetched": "2026-10-14",
-      "cue": "home.timber.sawpit",
+      "duration": 4.66667,
+      "file": "freesound/453961-door-lock-slide-chain-rattle-flac.ogg",
+      "sha256": "acf6879d1116ed062439c091e159974c5c89b1a5a03f01c422e0248d3139f51c",
+      "bytes": 119439,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.letgo",
       "processing": {
-        "renderer": "tools/audio/build-bowl-crush.mjs#renderTake",
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
         "codec": "Vorbis q5",
-        "recipe": {
-          "file": "home-ground/sawpit.ogg",
-          "loudness": -29,
-          "layers": [
-            {
-              "source": "707527",
-              "start": 0,
-              "duration": 9.5,
-              "rate": 1,
-              "gain": 0.32,
-              "at": 0.5,
-              "highpass": 60,
-              "lowpass": 6500,
-              "fadein": 0.2
-            },
-            {
-              "source": "853112",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.6,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            },
-            {
-              "source": "454072",
-              "start": 0,
-              "duration": 10,
-              "rate": 1,
-              "gain": 0.24,
-              "at": 0,
-              "highpass": 60,
-              "lowpass": 10000,
-              "fadein": 0.3
-            }
-          ]
+        "uses": [
+          {
+            "take": "bowl/tow-letgo.ogg",
+            "source": "453961",
+            "start": 1.8,
+            "duration": 0.7,
+            "rate": 1,
+            "gain": 0.7,
+            "at": 0.08,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -22.5
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "485718",
+      "title": "Coin Drop - 2",
+      "author": "SpaceJoe",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/SpaceJoe/sounds/485718/",
+      "download": "https://cdn.freesound.org/previews/485/485718_6150892-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.86766,
+      "file": "freesound/485718-coin-drop-2.ogg",
+      "sha256": "4202bc3550450ccd49153abb5f66d4ac797c5a40f95607c99e72d02638f90bd6",
+      "bytes": 94113,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.bonus",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/tow-bonus.ogg",
+            "source": "485718",
+            "start": 0.4,
+            "duration": 1.4,
+            "rate": 1.15,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/tow-bonus.ogg",
+          "sha256": "33914f36ad7a7c47d37f3481ae0190e199c2fb76a6c222d63f36a1203102f9be",
+          "bytes": 21705,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.65,
+          "integratedLufs": -19.98,
+          "truePeakDbtp": -4.03
         }
-      }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "611113",
+      "title": "bell ding 1.wav",
+      "author": "5ro4",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/5ro4/sounds/611113/",
+      "download": "https://cdn.freesound.org/previews/611/611113_1629501-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.51937,
+      "file": "freesound/611113-bell-ding-1-wav.ogg",
+      "sha256": "64a786d2977965cfc41f2f4f43053684d6c9904f97d874082f67ec573c3e6958",
+      "bytes": 54058,
+      "fetched": "2026-11-21",
+      "cue": "bowl.tow.bonus",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/tow-bonus.ogg",
+            "source": "611113",
+            "start": 0,
+            "duration": 1.4,
+            "rate": 1,
+            "gain": 0.7,
+            "at": 0.25,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "730129",
+      "title": "Crowd Scream sound effect",
+      "author": "Mastersoundboy2005",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Mastersoundboy2005/sounds/730129/",
+      "download": "https://cdn.freesound.org/previews/730/730129_13999124-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 5.56819,
+      "file": "freesound/730129-crowd-scream-sound-effect.ogg",
+      "sha256": "15fb88909d351ed1a1aa1cbe6813dc89254201426e9f690aa63386b20d80c3c3",
+      "bytes": 84047,
+      "fetched": "2026-11-21",
+      "cue": "bowl.crowd.delivered",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/crowd-delivered.ogg",
+            "source": "730129",
+            "start": 1.2,
+            "duration": 1.6,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.05,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/crowd-delivered.ogg",
+          "sha256": "462fd67fb21404e1db58738613e00580d243e92c0a8a9149198f654ad34312c8",
+          "bytes": 35614,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 3.3,
+          "integratedLufs": -18,
+          "truePeakDbtp": -4.08
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "267248",
+      "title": "BerlinGameScene.com Crowd Cheer 2",
+      "author": "BerlinGameScene",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/BerlinGameScene/sounds/267248/",
+      "download": "https://cdn.freesound.org/previews/267/267248_5052946-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.48129,
+      "file": "freesound/267248-berlingamescene-com-crowd-cheer-2.ogg",
+      "sha256": "4eaabd1fbc9185e6fe77dd3a86e324415ce858782f5f685880156d0549feb90c",
+      "bytes": 118642,
+      "fetched": "2026-11-21",
+      "cue": "bowl.crowd.delivered",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/crowd-delivered.ogg",
+            "source": "267248",
+            "start": 0.6,
+            "duration": 2.6,
+            "rate": 1,
+            "gain": 0.9,
+            "at": 0.7,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.2,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "683807",
+      "title": "SFX Electric Actuator 2.mp3",
+      "author": "mpuffenbarger",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/mpuffenbarger/sounds/683807/",
+      "download": "https://cdn.freesound.org/previews/683/683807_4257513-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 7.18898,
+      "file": "freesound/683807-sfx-electric-actuator-2-mp3.ogg",
+      "sha256": "4f7645afa1e4370ff15874f3d69f930124700fbd1662e75ff3f86c117443bae0",
+      "bytes": 145414,
+      "fetched": "2026-10-15",
+      "cue": "bowl.missile.sight",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-sight.ogg",
+            "source": "683807",
+            "start": 0,
+            "duration": 0.8,
+            "rate": 1.2,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -22
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-sight.ogg",
+          "sha256": "5187432600708328b67fa4d6d8bf0e946082d3b310620d24d797a03a3011b22b",
+          "bytes": 11046,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.687,
+          "integratedLufs": -21.95,
+          "truePeakDbtp": -2.04
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "844616",
+      "title": "Clicker 2",
+      "author": "Dioram",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Dioram/sounds/844616/",
+      "download": "https://cdn.freesound.org/previews/844/844616_2306688-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.122222,
+      "file": "freesound/844616-clicker-2.ogg",
+      "sha256": "cbad875291901783e2174f047d4ae7c6fb53d65f6dd650ce87e67eba8aae313c",
+      "bytes": 7089,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.sight",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-sight.ogg",
+            "source": "844616",
+            "start": 0,
+            "duration": 0.14,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0.55,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -22
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "747200",
+      "title": "ding-dong-beep-sound-small-speaker",
+      "author": "ShJafari",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/ShJafari/sounds/747200/",
+      "download": "https://cdn.freesound.org/previews/747/747200_12163293-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.87442,
+      "file": "freesound/747200-ding-dong-beep-sound-small-speaker.ogg",
+      "sha256": "34939c7f823f7fc0dd75d056a545615bd91bcadd42c70f767e90d7af94ed9789",
+      "bytes": 38954,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.seek",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-seek.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.16,
+            "rate": 0.85,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 3000,
+            "loudness": -24
+          },
+          {
+            "take": "bowl/missile-seek.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.16,
+            "rate": 0.85,
+            "gain": 0.12,
+            "at": 0.3,
+            "highpass": 40,
+            "lowpass": 1500,
+            "loudness": -24
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-seek.ogg",
+          "sha256": "c67afb2ad28a82409197f1d9b4dd9c166f8e1b029fec72c9df4a28252c585e5a",
+          "bytes": 6744,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.488,
+          "integratedLufs": -23.95,
+          "truePeakDbtp": -13.23
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "747200",
+      "title": "ding-dong-beep-sound-small-speaker",
+      "author": "ShJafari",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/ShJafari/sounds/747200/",
+      "download": "https://cdn.freesound.org/previews/747/747200_12163293-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.87442,
+      "file": "freesound/747200-ding-dong-beep-sound-small-speaker.ogg",
+      "sha256": "34939c7f823f7fc0dd75d056a545615bd91bcadd42c70f767e90d7af94ed9789",
+      "bytes": 38954,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.lock",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-lock.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.14,
+            "rate": 1.7,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -20
+          },
+          {
+            "take": "bowl/missile-lock.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.14,
+            "rate": 1.7,
+            "gain": 1,
+            "at": 0.15,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -20
+          },
+          {
+            "take": "bowl/missile-lock.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.3,
+            "rate": 1.7,
+            "gain": 1,
+            "at": 0.3,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-lock.ogg",
+          "sha256": "2c37ac87929a809ce457b486364b8b6943857764e764e3e4e716d505e33c4d9a",
+          "bytes": 8314,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.476,
+          "integratedLufs": -20.05,
+          "truePeakDbtp": -10.52
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "854473",
+      "title": "M142 HIMARS Rocket Launch 5",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/qubodup/sounds/854473/",
+      "download": "https://cdn.freesound.org/previews/854/854473_71257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.06525,
+      "file": "freesound/854473-m142-himars-rocket-launch-5.ogg",
+      "sha256": "4caa830989edf756f816e97a71509c4499fb07eac6848082f3223b7bdaf5b563",
+      "bytes": 34429,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.fire",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-fire.ogg",
+            "source": "854473",
+            "start": 0,
+            "duration": 1.8,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -15
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-fire.ogg",
+          "sha256": "b2eff446d919d2723a64de0af9a8aa2d31ff37e863ac5ae824b8b1ebe21b934e",
+          "bytes": 18946,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.8,
+          "integratedLufs": -15,
+          "truePeakDbtp": -2.51
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "521493",
+      "title": "air_blast_Large_1_4s.wav",
+      "author": "typeoo",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/typeoo/sounds/521493/",
+      "download": "https://cdn.freesound.org/previews/521/521493_11540209-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.70957,
+      "file": "freesound/521493-air-blast-large-1-4s-wav.ogg",
+      "sha256": "c4ec88b43a9a6e64868e06247a06965cc83d1c366c31b6c10ceafc118cedcb46",
+      "bytes": 25035,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.fire",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-fire.ogg",
+            "source": "521493",
+            "start": 0,
+            "duration": 0.8,
+            "rate": 1,
+            "gain": 0.5,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 700,
+            "loudness": -15
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "855733",
+      "title": "Whoosh - Weighted string - Airy whistle",
+      "author": "Sadiquecat",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Sadiquecat/sounds/855733/",
+      "download": "https://cdn.freesound.org/previews/855/855733_5287430-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.465917,
+      "file": "freesound/855733-whoosh-weighted-string-airy-whistle.ogg",
+      "sha256": "d454233fe1ce68e45d4915e717c7fb3a9d2cde8a5417544ae84fad8523514cf5",
+      "bytes": 15917,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.fly",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-fly.ogg",
+            "source": "855733",
+            "start": 0,
+            "duration": 0.45,
+            "rate": 0.5,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.05,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-fly.ogg",
+          "sha256": "fcb60bd5d4265fabfab23dedce478e01d99295ee3d1e81463b8831aeb5d4adf7",
+          "bytes": 15332,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.6,
+          "integratedLufs": -20.02,
+          "truePeakDbtp": -5.61
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "854476",
+      "title": "M142 HIMARS Rocket Launch 8",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/qubodup/sounds/854476/",
+      "download": "https://cdn.freesound.org/previews/854/854476_71257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 5.84675,
+      "file": "freesound/854476-m142-himars-rocket-launch-8.ogg",
+      "sha256": "0c64590c081d7aca6966f2243620305093bd3668ceeb4a23b31714800a34f301",
+      "bytes": 56221,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.fly",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-fly.ogg",
+            "source": "854476",
+            "start": 0.8,
+            "duration": 1.6,
+            "rate": 1,
+            "gain": 0.7,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 5000,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "523089",
+      "title": "Explosion 1",
+      "author": "magnuswaker",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/magnuswaker/sounds/523089/",
+      "download": "https://cdn.freesound.org/previews/523/523089_11537497-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.24176,
+      "file": "freesound/523089-explosion-1.ogg",
+      "sha256": "0419b7764fb524a61708ec718f29fdca2b8b80b86f7a82dc4ba57dc0c9856777",
+      "bytes": 45159,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.hit",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-hit.ogg",
+            "source": "523089",
+            "start": 0,
+            "duration": 1.2,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -14.5
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-hit.ogg",
+          "sha256": "d42636d3569a5a34b054b8998fff6f4e9d449af2b4302953fbeff5c5a679ffe2",
+          "bytes": 20127,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2,
+          "integratedLufs": -14.31,
+          "truePeakDbtp": -1.4
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "397691",
+      "title": "Explosion.wav",
+      "author": "morganpurkis",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/morganpurkis/sounds/397691/",
+      "download": "https://cdn.freesound.org/previews/397/397691_5937039-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.02551,
+      "file": "freesound/397691-explosion-wav.ogg",
+      "sha256": "63f26ecb72b3c4adcda7f915fcd373ad625752a6bce0fa43eeb673a33a381137",
+      "bytes": 49728,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.hit",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-hit.ogg",
+            "source": "397691",
+            "start": 0,
+            "duration": 2,
+            "rate": 1,
+            "gain": 0.6,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 400,
+            "loudness": -14.5
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "859154",
+      "title": "Loud Bang Crashing Metal Chunk Dropped in Metal Dumpster",
+      "author": "qubodup",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/qubodup/sounds/859154/",
+      "download": "https://cdn.freesound.org/previews/859/859154_71257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.98933,
+      "file": "freesound/859154-loud-bang-crashing-metal-chunk-dropped-in-metal-dumpster.ogg",
+      "sha256": "01fe28ee9131c5d134890d2511cb78c74fefa23f1f1a07057ba090f11e34821c",
+      "bytes": 41385,
+      "fetched": "2026-11-20",
+      "cue": "bowl.missile.hit",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-hit.ogg",
+            "source": "859154",
+            "start": 0,
+            "duration": 1.2,
+            "rate": 1,
+            "gain": 0.5,
+            "at": 0.08,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -14.5
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "504626",
+      "title": "BODY FALL - V HVY - DIRT",
+      "author": "leonelmail",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/leonelmail/sounds/504626/",
+      "download": "https://cdn.freesound.org/previews/504/504626_4437257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.63372,
+      "file": "freesound/504626-body-fall-v-hvy-dirt.ogg",
+      "sha256": "7d50922d1789c5470ef0abcd755f4f85bf9949af097b027d21636ba31381b9ec",
+      "bytes": 24503,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.miss",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-miss.ogg",
+            "source": "504626",
+            "start": 0.05,
+            "duration": 1.4,
+            "rate": 0.7,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -17
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-miss.ogg",
+          "sha256": "d62138aedb6316894e5535a6f1ed363bf1599a416cfe98e1c71a7838d88b8078",
+          "bytes": 21004,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2,
+          "integratedLufs": -17.15,
+          "truePeakDbtp": -1.78
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "523089",
+      "title": "Explosion 1",
+      "author": "magnuswaker",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/magnuswaker/sounds/523089/",
+      "download": "https://cdn.freesound.org/previews/523/523089_11537497-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.24176,
+      "file": "freesound/523089-explosion-1.ogg",
+      "sha256": "0419b7764fb524a61708ec718f29fdca2b8b80b86f7a82dc4ba57dc0c9856777",
+      "bytes": 45159,
+      "fetched": "2026-09-25",
+      "cue": "bowl.missile.miss",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-miss.ogg",
+            "source": "523089",
+            "start": 0.1,
+            "duration": 1.1,
+            "rate": 0.8,
+            "gain": 0.8,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 1400,
+            "loudness": -17
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "453961",
+      "title": "door lock slide chain rattle.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/453961/",
+      "download": "https://cdn.freesound.org/previews/453/453961_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.66667,
+      "file": "freesound/453961-door-lock-slide-chain-rattle-flac.ogg",
+      "sha256": "acf6879d1116ed062439c091e159974c5c89b1a5a03f01c422e0248d3139f51c",
+      "bytes": 119439,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.loaded",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-loaded.ogg",
+            "source": "453961",
+            "start": 0,
+            "duration": 0.5,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/missile-loaded.ogg",
+          "sha256": "7190d75547b10f42c79383df683d5bf77dacd1abbdab818fd2f255eb6f276ef9",
+          "bytes": 10848,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.75,
+          "integratedLufs": -23.25,
+          "truePeakDbtp": -1.97
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "389705",
+      "title": "Box with Metal Latches Hit 2.wav",
+      "author": "suspensiondigital",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/suspensiondigital/sounds/389705/",
+      "download": "https://cdn.freesound.org/previews/389/389705_4511439-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.436621,
+      "file": "freesound/389705-box-with-metal-latches-hit-2-wav.ogg",
+      "sha256": "3b20a87531dba28b2ae5cf0fcf97e60201978d32895cfc702b15664251e3efdb",
+      "bytes": 11315,
+      "fetched": "2026-11-21",
+      "cue": "bowl.missile.loaded",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/missile-loaded.ogg",
+            "source": "389705",
+            "start": 0,
+            "duration": 0.4,
+            "rate": 1,
+            "gain": 0.9,
+            "at": 0.35,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "829013",
+      "title": "vg_chainlift.wav",
+      "author": "Mihacappy",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Mihacappy/sounds/829013/",
+      "download": "https://cdn.freesound.org/previews/829/829013_10594370-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.08154,
+      "file": "freesound/829013-vg-chainlift-wav.ogg",
+      "sha256": "df0b147841941914c516b0ffd6f70e7d2a5afe3cab80869a505157d996870d89",
+      "bytes": 40532,
+      "fetched": "2026-11-21",
+      "cue": "bowl.replay.start",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/replay-start.ogg",
+            "source": "829013",
+            "start": 0,
+            "duration": 0.9,
+            "rate": 2.2,
+            "gain": 1,
+            "at": 0,
+            "highpass": 900,
+            "lowpass": 12000,
+            "loudness": -22
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/replay-start.ogg",
+          "sha256": "89058dded96c80578faf3b66c926dfbaf6f6411ab715dbe51907b6bc6bea6a22",
+          "bytes": 8316,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.409,
+          "integratedLufs": -22.05,
+          "truePeakDbtp": -2.12
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "579876",
+      "title": "Canon A1 Camera Shutter.wav",
+      "author": "yfjesse",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/yfjesse/sounds/579876/",
+      "download": "https://cdn.freesound.org/previews/579/579876_2391840-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.37499,
+      "file": "freesound/579876-canon-a1-camera-shutter-wav.ogg",
+      "sha256": "3474c5f208638b00a286a1fe9773f0549597eb59a32545392b7ec4e7f4eb3435",
+      "bytes": 20168,
+      "fetched": "2026-10-15",
+      "cue": "bowl.replay.start",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/replay-start.ogg",
+            "source": "579876",
+            "start": 0,
+            "duration": 0.3,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -22
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "579876",
+      "title": "Canon A1 Camera Shutter.wav",
+      "author": "yfjesse",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/yfjesse/sounds/579876/",
+      "download": "https://cdn.freesound.org/previews/579/579876_2391840-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.37499,
+      "file": "freesound/579876-canon-a1-camera-shutter-wav.ogg",
+      "sha256": "3474c5f208638b00a286a1fe9773f0549597eb59a32545392b7ec4e7f4eb3435",
+      "bytes": 20168,
+      "fetched": "2026-10-15",
+      "cue": "bowl.replay.end",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/replay-end.ogg",
+            "source": "579876",
+            "start": 0,
+            "duration": 0.3,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/replay-end.ogg",
+          "sha256": "99ff5d5198c0ed1e2f33c6a397892687ef0a079d56a855f43209bf683f6f5b68",
+          "bytes": 10725,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.86,
+          "integratedLufs": -23.22,
+          "truePeakDbtp": -2.65
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "485242",
+      "title": "Boomy Whoosh 1_1",
+      "author": "Joao_Janz",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Joao_Janz/sounds/485242/",
+      "download": "https://cdn.freesound.org/previews/485/485242_9961300-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.951,
+      "file": "freesound/485242-boomy-whoosh-1-1.ogg",
+      "sha256": "3ff893e00cd73a89cca0c092c5004041e2cca52dd28d7eb82903af1b397808bd",
+      "bytes": 18660,
+      "fetched": "2026-11-21",
+      "cue": "bowl.replay.end",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/replay-end.ogg",
+            "source": "485242",
+            "start": 0,
+            "duration": 0.8,
+            "rate": 1,
+            "gain": 0.7,
+            "at": 0.06,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "523089",
+      "title": "Explosion 1",
+      "author": "magnuswaker",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/magnuswaker/sounds/523089/",
+      "download": "https://cdn.freesound.org/previews/523/523089_11537497-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.24176,
+      "file": "freesound/523089-explosion-1.ogg",
+      "sha256": "0419b7764fb524a61708ec718f29fdca2b8b80b86f7a82dc4ba57dc0c9856777",
+      "bytes": 45159,
+      "fetched": "2026-09-25",
+      "cue": "bowl.firework.burst",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/firework-burst.ogg",
+            "source": "523089",
+            "start": 0,
+            "duration": 1.2,
+            "rate": 1.35,
+            "gain": 1,
+            "at": 0,
+            "highpass": 160,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/firework-burst.ogg",
+          "sha256": "db5d453e72eb5b964ab1d27495436d4d0712aad369ca8eafc71754690c02d196",
+          "bytes": 19886,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.483,
+          "integratedLufs": -18.11,
+          "truePeakDbtp": -1.25
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "868895",
+      "title": "Fireplace_Outside_Fire_3",
+      "author": "SMKoski02",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/SMKoski02/sounds/868895/",
+      "download": "https://cdn.freesound.org/previews/868/868895_9892794-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 33.352,
+      "file": "freesound/868895-fireplace-outside-fire-3.ogg",
+      "sha256": "9dbe2c0fc6c49572a52fe0fc1859a4f445993156ad95aff97765808b0214100b",
+      "bytes": 845013,
+      "fetched": "2026-10-14",
+      "cue": "bowl.firework.burst",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/firework-burst.ogg",
+            "source": "868895",
+            "start": 0.5,
+            "duration": 1.3,
+            "rate": 1,
+            "gain": 1.4,
+            "at": 0.18,
+            "highpass": 2200,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "875590",
+      "title": "CROWDS-APPLAUSE_CheeringApplause_Zoway_DamAct",
+      "author": "zoway.sound",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/zoway.sound/sounds/875590/",
+      "download": "https://cdn.freesound.org/previews/875/875590_18127138-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.5,
+      "file": "freesound/875590-crowds-applause-cheeringapplause-zoway-damact.ogg",
+      "sha256": "f05a01617bac9ab72cfcf928cf51e72e2e80f98ffd63e091486fc2e7ea783c86",
+      "bytes": 80459,
+      "fetched": "2026-11-21",
+      "cue": "bowl.firework.crowd",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/firework-crowd.ogg",
+            "source": "875590",
+            "start": 0.5,
+            "duration": 3.4,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.15,
+            "loudness": -19
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/firework-crowd.ogg",
+          "sha256": "da2f6b57d330e1e6b78fc256c69697b1fde0dc0d2d8f098cbabe0feff699b601",
+          "bytes": 37078,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 3.4,
+          "integratedLufs": -18.8,
+          "truePeakDbtp": -3.36
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "267246",
+      "title": "BerlinGameScene.com Crowd Cheer 4",
+      "author": "BerlinGameScene",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/BerlinGameScene/sounds/267246/",
+      "download": "https://cdn.freesound.org/previews/267/267246_5052946-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 7.10692,
+      "file": "freesound/267246-berlingamescene-com-crowd-cheer-4.ogg",
+      "sha256": "53870d143b7d41a6a15cd2834e70bfcea79d8254d59bf1f40a83bd7ac06ec873",
+      "bytes": 204632,
+      "fetched": "2026-11-21",
+      "cue": "bowl.firework.crowd",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/firework-crowd.ogg",
+            "source": "267246",
+            "start": 1,
+            "duration": 3,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0.2,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.2,
+            "loudness": -19
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "881280",
+      "title": "Jacobs Ladder Climbing Arc",
+      "author": "Qvantor",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Qvantor/sounds/881280/",
+      "download": "https://cdn.freesound.org/previews/881/881280_19512113-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.77637,
+      "file": "freesound/881280-jacobs-ladder-climbing-arc.ogg",
+      "sha256": "4856e910f621369dbdf7aa0726381e963df216bd0487292a72b5932b560f15b6",
+      "bytes": 113301,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.eyes.aim",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-eyes-aim.ogg",
+            "source": "881280",
+            "start": 0,
+            "duration": 1.6,
+            "rate": 1.25,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.3,
+            "loudness": -19
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-eyes-aim.ogg",
+          "sha256": "b5379e678ad917fe487764dd9e44db38d57e51d6fec86686599fd3b6c36cedd4",
+          "bytes": 23132,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.28,
+          "integratedLufs": -19.34,
+          "truePeakDbtp": -1.73
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "747200",
+      "title": "ding-dong-beep-sound-small-speaker",
+      "author": "ShJafari",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/ShJafari/sounds/747200/",
+      "download": "https://cdn.freesound.org/previews/747/747200_12163293-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 2.87442,
+      "file": "freesound/747200-ding-dong-beep-sound-small-speaker.ogg",
+      "sha256": "34939c7f823f7fc0dd75d056a545615bd91bcadd42c70f767e90d7af94ed9789",
+      "bytes": 38954,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.eyes.lock",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-eyes-lock.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.22,
+            "rate": 0.6,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          },
+          {
+            "take": "bowl/rex-eyes-lock.ogg",
+            "source": "747200",
+            "start": 0,
+            "duration": 0.22,
+            "rate": 0.6,
+            "gain": 1,
+            "at": 0.32,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-eyes-lock.ogg",
+          "sha256": "024593b868ce39fc1b75e6c33101bfcae616d0b9656f27cf1814e36d064d8199",
+          "bytes": 9942,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.687,
+          "integratedLufs": -17.98,
+          "truePeakDbtp": -10.31
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "881279",
+      "title": "Lightning Gun Shot",
+      "author": "Qvantor",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Qvantor/sounds/881279/",
+      "download": "https://cdn.freesound.org/previews/881/881279_19512113-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.893958,
+      "file": "freesound/881279-lightning-gun-shot.ogg",
+      "sha256": "f1796717f4c13409a3b2266d2248a77210e4d9c2468b1ed5973d768b7a049c9a",
+      "bytes": 26610,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.beam",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-beam.ogg",
+            "source": "881279",
+            "start": 0,
+            "duration": 0.9,
+            "rate": 0.8,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -16
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-beam.ogg",
+          "sha256": "8d3c04f35b695c2fa56faffa63081fcccc3cb6b9ac867deee094a6d2d43bd902",
+          "bytes": 26809,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.854,
+          "integratedLufs": -15.96,
+          "truePeakDbtp": -1.84
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "398274",
+      "title": "Electricity",
+      "author": "FlashTrauma",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/FlashTrauma/sounds/398274/",
+      "download": "https://cdn.freesound.org/previews/398/398274_2351866-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.28499,
+      "file": "freesound/398274-electricity.ogg",
+      "sha256": "43f1575f9b3c490772a0e786f6586841f4a5b3e71d145288f337d17ef0e4e87f",
+      "bytes": 151698,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.beam",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-beam.ogg",
+            "source": "398274",
+            "start": 0.2,
+            "duration": 1.8,
+            "rate": 1,
+            "gain": 0.8,
+            "at": 0.05,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -16
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "764101",
+      "title": "CRWDReac_Crowd Gasping In Surprise, Voiced 01_ShaneVincent_GSC24_FUMA-AmbeoVR.wav",
+      "author": "ShangusBurger",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/ShangusBurger/sounds/764101/",
+      "download": "https://cdn.freesound.org/previews/764/764101_11744683-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.54281,
+      "file": "freesound/764101-crwdreac-crowd-gasping-in-surprise-voiced-01-shanevincent-gs.ogg",
+      "sha256": "634011fba4c59a4e540b4fd3644958626b12f0e8240ee35e97b9bbc4f7bed16a",
+      "bytes": 79666,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.beam.over",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-beam-over.ogg",
+            "source": "764101",
+            "start": 0.4,
+            "duration": 2,
+            "rate": 1,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "fadein": 0.05,
+            "loudness": -21
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-beam-over.ogg",
+          "sha256": "3bb03a695f3ba775462df96bb9cdba0a7f806a354a0b724ccf7d69c166f1ef7b",
+          "bytes": 21612,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2,
+          "integratedLufs": -21.04,
+          "truePeakDbtp": -5.21
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "682775",
+      "title": "Metal gate closing.WAV",
+      "author": "thomasanthony321",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/thomasanthony321/sounds/682775/",
+      "download": "https://cdn.freesound.org/previews/682/682775_14662423-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.73344,
+      "file": "freesound/682775-metal-gate-closing-wav.ogg",
+      "sha256": "d9cd318faa7edb8f0486572f4bd1842aafed59b57ea5d1d0253048f88ef3ce51",
+      "bytes": 45836,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.bomb.hatch",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-hatch.ogg",
+            "source": "682775",
+            "start": 0.3,
+            "duration": 1.2,
+            "rate": 1.2,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-hatch.ogg",
+          "sha256": "8de284ef6c861d2051cb86cf3cb0dcf2f1557178e074ef21edda5de3ca212f5f",
+          "bytes": 20742,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.45,
+          "integratedLufs": -17.98,
+          "truePeakDbtp": -7.94
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "514980",
+      "title": "Klaxon on axis short.wav",
+      "author": "jameswrowles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/jameswrowles/sounds/514980/",
+      "download": "https://cdn.freesound.org/previews/514/514980_3874107-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.92245,
+      "file": "freesound/514980-klaxon-on-axis-short-wav.ogg",
+      "sha256": "38981a2028a9f653d6e11240aaf804381a8ce9e23269696127e52ab29e7f44b1",
+      "bytes": 44200,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.bomb.hatch",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-hatch.ogg",
+            "source": "514980",
+            "start": 0,
+            "duration": 1.2,
+            "rate": 1,
+            "gain": 0.5,
+            "at": 0.25,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "870741",
+      "title": "Cannon Fires, Take 1, Half Speed",
+      "author": "CHallSmith",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/CHallSmith/sounds/870741/",
+      "download": "https://cdn.freesound.org/previews/870/870741_18412227-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.82852,
+      "file": "freesound/870741-cannon-fires-take-1-half-speed.ogg",
+      "sha256": "aed003559639972d8b7e540d8ceaf71ba8449f2a4f109b52f2075505d41f3775",
+      "bytes": 23488,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.bomb.launch",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-launch.ogg",
+            "source": "870741",
+            "start": 0,
+            "duration": 1.1,
+            "rate": 1.2,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 2500,
+            "loudness": -17
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-launch.ogg",
+          "sha256": "ad8ebaf62814e8ccbcf09dee67a80684b367a50fbed2ae3112876d2f68f94355",
+          "bytes": 11138,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.917,
+          "integratedLufs": -17.11,
+          "truePeakDbtp": -2.15
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "855733",
+      "title": "Whoosh - Weighted string - Airy whistle",
+      "author": "Sadiquecat",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Sadiquecat/sounds/855733/",
+      "download": "https://cdn.freesound.org/previews/855/855733_5287430-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.465917,
+      "file": "freesound/855733-whoosh-weighted-string-airy-whistle.ogg",
+      "sha256": "d454233fe1ce68e45d4915e717c7fb3a9d2cde8a5417544ae84fad8523514cf5",
+      "bytes": 15917,
+      "fetched": "2026-09-25",
+      "cue": "bowl.rex.bomb.whistle",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-whistle.ogg",
+            "source": "855733",
+            "start": 0,
+            "duration": 0.45,
+            "rate": 0.45,
+            "gain": 1,
+            "at": 0,
+            "highpass": 600,
+            "lowpass": 12000,
+            "fadein": 0.1,
+            "loudness": -20
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-whistle.ogg",
+          "sha256": "41b94ba9c57c4010b3656485b11e14bd832d5280ccc615c4631cae72914812e7",
+          "bytes": 10424,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1,
+          "integratedLufs": -20.02,
+          "truePeakDbtp": -7.57
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "406557",
+      "title": "hit - metallic - metal gate.wav",
+      "author": "Anthousai",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Anthousai/sounds/406557/",
+      "download": "https://cdn.freesound.org/previews/406/406557_5923045-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.66201,
+      "file": "freesound/406557-hit-metallic-metal-gate-wav.ogg",
+      "sha256": "2e4e8f828354c46f6426436a6dad9e0c1ebb2ee3e8b7a21fcb6a3e919a46e3be",
+      "bytes": 92306,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.bomb.land",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-land.ogg",
+            "source": "406557",
+            "start": 0,
+            "duration": 1.1,
+            "rate": 0.75,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -18
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-land.ogg",
+          "sha256": "0da211a56171c22bafbbc366052825c8dc3647d8f6d71a3a4f0bfb4563f308d8",
+          "bytes": 16843,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 1.467,
+          "integratedLufs": -18.09,
+          "truePeakDbtp": -1.45
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "844616",
+      "title": "Clicker 2",
+      "author": "Dioram",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/Dioram/sounds/844616/",
+      "download": "https://cdn.freesound.org/previews/844/844616_2306688-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 0.122222,
+      "file": "freesound/844616-clicker-2.ogg",
+      "sha256": "cbad875291901783e2174f047d4ae7c6fb53d65f6dd650ce87e67eba8aae313c",
+      "bytes": 7089,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.bomb.tick",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-tick.ogg",
+            "source": "844616",
+            "start": 0,
+            "duration": 0.14,
+            "rate": 0.65,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          },
+          {
+            "take": "bowl/rex-bomb-tick.ogg",
+            "source": "844616",
+            "start": 0,
+            "duration": 0.14,
+            "rate": 0.5,
+            "gain": 0.12,
+            "at": 0.28,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -23
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-tick.ogg",
+          "sha256": "2c82c8b8d75c77fe904c03d1a388311d0c5d91a915ec98c76076a039b66d2328",
+          "bytes": 6690,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 0.554,
+          "integratedLufs": -23.05,
+          "truePeakDbtp": -3.49
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "397691",
+      "title": "Explosion.wav",
+      "author": "morganpurkis",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/morganpurkis/sounds/397691/",
+      "download": "https://cdn.freesound.org/previews/397/397691_5937039-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 4.02551,
+      "file": "freesound/397691-explosion-wav.ogg",
+      "sha256": "63f26ecb72b3c4adcda7f915fcd373ad625752a6bce0fa43eeb673a33a381137",
+      "bytes": 49728,
+      "fetched": "2026-09-25",
+      "cue": "bowl.rex.bomb.burst",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-burst.ogg",
+            "source": "397691",
+            "start": 0,
+            "duration": 2.4,
+            "rate": 0.9,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -15
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-bomb-burst.ogg",
+          "sha256": "c76f4da5ccb604a660b4e706ea435c39b88b421687a9609de534e19a6b58d80b",
+          "bytes": 28305,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2.667,
+          "integratedLufs": -14.98,
+          "truePeakDbtp": -3.23
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "703248",
+      "title": "Fall debris (crash)",
+      "author": "xkeril",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/xkeril/sounds/703248/",
+      "download": "https://cdn.freesound.org/previews/703/703248_13504080-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 3.92571,
+      "file": "freesound/703248-fall-debris-crash.ogg",
+      "sha256": "962c383f06d1439a8f11521e96e0fe8e28b83394066d9260670044f7d3e6f336",
+      "bytes": 81475,
+      "fetched": "2026-11-20",
+      "cue": "bowl.rex.bomb.burst",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-bomb-burst.ogg",
+            "source": "703248",
+            "start": 0,
+            "duration": 1.2,
+            "rate": 1,
+            "gain": 0.6,
+            "at": 0.1,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -15
+          }
+        ]
+      },
+      "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "132874",
+      "title": "Monster Short Roar.wav",
+      "author": "ecfike",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/ecfike/sounds/132874/",
+      "download": "https://cdn.freesound.org/previews/132/132874_2337290-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.31222,
+      "file": "freesound/132874-monster-short-roar-wav.ogg",
+      "sha256": "334ecb5b4a19ea8856f70843bc01aaaec7d5947e689d07b63c9541627d32dcbe",
+      "bytes": 23864,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.stagger",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-stagger.ogg",
+            "source": "132874",
+            "start": 0,
+            "duration": 1.3,
+            "rate": 0.7,
+            "gain": 1,
+            "at": 0,
+            "highpass": 40,
+            "lowpass": 3000,
+            "loudness": -17
+          }
+        ]
+      },
+      "runtime": [
+        {
+          "file": "public/assets/audio/bowl/rex-stagger.ogg",
+          "sha256": "9a24c70e69171ce2ea4e5451f14e88586ecbba6089f455ebbcf03b80a6c10cd1",
+          "bytes": 21500,
+          "sampleRate": 48000,
+          "channels": 1,
+          "duration": 2.2,
+          "integratedLufs": -17.06,
+          "truePeakDbtp": -1.89
+        }
+      ]
+    },
+    {
+      "source": "freesound",
+      "key": "504626",
+      "title": "BODY FALL - V HVY - DIRT",
+      "author": "leonelmail",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/leonelmail/sounds/504626/",
+      "download": "https://cdn.freesound.org/previews/504/504626_4437257-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 1.63372,
+      "file": "freesound/504626-body-fall-v-hvy-dirt.ogg",
+      "sha256": "7d50922d1789c5470ef0abcd755f4f85bf9949af097b027d21636ba31381b9ec",
+      "bytes": 24503,
+      "fetched": "2026-11-21",
+      "cue": "bowl.rex.stagger",
+      "processing": {
+        "script": "tools/audio/build-bowl-sound.mjs",
+        "normalization": "mix, 150 ms fade out, gain to the loudness in two passes, limiter .79 (1 ms attack, 60 ms release)",
+        "codec": "Vorbis q5",
+        "uses": [
+          {
+            "take": "bowl/rex-stagger.ogg",
+            "source": "504626",
+            "start": 0.05,
+            "duration": 1.4,
+            "rate": 0.8,
+            "gain": 0.7,
+            "at": 0.45,
+            "highpass": 40,
+            "lowpass": 12000,
+            "loudness": -17
+          }
+        ]
+      },
+      "runtime": []
     }
   ]
 }
