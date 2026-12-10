@@ -158,3 +158,17 @@ WALK-SOLIDS-HAND-WALKS, more:
 - Home Ground, memory-only save with the yard built (fence, coop, shed, hut, tower, tank, greenhouse, ditch): 51 lines outside and inside. The fence and every building stop the walker. None inside a solid.
 
 **What this tool cannot judge.** Thin diagonal struts (Girder Bridge trusses, Everburn gantries) have gaps a walker fits through; whether those gaps look right against the picture is a look, not a walk. Things above head height are skipped on purpose. Home Ground's kiosk, trench and sawpit were not placed in my save (the kiosk and sawpit need a timber run in progress), so they are not swept. Mrs Vane's kiosk and depot, the mission lookout, the Dry Pump, the Night 1 barricades and the salt riders' lean-to were not swept either: they are not in the walking grid in a fresh open-roam world.
+
+
+## 8. Day 3 box-in drive (Medium, memory-only save)
+
+Started Day 3 at the bridge meeting (Night 3 world, two embers, Refuse and fight), then drove the bridge road by hand.
+
+**Verdict: nothing on this road boxes the car in for good, and the screen says what to do.** There are no parked cars at the bridge. The only solid things in the car's way are the two ash banks (8 m by 4 m, each with one open half, one on each side of the deck) and the girder kerbs. Each bank sits flush against the deck's width except its open lane.
+
+- Stopped against bank 1 at 0 km/h: reverse (S) backed the car out at once, and steering past the open half worked. The flamethrower was on its 8 to 10 second cooldown after burning bank 0, so the car waited; the top banner read "Burn the block: get within 9 m and hold 4." Both banks burned and the road opened.
+- The Ash riders (three, "day-3-riders") rode alongside Bess and never wedged the car. The banner then read "An Ash rider is coming for your car. Burn him with 4 to send him off."
+- Gas drains while the car waits (100 to 62 in about 30 seconds, three holes), and Moss says "She needs a minute. Hold on." Nothing tells the player that the wait is the flamethrower cooldown; the cooldown number shows on the weapon button only.
+- Burnt banks leave low heaps in the walking grid (cells up to 0.8 m and 0.9 m high, 12 and 16 cells over 0.6 m). A walker cannot step over them; the car is not blocked. Look: whether the rubble drawn there matches those heights.
+
+**Not covered.** I never wrecked a rider on the bridge, so I did not see where a wrecked rider car lies or whether it can fill the deck's width. I did not drive the fight to the ending (the car ran ahead of Bess and her gas reached 9). Pictures: `day3-bridge-car-at-ash-bank-hint.jpg`, `day3-bridge-rider-hint-gas-draining.jpg`.
