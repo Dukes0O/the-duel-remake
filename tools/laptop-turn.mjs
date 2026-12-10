@@ -16,7 +16,7 @@
 //   node tools/laptop-turn.mjs release <who>
 //   node tools/laptop-turn.mjs status                                      turns, running count, next closed windows, open requests
 //   The Director only (needs --director and a folder that is not a lane: not under .lanes, not on a lane/, codex/ or cloud/ branch): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> |
-//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes> | shift <minutes>
+//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
 // %LOCALAPPDATA%\duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
@@ -333,14 +333,6 @@ export async function director(command, args, {file = scheduleFile(), now = () =
       const row = {n: state.next++, who, job, minutes: Number(stated), alone: flags.includes('--alone'), browser: flags.includes('--browser'), status: 'approved', filed: at, at: parseTime(time, at), assigned: true};
       state.requests.push(row);
       said = `assigned ${row.n}: ${who}, ${job}, ${clock(row.at)} for ${row.minutes} min`;
-    } else if (command === 'shift') {
-      // For entries made with a wrong clock: moves every closed window and every approved booking by <minutes> (-60 for an hour earlier).
-      const value = Number(args[0]);
-      if (!Number.isInteger(value) || value === 0) throw Error('shift needs a whole number of minutes, such as -60.');
-      for (const window of state.closed) { window.from += value * MIN; window.to += value * MIN; }
-      const moved = state.requests.filter(row => row.status === 'approved');
-      for (const row of moved) row.at += value * MIN;
-      said = `shifted ${state.closed.length} closed window(s) and ${moved.length} booking(s) by ${value} minutes`;
     } else if (command === 'standing') {
       const value = Number(args[0]);
       if (!(value >= 0)) throw Error('standing needs a number of minutes, 0 or more.');
@@ -352,7 +344,7 @@ export async function director(command, args, {file = scheduleFile(), now = () =
 }
 
 // ---- the command line ------------------------------------------------------------------------------------------------------------
-const DIRECTOR = ['close', 'open', 'approve', 'refuse', 'assign', 'standing', 'shift'];
+const DIRECTOR = ['close', 'open', 'approve', 'refuse', 'assign', 'standing'];
 
 async function cli(argv) {
   const flags = [], words = [], values = {};
@@ -379,7 +371,7 @@ async function cli(argv) {
     if (command === 'status') { console.log(describe(await status())); return 0; }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
-    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes> | shift <minutes>');
+    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');
   return 2;
 }
 

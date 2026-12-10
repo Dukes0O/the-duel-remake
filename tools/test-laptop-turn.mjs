@@ -203,11 +203,6 @@ try {
   assert.match(await boss('open', '1'), /no closed window 1/);
   await assert.rejects(boss('close', '09:00', '09:30'), /needs <from> <to> <reason>/);
   await assert.rejects(boss('approve', '99', '10:00'), /no request 99/);
-  // shift moves windows and approved bookings, for entries made with a wrong clock.
-  await boss('close', '12:00', '13:00', 'a call'); const sRow = await request('s', 'job', 10, world()); await boss('approve', String(sRow.n), '14:00');
-  assert.equal(await boss('shift', '-60'), 'shifted 1 closed window(s) and 1 booking(s) by -60 minutes');
-  assert.equal(readState(file).closed.at(-1).from, at(11)); assert.equal(readState(file).requests.find(row => row.n === sRow.n).at, at(13));
-  await assert.rejects(boss('shift', '0'), /whole number of minutes/);
 
   // describe shows the requests; the sweep and the lock themselves.
   await request('r', 'job', 15, {...world(), browser: true, before: '18:00'});

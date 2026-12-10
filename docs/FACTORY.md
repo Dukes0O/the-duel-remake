@@ -316,10 +316,10 @@ December 2026): no session books the laptop for itself.
   Director approves it at a time, refuses it (with a reason) or assigns a time unasked. `wait <who> --booking <n>` waits for that
   time and takes the booking, with its own length and `--alone`.
 - Every HH:MM is the laptop's own (Windows') clock, which on 10 December 2026 read an hour ahead of Node's: the tool asks Windows for its
-  offset. `shift <minutes> --director` moves every closed window and approved booking, for entries made with a wrong clock.
+  offset.
 - `status` shows who holds what, the next closed windows and the open requests. A turn whose process is gone, or held past its minutes
   plus 15, is freed with a note. The closed windows (Kyle's video calls, the night check, any hold) and the Director's commands
-  (`close`, `open`, `approve`, `refuse`, `assign`, `standing`, `shift`) are the Director's alone: they need `--director` and are refused from a
+  (`close`, `open`, `approve`, `refuse`, `assign`, `standing`) are the Director's alone: they need `--director` and are refused from a
   lane folder (under the integration folder's `.lanes`, or on a
   `lane/`, `codex/` or `cloud/` branch).
 - The tools that start heavy work take a turn themselves: `run-tests.mjs` (a lane tier or a few suites is an ordinary turn; a full tier

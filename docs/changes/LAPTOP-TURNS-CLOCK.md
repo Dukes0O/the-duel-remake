@@ -8,8 +8,6 @@ Windows clock, was stored an hour late: booking 4 ("11:26") would have started a
 
 - `tools/laptop-turn.mjs`: every HH:MM, typed or printed, is now the laptop's own clock. The offset is asked of Windows once per process
   (`LAPTOP_TURN_UTC_OFFSET_MIN` fixes it for the test). Dated times (`2026-12-11T14:30`) are on that clock too.
-- New Director command `shift <minutes>`: moves every closed window and approved booking, so the entries already made with the wrong clock
-  can be corrected once (`node tools/laptop-turn.mjs shift -60 --director`).
 - `tools/test-laptop-turn.mjs` runs on a fixed offset and passes in three Node zones (UTC, America/Vancouver, Asia/Tokyo); it also checks
-  that the same words are an hour later in a zone an hour behind, and `shift`.
+  that the same words are an hour later in a zone an hour behind.
 - `docs/FACTORY.md` section 8 says so.
