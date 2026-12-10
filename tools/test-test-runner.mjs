@@ -570,7 +570,7 @@ for(const replayFailure of [{code:7,signal:null},{code:null,signal:'SIGTERM'}]) 
     [[CAMPAIGN_SUITE,CAMPAIGN_SHARDS],[INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS]].every(([suite,count])=>
       Array.from({length:count},(_,index)=>suite+' ['+(index+1)+'/'+count+']').every(label=>plan.suites.includes(label))),
     'JSON plan lists the full suite set, both sharded suites included, without human log text');
-  const focused=spawnSync(process.execPath,[runner,'--filter','speed-format','--json'],
+  const focused=spawnSync(process.execPath,[runner,'--filter','speed-format','--json','--no-turn'],
     {cwd:PROJECT_ROOT,encoding:'utf8',shell:false,windowsHide:true});
   same(focused.status,0,'JSON focused execution succeeds');
   const result=JSON.parse(focused.stdout);
