@@ -16,3 +16,7 @@ show as boxes.
 **Opponents without a kit.** All three opponents carry a kit in this fight; none was left bare by design.
 
 Builder's verdict: does what the card asked. No independent judge has scored this round.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: no boxes 5/5, opponents' kits 4/5, kit arrival 3/5. At 00:03.00, enlarged, every car wears its own fitted kit: the player's red car carries the roof rack and gun, and all three opponents have racks, guns and side plates. No box stand-in shows at any moment. The kits are rusted and dark, and they read as gritty, not toy-like. One fault is left. On this cold start, all four kits appear 0.5 to 0.7 seconds after the countdown ends, so the player sees bare cars for the first half second of driving, and then the kits pop on together. Merge, and the card closes. New small card: load the fight cars' kit file during the countdown, so the kits are on before "go". (The leftover is on the board as ARMOR-KIT-COUNTDOWN-LOAD.)

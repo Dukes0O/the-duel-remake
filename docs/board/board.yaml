@@ -1013,32 +1013,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
-  - id: ARMOR-KIT-NO-BOXES
-    title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "RENDER"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/ARMOR-KIT-NO-BOXES"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
-
-  - id: RUNNER-RETIRE-OLD
-    title: "Remove the merge tier, the wide value, runSuites, --changed-since, the frozen suite order and integrate-lane.mjs"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/RUNNER-RETIRE-OLD"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
-
   - id: SWITCHES-SETTLED-SWEEP
     title: "Remove the off branches of switches that are on for good, the three lesson switches first"
     owner: "codex"
@@ -1375,18 +1349,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
-
-  - id: TOWN-SCREEN-REMOVE
-    title: "Remove the stand-alone town screen, keeping every save reader and the parts the open land and Home Ground use"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "L"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   - id: DAY-4-SHIPS
     title: "Day 4's ships outing: say the fire runs down, give the arrival a moment, and stop pointing at a car 7 km away"
