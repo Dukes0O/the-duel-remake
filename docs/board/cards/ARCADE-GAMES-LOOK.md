@@ -19,3 +19,10 @@ number and save as it is: this card changes how the games look and nothing about
 Hand back a look sheet per game, before and after, from the play camera, for the look judge, and keep each game above
 its frame-time floor (`docs/ARCADE.md`). Checks: each game's suites, the arcade contract and cabinet suites, the guards
 and the build; picture runs and `arcade-games` through `node tools/laptop-turn.mjs`, each under 20 minutes.
+
+## Where it stands (10 December 2026)
+
+The look plan is written: `docs/board/looks/arcade-games-look/plan.md`, with a before-and-after test sheet for each
+game beside it (`look-1.jpg` Raider Run, `look-2.jpg` Junk Giant). The test pages are in `tools/arcade-look/`; they
+load each game's scene and rules unchanged and lay the new look over the scene from outside. No game file is changed.
+Each game's look is built once the Director says its lock is free; the plan's last section gives the order of work.

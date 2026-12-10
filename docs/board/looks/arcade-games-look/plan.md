@@ -1,0 +1,186 @@
+# ARCADE-GAMES-LOOK: the look plan for Raider Run and Junk Giant
+
+Card: `docs/board/cards/ARCADE-GAMES-LOOK.md`. Written 10 December 2026 by the Arcade looks line (Claude, Fable).
+
+Kyle asked on 10 December for real effort on the two arcade games themselves, graphics included. This page says what
+each game's picture lacks today, what the new look is, and what it costs, with test pictures of every part. Both games
+were locked by other builders when the plan was made, so **no game file is changed yet**. Each look is built in its
+game once the Director says that game's lock is free.
+
+The play does not change: every rule, number, hit box, save and word on the screen stays as it is. The card changes
+only what the player sees.
+
+## The test pictures
+
+- `look-1.jpg`: seven moments of Raider Run. Left, the game as it draws today. Right, the plan's look.
+- `look-2.jpg`: seven moments of Junk Giant, the same way.
+
+Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
+play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
+moment of the same go.
+
+The pictures come from test pages under `tools/arcade-look/`. A test page loads the game's own scene and rules without
+changing them, and lays the new look over the scene from outside. To draw them again (a browser job, so each run takes
+a laptop turn by itself, about one minute):
+
+```
+node tools/arcade-look/trial.mjs raider
+node tools/arcade-look/trial.mjs giant
+```
+
+Full-size pictures and the cost of each land in `.evidence/arcade-games-look/`, which git ignores.
+
+When a game's look is built, its code moves from `tools/arcade-look/` into that game's folder, and what is left of the
+test pages is deleted.
+
+## Raider Run
+
+### What the picture lacks today
+
+- The ground is one photographed surface laid flat, with soft dark patches. All four lands read as the same carpet in
+  a different colour, and nothing on it tells the eye how fast the car is going.
+- A shot is a small pale dash. A raider's shot is hard to pick out on the pale lands.
+- A blast is a small picture that is gone in a moment. Nothing is left behind: no scorch, no wreck, no smoke.
+- Nothing casts a soft shadow or throws light, so cars and raiders look pasted on.
+
+### The look
+
+**The ground, a land at a time.** Each land is painted once in code on a large sheet (256 metres square, so it does
+not visibly repeat) and slides under the cars at the game's own speed. The game's photographed ground stays as fine
+grain on top. Real raised banks at the edges cast shadows.
+
+| Land | What is painted |
+|---|---|
+| The Wash | Braided dry channels, cobbles, driftwood, tyre tracks, banks of earth at the sides |
+| The Salt Crust | White plates with raised edges and cracks, wet pans, stains, tyre tracks |
+| The Everburn | A burnt crust that glows deep red in its cracks, burnt stumps, a few embers |
+| The Dead Mall road | Cracked asphalt with worn paint, patches, oil, skid marks and potholes, sand blown over its edges |
+
+**Light.** A lower sun from the upper left, so everything throws a longer shadow. Each land has its own light: warm on
+the Wash, hard white on the salt, dim and red on the Everburn, where the cars' headlamps light the ground ahead.
+The picture darkens a little towards its edges.
+
+**Shots.** The players' shots are bright tracers that light the ground under them, warm for player 1 and blue for
+player 2, with a flash at the gun. A raider's shot is a red glow with a white-hot middle inside a dark ring, and it
+pulses, so it shows on every land.
+
+**Blasts and what they leave.** A flash, a ring, a ball of fire, smoke that drifts off, sparks and thrown scrap. Then
+a scorch on the ground and a burning wreck in three pieces, which the ground carries away down the screen. A boss
+losing a gun mount gets the same, larger.
+
+**Cars, raiders and bosses.** Their models stay. Each gets a soft shadow under it, dust behind its wheels and a glint
+on a star pickup. The bosses throw a large shadow, which sets the gunship above the ground.
+
+### One rule found while tuning
+
+**Nothing on the ground may be as bright as a raider's shot.** The Everburn's cracks were first drawn bright orange and
+its embers thick, and both competed with shots. The cracks are now a deep red and the embers few. The build keeps this
+rule and its checks look for it on every land.
+
+### Not in the pictures yet
+
+- **Crates and pickups.** They arrive with Codex's cards (RAIDER-RUN-POWER-UPS, RAIDER-RUN-LOADOUT, RAIDER-RUN-TWO-
+  PLAYER), which are not merged. Today's builds draw them as dark boxes with a label. The plan: a strapped wooden crate
+  that breaks into planks, and each pickup as its own lit shape with a coloured glow that matches its label, drawn
+  after those cards merge.
+- **The fan.** The same tracer look, spread; it is drawn once the fan is in the game on this branch.
+- **The salt plates** are still a little too even. The build varies their size and breaks some of them up.
+
+### What it costs
+
+Measured on the laptop's graphics card in the seven pictures:
+
+| | Today | With the look |
+|---|---|---|
+| Draw calls a picture | 44 to 82 | 50 to 90 (4 to 8 more) |
+| Triangles a picture | 27,000 to 63,000 | 35,000 to 69,000 |
+| The look's own work each frame | | 0.3 to 0.9 ms |
+
+Every kind of sprite is one draw call however many are on the screen. The game's floor is 55 frames a second with the
+game's own work under 8 ms in 95 of 100 frames (`docs/ARCADE.md`). Frame time itself is measured in the build, in the
+real game, through `arcade-games`; these counts say only that the look adds little.
+
+## Junk Giant
+
+### What the picture lacks today
+
+- The whole picture is one orange-brown: sky, hills, ground, buildings and monsters share a colour and a brightness,
+  so the monsters do not stand out and the four places look alike.
+- The sky is a flat fade. The street is a plain dark strip with dashes.
+- A smashed window is a dark hole. Nothing burns, and a falling building raises little dust.
+- On a wall the Giant will face the wall, his back to the camera (Kyle's choice, 10 December; the Arcade line's
+  ARCADE-JUNK-GIANT-FACE-WALL). His back is a bare barrel, and the player will look at it for most of a go.
+
+### The look
+
+**A sky for each place.** Painted in code and fitted to the camera: Tin Town at dusk, deep blue down to gold with lit
+clouds and the sun low over the hills; the Dead Mall under a hard blue noon with white cloud; Ratchet's Wall at a red
+sunset; the Boneyard under a pale green-gold sky (painted, not yet pictured, because its first day is a bonus day).
+Far smoke rises from the town and a few birds cross.
+
+**Light and air.** A warmer, stronger sun and a cooler light from the sky, so lit sides and shaded sides part. A light
+from behind picks out roofs and shoulders. Haze thickens with distance, so the far hills go pale and the buildings in
+play stand in front of the town behind them.
+
+**The street.** Old asphalt with a worn double line, patches, cracks, tyre marks and drain covers; paving slabs under
+the buildings; a kerb on the near side with low junk along it (drums, tyres, crates, a hydrant), kept lower than a car.
+Lamp posts stand in the gaps between the buildings with wires sagging between them. Each lamp glows and lights the
+pavement under it.
+
+**Buildings as they break.** A share of the smashed windows hold a fire that licks out, smokes up the wall and leaves
+soot above the window. When a building comes down, dust rolls out along the street both ways and sheets of the
+building fly and land.
+
+**The Giant.** A boiler is strapped to his back, in his own rusted steel: a firebox door that glows at its slits, a red
+valve wheel, hoses to his shoulders and two stacks that rise over them and smoke. Picture 4 shows him at the play
+camera, facing the wall; picture 5 shows the same close up. The pack is picture only; his hit box does not change.
+
+**Everything else that moves.** A soft shadow under each monster and dust at its feet when it walks. Headlamps that
+throw a beam along the road, and red lamps behind. The helicopter's searchlight finds the nearer monster. Shots glow.
+
+### Not in the pictures yet
+
+- **Big Henny** gets the same shadow, dust and light as the Giant. Nothing more is planned for her: she already reads
+  well, and best of all against the new skies.
+- **The people.** At the two dusk places, a warm light in windows that still have someone in them, so the player sees
+  at a glance which windows are worth a punch. Walkers get a small shadow.
+- **The fires** are soft shapes in these pictures. The build draws them as tongues of flame that move.
+- **The bonus day** gets a sky of its own, as it has today.
+
+### What it costs
+
+| | Today | With the look, in the test |
+|---|---|---|
+| Draw calls a picture | 159 to 303 | 193 to 356 (33 to 54 more) |
+| Triangles a picture | 190,000 to 389,000 | about 3,500 to 6,000 more |
+| The look's own work each frame | | 0.2 ms at most |
+
+Most of the added draw calls are the lamp posts and the Giant's pack, which the test builds from separate pieces. The
+build joins the posts into one piece and the pack into three, which brings the addition to about 20. Junk Giant was
+close to its floor before this card (the Integrator saw 54.4 frames a second once), so the build measures frame time
+before and after in the real game and gives up the junk along the kerb first, then the lamp posts' shadows, if the
+floor is at risk.
+
+## The order of work once a lock is free
+
+For each game, when the Director says its lock is free:
+
+1. Merge current `integration/wasteland` into `lane/ARCADE-GAMES-LOOK`, so the look is built on what the other
+   builders finished (the crates and pickups in Raider Run; the wall pose, the climb and the roof blow in Junk Giant).
+2. Move the look into the game's own folder and wire it into the game's scene. The game still imports nothing from
+   outside its folder and the arcade kit.
+3. Draw what "Not in the pictures yet" lists for that game.
+4. Run the game's suites, the arcade contract and cabinet suites, the four guards and the build; then `arcade-games`
+   and the frame-time check through `node tools/laptop-turn.mjs`.
+5. Hand a before-and-after look sheet from the play camera to the look judge, and the merge to the Integrator.
+
+Raider Run touches `arcade/games/raider-run/scene.js` and adds files beside it. Junk Giant touches
+`arcade/games/junk-giant/scene.js`, `monsters.js` (the pack) and `textures.js` (the skies), and adds files beside them.
+Neither touches `rules.js`.
+
+## For the look judge and the Director
+
+- Tin Town moves from a flat tan afternoon to dusk, and Ratchet's Wall to a red sunset. This is the largest change of
+  mood in the plan. If either place should keep daylight, say so before the build.
+- The Giant's stacks rise a little above his head. If his outline should stay as it is, the stacks come down to
+  shoulder height.
