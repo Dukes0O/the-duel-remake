@@ -35,7 +35,17 @@ is added, and the card closes with the valve.
   failure, `test-walk-solids`, fails the same way without my changes (clean integration, fixed by 027e3b154). After
   merging that fix it passes (40 of 40). `npm run build`: built. Browser scene `open-dry-pump`: passed.
 
+## The look
+
+`docs/board/looks/people-carry-valve-lamp/valve-walk.jpg` with `VERDICT.md`: Rook walking with the valve, from the
+overhead camera, from behind and from the front. Both hands stay on the valve's sides. In none of the frames does the
+lifted foot's leg run out about a body's length from the hip.
+
+## Builders' legs
+
+The leg-reach probe (`tools/test-people-motion.mjs`, `legReach`) found the builders' legs at most 1.010 times their
+standing reach, under the 1.03 limit, so there is no card to write for it.
+
 ## What is left
 
-- No picture of the carried valve under the overhead camera was made, so the look judge's watch on the lifted foot's
-  leg for stretch has no new frame from this card.
+- Nothing for this card. The valve is a plain box, not a modelled valve; a modelled one would be a later card.
