@@ -1,3 +1,4 @@
+import {worldJobHeading} from '../src/screen-arena.js';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
@@ -755,8 +756,11 @@ for (const feud of ['Watching', 'Raiding']) {
     assert(!dark.complete, 'both Ash Men down and the lamp not yet lit: the player still has to light it');
   }
 }
+// DAY-4-LIGHT-AND-STEP: every world job's corner is its name alone (worldJobHeading), Night 1's included.
 assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'),
-  /s\.arena\.worldJob\.night1 \? arena\.modeLabel\.toUpperCase\(\)/, 'the Night 1 corner omits the internal step number');
+  /arena\.worldJob \? worldJobHeading\(arena\)/, 'the Night 1 corner omits the internal step number');
+assert.equal(worldJobHeading({modeLabel: 'Light the town'}), 'LIGHT THE TOWN');
+assert.doesNotMatch(worldJobHeading({modeLabel: 'The Long Cold'}), /STEP|\d/i, 'no world job heading carries a step number');
 assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
 
 // Night 1 shows a warning on the deck before the same patch begins to fall.

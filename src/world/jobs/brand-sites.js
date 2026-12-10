@@ -50,7 +50,20 @@ export function brandSites(land = LAND) {
 }
 
 // Suspend before each collision sample. The caller supplies the current grid when resuming.
-export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, grade} = {}) {
+// A route is first looked for on the alley's own grid. A band narrower than one cell can hold no grid point, so a man
+// standing in one finds no way out of it. When no route is found, the grid is halved and the search is run again, up to
+// `finerGrids` times, so every route the coarse grid finds is the same as it was (RATCHET-WALKS-BODY).
+export function* alleyRouteSearch(actor, goal, entries, options = {}) {
+  const finer = options.limits ? BRAND_RULE.alleyFinerGrids : 0;
+  let found;
+  for (let pass = 0; pass <= finer; pass++) {
+    found = yield* alleyGridSearch(actor, goal, entries, {...options, cell: BRAND_RULE.alleyCellMetres / 2 ** pass});
+    if (found.route.length) break;
+  }
+  return found;
+}
+
+function* alleyGridSearch(actor, goal, entries, {exact = false, limits, grade, radius = BRAND_RULE.ashRadiusMetres, cell} = {}) {
   const r=BRAND_RULE, gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
   let samplesLeft = limits?.samples ?? Infinity;
   function* clear(a,b) {
@@ -65,7 +78,7 @@ export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, 
       const grid = yield;
       const ground = grade === undefined ? scablandsSurfaceHeightAt(x,z) : scablandsActorHeightAt(x,z,y);
       if (grade !== undefined && ground - y > rise) return false;
-      if(pushOutOfSolids(x,z,r.ashRadiusMetres,grid,ground).hit)return false;
+      if(pushOutOfSolids(x,z,radius,grid,ground).hit)return false;
       y = ground;
     }
     return true;
@@ -76,7 +89,6 @@ export function* alleyRouteSearch(actor, goal, entries, {exact = false, limits, 
   const minZ=Math.min(...points.map(p=>p.z))-r.alleyMarginMetres;
   const maxX=Math.max(...points.map(p=>p.x))+r.alleyMarginMetres;
   const maxZ=Math.max(...points.map(p=>p.z))+r.alleyMarginMetres;
-  const cell=r.alleyCellMetres;
   const point=node=>({x:minX+node.x*cell,z:minZ+node.z*cell});
   const key=node=>`${node.x},${node.z}`;
   // Link the actor to a clear nearby grid point, even beside a fence.

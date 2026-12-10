@@ -1,4 +1,4 @@
-"""RATCHET-WALKS-LEFT and RATCHET-WALKS-OUTLINES: the look sheets of Ratchet's walks at the changes of the part of day a
+"""RATCHET-WALKS-LEFT, RATCHET-WALKS-OUTLINES and RATCHET-WALKS-BODY: the look sheets of Ratchet's walks at the changes of the part of day a
 player sees. `--card` picks the card; each sheet shows its own card's views.
 
 The captures are the `look-ratchet-walks` scenario's own pictures (tools/scenarios/look-ratchet-walks.mjs), taken on the
@@ -13,7 +13,7 @@ import json
 parser = argparse.ArgumentParser()
 parser.add_argument('--pictures', type=Path, required=True, help='the scenario output folder')
 parser.add_argument('--commit', required=True)
-parser.add_argument('--card', default='ratchet-walks-left', choices=['ratchet-walks-left', 'ratchet-walks-outlines'])
+parser.add_argument('--card', default='ratchet-walks-left', choices=['ratchet-walks-left', 'ratchet-walks-outlines', 'ratchet-walks-body'])
 parser.add_argument('--round', type=int, default=1, choices=[1, 2], help='round 2 of ratchet-walks-outlines is Dunk asleep')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
@@ -26,6 +26,8 @@ SHEETS = {
                                ['gate-gap-day', 'relief-guard-day', 'back-guard-day', 'counting-house-door-dusk',
                                 'sump-ledge-stairs-dusk', 'sump-porch-dusk', 'dunk-post-day', 'dunk-asleep-dark']),
 }
+SHEETS['ratchet-walks-body'] = ("RATCHET'S WALKERS GET OUT OF THE BAR AND ROUND THE CORNER: RATCHET-WALKS-BODY",
+                                ['bar-seats-dark', 'bar-seats-dawn', 'bar-door-dawn', 'tyre-shop-corner-dusk'])
 # Round 2 of RATCHET-WALKS-OUTLINES: Dunk by day, at dusk and in the dark from one stand and one camera, and a close view.
 if args.card == 'ratchet-walks-outlines' and args.round == 2:
     SHEETS['ratchet-walks-outlines'] = ("DUNK ASLEEP IN HIS CHAIR: RATCHET-WALKS-OUTLINES, ROUND 2",
@@ -57,11 +59,15 @@ CAPTIONS = {
     'dunk-post-dusk': 'Dusk: Dunk in his chair, the same place',
     'dunk-asleep-dark': 'Dark: Dunk asleep, slumped in his chair, the same place',
     'dunk-asleep-dark-close': 'Dark: the same, closer, from the doorway side',
+    'bar-seats-dark': "Dark: the Flat Tyre's first row of seats, in the band between the counter and the benches",
+    'bar-seats-dawn': 'Dawn, 6 s on: Spanner is up and out of the band, the seats empty',
+    'bar-door-dawn': 'Dawn, 10 s on: Spanner at the street door, on his way out',
+    'tyre-shop-corner-dusk': "Dusk: the buggy line's workers past the tyre shop's north-west corner",
 }
 report = json.loads((args.pictures / 'look-ratchet-walks.json').read_text())
 title_text, names = SHEETS[args.card]
 views = [view for name in names for view in report['views'] if view['name'] == name]
-cols, cell_w, cell_h, gap = (2, 940, 529, 8) if args.round == 2 else (3, 628, 353, 8)
+cols, cell_w, cell_h, gap = (2, 940, 529, 8) if args.round == 2 or args.card == 'ratchet-walks-body' else (3, 628, 353, 8)
 rows = (len(views) + cols - 1) // cols
 sheet = Image.new('RGB', (gap + cols * (cell_w + gap), 100 + rows * (cell_h + 70)), '#202626')
 draw = ImageDraw.Draw(sheet)

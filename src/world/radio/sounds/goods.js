@@ -1,6 +1,6 @@
 // RADIO-GOODS: the trade loads' own sounds, each an alias of a sound the game already has: [source, volume, bus], as the
 // open land's aliases are written in src/sound-bank.js. Nothing here is heard until RADIO-SOUNDS-WIRE joins the radio's
-// sounds to the bank (docs/board/cards/RADIO-SOUNDS-WIRE.md); tools/test-radio-trade.mjs checks every source is a sound
+// sounds to the bank (the RADIO-SOUNDS-WIRE card, closed in batch 22: src/sound-bank.js joins them); tools/test-radio-trade.mjs checks every source is a sound
 // the game has.
 export const GOODS_SOUNDS = Object.freeze({
   // A crate of eggs cracking in a hard landing: the Bowl's crushed glass, quietly.
