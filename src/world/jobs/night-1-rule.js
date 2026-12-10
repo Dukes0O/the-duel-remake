@@ -161,10 +161,11 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
   const coolingFast = !step.reserveTrip && bogSeconds === 0 && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
     kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
+    difficulty: view.difficulty, coldFactor: step.coldFactor, roughFactor: step.roughFactor, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, severeHit: view.severeHit, ...(step.coldFactor !== undefined && {coldFactor: step.coldFactor}),
+    difficulty: view.difficulty, severeHit: view.severeHit, coldFactor: step.coldFactor, roughFactor: step.roughFactor,
+    ...(step.hitHeatScale !== undefined && {hitHeatScale: step.hitHeatScale}),
     ...(view.night1EastRiderHit && view.difficulty === 'easy' ? {
       hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap,

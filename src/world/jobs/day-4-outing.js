@@ -23,18 +23,29 @@ export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-bridge-rise': locate('tower-bridge-rise', 'The rise above the bridge', LAND.at('girder-bridge', -65, 65)),
 });
 
-// DAY-4-SHIPS: the pot's fire on the ships road. A lump lasts 100 / (cold per second x 6 lumps) = 300 s, about five minutes,
-// and the outing is kept only while both lumps are alight. On Easy the cold goes at `easyColdFactor` of that, so a steady
-// 65 km/h over the road (9.3 km, 514 s) arrives with ember left. Medium and Hard stay as built.
-export const DAY_4_SHIPS_POT = Object.freeze({easyColdFactor: .5, steadyKmh: 65});
-export const day4ShipsFireSeconds = difficulty =>
-  100 / (NIGHT_1_POT_RULE.coldPerSecond * 6 * (difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1));
-const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+// DAY-4-POT-FAIR: the pot's fire on the ships road, tuned so that a careful drive keeps both lumps (the outing is kept only
+// while both are alight) and a wild one does not. The road is 9.3 km. A lump's burn time is `lumpSeconds` (Night 1's own is
+// 300 s; the cold's pace here is that over the factor), so at the pot's own steady 65 km/h (503 s) a lump outlasts the trip by
+// more than a minute on every difficulty. An ordinary bump (about 22 km/h shed) costs `bumpHeat` heat on Medium, Easy's own
+// halving of a hit takes it to half that, and Hard's `hardScale` doubles it. Ground driven faster than it is safe costs
+// `roughScale` times Night 1's rate, doubled again on Hard. Easy forgives twice the bumps of Medium, Hard half.
+export const DAY_4_SHIPS_POT = Object.freeze({steadyKmh: 65, ordinaryBumpKmh: 22, roadMetres: 9270,
+  lumpSeconds: Object.freeze({easy: 960, medium: 780, hard: 660}), bumpScale: .3, hardScale: 2, roughScale: 1});
+const NIGHT_1_LUMP_SECONDS = 100 / (NIGHT_1_POT_RULE.coldPerSecond * 6);
+const shipsLumpSeconds = difficulty => DAY_4_SHIPS_POT.lumpSeconds[difficulty] ?? DAY_4_SHIPS_POT.lumpSeconds.medium;
+export const day4ShipsFireSeconds = shipsLumpSeconds;
+const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+  'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen'];
 export const day4ShipsWhat = difficulty =>
-  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(day4ShipsFireSeconds(difficulty) / 60)]} minutes.`;
-// What the job sets on the drive when it starts: the line that says how long the fire lasts, and the cold's pace.
-export const day4ShipsPot = difficulty => ({what: day4ShipsWhat(difficulty),
-  coldFactor: difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1});
+  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(shipsLumpSeconds(difficulty) / 60)]} minutes.`;
+// What the job sets on the drive when it starts: the line that says how long the fire lasts, the cold's pace, the rough
+// ground's rate and what a bump costs.
+export const day4ShipsPot = difficulty => {
+  const hard = difficulty === 'hard';
+  return {what: day4ShipsWhat(difficulty), coldFactor: NIGHT_1_LUMP_SECONDS / shipsLumpSeconds(difficulty),
+    roughFactor: DAY_4_SHIPS_POT.roughScale * (hard ? DAY_4_SHIPS_POT.hardScale : 1),
+    hitHeatScale: DAY_4_SHIPS_POT.bumpScale * (hard ? DAY_4_SHIPS_POT.hardScale : 1)};
+};
 
 // Where the road ends: Day 3's bend by the ships, 15 m clear of every hull, so that the ships stand in view.
 const shipsBend = LAND.at('ships-in-sand', -60, 70);
