@@ -1,6 +1,6 @@
 # PLAY-TEST-OWED: the play-tester's reports
 
-Status: in progress (items 1 and 3 reported; Raider Run, the East Road and Skylark's other laps still owed)
+Status: in progress (items 1, 2 and 3 reported; Skylark's full race and the wheel still owed)
 
 Changes no code. Each report was sent to the Director when its item finished. All drives ran on the laptop in a visible
 Chrome with real key events, in memory-only saves, on a private port.
@@ -41,7 +41,24 @@ Grand Prix of 8 on Medium, `casual` difficulty, seed 1989.
 - Not done: the full three-lap race to the finish, the wheel itself, and a lap time by a skilled hand. `skylark-downs`
   stays `dev`; the Director decides.
 
+## 2. Raider Run (10 December 2026), two goes, first stage only
+
+Played on the keyboard from integration 78296581f, about 3 minutes a go, alone, memory-only, by a steady weaving hand
+with a few special-weapon presses (the tool drives in bursts, so this is not a reactive player). Both goes ended at the
+stage-1 boss (a rig with turrets) with 1200 and about 900 points and about 41 stars, no stage cleared.
+
+- Clear and good-looking: the top-down view of The Duel's own ground, the car with a ring under it, bikes in lines,
+  turrets in sandbag rings, a stranded person with a green beam to stop over, stars drawn in, a health bar, the special
+  charges as red balls, the STAGE 1 card, GAME OVER with the stage name, and a garage with every upgrade named, a price
+  in stars, a hint line (UP DOWN CHOOSE, SPACE BUYS OR RIDES) and a ride-out count.
+- Stars carry between goes (41 left over after a go; 30 bought the main gun's first level, the next level costs 80).
+- Questions for a person: the high score read 0 in a fresh go in this standalone page after earlier goes of 1200 and
+  900; whether the jump from 30 to 80 stars for the next gun level is meant; whether stage 1 is too hard for a first go
+  (both goes ended at the boss, by a hand that dodged little).
+- Not judged: whether it is fun, the boss fight, the medals, the two-player join, the other stages. The joystick side is
+  Kyle's and Gratian's.
+
 ## Left
 
-Raider Run (after Tamsin's batch 34), Night 5's East Road (unless the first-cut line covers it), and any other course
+Night 5's East Road is covered by the first-cut line's sitting (Director, 10 December). Any other course
 whose card names the Director's hand drive.
