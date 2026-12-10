@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, request, status, sweep, takeTurn as take, withLock,
+import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -18,7 +18,7 @@ const live = new Set();
 const file = join(dir, 'schedule.json');
 const world = () => ({file, now: () => now, alive: pid => live.has(pid)});
 const quiet = () => ({...world(), log: () => {}, sleepFn: async () => { now += 5000; }, pollMs: 0});
-const reset = () => { rmSync(file, {force: true}); live.clear(); now = at(10); };
+const reset = () => { rmSync(file, {force: true}); rmSync(file + '.bak', {force: true}); live.clear(); now = at(10); };
 // Each take is a different tool's own process: the marker a take leaves is cleared unless a test asks for it (the inherited case).
 let keepHeld = false;
 const takeTurn = async (who, options = {}) => { if (!keepHeld) delete process.env.LAPTOP_TURN_HELD; return take(who, {...quiet(), maxWaitMs: 30000, ...options}); };
@@ -215,7 +215,27 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
-  // An unreadable schedule file is never written over as empty; a missing one is a new schedule; the copy kept at the last write rescues a damaged one.
+  // LAPTOP-TURNS-GAPS: a job waiting for a turn shows in status and leaves it when it starts; renew keeps a turn that is making progress.
+{
+  reset();
+  for (const [name, pid] of [['a', 41], ['b', 42], ['c', 43]]) { live.add(pid); await takeTurn(name, {pid, minutes: 20}); }
+  live.add(44);
+  const waits = await takeTurn('d', {pid: 44, minutes: 20, maxWaitMs: 1000});
+  assert.ok(waits.timedOut, 'a fourth job waits');
+  assert.match(describe(await status(world())), /waiting: d, 20 min, since .*3 heavy jobs are held/, 'status lists the waiting job and why');
+  await release('a', world()); live.delete(41);
+  const starts = await takeTurn('d', {pid: 44, minutes: 20, maxWaitMs: 1000});
+  assert.ok(starts.turn, 'it starts when a turn frees');
+  assert.ok(!describe(await status(world())).includes('waiting:'), 'and leaves the waiting list');
+  live.delete(42);   // a waiting job whose process ends is dropped
+  live.add(45); await takeTurn('e', {pid: 45, minutes: 20, maxWaitMs: 1000}); await takeTurn('f', {pid: 46, minutes: 20, maxWaitMs: 1000});
+  live.delete(46); assert.ok(!describe(await status(world())).includes('waiting: f'), 'a waiting job whose process is gone is dropped');
+  reset(); live.add(51); await takeTurn('long', {pid: 51, minutes: 20});
+  now += 30 * MIN; assert.ok(await renew('long', world()), 'a turn in progress is renewed');
+  now += 30 * MIN; assert.match(describe(await status(world())), /turn: long/, 'and is not freed for age 30 minutes after its renewal (stated 20, grace 15)');
+  now += 10 * MIN; assert.match(describe(await status(world())), /freed long's turn/, 'but is freed when it makes no progress for the stated minutes plus the grace');
+}
+// An unreadable schedule file is never written over as empty; a missing one is a new schedule; the copy kept at the last write rescues a damaged one.
 {
   const damaged = join(mkdtempSync(join(tmpdir(), 'turns-damaged-')), 'schedule.json');
   assert.deepEqual(readState(damaged).turns, [], 'a missing file is a new schedule');
@@ -223,7 +243,10 @@ try {
   await withLock(async () => { const state = readState(damaged); state.next = 3; writeFileSync(damaged + '.tmp', JSON.stringify(state)); copyFileSync(damaged, damaged + '.bak'); renameSync(damaged + '.tmp', damaged); }, {file: damaged});
   writeFileSync(damaged, '{"standing": 20, "clos');
   assert.equal(readState(damaged).closed.length, 1, 'a half-written file is read from the copy kept at the last write');
+  rmSync(damaged);
+  assert.equal(readState(damaged).closed.length, 1, 'a file caught mid-replacement (gone, with its copy kept) is read from the copy, not as an empty schedule');
   rmSync(damaged + '.bak');
+  writeFileSync(damaged, '{"standing": 20, "clos');
   assert.throws(() => readState(damaged), /cannot be read/, 'with no usable copy the tool stops instead of starting empty');
 }
 console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
