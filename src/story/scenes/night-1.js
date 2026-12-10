@@ -33,7 +33,7 @@ export const NIGHT_1_SCENES = {
   gate: {
     fixedQuestions: true,
     ...scene(
-      cinder("This pot holds the last of the Everburn's fire, so please don't drop it."),
+      cinder("This pot holds the last fire that was lit at the Everburn well, so please don't drop it."),
       cinder("There are six lumps of fire in the pot, and Tin Town's hearth has been cold for eleven days. Every lump that is still red when you reach the town keeps its people warm for one more night."),
       cinder('The lumps lose heat with every minute you take and with every bump in the road. Tin Town is about eight kilometres away by the East Road, so drive gently, but keep moving.')),
     questions: [

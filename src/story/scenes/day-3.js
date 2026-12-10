@@ -114,17 +114,17 @@ export function day3HomeRadio({gas, riders, tollPaid, overPlate}) {
   const waiting = riders === 1 ? "There's one rider waiting at the bend before the gate."
     : `There are ${NUMBERS[riders] ?? riders} riders waiting at the bend before the gate.`;
   const sum = embersAfter === embers
-    ? `Over the plate, she'll come home with ${unitWords(after)}, and that's still ${emberWords(embers)}.`
-    : `Over the plate, she'll come home with ${unitWords(after)}, which is ${emberWords(embersAfter)} instead of ${emberCount(embers)}.`;
+    ? `Over the open ground, she'll come home with ${unitWords(after)}, and that's still ${emberWords(embers)}.`
+    : `Over the open ground, she'll come home with ${unitWords(after)}, which is ${emberWords(embersAfter)} instead of ${emberCount(embers)}.`;
   const moss = words => line('moss', words, {radio: true});
   return {lines: [
     ...(tollPaid ? [moss('Clinker sold us his bridge. He never said a word about the road.')] : []),
     moss(`That scout got home before us. ${waiting}`),
-    moss(`She has ${unitWords(units)} in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.`),
+    moss(`She has ${unitWords(units)} in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.`),
     moss(sum),
   ], choices: [
     choice('keep-road', "Keep to the road. I'll keep them off her."),
-    choice('take-plate', 'Take her over the plate.'),
+    choice('take-plate', 'Take her over the open ground.'),
   ]};
 }
 

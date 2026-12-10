@@ -913,19 +913,19 @@ in words, as Cinder counts them. In this example she carries 83 units, and the A
 
 > **Moss (radio):** That scout got home before us. There are two riders waiting at the bend before the gate.
 >
-> **Moss (radio):** She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes
+> **Moss (radio):** She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes
 > a unit out of her.
 >
-> **Moss (radio):** Over the plate, she'll come home with 77 units, which is 3 embers instead of 4.
+> **Moss (radio):** Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4.
 
-When the plate costs no ember, his last line says so: "Over the plate, she'll come home with 80 units, and that's still
+When the open ground costs no ember, his last line says so: "Over the open ground, she'll come home with 80 units, and that's still
 4 embers." After the paid bridge he says one line first: "Clinker sold us his bridge. He never said a word about the
 road."
 
 | | You say | What happens |
 | --- | --- | --- |
 | a | Keep to the road. I'll keep them off her. | The riders come out from the bend when Bess is partway along: two at Watching, three at Raiding or worse, and one fewer on Easy. The ships' watch marks them early |
-| b | Take her over the plate. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
+| b | Take her over the open ground. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
 
 > **Moss (radio), at the first bump:** That's one. I'm counting, and so is Cinder.
 >
@@ -1022,7 +1022,7 @@ close to their speaker, and Night 2's route lines sit below the aiming point, ab
 
 Hollis's note stands as it is written. Cinder is at the back gate beside her brazier, with the pot.
 
-> **Cinder:** This pot holds the last of the Everburn's fire, so please don't drop it. I mean that.
+> **Cinder:** This pot holds the last fire that was lit at the Everburn well, so please don't drop it. I mean that.
 >
 > **Cinder:** There are six lumps alight in there. Tin Town's hearth has been cold for eleven days, and every lump
 > that's still red when you reach their gate is one more night that the town won't freeze.

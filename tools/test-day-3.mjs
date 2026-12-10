@@ -601,7 +601,7 @@ test('the well road is 720 m, and the road home starts 450 m or 700 m from its e
   assert(!('day-3-last-road' in definition.captions));
   // The plate leaves the road where the longer road home starts and meets it again just outside Tin Town's gate.
   const plate = stepOf(definition, 'road-plate'), platePoints = pointsOf(plate);
-  assert.equal(plate.what, "Lead Bess over the plate to Tin Town's gate.");
+  assert.equal(plate.what, "Lead Bess over the open ground to Tin Town's gate.");
   assert(apart(platePoints[0], home.path[0].position) < 1);
   assert(Math.abs(alongPath(home.path, platePoints.at(-1)).metres - 640) < 2);
   assert(Math.abs(pathLength(platePoints) - 600) < 50, `the plate is about 600 m (${pathLength(platePoints)})`);
@@ -805,14 +805,14 @@ test("Moss's call before the road home reads the gas she carries", () => {
     .lines.map(line => line.words);
   assert.deepEqual(words(83), [
     'That scout got home before us. There are two riders waiting at the bend before the gate.',
-    'She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.',
-    "Over the plate, she'll come home with 77 units, which is 3 embers instead of 4."]);
-  assert.equal(words(100)[2], "Over the plate, she'll come home with 94 units, which is 4 embers instead of 5.");
-  assert.equal(words(86)[2], "Over the plate, she'll come home with 80 units, and that's still 4 embers.");
-  assert.equal(words(5)[1], 'She has 5 units in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.');
-  assert.equal(words(5)[2], "Over the plate, she'll come home with 1 unit, and that's still no embers.");
-  assert.equal(words(24)[2], "Over the plate, she'll come home with 18 units, which is no embers instead of one.");
-  assert.equal(words(45)[2], "Over the plate, she'll come home with 39 units, which is one ember instead of 2.");
+    'She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.',
+    "Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4."]);
+  assert.equal(words(100)[2], "Over the open ground, she'll come home with 94 units, which is 4 embers instead of 5.");
+  assert.equal(words(86)[2], "Over the open ground, she'll come home with 80 units, and that's still 4 embers.");
+  assert.equal(words(5)[1], 'She has 5 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.');
+  assert.equal(words(5)[2], "Over the open ground, she'll come home with 1 unit, and that's still no embers.");
+  assert.equal(words(24)[2], "Over the open ground, she'll come home with 18 units, which is no embers instead of one.");
+  assert.equal(words(45)[2], "Over the open ground, she'll come home with 39 units, which is one ember instead of 2.");
   assert.equal(words(83, {riders: 3})[0], 'That scout got home before us. There are three riders waiting at the bend before the gate.');
   assert.equal(words(83, {riders: 1})[0], "That scout got home before us. There's one rider waiting at the bend before the gate.");
   const paid = words(83, {tollPaid: true});
@@ -820,7 +820,7 @@ test("Moss's call before the road home reads the gas she carries", () => {
   assert.equal(paid.length, 4);
   const scene = day3HomeRadio({gas: 83, riders: 2, tollPaid: false, overPlate: unitsOverPlate});
   assert(scene.lines.every(line => line.speaker === 'moss' && line.radio === true));
-  assert.deepEqual(scene.choices.map(choice => choice.words), ["Keep to the road. I'll keep them off her.", 'Take her over the plate.']);
+  assert.deepEqual(scene.choices.map(choice => choice.words), ["Keep to the road. I'll keep them off her.", 'Take her over the open ground.']);
   for (const line of [...scene.lines, ...scene.choices]) assert(!/[–—]/.test(line.words), 'no dashes');
 });
 
@@ -894,7 +894,7 @@ test('in the App the scout paces Bess, is stopped by a hit while the car closes,
 
 test('in the App a scout who got home brings the call, and both of its answers reach the kiln', () => {
   for (const [answer, difficulty, riders] of [['Keep to the road.', 'medium', 2], ['Keep to the road.', 'easy', 1],
-    ['Take her over the plate.', 'medium', 2]]) {
+    ['Take her over the open ground.', 'medium', 2]]) {
     withDay3(world => world, ({app, world, tick, stepId, startRoad, endRoad, tell, choose, homeRadio}) => {
       app.cpuDifficulty = difficulty;
       startRoad();
@@ -909,7 +909,7 @@ test('in the App a scout who got home brings the call, and both of its answers r
       const call = world().job.steps[world().job.stepIndex].scene.lines.map(line => line.words);
       assert.equal(call[0], 'Clinker sold us his bridge. He never said a word about the road.');
       assert.equal(call[1], `That scout got home before us. ${riders === 1 ? "There's one rider" : 'There are two riders'} waiting at the bend before the gate.`);
-      assert.equal(call[3], "Over the plate, she'll come home with 94 units, which is 4 embers instead of 5.");
+      assert.equal(call[3], "Over the open ground, she'll come home with 94 units, which is 4 embers instead of 5.");
       assert(homeRadio(answer));
       const road = world().job.steps[world().job.stepIndex];
       if (answer === 'Keep to the road.') {

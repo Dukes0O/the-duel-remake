@@ -208,19 +208,31 @@ and neither changes.
 15. **Where to stand (Night 5).** The two answers named a place and nothing else. Cinder's question says that one
     fight is by car and the other on foot, so each answer now says which fight it is.
 
-## Three questions left open
+## Three questions, and the Director's answers
 
-None of these holds the work. Each needs a fact I could not settle from the page, so the lines stay as they are.
+The Director answered all three on 10 December 2026.
 
-1. **What the Everburn is.** Hollis's note and Cinder's first line name it, and nothing on Night 1 says that it is
-   the gas well. Hollis's note stands as written, by the design. One clause in Cinder's first line would do it, if
-   the Director wants it: "This pot holds the last fire that was lit at the Everburn well, so please don't drop it."
-2. **"The plate" (Day 3 and Day 4).** On Day 3 "the plate" is the open ground beside the road with six bumps on it.
-   On Day 4 "plate" is the steel that Odessa puts on Bess's tank. A player meets both a day apart. A second word for
-   the ground would end the doubt, and the look of that ground should choose the word.
+1. **What the Everburn is.** Hollis's note and Cinder's first line name it, and nothing on Night 1 said that it is
+   the gas well. Answer: add the clause. Cinder's first line was "This pot holds the last of the Everburn's fire, so
+   please don't drop it." It is now "This pot holds the last fire that was lit at the Everburn well, so please don't
+   drop it." Hollis's note stands as written, by the design.
+2. **"The plate" (Day 3 and Day 4).** On Day 3 "the plate" was the ground beside the road home with six bumps on it.
+   On Day 4 "plate" is the steel that Odessa puts on Bess's tank. Answer: the ground gets a new word, chosen by its
+   look, and Odessa's steel keeps "plate". The Director suggested "the hardpan". The game's own record of the land
+   says that the crossing is about two fifths black broken rock and a quarter cracked earth, and that the rest runs
+   along the road's edge, so neither kind of ground names all of it. The lines now say "the open ground", which is
+   what the design page already called it. Four lines changed:
+
+   | Who and where | Before | After |
+   |---|---|---|
+   | Moss, radio, road home | She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her. | She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her. |
+   | Moss, radio, road home | Over the plate, she'll come home with 77 units, which is 3 embers instead of 4. | Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4. |
+   | Choice, road home | Take her over the plate. | Take her over the open ground. |
+   | Goal on screen | Lead Bess over the plate to Tin Town's gate. | Lead Bess over the open ground to Tin Town's gate. |
+
+   No line on Day 4 names that ground, and its marker on the road says "Tin Town's gate".
 3. **"She's dry. Back to the planes."** Moss's line when Bess runs dry belongs to the older gas run, which starts at
-   the planes. I could not find a way to hear it on Day 3 or Day 4, where a dry tank ends the run, so it is not in
-   the tables above.
+   the planes. Answer: leave it. The older gas run is outside this card.
 
 ## The order of work
 

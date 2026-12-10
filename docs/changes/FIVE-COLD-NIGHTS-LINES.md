@@ -1,7 +1,38 @@
-# FIVE-COLD-NIGHTS-LINES: Day 4, with Day 3 and Night 1 below
+# FIVE-COLD-NIGHTS-LINES: the Director's two answers, with Day 4, Day 3 and Night 1 below
 
-The card stays open after this merge: Night 5 follows. Keep the card's file. Night 1 was handed over at `d506a8400` and
-Day 3 at `15778f503`; their parts of this note are unchanged below, in case this merge carries them too.
+The card stays open after this merge: Night 5 follows. Keep the card's file. Night 1 was handed over at `d506a8400`,
+Day 3 at `15778f503` and Day 4 at `b98c13301`; their parts of this note are unchanged below, in case this merge carries
+them too.
+
+## The Director's two answers (Night 1 and Day 3)
+
+**What changed.** Five lines, on the Director's answers to the review's open questions (recorded in
+`docs/story/five-cold-nights-lines-review.md`, "Three questions, and the Director's answers"). No rule, cost or choice
+changed.
+
+1. Cinder's first line on Night 1 now says what the Everburn is: "This pot holds the last fire that was lit at the
+   Everburn well, so please don't drop it."
+2. Day 3's ground beside the road home is no longer "the plate", which is Odessa's word for steel on Day 4. The
+   Director suggested "the hardpan" and left the word to the ground's look. The game's own record of the land says the
+   crossing is about two fifths black broken rock and a quarter cracked earth, and the rest runs along the road's
+   edge, so the lines say "the open ground", as the design page already did:
+   - Moss, radio: "She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump
+     shakes a unit out of her."
+   - Moss, radio: "Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4." And when no
+     ember is lost: "Over the open ground, she'll come home with 80 units, and that's still 4 embers."
+   - Choice: "Take her over the open ground."
+   - Goal on screen: "Lead Bess over the open ground to Tin Town's gate."
+
+**Changed assertions (rule 18).** `tools/test-day-3.mjs` compares Moss's two radio lines, the choice and the goal word for
+word, in twelve places. Each now compares the new words in full.
+
+**Design pages.** `docs/story/five-cold-nights.md` and `docs/story/day-3-pace.md` quote the new lines.
+
+**Left as it is.** The names inside the code (`road-plate`, `take-plate`, `day-3-plate.first`) are kept: a player never
+sees them, and a saved game may hold them. The land's own name for black rock, "Scab plates", which the map shows, and
+Odessa's line in the Long Dry about "the plates" belong to the land and to another story.
+
+**Checks.** ANSWER_CHECKS
 
 ## Day 4
 

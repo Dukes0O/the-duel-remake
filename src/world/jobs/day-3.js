@@ -387,7 +387,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     startLineId: 'day-3-loaded', what: "A scout is counting Bess's gas. Stop him, or stay with her."});
   const scout = day3Scout(well.path.map(row => row.position), 36, bridgeAt);
   const wellRoad = {...well, day3Scout: scout, ...day3SecondRider(scout)};
-  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the plate to Tin Town's gate."});
+  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the open ground to Tin Town's gate."});
   const plateRoad = {...plate, plate: {bumps: plateBumpMetres(pathLength(plate.path.map(row => row.position)))}};
   // The road home: the longer one, with riders at the bend, when the scout got home; the clear one when he was stopped.
   const homeRoad = {...gasRoad('road-home', 'home', 'kiln-count', base, {what: 'Keep the riders off Bess and bring her to Tin Town.'}),
