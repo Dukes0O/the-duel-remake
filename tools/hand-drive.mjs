@@ -14,6 +14,14 @@
 //        hold:Mouse:300  or  hold:ArrowUp+Mouse:800   the left mouse button held, alone or with keys
 //        hold:Mouse2:300                              on foot: one click first to capture the mouse, then the button held
 //                                                     (since LAMP-HANDS the capturing click does nothing else, and each pause lets the mouse go)
+//        see                                a burst of 0.4 s of game, then what the page shows: a talk (speaker, the line, the numbered
+//                                                     choices), the pause screen, or the game with no talk. Words from the page, not a picture
+//        talk:next  or  talk:next:5         Enter, as a player presses it, to move the talk on: once, or up to 5 times, stopping at a choice;
+//                                                     each line shown after the press is printed
+//        talk:pick:2                        the number key of choice 2 (Digit0 for 10), as the choice's own button names it
+//      A talk key (talk:next, talk:pick, or hold with Enter, Space or a digit) is refused, and says so, when the pause screen is
+//      still up once the game has gone on, because there the key would press the pause screen's buttons (START AGAIN restarted a job
+//      on 9 December 2026). A talk is hidden while the tool's pause is on (the game hands no page while paused): use see, not eval.
 //      Keys: the arrows, Space, Escape, Enter, Tab, ShiftLeft and the letters W A S D Q P C F E H M V G R X Z B N, the two brackets (BracketLeft, BracketRight) and the digits 1 to 4 (as ArrowUp, KeyW, Digit4 and so on).
 //   Raid QA uses a private memory-only menu with these flags:
 //        node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices,crew-gear"
@@ -26,18 +34,18 @@
 // default, 9333, belongs to whoever started first). Never save a source file the page loads while a drive is running: the
 // page reloads and the drive is lost (MACHINE-ROADS, 19 November 2026). For the same reason never serve a drive from the
 // integration folder: another session's merge there saves source files (Night 1, 2 December 2026). Use your own worktree.
-// Learnt on Night 1: a talk's buttons do not take a key or a click while the tool's pause is on, so answer with an eval
-// that unpauses (app.togglePause()) and clicks the button from a setTimeout of half a second; a road car reaches 190 km/h
+// Learnt on Night 1: a talk's buttons do not take a key or a click while the tool's pause is on (see and talk: go on first); a road car reaches 190 km/h
 // in two seconds and turns about 110 degrees a second at walking pace, so steer with taps of 50 to 300 ms and print the
 // car's place and heading after each one; steering is reversed while the car still rolls backwards.
 import {spawn} from 'node:child_process';
 import {writeFile, readFile, rm, mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {townRaidTrial} from '../src/world/jobs/town-raid.js';
+import {choiceCode, readScreenSource, talkKey} from './hand-drive-talk.mjs';
 
 const here = join(process.cwd(), '.evidence', 'hand-drive'), PORT = Number(process.env.HAND_DRIVE_PORT) || 9333, profile = join(here, 'chrome-profile'), pidFile = join(here, 'chrome.pid');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-const VK = {ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Space: 32, Escape: 27, KeyP: 80, KeyC: 67, KeyF: 70, KeyE: 69, KeyH: 72, KeyM: 77, Enter: 13, KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, Tab: 9, ShiftLeft: 16, KeyV: 86, KeyG: 71, KeyR: 82, KeyX: 88, KeyZ: 90, KeyB: 66, KeyN: 78, BracketLeft: 219, BracketRight: 221, Digit1: 49, Digit2: 50, Digit3: 51, Digit4: 52};
+const VK = {ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Space: 32, Escape: 27, KeyP: 80, KeyC: 67, KeyF: 70, KeyE: 69, KeyH: 72, KeyM: 77, Enter: 13, KeyW: 87, KeyA: 65, KeyS: 83, KeyD: 68, KeyQ: 81, Tab: 9, ShiftLeft: 16, KeyV: 86, KeyG: 71, KeyR: 82, KeyX: 88, KeyZ: 90, KeyB: 66, KeyN: 78, BracketLeft: 219, BracketRight: 221, Digit0: 48, Digit1: 49, Digit2: 50, Digit3: 51, Digit4: 52, Digit5: 53, Digit6: 54, Digit7: 55, Digit8: 56, Digit9: 57};
 
 async function page() {
   for (let i = 0; i < 40; i++) {
@@ -133,6 +141,19 @@ if (command === 'start') {
     const {data} = await browser.send('Page.captureScreenshot', {format: 'jpeg', quality: 55});
     await writeFile(join(here, `${name}.jpg`), Buffer.from(data, 'base64'));
   };
+  // What the page shows, read from its own text. A talk is hidden while the game is paused, so this runs with the game going on.
+  const reading = readScreenSource;
+  // A line is typed out; wait until the page stops changing before reading it.
+  const settle = async () => {
+    let last = null, same = 0;
+    for (let i = 0; i < 20 && same < 3; i++) {
+      const text = JSON.stringify(await browser.evaluate(reading));
+      same = text === last ? same + 1 : 0; last = text; if (same < 3) await sleep(250);
+    }
+    return JSON.parse(last);
+  };
+  const press = async code => { await key('rawKeyDown', code); await sleep(70); await key('keyUp', code); };
+  const printed = seen => console.log(JSON.stringify(seen));
   for (const step of steps) {
     await browser.restore();
     const [kind, ...rest] = step.split(':');
@@ -144,6 +165,10 @@ if (command === 'start') {
       if (twice >= 0) codes[twice] = 'Mouse';
       // A key needs the same wait: a talk's number key pressed at once reached the pause screen and chose nothing (8 December 2026).
       if (codes.length) await sleep(350);
+      if (codes.some(code => talkKey(code)) && (await browser.evaluate(reading)).screen === 'pause') {
+        await running(false);
+        throw Error('Not sent: the pause screen is up with the game going on, and ' + codes.join('+') + ' would press its buttons. Use see to find out why.');
+      }
       if (twice >= 0) { await mouse('mousePressed'); await sleep(80); await mouse('mouseReleased'); await sleep(400); }
       for (const code of codes) await (code === 'Mouse' ? mouse('mousePressed') : key('rawKeyDown', code));
       await sleep(ms);
@@ -151,6 +176,29 @@ if (command === 'start') {
       if (name) await shot(name);
       for (const code of codes) await (code === 'Mouse' ? mouse('mouseReleased') : key('keyUp', code));
       await running(false);
+    } else if (kind === 'see' || kind === 'talk') {
+      await running(true);
+      try {
+        await sleep(400);
+        let seen = await settle();
+        if (kind === 'see') printed(seen);
+        else if (seen.screen === 'pause') throw Error('Not sent: ' + seen.note + ' A talk key would press its buttons.');
+        else if (seen.screen !== 'talk') throw Error('Not sent: ' + seen.note + ' Wait with free:<ms> and use see.');
+        else if (rest[0] === 'next') {
+          for (let i = 0, times = Number(rest[1] ?? 1); i < times; i++) {
+            if (seen.choices.length) { console.log('stopped at a choice: use talk:pick:<n>'); printed(seen); break; }
+            await press('Enter'); await sleep(450);
+            seen = await settle(); printed(seen);
+            if (seen.screen !== 'talk') break;
+          }
+        } else if (rest[0] === 'pick') {
+          const n = Number(rest[1]);
+          if (!seen.choices.some(choice => choice.key === n)) throw Error('Not sent: no choice ' + n + ' on screen. ' + JSON.stringify(seen.choices));
+          await press(choiceCode(n)); await sleep(450); printed(await settle());
+        } else throw Error('Unknown talk step ' + step);
+      } finally {
+        await running(false);
+      }
     } else if (kind === 'eval') console.log(JSON.stringify(await browser.evaluate(rest.join(':'))));
     else if (kind === 'shot') await shot(rest[0]); else throw Error('Unknown step ' + step);
   }

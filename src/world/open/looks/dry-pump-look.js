@@ -4,8 +4,10 @@ import {DRY_PUMP_SOLIDS, DRY_PUMP_SPOTS} from '../content/dry-pump-places.js';
 import {heistLampPose} from '../content/mission-kinds.js';
 import {siteSpot} from '../site-rule.js';
 import {makeBrassValve, VALVE_SIZE} from '../../brass-valve.js';
+import {fadedSign, sacksAndBlankets, shoeShelves, shopCounter, wornPlaster} from './dry-pump-shop-kit.js';
 
 const rust = 0x795c43, plaster = 0x8b806f, metal = 0x625c53, brass = 0xac8439;
+const hashId = id => [...id].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 997, 7) / 10;
 const floor = p => scablandsSurfaceHeightAt(p.x, p.z);
 const box = (group, name, p, width, height, depth, color) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth),
@@ -39,15 +41,32 @@ export function makeDryPumpLook(group) {
   }
   box(cistern, 'Water barrel', {x: 1.25, y: .46, z: .75}, .75, .92, .71, rust);
   const water = box(cistern, 'Water in the trough', {x: -.4, y: .29, z: .18}, 1.27, .02, .58, 0x637f76);
-  for (const {id, ...p} of DRY_PUMP_SOLIDS)
-    box(mall, id, {...p, y: floor(p) + p.height / 2}, p.halfX * 2, p.height, p.halfZ * 2, p.kind === 'wreck' ? rust : plaster);
+  for (const {id, ...p} of DRY_PUMP_SOLIDS) {
+    const wall = box(mall, id, {...p, y: floor(p) + p.height / 2}, p.halfX * 2, p.height, p.halfZ * 2, p.kind === 'wreck' ? rust : plaster);
+    // The shop walls are plaster worn by weather: stains, cracks and patches fallen away to brick and lath.
+    if (p.kind !== 'wreck') { wall.material.dispose(); wall.material = wornPlaster(p.height, hashId(id)); }
+  }
   const valveAt = DRY_PUMP_SPOTS['shoe-shop'];
-  box(mall, 'Shoe shop counter', {...valveAt, z: valveAt.z + 1.25, y: floor(valveAt) + .54}, 2, 1.08, .6, rust);
+  const counter = shopCounter('Shoe shop counter');
+  counter.position.set(valveAt.x, floor(valveAt), valveAt.z + 1.25);
+  mall.add(counter);
   // The valve stands on the counter top (1.08 m up) on its flanges, the same drawing the player carries.
   const valve = makeBrassValve('Brass valve');
   valve.position.set(valveAt.x, floor(valveAt) + 1.08 + VALVE_SIZE.axisAbove, valveAt.z + 1.25);
   mall.add(valve);
-  box(mall, 'Ash sacks and blanket rolls', {...valveAt, x: valveAt.x + 2, y: floor(valveAt) + .65}, 1.05, 1.3, 2.1, metal);
+  const sacks = sacksAndBlankets();
+  sacks.position.set(valveAt.x + 2, floor(valveAt), valveAt.z);
+  mall.add(sacks);
+  // The shop's own marks on the north face of the shoe wall: shelves of left-behind boots and a faded sign.
+  const shoeWall = DRY_PUMP_SOLIDS.find(solid => solid.id === 'dry-pump/shoe-wall');
+  const shelves = shoeShelves(4);
+  shelves.position.set(valveAt.x + 1, floor(shoeWall) + .8, shoeWall.z - shoeWall.halfZ);
+  shelves.rotation.y = Math.PI;
+  mall.add(shelves);
+  const sign = fadedSign();
+  sign.position.set(valveAt.x - 1.6, floor(shoeWall) + 2.15, shoeWall.z - shoeWall.halfZ - .06);
+  sign.rotation.y = Math.PI;
+  mall.add(sign);
   valve.userData.walkState = 'dry-pump/valve';
   const lamps = [0, 1].map(i => {
     const p = DRY_PUMP_SPOTS[i ? 'lamp-east' : 'lamp-west'];

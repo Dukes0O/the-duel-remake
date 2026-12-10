@@ -71,6 +71,26 @@ export function createSceneLighting({ scene, renderer, bloom, host, useTrialLigh
     scalars: ['sun', 'hemi', 'env', 'fogNear', 'fogFar', 'exposure', 'bloom', 'sunStrength', 'cloudCover']});
   const evening = {sunOffset: {x: 0, y: 0, z: 0}}, eveningColours = Object.fromEntries(EVENING.colours.map(key => [key, [0, 0, 0]]));
   const eased = value => { const t = Math.max(0, Math.min(1, value)); return t * t * (3 - 2 * t); };
+  // NIGHT-5-COLD-ENDING-POLISH: "A cold night" is a grey dawn, not midday: a low, pale sun, a grey-pink sky, flat cool light and long
+  // soft shadows. It is laid over the place's own light by `greyDawn` (0 off, 1 whole), after the evening's mix.
+  const GREY_DAWN = Object.freeze({fog: 0x9b9096, top: 0x626d84, horizon: 0xcdaea9, ground: 0x625b59, sunColor: 0xe9ded7,
+    sunOffset: Object.freeze({x: -105, y: 10, z: 62}), sun: 1.05, hemi: 1.75, env: .5, fogNear: 60, fogFar: 1400, exposure: 1.02, bloom: .1,
+    sunStrength: .16, cloudCover: .94, cloudTint: Object.freeze([.34, .31, .33])});
+  const greyOut = {sunOffset: {x: 0, y: 0, z: 0}}, greyColours = Object.fromEntries(['fog', 'top', 'horizon', 'ground', 'sunColor'].map(key => [key, [0, 0, 0]]));
+  function greyDawnOver(day, amount) {
+    for (const key of Object.keys(day)) greyOut[key] = day[key];
+    const mixed = (from, to) => from + (to - from) * amount;
+    for (const key of ['sun', 'hemi', 'env', 'fogNear', 'fogFar', 'exposure', 'bloom', 'sunStrength', 'cloudCover']) greyOut[key] = mixed(day[key], GREY_DAWN[key]);
+    for (const key of Object.keys(greyColours)) {
+      const from = colour(day[key]).toArray(), to = colour(GREY_DAWN[key]).toArray(), out = greyColours[key];
+      for (let i = 0; i < 3; i++) out[i] = mixed(from[i], to[i]);
+      greyOut[key] = out;
+    }
+    greyOut.cloudTint = [0, 1, 2].map(i => mixed(day.cloudTint[i], GREY_DAWN.cloudTint[i]));
+    const from = day.sunOffset ?? SUN_OFFSET, far = Math.hypot(from.x, from.y, from.z), to = GREY_DAWN.sunOffset, reach = Math.hypot(to.x, to.y, to.z);
+    for (const axis of ['x', 'y', 'z']) greyOut.sunOffset[axis] = mixed(from[axis], to[axis] * far / reach);
+    return greyOut;
+  }
   function eveningOver(day, amount, theme, nightShare = 0) {
     const golden = lightPathLook('golden', theme), dusk = lightPathLook('dusk', theme);
     const nocturnal = nightShare ? lightPathLook('night', theme) : null;
@@ -118,7 +138,7 @@ export function createSceneLighting({ scene, renderer, bloom, host, useTrialLigh
 
   return {
     sun,
-    apply({ course: next, theme = next.def.theme, mood, blend = 1, tunnel = false, distance = 0, raceLength = next.raceLength, menu = false, winter, evening: eveningAmount = 0, chapterNight: storyNight = 0, weather }) {
+    apply({ course: next, theme = next.def.theme, mood, blend = 1, tunnel = false, distance = 0, raceLength = next.raceLength, menu = false, winter, evening: eveningAmount = 0, chapterNight: storyNight = 0, greyDawn = 0, weather }) {
       if (stopped) return;
       if (course !== next) trialLight = next.def.trialLight && useTrialLight() ? next.def.trialLight : null;
       course = next;
@@ -130,8 +150,9 @@ export function createSceneLighting({ scene, renderer, bloom, host, useTrialLigh
       if (!pathSample && !night && !tunnel && mood !== 'overcast') baseSettings = circuitLighting(baseSettings, trialLight || course.def.light);
       const daySettings = winter ? winter(baseSettings,{course,distance}) : baseSettings;
       const chapterNight = !pathSample && !tunnel ? Math.max(0, Math.min(1, storyNight)) : 0;
-      const lit = !pathSample && !tunnel && (eveningAmount > 0 || chapterNight > 0)
+      const evenedSettings = !pathSample && !tunnel && (eveningAmount > 0 || chapterNight > 0)
         ? eveningOver(daySettings, eveningAmount, theme, chapterNight) : daySettings;
+      const lit = greyDawn > 0 && !pathSample && !tunnel ? greyDawnOver(evenedSettings, Math.min(1, greyDawn)) : evenedSettings;
       // Weather (FAR-RAIN) is laid over last; with no weather the settings are the same object as before.
       const settings = weather && !tunnel ? weather(lit) : lit;
       host.dataset.evening = eveningAmount > 0 ? eveningAmount.toFixed(2) : '0';

@@ -493,6 +493,7 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "building"
+    waiting_on: "claude"
     claimed_by: "Claude (cloud), since 8 December 2026, line The Far Side, on branch cloud/FAR-REGION"
     needs: ["MACHINE-BORER"]
     locks: []
@@ -907,6 +908,18 @@ tasks:
 
   # Five Cold Nights, Day 3 to Night 5 (Kyle, 5 December 2026: "we need the game nights built"). Three lines of work,
   # one continuing Codex session each: the days, the last night, people and things. docs/story/five-cold-nights.md, section 17.
+  - id: PEOPLE-REBUILD-OWN-BODIES
+    title: "Brian and the town view's crowd: jointed bodies, or a written reason each stays a fixed figure"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "backlog"
+    needs: [PEOPLE-PHOTOS-REST]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
+
   - id: PEOPLE-REBUILD-LATER-NIGHTS
     title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
     owner: "claude"
@@ -921,18 +934,6 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
-  - id: HAND-DRIVE-TALKS
-    title: "The hand-drive tool moves a story talk on and answers its choices, so a chapter can be played past its talks"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HAND-DRIVE-TALKS.md"
-
   - id: DAY-4-RAID-RENDER-BURSTS
     title: "Day 4's raid: frames of 100 to 290 ms at the same moments every drive; measure on a quiet laptop and cure the cause"
     owner: "claude"
@@ -940,34 +941,11 @@ tasks:
     cloud: "no"
     lane: "PERF"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/DAY-4-RAID-RENDER-BURSTS"
     needs: []
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-RAID-RENDER-BURSTS.md"
-
-  - id: NIGHT-5-EMBERS-ON-FOOT
-    title: "Night 5 on foot: the EMBERS tile stops covering 'THE LONG COLD, STEP 3'"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-night-5]
-    details: "docs/board/cards/NIGHT-5-EMBERS-ON-FOOT.md"
-
-  - id: DRY-PUMP-SHOP-LOOK
-    title: "The Dead Mall shoe shop at the dry pump: a real counter, separate sacks and blanket rolls, worn walls, not toy blocks"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
 
   - id: ARCADE-JUNK-GIANT-LAPTOP
     title: "Junk Giant passes the laptop's arcade scene: a full span of play, blob: texture loads not counted as network, the 55 floor on a quiet laptop"
@@ -976,7 +954,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Clear-out, on branch lane/ARCADE-JUNK-GIANT-LAPTOP"
     needs: []
     locks: []
     details: "docs/board/cards/ARCADE-JUNK-GIANT-LAPTOP.md"
@@ -988,7 +967,8 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/EVERBURN-REMOVE-LEFTOVERS"
     needs: []
     locks: []
     details: "docs/board/cards/EVERBURN-REMOVE-LEFTOVERS.md"
@@ -1000,10 +980,61 @@ tasks:
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/GAS-RUN-OFFER"
     needs: []
     locks: []
     details: "docs/board/cards/GAS-RUN-OFFER.md"
+
+  - id: HAND-DRIVE-WALK-ROUTE
+    title: "The hand-drive tool walks on foot round buildings to a named place, using the walking outlines"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line FIRST-CUT-PLAY, on branch lane/HAND-DRIVE-WALK-ROUTE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
+
+  - id: DAY-4-POT-FAIR
+    title: "Day 4's ships outing deliverable on Medium: a careful drive keeps both lumps alight, a wild one loses one"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Day 3 mends, on branch cloud/DAY-4-POT-FAIR"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-POT-FAIR.md"
+
+  - id: DAY-4-ROAD-AND-RINGS
+    title: "Day 4's ground: the unsigned bend eased or signed, a clear lane to the forge ring, the loading ring clear of the wreck"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-ROAD-AND-RINGS.md"
+
+  - id: DAY-4-LIGHT-AND-STEP
+    title: "Day 4: the rule scene lit for the same evening as the raid, and no step number on any story heading"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-LIGHT-AND-STEP.md"
 
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
@@ -1012,35 +1043,11 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-BRIDGE-WEDGE"
     needs: []
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-BRIDGE-WEDGE.md"
-
-  - id: NIGHT-5-COLD-ENDING-POLISH
-    title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["story-night-5"]
-    details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
-  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
-  # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
-  - id: PEOPLE-REBUILD-OWN-BODIES
-    title: "Brian and the town view's crowd: jointed bodies, or a written reason each stays a fixed figure"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "M"
-    status: "backlog"
-    needs: [PEOPLE-PHOTOS-REST]
-    locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
@@ -1220,19 +1227,6 @@ tasks:
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
 
-  # The radio's sixteen build cards, from RADIO-DESIGN (docs/story/the-radio.md section 12), revised with Kyle's
-  # answers and notes of 8 December. The first two wait until the director has taken the revised summary to Kyle.
-  - id: RADIO-SOUNDS-WIRE
-    title: "The radio's sounds heard: its own alias files joined to the sound bank once"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [sound-bank]
-    details: "docs/board/cards/RADIO-SOUNDS-WIRE.md"
-
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
     owner: "claude-cloud"
@@ -1240,7 +1234,8 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 9 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN"
     needs: []
     locks: []
     flag: "arcade-preview"
@@ -1426,6 +1421,7 @@ tasks:
     model: "sonnet"
     cloud: "yes"
     status: "building"
+    waiting_on: "claude"
     claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-ROADS"
     lane: "SIM"
     size: "M"
@@ -1447,26 +1443,3 @@ tasks:
     flag: "bowl-insane"
     details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
 
-  - id: NIGHT-5-ENDING-PAGES
-    title: "Night 5's ending pages: the ending's name as the title, and the paper panel off the middle of the picture"
-    owner: "claude"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-ENDING-PAGES.md"
-
-  # Left by RATCHET-WALKS-OUTLINES, 9 December 2026: the people still stopped on the game's outlines. Line Ground and walks.
-  - id: RATCHET-WALKS-BODY
-    title: "Ratchet's people step as the body their routes are planned for, and find a way out of the bar seats and stalls"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: [walk-solids]
-    flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-BODY.md"

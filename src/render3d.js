@@ -958,7 +958,7 @@ export function attachRenderer(host, app) {
         winter:winterEnabled(course)?winterLightingSettings:undefined, evening: menu ? 0 : longCold ? (chapter?.dawn ? .25 : 1)
           // DAY-3-LOOKS: a day that ends at dawn (`dawnLight`) has The Long Cold's dawn light.
           : chapter?.dawnLight ? .25 : Math.max(townEveningAmount(st), openEveningAmount(st)),
-      chapterNight: chapterNightShare,
+      chapterNight: chapterNightShare, greyDawn: longCold && chapter?.greyDawn === true ? 1 : 0,
       blend: lightCutNow ? 1 : 1 - Math.exp(-dt * 1.1), tunnel: !!course.tunnelAt(distance,lateral), distance,
       raceLength: menu ? course.length * Math.max(1, course.def.laps || 1) : app.duel.raceLength,
       menu, weather: farRain.lighting});
