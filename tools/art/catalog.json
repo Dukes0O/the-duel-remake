@@ -4090,6 +4090,36 @@
           "sha256": "b59e2bb4a661946200f68e96e56538ff09f46f7bfa921e14de21815ebf0bd2ac"
         }
       ]
+    },
+    {
+      "id": "captain-imre-borrowers",
+      "character": "Captain Imre",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-front.jpg",
+          "sha256": "f98ef62379cf0c310e49b6151768f0e34c465663bb7c0c931eda32b4e9257a9b"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-left.jpg",
+          "sha256": "82dde7510a3a6502326481eff5f8acd3b2571e6dd5e37a7fb3b95d056b38b57b"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-rear.jpg",
+          "sha256": "37e233ce906c538c1e82efacc1152b585dbc6a60730cee0998bae26d249d8a84"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-head-front.jpg",
+          "sha256": "0ed828caa6189c6d32d30c1d4a31980cc2b01fe920c1348926e328924b262702"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-head-left.jpg",
+          "sha256": "6a740ef0a511b5fc5e87b985fd88a4bfe8bfd28d2c134fb9231c255ced8a675a"
+        }
+      ]
     }
   ]
 }

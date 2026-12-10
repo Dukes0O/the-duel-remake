@@ -12,3 +12,5 @@ Status: ready to merge
 - Claude still runs `test-convoy-tanker-art` and `test-salt-flats`: both launch Blender, excluded by this run's brief; decision in the questions file. Claude judges the sheet for matching views, child ages, clear limbs and distinct people. No browser scene is needed for these source photos.
 - Changed assertions: no assertion expression changed; the hygiene placement predicate adds only the card-required `later-nights.jpg` sheet path, retaining the size checks. New player text or speech: none. Saves, money and pay: untouched.
 - Removed: no existing assets; temporary finishing script and empty test folder recycled. Generated originals outside the lane left in place.
+
+- Part 2 underway: Captain Imre's five views completed, first take each. Part 1 assets unchanged; no Part 1 fault received.

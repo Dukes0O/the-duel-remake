@@ -1,0 +1,15 @@
+# Borrower source photographs
+
+Fictional people made with Codex built-in image generation on 10 December 2026. Each JPEG holds one view. Hashes are in `tools/art/catalog.json`.
+
+## Method and prompt set
+
+Establish a full-length front photograph first. Reference it for the left and rear views, then reference the matching body and face for two large head studies. Ask for a level long-lens camera, soft frontal light, natural anatomy and worn materials on a plain blue field. Front and rear: square head, arms out and down about 45 degrees, hands open and empty, feet shoulder-width apart. Left profile: face and boots point left; the arms open forward and back in the picture plane so both sleeves are clear. No text or held props.
+
+Use the Night 2 canvas, 1,024 by 1,536. Flatten blue to RGB (32, 88, 213), scale each body uniformly to 1,392 pixels, and register top row 72 and last sole row 1,463. Save JPEG quality 90 with full colour resolution. Head studies stay large. All four are normalized adult references; physical heights are set on their rebuild card.
+
+## Captain Imre
+
+Prompt: very old, tall and straight, weathered long face, grey eyes, neatly trimmed long white beard, wispy white hair; dark peaked captain's cap with tarnished anchor badge, grey knitted scarf, navy double-breasted reefer jacket green at seams with six tarnished buttons and salt on cuffs, dark trousers and worn sea boots. Hands empty.
+
+Five calls, first take of each. Compared the five views: face, beard, cap, scarf, lapels, jacket length, trousers and boots agree. Side view opens both sleeves; rear shows backs of hands. All three bodies share adult registration.
