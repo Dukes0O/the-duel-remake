@@ -100,6 +100,7 @@ function rimMaterial(thickness) {
 function meld(object, rim = 0) {
   object.updateMatrixWorld(true);
   const inverse = object.matrixWorld.clone().invert(), byMaterial = new Map(), all = [];
+  // A piece marked noRim (a sandbag) is drawn without the rim round it.
   object.traverse(item => {
     if (!item.isMesh) return;
     const geometry = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone();
@@ -107,7 +108,7 @@ function meld(object, rim = 0) {
     geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, item.matrixWorld));
     if (!byMaterial.has(item.material)) byMaterial.set(item.material, []);
     byMaterial.get(item.material).push(geometry);
-    all.push(geometry);
+    if (!item.userData.noRim) all.push(geometry);
   });
   const out = new THREE.Group();
   for (const [material, list] of byMaterial) {
@@ -115,7 +116,7 @@ function meld(object, rim = 0) {
     mesh.castShadow = mesh.receiveShadow = true;
     out.add(mesh);
   }
-  if (rim) { const hull = new THREE.Mesh(mergeGeometries(all), rimMaterial(rim)); hull.userData.plain = true; out.add(hull); }
+  if (rim && all.length) { const hull = new THREE.Mesh(mergeGeometries(all), rimMaterial(rim)); hull.userData.plain = true; out.add(hull); }
   out.position.copy(object.position);
   return out;
 }
@@ -313,7 +314,41 @@ export function createScene(win, doc) {
   const wheel = (x, z, r = .34) => { const mesh = cylinder(r, .18, tyre, x, r, z); mesh.rotation.z = Math.PI / 2; return mesh; };
   const leather = new THREE.MeshStandardMaterial({color: 0x4a3426, roughness: .85});
   const bone = new THREE.MeshStandardMaterial({color: 0xd8ccb0, roughness: .6});
-  const sandbag = new THREE.MeshStandardMaterial({color: 0xa89068, roughness: 1, flatShading: true});
+  // Sandbags: three dusty tones, darker than the ground, flat-shaded so each bag's facets catch the sun, and a dark
+  // for the seams and the gaps between bags.
+  const bagTones = [0x4e4232, 0x413226, 0x574835].map(color => new THREE.MeshStandardMaterial({color, roughness: 1, flatShading: true}));
+  const bagDark = new THREE.MeshStandardMaterial({color: 0x241c14, roughness: 1});
+  const bagShape = new THREE.SphereGeometry(1, 8, 5);
+  // A ring of sandbags, two courses, the lower `r1` round at height `y1` and the upper `r2` round at `y2`, the upper
+  // laid half a bag round from the lower. Each bag is a low rounded lump `high` tall and `wide` deep, a little shorter
+  // than its share of the circle so a dark seam shows between neighbours, with a stitched seam along its top; sizes and
+  // turns vary a little by a fixed hash of `seed`. A dark ring inside each course fills the seams.
+  function sandbags(r1, y1, r2, y2, high, wide, seed) {
+    const ring = new THREE.Group(), dark = mesh => { mesh.userData.noRim = true; return mesh; };
+    const course = (r, y, offset, k) => {
+      const n = Math.max(6, Math.round(Math.PI * 2 * r / (wide * 1.2))), share = Math.PI * 2 * r / n;
+      const fill = new THREE.Mesh(new THREE.TorusGeometry(r, wide * .3, 4, n * 2).rotateX(Math.PI / 2), bagDark);
+      fill.scale.y = high / (wide * .6) * .7;
+      fill.position.y = y - high * .1;
+      ring.add(dark(fill));
+      for (let i = 0; i < n; i++) {
+        const a = (i + offset) / n * Math.PI * 2, h1 = hash(seed + k, i), h2 = hash(i, seed + k), h3 = hash(seed * 3 + k, i * 7);
+        const long = share * (.43 + h2 * .04), tall = high / 2 * (.88 + h3 * .2), deep = wide / 2 * (.9 + h1 * .15);
+        const bag = new THREE.Group();
+        bag.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
+        bag.rotation.set((h3 - .5) * .1, a + (h1 - .5) * .14, (h2 - .5) * .08);
+        const lump = new THREE.Mesh(bagShape, bagTones[Math.floor(h1 * 2.999)]);
+        lump.scale.set(long, tall, deep);
+        const stitch = new THREE.Mesh(new THREE.BoxGeometry(long * 1.3, .05, .07), bagDark);
+        stitch.position.y = tall * .93;
+        bag.add(dark(lump), dark(stitch));
+        ring.add(bag);
+      }
+    };
+    course(r1, y1, 0, 1);
+    course(r2, y2, .5, 2);
+    return ring;
+  }
   const plate = new THREE.MeshStandardMaterial({color: 0x5c5852, roughness: .55, metalness: .6, flatShading: true});
   const drab = new THREE.MeshStandardMaterial({color: 0x5e6046, roughness: .8, metalness: .2});
   const fuel = new THREE.MeshStandardMaterial({color: 0x9a6a3a, roughness: .7, metalness: .3});
@@ -388,13 +423,16 @@ export function createScene(win, doc) {
     return bike();
   }
   // A turret on the ground: The Duel's own Gunn turret in a ring of sandbags, two courses high, on a rusted plate, with
-  // a light rim so it keeps its shape on any ground.
+  // a light rim round the plate so it keeps its shape on any ground. The bunker is built once and shared.
+  let bunkerShape = null;
   function turret() {
-    const group = new THREE.Group(), bunker = new THREE.Group();
-    const bags = (r, y) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, .42, 5, 11).rotateX(Math.PI / 2), sandbag);
-      ring.scale.y = .8; ring.position.y = y; ring.castShadow = ring.receiveShadow = true; return ring; };
-    bunker.add(cylinder(2.3, .2, rust, 0, .1, 0, 10), bags(1.9, .42), bags(1.75, 1.02), cylinder(1.4, .3, iron, 0, .5, 0, 10));
-    group.add(meld(bunker, .06));
+    const group = new THREE.Group();
+    if (!bunkerShape) {
+      const bunker = new THREE.Group();
+      bunker.add(cylinder(2.3, .2, rust, 0, .1, 0, 10), sandbags(1.9, .42, 1.75, 1.02, .62, .84, 3), cylinder(1.4, .3, iron, 0, .5, 0, 10));
+      bunkerShape = meld(bunker, .06);
+    }
+    group.add(bunkerShape.clone());
     const head = model('turret', 2.6);
     head.position.y = .7;
     group.add(head);
@@ -496,9 +534,7 @@ export function createScene(win, doc) {
       p.add(cylinder(r * 1.08, .3, rust, 0, lift, 0, 10));
       const head = model('turret', w * .5 / .97);
       if (style === 0) {
-        const bags = (radius, y) => { const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, .55, 5, 13).rotateX(Math.PI / 2), sandbag);
-          ring.scale.y = .8; ring.position.y = y; return ring; };
-        p.add(bags(r * .9, lift + .55), bags(r * .8, lift + 1.25));
+        p.add(sandbags(r * .9, lift + .55, r * .8, lift + 1.25, .82, 1.1, 5));
         head.position.y = lift + .3;
         gun = true;
       } else if (style === 1) {
