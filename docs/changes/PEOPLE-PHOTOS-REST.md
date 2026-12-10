@@ -14,3 +14,5 @@ Status: ready to merge
 - Removed: no existing assets. Recycled this run's two temporary image-finishing scripts; generated originals outside the lane left in place.
 
 - Part 3 in progress: Old Tam, five views accepted on first takes; catalog hashes, credits and photo notes added.
+
+- Part 3 in progress: Lug, five views accepted on first takes; catalog hashes, credits and photo notes added.

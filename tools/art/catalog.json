@@ -4240,6 +4240,36 @@
           "sha256": "20b03880e2bc96fe84e4cdf6b30d6bb0bd67980e036ad9d0d135a78ca619c139"
         }
       ]
+    },
+    {
+      "id": "lug-borrowers",
+      "character": "Lug",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/lug-front.jpg",
+          "sha256": "868fbe1da842d59ccc639334d6e1c90934f1d48dda9156f1c24554ad7e9b514a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-left.jpg",
+          "sha256": "aafe101766ff61e3379c38ff783f33d4c29959791a0b39eee53bd37cc1eac8b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-rear.jpg",
+          "sha256": "b364effdfe2b83e4028b28c5df78318a446996d785e6bc7ff4d024d2d3c1e55d"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-head-front.jpg",
+          "sha256": "530c181e1ff904f388869ab7a6fd298e2c59a444be0c3a04bcf863c02f9c355e"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-head-left.jpg",
+          "sha256": "bf05044b7a668d95825980eef3af587ddfca550ca376a0fe6791b80a42bc5228"
+        }
+      ]
     }
   ]
 }

@@ -41,3 +41,9 @@ Five calls, first take each. Compared face, moustache, cap, jacket length and co
 Prompt: Ancient bent thin hermit; pale eyes, deeply lined face, wild grey beard and hair, shapeless charcoal train-driver cap, brown goatskin waistcoat over beige shirt and dark wool, front-knotted rope belt, patched trousers, cloth-wrapped brown boots. Empty hands.
 
 Five calls, first take of each. Compared all five: face, beard, cap, goatskin, wool cuffs, front rope knot, trouser repairs and boot wraps agree; both profile sleeves clear and rear hands show their backs. All body views use rows 72–1,463 and the common adult canvas.
+
+## Lug
+
+Prompt: Young rangy male rider, angular weathered face, brown eyes, dark stubble and tousled hair; round goggles above forehead, charcoal scarf, brown Rat riding jacket with black tyre-rubber shoulder and elbow patches, beige shirt, fingerless gloves, patched dark trousers and tall double-buckle brown boots. Fan belt built later; hands empty.
+
+Five calls, first take of each. Compared five views: same face, goggles and strap, scarf, rubber patches, jacket buckles, glove cuts and boots. Left-thigh patch stays left and right-knee repair stays right; rear surfaces remain separate. Profile sleeves clear; rear hands face correctly. All body views use rows 72–1,463 and the common adult canvas.
