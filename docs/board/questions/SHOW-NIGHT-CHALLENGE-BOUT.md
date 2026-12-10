@@ -1,0 +1,6 @@
+# SHOW-NIGHT-CHALLENGE-BOUT choices
+
+- Hook scope: the card lists the controller but the app exposes its methods and delivers its events explicitly. Options: keep the hook private, or add narrow app delegates and event delivery. Pick: add only those hooks in `src/app.js`, so WAGON and the browser scene can use the public starting hook.
+- Ledger sentences: a mark alone stores no sentence. Options: change the ledger format, or follow the existing mark with its `tell` effect. Pick: use the open land's `applyEffects` with mark and tell; no save schema change.
+- Banked night: the open record has a saved `day.night`, not a field called bankedNight. Pick: use that saved clock night, falling back to the ledger's current saved night for older open records, or zero without an open record. Verify it again before settling.
+- Paint scope: rival looks are installed by `bowl-weapons-view.js` before the Bowl view updates. Pick: paint and decorate the loan truck in the named `bowl-view.js` hook after that update, keeping the normal rivals' own looks.
