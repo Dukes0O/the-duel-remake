@@ -35,3 +35,7 @@ the storyline's existing seven nights. This is an explicit interpretation of "pl
 The Dry Pump's brass valve is an authored story job. Pick: its open need raises prices until that story supplies
 the valve. A generic box repairs only a drawn weather stoppage; it cannot bypass that story or claim to have fixed
 its valve. This keeps the older job intact while allowing repeatable weather repairs after it.
+
+Repeated outings on one banked night reset the cargo serial and clock. Pick: derive the next outing number from
+the existing trade journal and refund marks, then number that outing's choices. A refund receipt belongs to the
+outing, not its load serial. No new saved field is needed, and packing alone still writes nothing.
