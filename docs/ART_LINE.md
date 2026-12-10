@@ -50,8 +50,7 @@ normals for fractured rock. Smooth normals can turn ledges back into an earth ba
 roof walks and face the shed's open end when inspecting its contents. Count color-pass draws separately from
 shadow passes. Bone names come from the loaded figures: `upper_arm.L` becomes `upper_armL`, not `upperArmL`.
 Batch rigid clothing into one skinned, vertex-color mesh, with one bone weight per piece and inverse binds from
-the dressed pose. Ratchet's factory takes a loaded GLTF and returns `group`, `body`, `bones`, `update`, `dispose`;
-the PEOPLE lane owns loading and placement. Call `update` after moving it. The loader keeps all source assets.
+the dressed pose.
 
 NIGHT-1-LOOK, 30 November: replacing a world-carried prop with first-person hands must retain the prop in the
 overhead view too. Use the same held-item projection for both cameras and the HUD; capture all three together.
@@ -362,6 +361,16 @@ on each side, and check that an open seat has supports underneath its photograph
   same matte finish (photographed and code-drawn alike), give its soot a blue cast that takes back part of the sun's
   warmth (`SOOT_CAST` in `src/ash-ember-hauler.js`), and judge it in full sun as well as at dawn and at night.
 
+Machines carved from photographs (lessons from the mixer truck, the roller and the loader, 7 to 9 November):
+
+- **A part the game moves must not also be carved into the body.** The mixer truck (round 7, 8 November) was carved whole from photos that showed its drum, then given a turning drum as well: two drums from above, a hole at the rear, the work pose turning one drum through the other. Carve only what is one solid (a cab from photos of the cab alone); build each moving part separately, and keep it out of the carve photos.
+- **Machines: photograph the machine with its moving parts removed, and carve only from the frame up.** The mixer truck passed on 8 November after four failed rounds: photos of the same truck with its drum taken off, all four views showing the same cab (one front photo had shown a different truck); the carve cut at the bottom of the frame rails so the ground shows between the wheels; axles, tanks and tyres built as pieces; the drum a closed lathe built once. Generate all four photos in one go and check that they show one machine before carving.
+- **Leave out of the carve photos anything that hides the body in any view.** The roller (rounds 20 and 21, 8 November) was photographed with its canopy; from above the roof covered the body, the recipe cut that region away, and the carve came out as a fragment. A canopy, a boom, a drum or a hopper is built as a piece and kept out of all four photos.
+- **Never cut a part out of the one view where it hides the body.** The roller's rear tyre covers most of its body from the side; cutting the tyre from the side photo removed the body behind it and left a flat strip at 2 m for three rounds (9 November). Cut a wheel from the front, rear and top photos, where it stands beside the body, and keep it in the side photo; the separately built tyre covers that region.
+- **Old joint code may face the other way from the carve.** The loader (rounds 28 to 30, 9 November) kept its arms and bucket at the back for three rounds: the carve faced front along game -Z (Blender +y) as the card says, but the older joint code put the front frame at Blender -y. Before placing moving parts, print the exported bounds of the body's front end and of each moving part, and check they agree.
+- **A cut can sever the solid and make `largest_part` discard the cab.** Check each carve mask at every bridge between the cab, frame and bed. Do not cut a folded crane or deck support that is the only connection to the frame; remove only the separate moving cargo.
+- **An open bed can carve as a solid cargo block.** The side silhouette includes the air inside stake walls, even when the top photo shows an empty bed. Measure and clear the volume above the deck before adding cargo as separate pieces.
+
 ### Buildings
 
 - **A carve fills everything,** so an open building comes out a solid box with a picture on its front: it looks right head on and false from any angle. Cut the open bay out with a `keep` box and stand its contents in it as their own pieces.
@@ -392,17 +401,12 @@ on each side, and check that an open seat has supports underneath its photograph
 - **Generated views of one object disagree in proportion.** The flatbed's rear photo made its deck 2.7 m wide, its overhead photo 1.8 m and its front photo 2.0 m. Choose the width, give each end photo its `scale` from it, and set `ends_split` so the front photo shapes the cab and the rear photo the deck.
 - **A wheel arch cut as large as its tyre comes up through a flat deck** and shows from above as two dark notches. Give `wheels` a smaller radius for an axle under a deck; the tyre built separately keeps its true size.
 
-### People
+### A crowd figure far off, carved as one hull
+
+A person seen close is built on the jointed base body (the section "A person on a jointed base body", below), never carved as one
+hull. These lessons are for a figure far off, carved whole with `hull_model.py` (`town-walkers.py`), where one surface is enough.
 
 - **A figure shows its face or arm twice from three-quarter views.** Flat views carve each limb square, and its corner faces wear the front and side photos at a slant. Set `round` to 2, and `ends_split` at the middle with `front_favour` and `rear_favour` at 3; carve a square plinth separately (the statue, 7 November).
-- **A part the game moves must not also be carved into the body.** The mixer truck (round 7, 8 November) was carved whole from photos that showed its drum, then given a turning drum as well: two drums from above, a hole at the rear, the work pose turning one drum through the other. Carve only what is one solid (a cab from photos of the cab alone); build each moving part separately, and keep it out of the carve photos.
-- **Machines: photograph the machine with its moving parts removed, and carve only from the frame up.** The mixer truck passed on 8 November after four failed rounds: photos of the same truck with its drum taken off, all four views showing the same cab (one front photo had shown a different truck); the carve cut at the bottom of the frame rails so the ground shows between the wheels; axles, tanks and tyres built as pieces; the drum a closed lathe built once. Generate all four photos in one go and check that they show one machine before carving.
-- **Leave out of the carve photos anything that hides the body in any view.** The roller (rounds 20 and 21, 8 November) was photographed with its canopy; from above the roof covered the body, the recipe cut that region away, and the carve came out as a fragment. A canopy, a boom, a drum or a hopper is built as a piece and kept out of all four photos.
-- **Never cut a part out of the one view where it hides the body.** The roller's rear tyre covers most of its body from the side; cutting the tyre from the side photo removed the body behind it and left a flat strip at 2 m for three rounds (9 November). Cut a wheel from the front, rear and top photos, where it stands beside the body, and keep it in the side photo; the separately built tyre covers that region.
-- **Old joint code may face the other way from the carve.** The loader (rounds 28 to 30, 9 November) kept its arms and bucket at the back for three rounds: the carve faced front along game -Z (Blender +y) as the card says, but the older joint code put the front frame at Blender -y. Before placing moving parts, print the exported bounds of the body's front end and of each moving part, and check they agree.
-- **A cut can sever the solid and make `largest_part` discard the cab.** Check each carve mask at every bridge between the cab, frame and bed. Do not cut a folded crane or deck support that is the only connection to the frame; remove only the separate moving cargo.
-- **An open bed can carve as a solid cargo block.** The side silhouette includes the air inside stake walls, even when the top photo shows an empty bed. Measure and clear the volume above the deck before adding cargo as separate pieces.
-
 - **Legs shifted out from the hips, wide stance** (Kyle, 6 November). A leg pivot's
   offset was counted twice. Check each foot's world position against the photo.
 - **Four legs** (Kyle, 6 November). A coat's sides kept below the hip read as extra
@@ -905,36 +909,6 @@ on each side, and check that an open seat has supports underneath its photograph
 - District cameras and cost cameras serve different purposes. If a district camera moves, label that comparison;
   only unchanged cameras support before/after draw counts. Use a photograph of that district's construction type.
 
-### Connected standing people (STORY-PEOPLE-BODY-FIX, 1 December)
-
-- Measure the posed mesh, not its head anchor: a correct bone position can still leave the head above the neck.
-- A broad torso projection can paint photographed arms beneath separate arm meshes. Fit a continuous photo hull
-  and wrap one face through front, side and rear views; inspect the boots from those same views.
-- An apron or poncho is hanging cloth, not a capped body tube. Open its hem and overlap rear clothing with trouser
-  hips. Inspect back views for waist gaps after shortening a rear apron.
-  In a rear photograph, check that the front apron shows between the thighs down to its hem and the backdrop shows below it.
-- Refit inherited goggles, scarves and coat panels when replacing the body beneath them. Budget the complete
-  dressed person, including retained accessories, against the triangle limit.
-- A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left
-  unseeded it becomes a sheet coloured like the photograph's backdrop. After a rebuild, count the faces near the
-  body's middle line between ankle and hip and sample their colour against the trousers (Cinder, 2 December).
-- A studio photograph has a floor shadow round the boots, and a mask made by distance from the backdrop takes it for
-  the figure: every crew sole grew a flap of floor 4 to 9 cm wide. The shadow is the backdrop's own mix of colour at
-  62 percent of its brightness or more; a boot is darker or browner. Leave such pixels out of the lowest 20 cm, then
-  measure the gap between the soles against the gap between the boot shafts (CREW-BODY-RECIPE, 2 December).
-- One continuous surface is right for a person who only stands. A person who raises the arms needs the arms and the
-  trunk carved as separate solids that meet at the shoulder, or a web of skin follows each arm from the hip. Look at
-  `aim` and `fire`, never only at the standing pose, and measure the outline's width at the waist in both. A flat dark
-  costume on a body with no air between arm and trunk turns the figure into a drum (Rook and Vesper, 2 December).
-- Cutting both solids on the same line through the whole depth leaves a see-through slit. Where the photograph
-  shows touching cloth, carry a shadowed flank behind the arm and recess the arm around it, keeping the bones' gap.
-  Cast front and back rays along the photographed contact at both detail levels; preserve genuine photographed air
-  (CREW-BODY-RECIPE, 3 December).
-- A full-width return can fill the thighs and widen the hips. Clip it to the original front mask and a narrow seam
-  band; take its colour from trunk cloth, with shadow on the return's faces only. Check thigh air from the crotch
-  down, both outlines, the full contact band from each direction, and the aim waist against the chest. Check the
-  reduced mesh too: simplification can lose a small cloth corner or reduce the arm clearance (CREW-BODY-RECIPE round 4).
-
 ### Falling ash, and a warning on a deck (NIGHT-1-BRIDGE-LOOK, 2 December)
 
 - **A thing drawn at the rule's height can lie under the drawn ground.** The Girder Bridge's planks are drawn 6 to
@@ -1366,6 +1340,67 @@ When hand models replace the game files, keep the old camera positions and the o
   silhouettes. The nose projects beyond the cheek only near the centre of the face. Blend the portraits by the
   angle around the head. The side of the nose should still take colour from the front photograph.
 
+### Clothes measured from photographs, on the jointed body (lessons from STORY-PEOPLE-BODY-FIX and CREW-BODY-RECIPE, 1 to 3 December)
+
+- Measure the posed mesh, not its head anchor: a correct bone position can still leave the head above the neck.
+- A broad torso projection can paint photographed arms beneath separate arm meshes. Fit a continuous photo hull
+  and wrap one face through front, side and rear views; inspect the boots from those same views.
+- An apron or poncho is hanging cloth, not a capped body tube. Open its hem and overlap rear clothing with trouser
+  hips. Inspect back views for waist gaps after shortening a rear apron.
+  In a rear photograph, check that the front apron shows between the thighs down to its hem and the backdrop shows below it.
+- Refit inherited goggles, scarves and coat panels when replacing the body beneath them. Budget the complete
+  dressed person, including retained accessories, against the triangle limit.
+- A gap the body encloses (between the legs, inside a bent arm) is air only if the mask's fill is seeded there. Left
+  unseeded it becomes a sheet coloured like the photograph's backdrop. After a rebuild, count the faces near the
+  body's middle line between ankle and hip and sample their colour against the trousers (Cinder, 2 December).
+- A studio photograph has a floor shadow round the boots, and a mask made by distance from the backdrop takes it for
+  the figure: every crew sole grew a flap of floor 4 to 9 cm wide. The shadow is the backdrop's own mix of colour at
+  62 percent of its brightness or more; a boot is darker or browner. Leave such pixels out of the lowest 20 cm, then
+  measure the gap between the soles against the gap between the boot shafts (CREW-BODY-RECIPE, 2 December).
+- A person is not carved as one surface, or as an arm solid and a trunk solid that meet at the shoulder: the jointed base body carries the
+  arms and the trunk, and the clothes are shells measured from the person's photographs over it. Look at `aim` and `fire`, never only
+  the standing pose.
+
+### Hair, faces and brims at talk distance (lessons from MARIGOLD-FACE, 8 December 2026)
+
+These lessons apply to any head carved by `people-head.py`. The stand-in method that produced them is retired: nobody is built from another person's photographs, and an old shared figure is not patched part by part (that is how Marigold's tube arms got through). A person whose photographs are not yet made waits for them (`CAST_STAND_INS` lists the borrowers).
+
+- **Under a wide brim, a woman's hair must show below the jaw.** At talk distance a wide brim hides the brow and the
+  crown, so tucked hair shows only as two tufts at the temples, and the judge of Marigold's first round (72) took it
+  for an old man's crop. Locks to the jaw over both ears (`MARIGOLD_LOCKS`, her own hair from above the ear, turned to
+  hang and drawn out to twice its length) were still read as a man's side hair (68). Hair that falls past the jaw
+  settles it: a grey plait over her left shoulder (`braid`), a kit piece on the chest bone with its own swatch cut
+  from her hair. Judges took a thick, even, white plait ending in a pale knob for a cord; it reads as hair when it is
+  thinner, in the grey of her hair, ends at mid-chest and is tied with dark cloth above a loose tuft.
+- **Carry the person's own hair; never build it from a tiled patch.** A lock made by turning and repeating a patch of
+  strands fans out from a seam, and its straight front edge reads as the edge of a grey cap. Marigold's side lock is
+  her own photographed hair from behind the ear, carried forward over the ear (`MARIGOLD_FALL`), with its front edge
+  broken into wisps along a line that sweeps back to the jaw. Her score rose more in that round than in any other
+  (79 to 83). Never tile hair in mirror image both ways: it makes a diamond pattern.
+- **Hair needs volume that shows.** At talk distance a head is about a fifth of a pixel to the millimetre, so hair
+  lifted 14 mm off the head went unseen. `hair_layer` copies the head wherever its painted picture is grey hair and
+  lifts the copy 15 to 30 mm, rising over 30 mm from the hairline so that it meets the skin with no step, in broad
+  uneven lumps, with its lower edge at the nape left free. When the lift was counted in rings of the mesh, the hair
+  over her ears stayed flat, because her hairline runs close to them. A kit piece placed at her nape sat inside the
+  carved bun and showed nowhere: measure the head's outline by angle (radius every 30 degrees at three heights)
+  before adding to it.
+- **A brim shades the face, and a grower's skin is weathered.** The game's light leaves a photographed face as bright
+  under a brim as in the open, and it reads as a picture laid on the head. Darken the portraits' rows under the brim
+  before painting (about half at the brow), and keep the studio colour unshaded so the carve still finds the outline.
+  A grower's face also needs uneven colour: broad patches gathered on the cheeks and nose, fine freckles and deeper
+  lines. Patches spread evenly over the forehead read as smudges by lamp light.
+- **Score with one judge across rounds.** Marigold scored 72, 68 and 74 with a new judge each round, then 75, 78,
+  79, 83, 85 and 88 with one judge kept across rounds and given only the before and after pictures and the card's
+  words. With a new judge each round, the scores differed as much between judges as between rounds.
+- **Cutting a visor away under a hat.** Auntie wears a welding visor over her brow. The recipe blanks the portrait
+  above the band's row and folds the hair or skin just below the visor's lower edge back up to that edge, so the
+  carved skull is whole and the brim covers the cut. Trace that edge on a ruled copy of the portrait with labelled
+  pixel numbers, never by reading a screen-sized copy, and stop the fold below the ear, or the ear is copied into the
+  hair.
+- **Pillow inside Blender.** The recipe uses Pillow and numpy. Blender 4.5 on the laptop has no Pillow; Blender 5.2
+  with `--python-use-system-env` uses the Pillow installed for the laptop's own Python. A rebuild with 5.2 changed only
+  Marigold's mesh and the shared picture; compare every other figure's counts and bounds before and after.
+
 ### A child's body (PEOPLE-REBUILD-NIGHT-2, 5 December)
 
 - **A child is built from the child's table, never from an adult made smaller.** The table is
@@ -1566,65 +1601,3 @@ which these entries keep.
   for every person in a batch. A fault found on a close-up sheet earns another round only if it shows at those
   distances. Every round's score and the last sheet are in `docs/board/looks/people-night-2-*/`.
 
-### A new face on an old shared figure (MARIGOLD-FACE, 8 December 2026)
-
-- **A stand-in face derived from another person's portraits.** When no unused photograph fits a person and none can
-  be made, a recipe may derive stand-in portraits from another person's set, with clear changes of age and build made
-  in code at each build (`derive_portrait` in `tools/blender/open-figures-2.py`): the hair turned grey by its colour,
-  the skin browned and its fine lines deepened, the lower face widened row by row. No derived picture is kept in the
-  repository. Marigold's come from Auntie Solder's two head portraits; her grey hair, browner skin, fuller jaw and
-  tin brim keep the two women apart. This is a stand-in only, until her own photographs exist: nobody is finished
-  from another person's photographs. Her next round rebuilds her whole on the jointed base body from her own
-  (`MARIGOLD-REBUILD`); patching the old figure part by part is how her tube arms got through.
-- **Under a wide brim, a woman's hair must show below the jaw.** At talk distance a wide brim hides the brow and the
-  crown, so tucked hair shows only as two tufts at the temples, and the judge of Marigold's first round (72) took it
-  for an old man's crop. Locks to the jaw over both ears (`MARIGOLD_LOCKS`, her own hair from above the ear, turned to
-  hang and drawn out to twice its length) were still read as a man's side hair (68). Hair that falls past the jaw
-  settles it: a grey plait over her left shoulder (`braid`), a kit piece on the chest bone with its own swatch cut
-  from her hair. Judges took a thick, even, white plait ending in a pale knob for a cord; it reads as hair when it is
-  thinner, in the grey of her hair, ends at mid-chest and is tied with dark cloth above a loose tuft.
-- **Carry the person's own hair; never build it from a tiled patch.** A lock made by turning and repeating a patch of
-  strands fans out from a seam, and its straight front edge reads as the edge of a grey cap. Marigold's side lock is
-  her own photographed hair from behind the ear, carried forward over the ear (`MARIGOLD_FALL`), with its front edge
-  broken into wisps along a line that sweeps back to the jaw. Her score rose more in that round than in any other
-  (79 to 83). Never tile hair in mirror image both ways: it makes a diamond pattern.
-- **Hair needs volume that shows.** At talk distance a head is about a fifth of a pixel to the millimetre, so hair
-  lifted 14 mm off the head went unseen. `hair_layer` copies the head wherever its painted picture is grey hair and
-  lifts the copy 15 to 30 mm, rising over 30 mm from the hairline so that it meets the skin with no step, in broad
-  uneven lumps, with its lower edge at the nape left free. When the lift was counted in rings of the mesh, the hair
-  over her ears stayed flat, because her hairline runs close to them. A kit piece placed at her nape sat inside the
-  carved bun and showed nowhere: measure the head's outline by angle (radius every 30 degrees at three heights)
-  before adding to it.
-- **A brim shades the face, and a grower's skin is weathered.** The game's light leaves a photographed face as bright
-  under a brim as in the open, and it reads as a picture laid on the head. Darken the portraits' rows under the brim
-  before painting (about half at the brow), and keep the studio colour unshaded so the carve still finds the outline.
-  A grower's face also needs uneven colour: broad patches gathered on the cheeks and nose, fine freckles and deeper
-  lines. Patches spread evenly over the forehead read as smudges by lamp light.
-- **Score with one judge across rounds.** Marigold scored 72, 68 and 74 with a new judge each round, then 75, 78,
-  79, 83, 85 and 88 with one judge kept across rounds and given only the before and after pictures and the card's
-  words. With a new judge each round, the scores differed as much between judges as between rounds.
-- **Cutting a visor away under a hat.** Auntie wears a welding visor over her brow. The recipe blanks the portrait
-  above the band's row and folds the hair or skin just below the visor's lower edge back up to that edge, so the
-  carved skull is whole and the brim covers the cut. Trace that edge on a ruled copy of the portrait with labelled
-  pixel numbers, never by reading a screen-sized copy, and stop the fold below the ear, or the ear is copied into the
-  hair.
-- **A carved head on an old figure.** The head builder (`people-head.py`, loaded through `people-story.py` as a
-  library) carves and paints the head, and its picture goes in an unused end of the figure's own strip of the shared
-  picture, so the figure keeps one material and one draw. The donor's old head is cut away above a height
-  (`donor_cut`) and the new neck starts inside the scarf. The game draws an old shared figure wider by the cast list's
-  width (Marigold's 1.21), so the recipe builds the head narrower (`narrow`) to keep the face's proportions.
-- **Pillow inside Blender.** The recipe uses Pillow and numpy. Blender 4.5 on the laptop has no Pillow; Blender 5.2
-  with `--python-use-system-env` uses the Pillow installed for the laptop's own Python. A rebuild with 5.2 changed only
-  Marigold's mesh and the shared picture; compare every other figure's counts and bounds before and after.
-- **Arms on an old shared figure.** The walker donors' arms are six-sided tubes, bent hard at the elbow and ending
-  in a point with no hand, and the game's cast width stretches them further when the hands rest on the hips. Kyle
-  asked for Marigold's to be fixed. The recipe removes the donor's faces that follow an arm's bones most strongly
-  (`on_arm`) and builds each arm from the kit on the rig's own bones (`arms`): a sleeve as thick as a grown arm with
-  uneven creases, a round elbow on the forearm's bone to fill the outside of the bend, a cuff, and a work glove with
-  four fingers and a thumb on the hand's bone. Smooth pale canvas sleeves looked like a wooden doll's arms; faded
-  blue cloth with creases reads as a shirt. `test-story-people` counts her whole figure against the people's 8,000
-  triangles (sleeves of nine rings of ten sides keep her within it) and measures her palms at her waist when her
-  hands are on her hips, so the palm sits 18 mm in from the wrist towards her body. Check every pose on the camera
-  stand, sitting and asleep included. The judge read them as arms in sleeves with gloved hands (about 75), but as a
-  slim person's arms, with stiff fingers held off the hips: an old figure's rig and poses cannot give an old, wide
-  woman's arms, and the base body's can.
