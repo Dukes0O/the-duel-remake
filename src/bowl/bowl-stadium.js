@@ -601,15 +601,31 @@ function screen(text) {
     g.fillStyle = 'rgba(0,0,0,.22)'; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 2);
   });
   const group = new THREE.Group();
+  // BOWL-SHOW-3-FINISH: drawn after the fireworks (which are drawn over the whole picture), so a burst behind it can never wash
+  // its words out; a burst's colour tints it instead (see `lightScreens`).
   const face = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), picture
-    ? new THREE.MeshBasicMaterial({map: picture, toneMapped: false}) : new THREE.MeshBasicMaterial({color: 0x331100}));
-  face.position.set(0, 9 + 4.5, .3);
+    ? new THREE.MeshBasicMaterial({map: picture, toneMapped: false, transparent: true}) : new THREE.MeshBasicMaterial({color: 0x331100, transparent: true}));
+  face.renderOrder = 12; face.name = 'Bowl big screen face';
+  // The frame's front is at .3; the picture stands a little in front so the two never fight over the same depth.
+  face.position.set(0, 9 + 4.5, .34);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(19.2, 10.2, .6), new THREE.MeshStandardMaterial({color: 0x222527, metalness: .6, roughness: .6}));
   frame.position.y = 13.5;
   const legs = mergeGeometries([-6, 6].map(x => new THREE.BoxGeometry(.5, 9, .5).translate(x, 4.5, -.2)));
   group.add(face, frame, new THREE.Mesh(legs, new THREE.MeshStandardMaterial({color: 0x3c4144, metalness: .7, roughness: .5})));
   group.name = 'Bowl big screen';
   return group;
+}
+
+// A firework's colour on the big screens: the picture is tinted towards the burst's colour, never made brighter than it is, so
+// the lettering stays readable at the moment of the brightest burst.
+const tintOf = new THREE.Color();
+function lightScreens(faces) {
+  const flash = FIREWORK_FLASH.colour.value, strength = Math.max(flash.x, flash.y, flash.z);
+  for (const face of faces) {
+    tintOf.setRGB(1, 1, 1);
+    if (strength > .01) tintOf.lerp(new THREE.Color(flash.x / strength, flash.y / strength, flash.z / strength), Math.min(.4, strength * .3));
+    face.material.color.copy(tintOf);
+  }
 }
 
 function raceGate(course, lane, driver) {
@@ -718,11 +734,13 @@ export function createBowlStadium(course) {
     lights.push(light);
   });
   // The big screens on the ends' stands.
+  const screens = [];
   for (const [s, words] of [[zones.end1[0] + ring.radius * Math.PI / 2, ['THE BOWL', 'SHOW NIGHT']], [zones.end2[0] + ring.radius * Math.PI / 2, ['THE BOWL', 'BIG MO PRESENTS']]]) {
     const p = course.worldAt(s, FACE + BACK - 1), board = screen(words);
     board.position.set(p.x, TOP, p.z);
     board.rotation.y = p.heading - Math.PI / 2;
     group.add(board);
+    screens.push(board.getObjectByName('Bowl big screen face'));
   }
   // BOWL-OUT-LOOK: the tunnels, the arches, the car park and the marker back to a gate (src/bowl/bowl-outside-view.js).
   const outside = createBowlOutsideView(course, {photo, drawn, hash, glow, stand: BOWL_STAND});
@@ -762,6 +780,7 @@ export function createBowlStadium(course) {
       if (thing) slot.set(thing.x, thing.z, Math.min(1, slot.x === thing.x && slot.y === thing.z ? slot.z + dt * 4 : .5));
       else slot.z = 0;
     });
+    lightScreens(screens);
     banner.update(state);
     const event = state?.bowlNight?.event;
     const sideBySide = event?.type === 'sideBySide';

@@ -114,14 +114,36 @@ function body() {
   add(new THREE.CylinderGeometry(.1, .12, .14, 10), dark, -.64);
   const fin = new THREE.BoxGeometry(.52, .26, .025);
   for (const turn of [0, Math.PI / 2]) add(fin, rust, -.46, turn);
-  // The motor's flame: a long orange cone with a white-hot one inside it, both bright enough to read in daylight.
-  const burn = (radius, length, colour, opacity) => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 12, 1, true),
-      new THREE.MeshBasicMaterial({color: colour, transparent: true, opacity, depthWrite: false,
-        blending: THREE.AdditiveBlending, toneMapped: false}));
+  // The motor's flame: a long orange tongue with a white-hot one inside it. Each is a cone whose edge wobbles along its
+  // length and fades to nothing at its sides and its tip, so it is a flickering flame and not a flat triangle.
+  const burn = (radius, length, hot, cool) => {
+    const material = new THREE.ShaderMaterial({
+      uniforms: {uHot: {value: new THREE.Color(hot)}, uCool: {value: new THREE.Color(cool)}, uTime: {value: 0}, uLength: {value: length}},
+      vertexShader: `uniform float uTime;uniform float uLength;varying float vAlong;varying vec3 vNormal;varying vec3 vView;
+        void main(){
+          vAlong=clamp((position.y+uLength*.5)/uLength,0.0,1.0);
+          vec3 p=position;
+          float turn=atan(position.z,position.x);
+          float wob=1.0+vAlong*(.32*sin(position.y*6.0-uTime*46.0+turn*3.0)+.22*sin(position.y*13.0+uTime*61.0-turn*2.0));
+          p.xz*=wob;
+          p.x+=vAlong*vAlong*.09*sin(uTime*37.0+position.y*4.0);
+          vec4 view=modelViewMatrix*vec4(p,1.0);
+          vNormal=normalize(normalMatrix*normal);vView=normalize(-view.xyz);
+          gl_Position=projectionMatrix*view;}`,
+      fragmentShader: `uniform vec3 uHot;uniform vec3 uCool;uniform float uTime;varying float vAlong;varying vec3 vNormal;varying vec3 vView;
+        void main(){
+          float f=pow(abs(dot(normalize(vNormal),normalize(vView))),1.5);
+          float flick=.75+.25*sin(uTime*53.0+vAlong*9.0);
+          float a=f*pow(1.0-vAlong,1.1)*flick;
+          gl_FragColor=vec4(mix(uHot,uCool,vAlong)*a*1.5,a);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 16, 10, true), material);
     cone.position.y = -.7 - length / 2; cone.userData.length = length; cone.rotation.x = Math.PI; group.add(cone); return cone;
   };
-  const flame = burn(.17, 3.1, 0xff7a1e, .95), core = burn(.08, 1.7, 0xfff6dc, 1);
+  const flame = burn(.2, 3.3, 0xff9a30, 0xc23a08), core = burn(.09, 1.8, 0xfffbe8, 0xffb04a);
   flame.name = 'Bowl missile flame'; core.name = 'Bowl missile flame core';
   group.scale.setScalar(ROUND_SCALE);
   group.visible = false;
@@ -151,7 +173,7 @@ export function createBowlMissileView({puffs}) {
   group.add(missile, ring, exhaust, muzzle, flash, sparks.mesh, trail.mesh, ...blobs.map(blob => blob.mesh), ...balls.map(ball => ball.mesh));
   const at = new THREE.Vector3(), heading = new THREE.Vector3(), back = new THREE.Vector3(), centre = new THREE.Vector3();
   const last = new THREE.Vector3(), lay = new THREE.Vector3(), head = new THREE.Vector3(), tail = new THREE.Vector3();
-  let puffCount = 0, flying = false, seenBurst = null, burstAge = 9, muzzleAge = 9, travelled = 0, trailAt = 0, groundY = 0;
+  let puffCount = 0, burnTime = 0, flying = false, seenBurst = null, burstAge = 9, muzzleAge = 9, travelled = 0, trailAt = 0, groundY = 0;
 
   function explode(bang) {
     burstAge = 0;
@@ -267,7 +289,8 @@ export function createBowlMissileView({puffs}) {
         muzzle.scale.setScalar(2.6 * (1 - muzzleAge / MUZZLE_SECONDS) + .8);
         muzzle.material.uniforms.uFade.value = 1 - muzzleAge / MUZZLE_SECONDS;
       }
-      muzzleAge += dt;
+      muzzleAge += dt; burnTime += dt;
+      flame.material.uniforms.uTime.value = core.material.uniforms.uTime.value = burnTime;
 
       const bang = rules?.burst ?? null;
       if (bang && bang.at !== seenBurst) { seenBurst = bang.at; explode(bang); }
