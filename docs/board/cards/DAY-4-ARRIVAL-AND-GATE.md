@@ -42,3 +42,16 @@ The ridge-top hits of round 7 were the two ambush riders at about (4133, -2991) 
 
 `test-day-4`, `test-walk-solids` if outlines change, the `story-day-4` scene, the four guards and the build. Pictures of
 the ring and the gate corner before and after for the look judge.
+
+## Settled, 10 December 2026
+
+Built on `cloud/DAY-4-ARRIVAL-AND-GATE`; the change note is `docs/changes/DAY-4-ARRIVAL-AND-GATE.md`, the picks are in
+`docs/board/questions/DAY-4-ARRIVAL-AND-GATE.md`, the pictures are in `docs/board/looks/day-4-arrival-gate/`.
+
+1. **Mended.** The hull stood inside the ring (13 m from its centre; the ring is 36 m across its radius). The road now ends 66 m short,
+   so the nearest hull is 62 m from the ring's centre. A 56 km/h car that never brakes circles the ring with no drop; a braked one delivers.
+2. **Not reproduced; mended by guidance.** The marker swung to the forge ring at the gate's mouth. It now holds the gate line until
+   the truck is 12 m inside.
+3. **Mended.** Rattle gathers only above the ground's safe speed, and the screen says what knocked a girder off.
+4. **Mended.** A stopped car is boxed by both riders on Medium (in the drive, 16 s after it stopped 100 m short of them); Clinker asks for the pot, and the breakout runs to its end.
+5. **Mended.** One caption per group at its first charge.
