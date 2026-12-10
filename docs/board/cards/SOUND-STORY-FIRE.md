@@ -24,3 +24,14 @@ already uses), join its ends so that it loops without a click, and set it at the
 **Done means** the cue's length, peak and loudness are in the change note, the cue sits within 1.5 dB of its seat, and
 it passes the sheet's four number checks in a busy moment of its night. Nobody listens first. Checks: the audio suites,
 every suite that names the cue, the guards and the build.
+
+**Built so far (10 December 2026, on `lane/SOUND-CUE-SHEET`, on the Director's word that the library's recordings may be
+worked on before the mixer).** `tools/audio/build-story.mjs` makes `public/assets/audio/story/fire-hearth.ogg`: 7.0 s
+from 16.2 s of the recording, its steadiest stretch, with none of its three loud pops; 66 KB; -30.2 LUFS; true peak -3.5
+dB; the loop's join passes the seam check; the same bytes on every build. The cue `story.fire.hearth` is in the sound
+bank at volume 0.77, which is the Bed seat at the fire itself (-40 LUFS at the master, 16 dB under the gate bell). The
+credit and the catalog row are in.
+
+**Still to do.** Nothing plays the cue yet, so no player hears it: the lines that start it near a lit fire, lower it
+with distance and stop it when the fire is put out belong to the story's files and come with part 5 of the cue sheet's
+section 5, a night at a time. The busy-moment check waits for that too.

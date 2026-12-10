@@ -28,8 +28,7 @@ only). The sheet is `docs/audio/cue-sheet.md`; its section 5 lists the parts.
   sheet's figures for it are corrected (a go measures -33.6 LUFS, not -14.5; five raiders destroyed at once peak at
   -3.6 dB, not over full scale). Each cue alone, Junk Giant's go and every "how far above the rest" figure were right.
 - **The board.** Ten recorded-sound cards for Five Cold Nights, in building order (`SOUND-STORY-FIRE` first). Nine use
-  CC0 recordings already in the laptop's library. `SOUND-STORY-PEOPLE` is the one download, which Kyle approved on
-  10 December through the Director. Nothing has been downloaded yet.
+  CC0 recordings already in the laptop's library. `SOUND-STORY-PEOPLE` needed the only downloads (below).
 
 ## Checks
 
@@ -50,6 +49,20 @@ All on this branch, 10 December 2026, each heavy one on its own laptop turn.
   that read the kit were run again: `test-arcade-sound-kit` (47), `test-arcade-games` (604), `test-arcade-cabinet`
   (385), and the build was made with them in place. After the last merge of integration: `test-board` (601),
   `test-repo-hygiene`, `test-arcade-sound-kit`, `test-arcade-games`.
+
+## After the hand-over of part 1 (same day, not yet handed over)
+
+- **`SOUND-STORY-PEOPLE`: the two downloads,** on Kyle's word through the Director ("Yes, download it", then "Yes,
+  both"). Freesound 486186, "R08-02-Outdoor Crowd", by craigsmith (0.3 MB), for the queue, and 455773, "footsteps
+  medium crowd ext gravel park good detail", by kyles (4.3 MB), for the feet. Both CC0 1.0, each read on its own page
+  first. Both are in the laptop's library outside git, with their rows in `tools/audio/catalog.json`. Nothing is built
+  from them yet, and nothing else was downloaded.
+- **`SOUND-STORY-FIRE`: the file and the cue.** `tools/audio/build-story.mjs` (new) makes
+  `public/assets/audio/story/fire-hearth.ogg` from the library's fire recording: a 7.0 s loop, 66 KB, -30.2 LUFS, true
+  peak -3.5 dB, the join passes the seam check, the same bytes on every build. `story.fire.hearth` is in
+  `src/sound-bank.js` behind `story-choices`, at the Bed seat. **Nothing plays it yet:** the lines that start and stop
+  it at a fire come with the story's part 5. `tools/audio/build-heli.mjs` now exports its loop-joining function, and
+  is otherwise unchanged.
 
 ## What is left
 
