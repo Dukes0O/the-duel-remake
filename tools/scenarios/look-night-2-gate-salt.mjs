@@ -24,9 +24,14 @@ export async function run(context) {
   for (const [name, camera] of Object.entries(views)) {
     await call((camera) => {
       const app = window.__qaApp, state = app.duel.state, world = state.arena.worldJob;
-      app.stop(); state.status = 'racing'; state.paused = false;
+      app.stop(); state.status = 'racing'; state.paused = false; state.onFoot = true;
       for (const el of document.querySelectorAll('.story-talk, [data-world-map-close]')) { el.hidden = true; el.style.display = 'none'; }
-      world.chapter.night = true; world.chapter.camera = {...camera, keepFrame: true};
+      world.night2.night = true; world.night2.camera = null; world.night2.props.salt = true;
+      const from = camera.position, to = camera.target, near = app.duel.course.nearest(from.x, from.z), ground = from.y - 1.6;
+      const flat = Math.hypot(to.x - from.x, to.z - from.z);
+      Object.assign(state.fighter, {x: from.x, z: from.z, y: ground, groundY: ground, yaw: Math.atan2(to.x - from.x, to.z - from.z),
+        pitch: Math.atan2(to.y - from.y, flat), s: near.s, lateral: near.lateral, airHeight: 0});
+      app.setFootCamera?.('first-person');
       for (let i = 0; i < 3; i++) { app.onFrame(state); window.__render.renderFrame(); }
     }, camera);
     await context.evaluate('new Promise(done => setTimeout(done, 1500))');
