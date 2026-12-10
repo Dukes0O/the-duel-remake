@@ -1,5 +1,11 @@
 # Questions on DAY-4-POT-FAIR
 
+## Answered
+
+The director answered on 10 December 2026: all five picks stand (the real 9.27 km road; burn times of 960, 780 and 660 s;
+the bump at 0.3 and rough ground at 1.0, both doubled on Hard; the ram as tuned; Night 1 unchanged). The answer is in
+the card on integration.
+
 Claude (cloud line "Day 3 mends"), 10 December 2026. The line has carried on with each pick below. None of these needs
 Kyle: none touches direction, money, accounts, keys or a saved career. Any pick can change in a round 2 on this branch.
 
