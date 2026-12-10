@@ -250,10 +250,18 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     if (!isWorldVehicle(vehicle.userData.vehicleKey)) requestAuthored(rig, vehicle);
   }
 
+  const kitsEnabled = state => state.mode === 'wasteland' && !!state.combat &&
+    state.status !== 'menu' && wastelandRulesActive(state);
+  // ARMOR-KIT-COUNTDOWN-LOAD: the renderer draws no fight frame until the road is ready, which can be most of the
+  // countdown. It names the fight's cars before that, so each kit file is already loading when the cars first appear.
+  // This asks for the same files that bind() asks for once the cars exist, and nothing more.
+  function preload(duel, carKeys) {
+    if (disposed || !kitsEnabled(duel.state)) return;
+    for (const car of carKeys) if (car && !isWorldVehicle(car)) assetFor(car);
+  }
   function update(duel, vehicles) {
     const state = duel.state;
-    const enabled = state.mode === 'wasteland' && !!state.combat &&
-      state.status !== 'menu' && wastelandRulesActive(state);
+    const enabled = kitsEnabled(state);
     group.visible = enabled;
     rigs.forEach((rig, index) => {
       const actor = index ? state.opponents?.[index - 1] ||
@@ -455,7 +463,7 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     group.clear();
   }
 
-  return {group, update, detachVehicle, dispose};
+  return {group, update, preload, detachVehicle, dispose};
 }
 
 // Pure clone of the reviewed fitted Crown; cached source resources stay untouched.
