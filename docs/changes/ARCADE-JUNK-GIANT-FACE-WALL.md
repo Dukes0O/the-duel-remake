@@ -4,7 +4,7 @@ Status: waiting on the look judge. Round 1: `docs/board/looks/arcade-junk-giant-
 `round-1-review.md`.
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-FACE-WALL`. It is built on
-`cloud/ARCADE-JUNK-GIANT-CLIMB`, which this card needs and which merges first, with integration fef4c9223 merged in.
+`cloud/ARCADE-JUNK-GIANT-CLIMB`, which this card needs and which merges first, with integration b21b95dc6 merged in.
 
 ## What changed
 
@@ -31,7 +31,7 @@ The game draws him so itself (`monsters.js`, `scene.js`), and the rules are unch
 
 ## Checks
 
-On the branch with integration fef4c9223 merged in, the following pass: `test-arcade-junk-giant` (228, from 216). Its
+On the branch with integration b21b95dc6 merged in, the following pass: `test-arcade-junk-giant` (228, from 216). Its
 new section 17 builds and poses the giant in Node, turned as the scene turns him, and checks:
 - on each edge, which arm punches (his right on the left edge, his left on the right edge);
 - that he faces the wall (his eyes on the far side of his head from the camera);
