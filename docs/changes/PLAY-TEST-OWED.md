@@ -1,6 +1,6 @@
 # PLAY-TEST-OWED: the play-tester's reports
 
-Status: in progress (items 1, 2 and 3 reported; walk-solids and boxes-aside partly done; Skylark's full race and the wheel still owed)
+Status: in progress (items 1, 2 and 3 reported; walk-solids partly done, boxes-aside pictured (item 2 gone); Skylark's full race and the wheel still owed)
 
 Changes no code. Each report was sent to the Director when its item finished. All drives ran on the laptop in a visible
 Chrome with real key events, in memory-only saves, on a private port.
@@ -107,3 +107,40 @@ refuse to move at Everburn, because the ground there is not at 0. This is a haza
    gas run played through; I did not reach either in this sitting.
 4. The Deep's "Badge found": not reached. It needs a race to the coast ramp, the dive, and stopping at the glint with
    the Deep kit; I did not reach it.
+
+
+## 6. Second sitting (10 December, booking 15)
+
+BOXES-ASIDE-LOOK, all reachable moments now pictured (all in `docs/board/looks/boxes-aside-look/`, window 1296 by 810,
+memory-only saves; the grey "Menu QA" panel at the upper left is the test page):
+- Car reward line, in a car on open ground: `car-reward-line.jpg`. "+150 NOTORIETY · FINISH TO KEEP" stands at the right,
+  just above the speed readout and clear of it. The game's own wreck event (`combatWreck`, victim rival, owner player)
+  was sent to the running game while the car stood in the open roam; I did not wreck a real rival, so the picture
+  shows where the box goes, not a won fight.
+- Car reward line above the ember bar: `car-reward-line-above-ember-bar.jpg`, in Night 1 at the step that carries the
+  fire (step 2 set by hand, because the story talk before it was skipped). The line stands directly on top of the EMBER
+  box with no gap but no overlap. If Kyle wants a gap, that is a one-line card; nothing is covered. The gas run
+  itself (`gasRun('long')`, reached by writing the six old Everburn marks into a throwaway save) shows no ember bar,
+  because no ember is carried in it; so "gas, load or water job" only has the bar in Night 1 and the Day 4 outing.
+- Deep "Badge found": `deep-badge-found.jpg`. Reached by a throwaway save with the Deep kit, Pacific Canyon Circuit
+  started, the car placed at the dive ramp (the game then asked "dive or turn back" by itself), `chooseDeep('dive')`, and
+  the car placed 24 m down the trail beside the glint. The box stands at the right edge above the sonar ring; the
+  Kelp Coast goals box at lower left and Ana's caption at the bottom are clear of it. Picture also shows the sonar ring.
+- Burst gauge and SEEN bar: as section 5.
+
+WALK-SOLIDS-HAND-WALKS, more:
+- Tin Town blocks against the picture. For blocks 5, 12 and 13 (hand-cut boxes) a walker went straight through where
+  the old box sits. In the pictures the walker's route is open there: block 5 is an open alley between drawn huts, and
+  blocks 12 and 13 stand by the stilts of a drawn tower with free ground beside them. So the walker agrees with the
+  picture, and the old boxes are the part that disagrees. Not a fault for a person walking. The stilt legs of the
+  tower were not tested one by one.
+- Ridge kit (3 boxes): a walker stopped 1.3 to 4.4 m from each box's middle, at its edge.
+- Boneyard wrecks (18 boxes): mostly stopped at the edge. `boneyard-wreck-north-6` (a thin piece, 1.4 by 4.2 m) let a
+  walker pass its whole length; east-5 and east-6 let a walker end 9 and 6.6 m from the middle after going round. I
+  did not take pictures of these three, so whether the picture shows something there is open.
+- Walks still not done, with the reason: the Girder Bridge truss, the Pipe's posts, Mrs Vane's kiosk, billboard, depot,
+  tank, fence and tower, Home Ground's white kiosk, trench and sawpit, barricades and braziers in Night 1, the ash
+  banks, the salt riders' lean-to, the Scrapdome yard, the mission lookout, the mall-road toll gate and Dry Pump. My
+  tool teleports the fighter and holds W for about two seconds, so it can judge a prop of a few metres but not a long
+  or built structure (bridge truss, depot, Scrapdome yard, Home Ground's built yard, which also needs a yard that
+  this throwaway save does not have). Those need a person walking them, or a longer scripted route.
