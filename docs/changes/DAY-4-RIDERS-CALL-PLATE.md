@@ -9,12 +9,15 @@ sky, about 2.1 to 1, weaker on salt. Day 4 stays behind `story-day-4`; nothing i
 
 - The call stands on a dark plate: near-black (`#191914`, 95 percent opaque) with the small orange left edge Night 1's bridge line
   uses, letters in the same pale gold, one line, 26 px at most. Letters on the plate are about 13 to 1.
-- The hud marks the caption `rider-call` when its text is one of `DAY_4_RIDER_CALLS` (`src/world/world-hud.js`), and
-  `src/world/world-hud.css` styles that class. No other caption changes.
+- The plate is an option the caller passes with the caption, as the Director asked, not a match on its words: the call is raised with
+  `_storyCallout(text, 6, true, false, {plate: true})` (`src/arena/modes/world-job.js`), the caption queue keeps the option on the line
+  (`plate`, read by `captions.plated()` in `src/story/caption-queue.js`), and the hud (`src/screen-hud.js`) marks the caption
+  `rider-call` while a plated line is on screen. `src/world/world-hud.css` styles that class. A reworded line keeps its plate; no
+  other caption changes.
 
 ## Checks
 
-`tools/test-day-4.mjs` is 35 tests: the new one reads the plate and the letters out of the style sheet and holds 4.5 to 1 and a nearly
+`tools/test-day-4.mjs` is 36 tests: one holds that a caption is plated by the option and not by its words; another reads the plate and the letters out of the style sheet and holds 4.5 to 1 and a nearly
 opaque plate. Pictures: `docs/board/looks/day-4-riders-call-plate/round-1.jpg` over the dusk ridge and over the white salt (the brightest
 ground on the road), before and after. The lane tier, the four guards and the build are listed below.
 

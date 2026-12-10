@@ -1,4 +1,3 @@
-import {DAY_4_RIDER_CALLS} from './jobs/day-4-surround.js';
 import {formatControlText} from '../control-text.js';
 import {registerMenuScope} from '../menu-navigation.js';
 import {LONG_COLD_LINE} from './jobs/night-5-rule.js';
@@ -981,7 +980,7 @@ export function createWorldHud({host, app = null, picture = null}) {
       active = state?.arena?.mode === 'world-job' && ['countdown', 'racing'].includes(state.status);
       root.hidden = !active;
       host.classList?.toggle('world-minimap-on', active);
-      if (!active) { besideTalk = null; setMapOpen(false); caption?.classList.remove('bridge-line', 'rider-call'); return; }
+      if (!active) { besideTalk = null; setMapOpen(false); caption?.classList.remove('bridge-line'); return; }
       const began = clock();
       // The picture of the land is made, a slice a frame, from the first frame of the first job; until it is whole the maps show what is done.
       if (!land.done) { const before = clock(); land.step(state.status === 'countdown' ? PICTURE_SLICE_COUNTDOWN_MS : PICTURE_SLICE_MS); stats.pictureMs += clock() - before; }
@@ -1144,8 +1143,6 @@ export function createWorldHud({host, app = null, picture = null}) {
       lastFrame = frame;
       // On Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch.
       caption?.classList.toggle('bridge-line', !!(worldJob?.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridgeAsh));
-      // DAY-4-RIDERS-CALL-PLATE: the riders' call on the ships road is a dark plate, so it reads on the sky and the salt.
-      caption?.classList.toggle('rider-call', DAY_4_RIDER_CALLS.includes(caption.querySelector?.('#callout-text')?.textContent));
       const currentStep = worldJob?.job?.steps[worldJob.job.stepIndex];
       const talkPhase = worldJob?.job?.stepState?.screen?.phase;
       if (currentStep?.showChapterMap && currentStep.kind === 'talk') {
@@ -1186,7 +1183,7 @@ export function createWorldHud({host, app = null, picture = null}) {
     dispose() {
       if (disposed) return;
       if (captionPlace) captionPlace = moveMapCaption(caption, map, captionPlace);
-      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); caption?.classList.remove('bridge-line', 'rider-call'); host.classList?.remove('world-minimap-on'); host.classList?.remove('in-long-cold'); root.remove();
+      disposed = true; root.removeEventListener('click', click); doc.removeEventListener('keydown', keydown); host.classList?.remove('world-map-open'); caption?.classList.remove('bridge-line'); host.classList?.remove('world-minimap-on'); host.classList?.remove('in-long-cold'); root.remove();
     },
   };
 }

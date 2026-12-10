@@ -984,6 +984,19 @@ test('the riders’ call is drawn on a dark plate, at least 4.5 to 1 against its
   const contrast = (hi + .05) / (lo + .05);
   assert(contrast >= 4.5, `letters on the plate are ${contrast.toFixed(1)} to 1`);
   assert(parseInt(plate[2] ?? 'ff', 16) >= 0xe6, 'the plate is nearly opaque, so the sky and the salt do not come through');
-  const hud = readFileSync(new URL('../src/world/world-hud.js', import.meta.url), 'utf8');
-  assert.match(hud, /classList\.toggle\('rider-call', DAY_4_RIDER_CALLS\.includes/);
+});
+
+import {createCaptionQueue} from '../src/story/caption-queue.js';
+test('a caption is plated by the option its caller passes, not by its words', () => {
+  const queue = createCaptionQueue();
+  queue.add('Any reworded line at all.', true, 0, undefined, false, undefined, {plate: true});
+  assert.equal(queue.advance(.1), 'Any reworded line at all.');
+  assert.equal(queue.plated(), true, 'asked for a plate: plated, whatever it says');
+  queue.clear(10);
+  queue.add(DAY_4_RIDER_CALLS[0], true, 10);
+  assert.equal(queue.advance(10.1), DAY_4_RIDER_CALLS[0]);
+  assert.equal(queue.plated(), false, 'the call\u2019s own words with no option are not plated');
+  const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'), job = readFileSync(new URL('../src/arena/modes/world-job.js', import.meta.url), 'utf8');
+  assert.match(hud, /toggle\('rider-call'.*captions\.plated\(\)/);
+  assert.match(job, /event\.type === 'day4Riders'\) \{\s+duel\._storyCallout\(event\.text, 6, true, false, \{plate: true\}\)/);
 });

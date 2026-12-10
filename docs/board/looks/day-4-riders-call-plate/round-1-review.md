@@ -1,11 +1,12 @@
 # The riders' call on a dark plate, before and after, 10 December 2026
 
 Sheet: `round-1.jpg`, in the game (Chromium, `tools/menu-check.html` with `story-day-4` on, memory-only saves, 1600 by 900, each frame
-1000 by 562 here). Before is `integration/wasteland` (ee034ecff); after is `cloud/DAY-4-RIDERS-CALL-PLATE`. The car stands on the ships
-road at two places and the game's own call line is put up there (the call's text, through the story's caption path).
+1000 by 562 here). Before is `integration/wasteland` (ee034ecff); after is `cloud/DAY-4-RIDERS-CALL-PLATE`. The salt shots put the call up
+on the white salt through the story's caption path with the plate option the game's own call passes.
 
 1. Before: the ridge. Pale gold letters straight on the dusk sky and the pale ridge, no plate.
-2. After: the same place; the call stands on a near-black plate (nearly opaque) with a small orange edge on the left.
+2. After: the game's own call, raised by a car that stopped on the ridge road with the riders coming (the sim's real path, with a rider in
+   view); it stands on a near-black plate (nearly opaque) with a small orange edge on the left.
 3. Before: the salt flat, the brightest ground on the road (white). The letters nearly vanish.
 4. After: the same place; the letters read at once.
 

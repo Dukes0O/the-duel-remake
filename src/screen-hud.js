@@ -348,6 +348,8 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     }
     text('callout-text',returnNotice || callout);
     ui['race-callout'].classList.toggle('crash-callout',crash);
+    // DAY-4-RIDERS-CALL-PLATE: a caption added with `plate: true` stands on a dark plate.
+    ui['race-callout'].classList.toggle('rider-call',worldJob&&!crash&&!returnNotice&&!!queuedCaption&&captions.plated());
     ui.stage.classList.toggle('is-arena',!!app.duel.stageDef.arena);
     // A world job moves the spoken-line subtitle below the story caption, off the rear-view mirror (src/combat-hud.css).
     ui.stage.classList.toggle('is-world-job',worldJob);

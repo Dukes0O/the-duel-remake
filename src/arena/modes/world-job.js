@@ -3621,7 +3621,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       duel.emit({arenaTell: {id: event.id, cue, position: event.position, seconds: 0}, afterFightHold: burned});
     }
     if (event.type === 'day4Riders') {
-      duel._storyCallout(event.text, 6, true);
+      duel._storyCallout(event.text, 6, true, false, {plate: true});
       night2Cue(duel, event.cue);
     }
     if (event.type === 'day4Bend') {
