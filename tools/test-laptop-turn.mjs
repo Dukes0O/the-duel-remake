@@ -2,7 +2,7 @@
 // Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
 // process command lines), so there is no process list to make up.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, existsSync, readFileSync} from 'node:fs';
+import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, request, status, sweep, takeTurn as take, withLock,
@@ -215,7 +215,18 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
-  console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
+  // An unreadable schedule file is never written over as empty; a missing one is a new schedule; the copy kept at the last write rescues a damaged one.
+{
+  const damaged = join(mkdtempSync(join(tmpdir(), 'turns-damaged-')), 'schedule.json');
+  assert.deepEqual(readState(damaged).turns, [], 'a missing file is a new schedule');
+  writeFileSync(damaged, JSON.stringify({standing: 20, closed: [{n: 1, from: 1, to: 2, reason: 'x'}], turns: [], requests: [], next: 2}));
+  await withLock(async () => { const state = readState(damaged); state.next = 3; writeFileSync(damaged + '.tmp', JSON.stringify(state)); copyFileSync(damaged, damaged + '.bak'); renameSync(damaged + '.tmp', damaged); }, {file: damaged});
+  writeFileSync(damaged, '{"standing": 20, "clos');
+  assert.equal(readState(damaged).closed.length, 1, 'a half-written file is read from the copy kept at the last write');
+  rmSync(damaged + '.bak');
+  assert.throws(() => readState(damaged), /cannot be read/, 'with no usable copy the tool stops instead of starting empty');
+}
+console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
 } finally {
   rmSync(dir, {recursive: true, force: true});
 }
