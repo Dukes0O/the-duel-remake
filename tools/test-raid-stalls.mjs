@@ -3,10 +3,12 @@
 //    throw ended the game's frame loop for good);
 //  - a raider's route across the town can be worked out over several steps and comes out the same as when worked out at once;
 //  - the stolen embers' lights are a fixed set that stays in the scene for as long as the scene lasts (a light coming or going
-//    makes three compile every material again, which stood the game still for seconds).
+//    makes three compile every material again, which stood the game still for seconds);
+//  - the raiders' route searches share one budget of samples a step, so three men searching at once cost a step no more than
+//    one man (DAY-4-RAID-RENDER-BURSTS: three men at 1000 samples each made steps of 27 ms and frames of 100 to 250 ms).
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {brandAshAim, brandRecoveryPose, brandSites} from '../src/world/jobs/brand-sites.js';
+import {brandAshAim, brandRecoveryPose, brandSites, raidRouteShare} from '../src/world/jobs/brand-sites.js';
 import {SOLID_GRID} from '../src/world/scablands-solids.js';
 import {createEmberTheft, EMBER_LIGHTS} from '../src/world/ember-theft-look.js';
 
@@ -46,6 +48,32 @@ assert.ok(calls > 1, 'the search was spread over steps (took ' + calls + ')');
 assert.ok(mostPerCall <= budget * 3 + 3, 'no step spent more than its budget of samples (' + mostPerCall + ')');
 assert.deepEqual(sliced.brandAlley.route, once.brandAlley.route, 'the route is the same as when worked out at once');
 assert.equal(sliced.brandSearch, null, 'the finished search is let go');
+
+// The raiders share one budget of route samples a step.
+{
+  const men = n => Array.from({length: n}, (_, index) => ({id: 'ash-' + index, brandSearch: index < n ? {} : null}));
+  const [first, second, third] = men(3);
+  assert.equal(raidRouteShare([], first, 400), 400, 'one man alone has the whole budget');
+  assert.equal(raidRouteShare([first], {id: 'new'}, 400), 200, 'a man starting a search beside one searching has half');
+  assert.equal(raidRouteShare([first, second, third], first, 400), 133, 'three men searching have a third each');
+  const idle = {id: 'idle'};
+  assert.equal(raidRouteShare([first, idle, {id: 'walking'}], first, 400), 400, 'men who are not searching do not take a share');
+  assert.equal(raidRouteShare(Array.from({length: 30}, (_, i) => ({id: 'm' + i, brandSearch: {}})), idle, 400), 25, 'every man has at least 25 samples a step');
+  // Three men who start together, each at his share: the first step has the men added one by one (400, 200, 133), and every step
+  // after it spends no more than the whole budget (a count of grid calls is about a seventh more than the samples).
+  const crew = [0, 1, 2].map(index => ({...sites.ashEntries[index].position}));
+  let spent = 0;
+  const spentPerStep = [];
+  const count = {near: (...args) => { spent++; return SOLID_GRID.near(...args); }};
+  for (let step = 0; step < 60 && crew.some(man => !man.brandAlley); step++) {
+    spent = 0;
+    for (const man of crew) if (!man.brandAlley) brandAshAim(man, goal, sites.ashEntries, count, {budget: raidRouteShare(crew, man, 400)});
+    spentPerStep.push(spent);
+  }
+  assert.ok(spentPerStep.length > 3, 'three searches take several steps (' + spentPerStep.length + ')');
+  assert.ok(spentPerStep[0] <= 400 * 2, 'the first step spent ' + spentPerStep[0] + ' samples');
+  assert.ok(spentPerStep.slice(1).every(samples => samples <= 400 * 1.3), 'later steps spent at most the budget (' + Math.max(...spentPerStep.slice(1)) + ')');
+}
 
 // The ember lights: a fixed set, kept for the scene's life.
 const theft = createEmberTheft();

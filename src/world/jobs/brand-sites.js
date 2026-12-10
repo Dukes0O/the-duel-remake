@@ -164,6 +164,15 @@ export function brandAshAim(actor, goal, entries, grid, options) {
   return kept.route[0] ?? actor;
 }
 
+// DAY-4-RAID-RENDER-BURSTS: one step has a fixed number of samples to give to every man searching, shared out equally, so that
+// three raiders searching at once (as they do at the arrivals and when a lamp changes hands) cost one step what one man did and
+// not three times as much. A man who is not yet searching counts as one of them. Counting men, not time, keeps every run the
+// same as the last.
+export function raidRouteShare(actors, actor, total, least = 25) {
+  const searching = actors.filter(other => other !== actor && other.brandSearch).length + 1;
+  return Math.max(least, Math.floor(total / searching));
+}
+
 // Recovery reuses the checked hearth approach and clear points beside a post.
 // When every one of those is taken, by men standing round the hearth or the lamp, he gets up at the first of them, wider
 // rings coming before that. This used to throw, and the throw stopped the game's frame loop for good (DAY-4-RAID-STALLS).
