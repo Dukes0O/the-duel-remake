@@ -770,7 +770,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line People photographs, on branch codex/PEOPLE-PHOTOS-REST"
     needs: []
     locks: ["people-photos"]
     details: "docs/board/cards/PEOPLE-PHOTOS-REST.md"
@@ -947,6 +948,58 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-PAUSE-AND-HEADROOM.md"
 
+  - id: ARCADE-JUNK-GIANT-CLIMB
+    title: "Junk Giant climbs only a building's edges and crosses at the roof, punches with the arm on the building's side, and the start screen teaches the keys"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-CLIMB"
+    needs: []
+    locks: [arcade-junk-giant]
+    details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
+
+  - id: SOLID-BY-DEFAULT
+    title: "Every job vehicle and the furnace are solid to the car in every job unless marked passable, with a check that fails a build when one is not"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Night 5 mends, on branch cloud/SOLID-BY-DEFAULT"
+    needs: []
+    locks: [story-night-5, job-solids]
+    details: "docs/board/cards/SOLID-BY-DEFAULT.md"
+
+  - id: LAPTOP-TURNS
+    title: "One command for a heavy-job turn on the laptop: wait, book, alone, release; and the hand-drive tool sets and shows the difficulty"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOL"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LAPTOP-TURNS.md"
+
+  - id: PLAY-TEST-OWED
+    title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
+    needs: []
+    locks: []
+    details: "docs/board/cards/PLAY-TEST-OWED.md"
+
   - id: ARCADE-RAIDER-RUN-SANDBAGS
     title: "Raider Run: the sandbag rings read as smooth pale discs; draw them as dark, lumpy bags"
     owner: "claude-cloud"
@@ -1084,7 +1137,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Show Night challenge, on branch codex/SHOW-NIGHT-CHALLENGE-BOUT"
     needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
     flag: "show-night-challenge"
@@ -1173,7 +1227,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
     needs: []
     locks: []
     details: "docs/board/cards/RADIO-WANTS.md"
@@ -1340,19 +1395,6 @@ tasks:
     locks: [story-day-4]
     flag: "story-day-4"
     details: "docs/board/cards/DAY-4-ARRIVAL-AND-GATE.md"
-
-  - id: NIGHT-5-DOT-AND-BRIDGE-END
-    title: "Night 5: a lone dot after THE LONG COLD, the bridge step ends mid-deck at speed, and is the furnace fight winnable on Medium"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "ready"
-    lane: "SIM"
-    size: "S"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-DOT-AND-BRIDGE-END.md"
 
   - id: NIGHT-5-ROADS
     title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"

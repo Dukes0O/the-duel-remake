@@ -140,10 +140,12 @@ Each check runs once, at the builder, on a branch with current `integration/wast
   that is not on the list. That result names the first merge after the last night that ran, and its fix goes first
   while other merges continue. The list never passes a release. A night that was due and did not run is news too: the
   day's first session starts one before its own heavy work.
-- **Heavy jobs (rule 7).** A lane or full tier, a build, a balance run, a browser check and a Blender render are heavy.
-  At most two run at once across all sessions, each `--jobs 4` or fewer; take a turn as `docs/FACTORY.md` section 8
-  says. A timeout while the laptop is busy is rerun once alone and is not a failure. Only a frame check needs the laptop
-  alone.
+- **Heavy jobs (rule 7, Kyle, 10 December 2026).** A lane or full tier, a build, a balance run, a browser check, a
+  hand drive and a Blender render are heavy. At most three run at once across all sessions, each `--jobs 4` or fewer,
+  and at most two of the three use a browser or the graphics card (a browser check, a hand drive, a Blender render).
+  The Director keeps the laptop's schedule: a job takes its turn as `docs/FACTORY.md` section 8 says, and no heavy job
+  runs in a window the Director has closed, such as Kyle's video calls. A timeout while the laptop is busy is rerun
+  once alone and is not a failure. Only a frame check needs the laptop alone.
 - **A frame check (rule 8)** is one run at the track's busiest view with eight cars, on Performance, passing at
   delivered p95 of 18.5 ms or less with the world build under 1 s. Run it with the laptop's own screen off and nothing
   else using the graphics card; never count a run that had company. High is timed only when its scene or code changed,
