@@ -9,7 +9,7 @@ It goes in behind `arcade-preview`: its cabinet stands only in Preview until Cla
 Gratian have tried it.
 
 Built by Claude (cloud), 9 and 10 December 2026, on `cloud/ARCADE-RAIDER-RUN`, from `origin/integration/wasteland`
-(last merged in at 6b3e0c2a4), with Junk Giant's branch merged in (last at 0bfd5caf5, round 5 with its quicker start) for the
+(last merged in at b56c95c24), with Junk Giant's branch merged in (last at 0bfd5caf5, round 5 with its quicker start) for the
 kit's full-window page, the two-player messages and the forge shed's places. **It merges after Junk Giant**: integration
 reverted Junk Giant's round 5 (41fd3cd08), and this branch carries it back the way Junk Giant's branch does. The
 design is on the card, `docs/board/cards/ARCADE-RAIDER-RUN.md` (the director's design, then my "Design details"); the
@@ -172,6 +172,17 @@ so "no continue" is kept by Raider Run's page, not enforced by the cabinet (Hold
 proposes is a `continues` field on each registry line, refused in `continueCabinetGo` when false, with a check.
 
 ## Checks
+
+On the branch with integration b56c95c24 merged in (round 3):
+
+- the card's suites: `test-arcade-raider-run` 190, `test-arcade-cabinet` 385, `test-arcade-games` 604 for three
+  games, `test-arcade-junk-giant` 174, `test-review-evidence` 11, `test-repo-hygiene` passes (the crops are
+  `look-3.jpg`, the name the repository keeps beside a round sheet);
+- the four guards: `core` 804, `test-replays` 306, `test-combat-replays` 12, `test-world-composition` 65;
+- the lane (`run-tests --tier lane --since origin/integration/wasteland --keep-going`): 46 passed and 1 failed, not
+  from this branch: `test-full-check` needs `pwsh`, which this container lacks; `test-arena-shove` and
+  `test-convoy-tanker-art` are left to the night;
+- `npm run build` passes.
 
 On the branch with integration 6b3e0c2a4 and Junk Giant 0bfd5caf5 merged in (round 2):
 
