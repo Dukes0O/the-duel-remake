@@ -54,6 +54,11 @@ different things, and the fixes are small:
 On `cloud/RATCHET-WALKS-BODY` at ef78e1391, with `integration/wasteland` at 0cf6f9481 merged in (the branch starts
 there), memory-only storage.
 
+After those checks, `integration/wasteland` moved on by 70 commits (to daa393ab8), none in the files this card changed. It
+is merged into the branch (7c8e2609d, no conflicts), and on the merge the four guards, `test-open-routines` (same
+counts), `test-under-the-wall`, `test-story-people`, `test-board`, `test-repo-hygiene` and `npm run build` pass again.
+The lane tier and the look scene were not run again on the merge.
+
 - The four guards pass: `src/test.js`, `test-replays`, `test-combat-replays`, `test-world-composition`.
 - `test-open-routines` passes with the new counts. Per change, arrivals on the box solids, Tin Town and the outlines:
   dark to dawn 38/16/38, dawn to day 40/16/40, day to dusk 40/16/39, dusk to dark 40/16/40, dusk to day 39/16/39.
