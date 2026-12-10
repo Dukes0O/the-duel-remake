@@ -56,6 +56,19 @@ const fakeChild=(code,signal=null,cause=null)=>{
   return handle;
 };
 const taskFor=suite=>({suite,label:suite,args:[]});
+// LANE-TIER-DEEP: a change that names src/deep, even in a comment, runs every Deep suite; one that does not leaves them out.
+{
+  const sources=new Map(['tools/test-deep-look.mjs','tools/test-deep-sea.mjs','tools/test-other.mjs','src/note.js','src/plain.js','tools/test-deep-helper.js']
+    .map(name=>[name,'export const x=1;']));
+  const suites=['tools/test-deep-look.mjs','tools/test-deep-sea.mjs','tools/test-other.mjs'];
+  const graph={projectRoot:'/virtual',hasFile:path=>sources.has(path.replaceAll('\\','/').replace(/^.*\/virtual\//,'')),
+    readSource:path=>{const name=path.replaceAll('\\','/').replace(/^.*\/virtual\//,'');if(!sources.has(name))throw Error('missing '+name);return sources.get(name);}};
+  const pick=(path,text)=>suitesForChanges(suites,[path],{...graph,readText:()=>text});
+  same(pick('src/note.js','// the rocks moved: see src/deep/deep-rocks.js'),suites.slice(0,2),'a comment naming src/deep runs every Deep suite and no others');
+  same(pick('src/plain.js','export const nothing=1;'),[],'a change that does not name src/deep leaves the Deep suites out');
+  same(pick('src/deep/deep-rocks.js','export const x=1;').slice(0,2),suites.slice(0,2),'a change inside src/deep runs them too');
+  same(pick('docs/changes/NOTE.md','see src/deep/deep-rocks.js'),[],'a note under docs does not count');
+}
 // LANE-TIER-LONG-SUITES: a suite past the lane limit is stopped by the runner and deferred, never a pass, even when the stop returns zero.
 {
   const kills=[],silent=()=>{const handle=new EventEmitter();handle.stdout=new EventEmitter();handle.stderr=new EventEmitter();
