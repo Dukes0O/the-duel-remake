@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {createProfile, loadPlayers, normalizeProfile, savePlayers} from '../src/progression.js';
-import {getProfileWeapons} from '../src/weapon-upgrades.js';
-import {emberOf, markEmberRead, markEmberJob, markEmberEnd, emberFeud, emberRuns, emberFeudWord, applyArrivedRun, applyBattleEnding, emberFurnaceDead} from '../src/story/ember-save.js';
+import {withEmberRead as markEmberRead, withEmberJob as markEmberJob, withEmberEnd as markEmberEnd} from './fixtures/ember-marks.mjs';
+import {emberOf, emberFeud, emberRuns, emberFeudWord, applyArrivedRun, applyBattleEnding, emberFurnaceDead} from '../src/story/ember-save.js';
 import {normalizeWorld, rememberWorldFound, worldOf} from '../src/world/world-save.js';
 
 let checks = 0;
@@ -43,31 +43,8 @@ ok(ended.changed && !markEmberEnd(ended.profile).changed, 'the ending mark is sa
 same(emberOf({...read.profile, story: {version: 2, ember: {read: true, jobs: ['future']}}}), {},
   'a newer story is not shown by this build');
 
-// A lent weapon belongs to the current job only. It never changes the profile.
-const beforeLoan = JSON.stringify(read.profile);
-const loaned = markEmberJob(read.profile, 'hot-delivery');
-same(JSON.stringify(read.profile), beforeLoan, 'finishing a job with a loaned flamethrower does not mutate the given profile');
-ok(!getProfileWeapons(read.profile).unlocked.includes('flamethrower'), 'the loan is not an earned unlock');
-ok(loaned.changed, 'finishing job 1 records the story mark');
-
-// Job 3 earns the flamethrower through the saved weapon list; job 6 earns Cinder through crew ownership.
-let career = read.profile;
-for (const id of ['hot-delivery', 'get-out-and-walk', 'run-him-down']) career = markEmberJob(career, id).profile;
-ok(getProfileWeapons(career).unlocked.includes('flamethrower'), 'job 3 unlocks the flamethrower through profile weapons');
-const afterFlamer = career;
-career = markEmberJob(career, 'run-him-down').profile;
-same(career, afterFlamer, 'earning the flamethrower twice changes nothing');
-for (const id of ['slow-ride', 'key-under-the-mall', 'the-everburn']) career = markEmberJob(career, id).profile;
-ok(career.wasteland.crew.unlocked.includes('cinder'), 'job 6 adds Cinder to the existing crew unlock list');
-const afterCinder = career;
-career = markEmberJob(career, 'the-everburn').profile;
-same(career, afterCinder, 'earning Cinder twice changes nothing');
-{
-  const future = {...read.profile, wasteland: {...read.profile.wasteland, version: 2}};
-  const result = markEmberJob(future, 'run-him-down');
-  ok(!result.ok && !result.changed, 'a future Wasteland career refuses an older reward write');
-  same(result.profile.wasteland.version, 2, 'the future career version is preserved');
-}
+// Job rewards (the flamethrower after job 3, Cinder after job 6) were granted only when the game wrote a job mark. Nothing writes one
+// now (EVERBURN-REMOVE-LEFTOVERS), so those writes and their checks are gone; the saved marks and what reads them stay below.
 
 // RUN-GAS: the feud and the run count. Missing or damaged values read as Raiding and 0; older saves read exactly as before.
 {
