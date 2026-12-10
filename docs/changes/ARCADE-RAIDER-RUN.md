@@ -1,7 +1,7 @@
 # ARCADE-RAIDER-RUN: Raider Run, the arcade's third game
 
-Status: round 1 built for the look judge (`docs/board/looks/arcade-raider-run/round-1.jpg`); keeping progress passed its
-independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot pass in
+Status: round 2 built for the look judge (`docs/board/looks/arcade-raider-run/round-2.jpg`, the director's answers
+drawn); keeping progress and the 10-scrap price each passed one independent review; merges after Junk Giant, once the laptop's headed `arcade-games` scene passes (it cannot pass in
 this cloud container, which draws in software).
 
 It goes in behind `arcade-preview`: its cabinet stands only in Preview until Claude has played a go of it and Kyle and
@@ -133,7 +133,8 @@ The director answered the questions file (`docs/board/cards/ARCADE-RAIDER-RUN.md
 questions file now opens with "Answered"). The cabinet places, the bikes and the price stand as built. Two picks were
 not yet drawn as picked, and now are: the war rig is the Longhaul towing the convoy tanker on its A-frame (it was the
 tanker alone), and Ratchet's gate is a wall of weathered planks drawn in code, as the Rustwall's (it was rusted
-plate). The Kestrel is the gunship as The Duel paints it, as in Junk Giant. The second car: its score that earns a
+plate). Both are on round 2's sheet (`docs/board/looks/arcade-raider-run/round-2.jpg`, with `round-2-review.md`). The
+Kestrel is the gunship as The Duel paints it, as in Junk Giant. The second car: its score that earns a
 board place goes on under the second driver's own initials. The launcher already asks for them (built with Junk
 Giant), and Raider Run's `over` already carries the second car's score; the stars and what they buy stay with the
 first player's record, kept under the initials of the profile playing.
