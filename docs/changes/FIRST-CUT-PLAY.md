@@ -577,3 +577,65 @@ other endings), Auntie Solder's cold-night line, Easy and Hard.
 ### Tools
 
 None changed.
+
+## Round 11: Day 4's surround and breakout, and Night 5's trusses, markers and R, on Medium after DAY-4-ARRIVAL-AND-GATE (10 December 2026)
+
+### How it was played
+
+On a lane merged with integration at 70e75e4f0 (batch 35). Medium, read back as `medium medium` each time. The cars were driven with the arrow keys in
+bursts of 150 to 450 ms by a page script that reads the car and steers it, so a person's hands are steadier and slower than the script's. The game is
+paused between bursts. Memory-only storage; no real save touched.
+
+### Day 4: the surround and the breakout
+
+| What | Seen |
+|---|---|
+| Surround | I drove the ships road at 110 to 117 km/h to between the riders (point 31 of 85), then stopped. Both riders came in from 96 m and 21 m, and were within 9 m by about 7 s. The step went to `ships-surround` after about 8 s of standing, with `slowSeconds` 8 and `boxed` 2.2 (the rule says 2 s slow, then both within 22 m for 3.5 s). |
+| What Clinker said | "Hand the pot down to me. Then you can drive home with all four of your wheels." Two choices: "Hand the pot down." and "Try to break out." |
+| Breakout | I chose to break out. The car was moving at 87 km/h within 1.5 s and the riders were 44 and 89 m behind within 3 s, 300 m behind after 25 s. The pot held 1 lump (was 2) and read 73 ember (it read 29 just before the surround), joltCount 4. I could not tell from the screen why the pot's number went up. |
+| Arrival | I drove the 4.4 km on at 120 to 136 km/h, slowing for the gate, and reached the gate at 26 km/h. The step went to `kiln-count`: Cinder said "The kiln stayed cold today. We'll burn one ember tonight and bake none." Then Auntie Solder: "I've answered that gate nineteen times today, and I'm a cook, not a gatekeeper. Give me a rule I can shout through the bars, and I'll shout it." with the three rules (work, anyone, Tin Town). |
+| Marks | `day-4/ships-pot-lost` was on the ledger and `shipsDelivered` was false, as the breakout is meant to leave it. |
+
+Whether it was fair: yes. It took about eight seconds of standing still before the surround came, so a driver who keeps moving is never surrounded, and the
+breakout let the car away at once with nothing hit. I did not hand the pot down (the other choice), the pot's number going up at the breakout (above),
+or the riders' call plate (DAY-4-RIDERS-CALL-PLATE is on the board).
+
+### Night 5: the trusses at 190 km/h
+
+The car was held at 185 to 192 km/h along the bridge road to the deck. In both runs the step ended (the last marker, 28 to 57 m short of the deck's end)
+with the car still at speed, and the talk with Clinker began with the car moving.
+
+| Run | Result |
+|---|---|
+| Shallow (aimed about 11 m to the right of the road's end, about 20 degrees in) | Speed dropped from 185 to 155 km/h and armour from 121 to 61 (a hit of 60) in the last 0.3 s. The car then stood at (3245, 265) for the talk. |
+| Steep (turned about 45 degrees toward the truss from 95 m out) | Speed dropped from 190 to 140 km/h; armour stayed 121. |
+| Slow, outside the truss (45 km/h, turned at it from 90 m out) | No hit; the car passed the last marker's line 57 m from it and the step ended. |
+
+I did not see the car wedge against a truss on any of these runs, because every run ended the step before the car stopped.
+
+### The missed marker
+
+- 48 m to the side of the road: 7 markers taken, 5 of them passed without a touch, counted as they were passed. Nothing waited. The step does not make a player go back.
+- 400 m off the road, cutting across open ground: markers 10 to 16 were not counted (the line reaches only 140 m), so the car stood at the bridge's end with 9 of 17 taken, and the step could not finish. It would have meant driving back to marker 9. R then moved the car to marker 9.
+
+### R
+
+- R (KeyR) works. Pressed with the car at 0 km/h against the rail at (3259, 220), it moved the car to marker 9 at (3765, -159), 600 m away, at rest, armour kept at 70.
+- The "Press R" line did not come. I held the accelerator 9 s twice with the car against the rail and read the screen during the hold (not after). The car rebounded off the rail between 1 and 11 km/h, so the six-second count (kept to under 8 km/h) started over each time it went above 8, and never reached six. A car wedged and bouncing like this is never told about R.
+- Holding the accelerator and the brake together did not count (the count stayed 0).
+
+### Cards to judge
+
+| Card | What the player meets |
+|---|---|
+| NIGHT-5-R-OFFER-BOUNCE | A car pressed against a rail that rebounds up to 11 km/h never gets the "Press R" line. The count could allow a short bounce (for example keep the count unless the car is over 8 km/h for 1 s). |
+| NIGHT-5-FAR-MARKER-SKIP (to judge) | A car that cuts the road by more than 140 m reaches the bridge with the step unfinished and no line saying to go back to the marker that was missed. Worth a word, or R's hint. |
+
+### Not done
+
+The shallow hit was one run. Whether a truss hit at 190 km/h on the unaimed line is a hit, or what the 60 armour came from, was not isolated. Handing the pot
+down, the riders' call plate, Easy and Hard, and the other Night 5 endings were not played. The unaimed (straight) line at 190 km/h was not tried.
+
+### Tools
+
+None changed.
