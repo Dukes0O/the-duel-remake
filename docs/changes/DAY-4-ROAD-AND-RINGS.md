@@ -42,4 +42,8 @@ the next round which shack to move. The `story-day-4` browser scenario.
 
 ## Checks
 
-Listed at the end of this note once run.
+`tools/test-day-4.mjs` is 27 tests (two cases for the ring and the lane, one for the bend's sign). Lane tier since the
+card's base with `test-day-4`, `test-walk-solids` and `test-world-composition` added: 104 suites, 103 passed; the one failure is
+`test-full-check` (needs `pwsh`, missing in the cloud container). `test-walk-solids` passes. Left to the night:
+`test-convoy-tanker-art`, `test-field-battle`, `test-old-smoke`, `test-opponents`. The four guards (`core`, `test-replays`,
+`test-combat-replays`, `test-world-composition`) and `npm run build` pass with current `integration/wasteland` merged in.
