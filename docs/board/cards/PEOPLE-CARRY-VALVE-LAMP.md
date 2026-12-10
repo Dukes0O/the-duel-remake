@@ -8,14 +8,16 @@ player's hands, so there is nothing to place:
 
 - The dry pump's spare valve hides while the player carries it (`src/world/open/looks/dry-pump-look.js`,
   `valve.visible = !active?.state.carrying ...`), and the player walks with empty hands at half pace.
-- No code draws a lamp in the player's hands. Settle first which lamp the card meant, from Kyle's words on
-  8 December, and write it here.
+- No code draws a lamp in the player's hands. Settled by the director, 9 December 2026: the lamp the card meant is
+  the player's only carried light, Night 1's burning brand, and PEOPLE-MOTION-CREW already holds it in `HOLDS`. No
+  other lamp is added: giving the player the road-rat's pocket lamp would need a new place to pick one up, which is a
+  design change nobody asked for. This card builds the valve only.
 
 ## What to build
 
 1. Draw the valve in the player's hands while it is carried: a `HOLDS` entry with its grips, and the look places it
    with `placeHeld()` as `wall-town-kept-look.js` places the crate.
-2. The same for the lamp, once it is settled which lamp it is.
+2. (Settled: no lamp; the brand already has its hold.)
 3. `tools/test-crew-motion.mjs` judges each through its carry, as it judges the crate (`CARRY_GRIP`, nothing through
    the body).
 
