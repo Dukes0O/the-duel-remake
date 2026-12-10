@@ -19,7 +19,7 @@ const TILT = THREE.MathUtils.degToRad(25), FOV = 38;
 // How much bigger than its own size each thing is drawn. On a field this wide a car at its own size is a speck, so the
 // cars, raiders and people are drawn about one and a half to two times their hit boxes (a shooter's sprites are larger
 // than what hits them; the bosses are already as big as their parts).
-const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.3, person: 3.6, rig: 2.6, gunship: 2.8});
+const SCALE = Object.freeze({car: 1.7, buggy: 2, truck: 1.8, turret: 1.5, bike: 2.3, person: 3.6, gunship: 2.8});
 // Each stage's ground: its picture and tint, the banks at its sides, its light, and the haze far off.
 const LANDS = Object.freeze({
   wash: {ground: 'pebbles', tint: 0xd0c8b8, tile: 30, bank: 'rock', bankTint: 0xb09a84, middle: null, sun: 0xffe2b8, haze: 0xb8a890, props: 'boulders'},
@@ -218,6 +218,38 @@ export function createScene(win, doc) {
   const tyre = new THREE.MeshStandardMaterial({color: 0x1c1a18, roughness: .95});
   const skin = new THREE.MeshStandardMaterial({color: 0xc89070, roughness: .8});
   const box = (w, h, d, material, x = 0, y = 0, z = 0) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; return mesh; };
+  // Weathered planks, as the Rustwall's, drawn once on a canvas: grey-brown boards with dark gaps, nail heads and rust
+  // runs. `planks(across, up)` is a material with the boards repeated that many times on each face.
+  let plankPicture = null;
+  const planks = (across, up) => {
+    if (!plankPicture) {
+      const canvas = doc.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      let seed = 71;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let row = 0; row < 8; row++) {
+        const y = row * 32, tone = 92 + Math.floor(rand() * 40);
+        ctx.fillStyle = `rgb(${tone + 18},${tone + 6},${tone - 10})`;
+        ctx.fillRect(0, y, 256, 32);
+        for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(40,30,22,${.08 + rand() * .12})`; ctx.fillRect(rand() * 256, y + rand() * 30, 20 + rand() * 60, 1 + rand() * 2); }
+        ctx.fillStyle = 'rgba(20,14,10,.85)'; ctx.fillRect(0, y + 30, 256, 2);
+        const joint = Math.floor(rand() * 200) + 28;
+        ctx.fillRect(joint, y, 2, 32);
+        ctx.fillStyle = '#2a2420';
+        for (const nx of [6, joint - 6, joint + 8, 248]) { ctx.beginPath(); ctx.arc(nx, y + 10, 1.6, 0, 7); ctx.arc(nx, y + 22, 1.6, 0, 7); ctx.fill(); }
+        ctx.fillStyle = 'rgba(130,60,24,.35)';
+        for (const nx of [6, joint - 6, joint + 8, 248]) ctx.fillRect(nx - 1, y + 12, 2, 8 + rand() * 14);
+      }
+      plankPicture = new THREE.CanvasTexture(canvas);
+      plankPicture.colorSpace = THREE.SRGBColorSpace;
+      plankPicture.wrapS = plankPicture.wrapT = THREE.RepeatWrapping;
+    }
+    const map = plankPicture.clone();
+    map.repeat.set(across, up);
+    map.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({map, roughness: .95});
+  };
   const cylinder = (r, h, material, x = 0, y = 0, z = 0, sides = 12) => { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, sides), material); mesh.position.set(x, y, z); mesh.castShadow = true; return mesh; };
   const wheel = (x, z, r = .34) => { const mesh = cylinder(r, .18, tyre, x, r, z); mesh.rotation.z = Math.PI / 2; return mesh; };
   // A raider's bike: there is no bike model, so it is a code shape (the card's "The art").
@@ -333,19 +365,31 @@ export function createScene(win, doc) {
       p.add(head);
       return p;
     };
-    // A war rig: the convoy tanker, armoured, with rails along its sides.
-    const rig = (x, scale) => {
+    // A war rig: the Longhaul towing the convoy tanker on its A-frame (the Longhaul in front, towards the player),
+    // the pair as long as `depth`, with iron rails along the tanker's sides.
+    const rig = (x, depth) => {
       const r = new THREE.Group();
-      const tanker = model('tanker', scale);
-      r.add(tanker);
-      for (const side of [-1, 1]) r.add(box(.5, 1.6, 11 * scale * .8, iron, side * 1.6 * scale, 1.6, 0));
+      const truck = model('truck', 1), tanker = model('tanker', 1);
+      const boxOf = object => { object.updateMatrixWorld(true); return new THREE.Box3().setFromObject(object); };
+      const along = boxOf(truck).getSize(new THREE.Vector3()).z + boxOf(tanker).getSize(new THREE.Vector3()).z;
+      const scale = along > 0 ? depth / along : 1;
+      let back = -depth / 2;
+      for (const object of [tanker, truck]) {
+        object.scale.setScalar(scale);
+        const b = boxOf(object), centre = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
+        object.position.set(-centre.x, -b.min.y, back - b.min.z);
+        if (object === tanker) for (const side of [-1, 1]) r.add(box(.5, 1.6, size.z * .8, iron, side * (size.x / 2 + .3), 1.6, back + size.z / 2));
+        back += size.z;
+        r.add(object);
+      }
       r.position.x = x;
       return r;
     };
     if (kind === 'rig' || kind === 'doubleRig') {
       const pods = def.parts.filter(part => part.id !== 'core');
-      if (kind === 'rig') group.add(rig(0, SCALE.rig));
-      else for (const side of [-1, 1]) group.add(rig(side * 14.4, SCALE.rig * .85));
+      const depth = def.halfHeight * 2 * POINT;
+      if (kind === 'rig') group.add(rig(0, depth * .95));
+      else for (const side of [-1, 1]) group.add(rig(side * 14.4, depth * .85));
       // Beams from the rig out to each pod.
       for (const part of pods) group.add(box(Math.abs(part.dx * POINT) + 2, .7, 2.2, iron, part.dx * POINT / 2, 3, part.dy * POINT));
       for (const part of def.parts) {
@@ -372,14 +416,15 @@ export function createScene(win, doc) {
       }
       group.userData.flies = true;
     } else {
-      // Ratchet's gate on its crawler: a wall of rusted plate with a tower at each end and the door between.
+      // Ratchet's gate on its crawler: a wall of the Rustwall's weathered planks, drawn in code, with a tower at each
+      // end and the door between.
       const wide = def.halfWidth * 2 * POINT;
-      group.add(box(wide, 5, 3, rust, 0, 2.5, -1.5), box(wide + 2, 1, 6, iron, 0, .5, -1.5));
+      group.add(box(wide, 5, 3, planks(wide / 5, 1), 0, 2.5, -1.5), box(wide + 2, 1, 6, iron, 0, .5, -1.5));
       for (let i = -12; i <= 12; i++) group.add(box(.3, 5.4, .3, iron, i * wide / 26, 2.9, .05));
       for (const part of def.parts) {
         const [w, d] = size(part), p = new THREE.Group();
         if (part.id === 'door') { p.add(box(w * .9, 6.4, 1.6, raiderRed, 0, 3.2, .6)); for (let i = -4; i <= 4; i++) p.add(box(.3, 6.6, 1.7, iron, i * w * .1, 3.3, .62)); }
-        else { p.add(box(w * .8, 10, d * .7, rust, 0, 5, 0), box(w * .9, .8, d * .8, iron, 0, 10.4, 0)); const head = model('turret', w * .5 / .97); head.position.y = 10.8; p.add(head); }
+        else { p.add(box(w * .8, 10, d * .7, planks(1, 2), 0, 5, 0), box(w * .9, .8, d * .8, iron, 0, 10.4, 0)); const head = model('turret', w * .5 / .97); head.position.y = 10.8; p.add(head); }
         at(part, p);
       }
     }

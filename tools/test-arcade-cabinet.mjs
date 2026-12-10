@@ -1396,6 +1396,13 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   say({arcade: 'keep', progress: {stars: 77}}, earlier);
   check(readProgress(store, RR, 'NEW') === null && readProgress(store, RR, 'GRA')?.stars === 150, 'a keep from an earlier go\'s frame is not heard');
   launcher.key(press('Escape')); tick(); launcher.hide(); tick();
+  // The director's answer: the second car's score that earns a place goes on under its own driver's initials.
+  check(play('GRA') === 'loading', 'a go for two');
+  say({arcade: 'ready'});
+  say({arcade: 'over', score: 31000, second: 30000});
+  tick();
+  check(launcher.phase === 'second', 'when the second car\'s score places, its driver is asked for their own initials');
+  launcher.key(press('Escape')); tick(); launcher.hide(); tick();
   // The kit's side: the link hands the record on and sends keep until the go is over.
   const sent = [], heard = {};
   const fakeParent = {postMessage: message => sent.push(message)};

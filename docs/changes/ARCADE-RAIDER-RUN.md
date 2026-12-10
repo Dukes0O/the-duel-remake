@@ -127,6 +127,26 @@ has no clipping plane, the cause of Junk Giant's). The frame rate itself needs t
 software at about 5 frames a second. The scene as drawn costs 26 to 104 draw calls and 23,000 to 64,000 triangles a
 frame, from the look tool.
 
+## The director's answers, and the review of the price
+
+The director answered the questions file (`docs/board/cards/ARCADE-RAIDER-RUN.md`, "Director's answers"; the
+questions file now opens with "Answered"). The cabinet places, the bikes and the price stand as built. Two picks were
+not yet drawn as picked, and now are: the war rig is the Longhaul towing the convoy tanker on its A-frame (it was the
+tanker alone), and Ratchet's gate is a wall of weathered planks drawn in code, as the Rustwall's (it was rusted
+plate). The Kestrel is the gunship as The Duel paints it, as in Junk Giant. The second car: its score that earns a
+board place goes on under the second driver's own initials. The launcher already asks for them (built with Junk
+Giant), and Raider Run's `over` already carries the second car's score; the stars and what they buy stay with the
+first player's record, kept under the initials of the profile playing.
+
+**The price takes scrap, so it had one independent review** (a separate Claude agent, memory-only stand-in storage,
+no real save touched). Verdict: pass. A go of Raider Run takes 10 scrap once, through the cabinet code Hold the Wall
+and Junk Giant use, and only when the player has it; every refund gives back what the receipt shows was taken, never
+twice (its own run: 25 scrap, 15 after paying, 25 after the refund, 25 after the refund applied again); the game page
+never asks for a continue; the registry's other prices are unchanged and its only moves are the two the director
+approved. It found one older gap, for a later card: the cabinet does not refuse a continue from a game that has none,
+so "no continue" is kept by Raider Run's page, not enforced by the cabinet (Hold the Wall is the same). The fix it
+proposes is a `continues` field on each registry line, refused in `continueCabinetGo` when false, with a check.
+
 ## Checks
 
 On the branch with integration 9851afdb8 and Junk Giant 0bfd5caf5 merged in:
@@ -149,5 +169,9 @@ Left to the night by the lane: `test-arena-shove` and `test-convoy-tanker-art`.
 - **The director's play in Preview and Kyle's try**, then `reach` moves on from `'preview'`.
 - **A browser check of the go waiting for its kept record** in a cabinet: section 18 checks it by reading `main.js`.
 - **The raiders' size at this camera** (bikes and buggies read small on a field this wide): for the look judge to say.
+- **The cabinet enforcing "no continue"** (the price review's finding above): a `continues` field on each registry
+  line, refused by the land when false, with a check that a Raider Run continue takes no scrap.
+- **A Raider Run go in the cabinet suite's pay and refund checks** (sections 11 and 15 drive them with Hold the Wall;
+  the code is the same for every cabinet).
 - **Hold the Wall's game-over fix** (the dark plate behind the words cutting the raiders), which the look judge
   thought still owed, was made earlier: 891c3e11b on `cloud/ARCADE-HOLD-THE-WALL-MECHANICS`.
