@@ -463,3 +463,54 @@ Night 5's furnace fight, the raid after it and the endings (the mends are not me
 ### Tools
 
 None changed.
+
+## Round 9: Night 5's last night on Medium after the mends (10 December 2026)
+
+### How it was played
+
+On a lane merged with Tamsin's `integration-agent` at 68825f015 (batch 29: NIGHT-5-LAST-NIGHT-MENDS and its look sheet; that
+merge was not yet on `origin/integration/wasteland`). Medium, read back as `medium medium` before the start. The last night was
+entered by calling `enterLastNight(night5Midnight(chapter), job)` from the page with the hearth at two burned and the pot
+delivered (as in round 6), then "Stand on the East Road". The road was driven by a script that reads the car's real pose and
+the furnace's position every 300 ms and presses the arrow keys. The raid was entered by switching the chapter's step to
+`last-town` (the tool's own look-step trick); the fighter stood still for it.
+
+### Check results
+
+| Check | Result |
+|---|---|
+| (3) Moss repeats "go back to her" every 20 s | **Passed.** With the car standing 1,020 m ahead of Bess the HUD showed "Moss: You are a long way ahead of Bess, so turn round and go back to her." at 3, 46, 65 and 85 seconds (about 19 to 20 s apart, each lasting one to three seconds), the gap closing from 1,020 m to 587 m. Bess's burning and a restart of the step came between 3 s and 26 s, which is why the call at 26 s was a new one. The first call's distance (300 m) was not tried; the gap was always over 580 m. |
+| (2) The Tin Town raid ends, "N Ash Men left" | **Passed, with the fighter standing still.** The card read "9 embers in the store · 0 of 5 lamps lit · 8 Ash Men left", the count fell 8, 7, 6, 5, 4, 3, 2, 1 and "0 Ash Men left · Dawn is close." after 155 seconds, with the store down to 1 ember and no lamp lit (none was lit by me). Ash Men did not stand off for ever. Auntie Solder "banks the hearth", said "Two families walked out at dawn. They took the East Road.", and the game went on to the road. What the men did (charged or left) was not watched, only the count, and 2 to 4 actors stayed in play throughout. |
+| (1) The furnace fight, three doors rammed | **Not done.** See below. |
+| (4) Endings, cold-night hearth | **Not reached**, because the furnace was not stopped and the cold road was not driven. |
+
+### The furnace fight: what the three tries showed
+
+The furnace appeared about 40 m behind a car that was following Bess, in its "stoke" phase (door left). Door cycle read from
+the furnace: stoke 4 s, glow 4.5 s, shut 3 s, the left door first. It moved at about 20 to 25 m/s (about 72 to 90 km/h, measured
+from its position between bursts) and Bess at about 16 to 20 m/s when it was behind her. With the furnace on her, Bess went from
+100 to 0 in about 20 to 45 seconds, and a lost Bess restarted the step with Bess and the furnace put back along the road and the
+car left where it stood.
+
+1. I raced ahead and was 245 m in front of the furnace by the time it ran: Bess burned out.
+2. I tried to let it come past and sat in front of it at its own speed, so it never caught me: Bess burned out and the step restarted.
+3. From a fresh start I stood 1,000 m ahead and let it come: the furnace and Bess ran toward me, Bess burned out again, and the step restarted.
+
+My driving script never got the car alongside the glowing door, so no ram was tried. The failure is the script's and mine, not
+yet the game's. The question to settle by a better hand drive is whether the first door can be rammed in the first glow
+while Bess is still alive on Medium. After the first door the furnace bolts away from her, so that is the only moment
+that counts. This was not established.
+
+### Faults and cards
+
+None new. The raid and Moss checks passed. Ash Men standing off was not tested with a fighter that moves, so the card
+NIGHT-5-RAID-STANDERS stays for someone who plays the raid on foot.
+
+### Not played
+
+The furnace door fight, the endings and the cold-night hearth, the cold road, the raid with a moving fighter and the lamps, the
+trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy and Hard.
+
+### Tools
+
+None changed.
