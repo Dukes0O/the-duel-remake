@@ -928,7 +928,7 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
     needs: []
     locks: []
     details: "docs/board/cards/HAND-DRIVE-TALKS.md"
