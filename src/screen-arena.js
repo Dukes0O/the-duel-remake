@@ -28,7 +28,9 @@ export function arenaStyleLabel(participant) {
 
 // Everything the in-fight display needs, from the event state alone.
 // The heading over a world job's screen is its name, in capitals, and never the job's internal step count (DAY-4-LIGHT-AND-STEP).
-export const worldJobHeading = arena => arena.modeLabel.toUpperCase();
+// NIGHT-5-DOT-AND-BRIDGE-END: it also never begins or ends in a separator (a "THE LONG COLD ·" left over from "· STEP n").
+export const HEADING_EDGE_SEPARATORS = /^[\s·•|/:\-–—]+|[\s·•|/:\-–—]+$/g;
+export const worldJobHeading = arena => String(arena.modeLabel).toUpperCase().replace(HEADING_EDGE_SEPARATORS, '');
 
 export function arenaHud(state) {
   const arena = state?.arena;

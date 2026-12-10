@@ -236,6 +236,9 @@ test('Rell stands beside Cinder at the kiln in the towed ending', () => {
 // DAY-4-LIGHT-AND-STEP: no story heading shows the job's internal step number ("WORD GETS ROUND · STEP 36").
 import {arenaHud, worldJobHeading} from '../src/screen-arena.js';
 import {day4Job} from '../src/world/jobs/day-4.js';
+import {night1Job} from '../src/world/jobs/night-1.js';
+import {night2Job} from '../src/world/jobs/night-2.js';
+import {night5Job} from '../src/world/jobs/night-5.js';
 test('no story heading shows a step number, at any step of Day 3 or Day 4', () => {
   const world = newWorld({seed: 37, night: 4, embers: 9});
   for (const job of [day3Job(37, {world}), day4Job(37, {world})]) {
@@ -245,6 +248,18 @@ test('no story heading shows a step number, at any step of Day 3 or Day 4', () =
       const heading = worldJobHeading(hud);
       assert.equal(heading, job.name.toUpperCase());
       assert.doesNotMatch(heading, /STEP|\d/i, `${job.id} step ${stepIndex} heading: ${heading}`);
+    }
+  }
+  // NIGHT-5-DOT-AND-BRIDGE-END: no heading ends (or begins) in a separator, for every story night and day, at every step; the map's
+  // heading and the corner's are the same line.
+  for (const job of [night1Job(37), night2Job(37), night5Job(37, {world: newWorld({seed: 37, night: 5, embers: 2})}), day3Job(37, {world}), day4Job(37, {world})]) {
+    for (let stepIndex = 0; stepIndex < job.steps.length; stepIndex++) {
+      const hud = arenaHud({stageTimeSec: 0, arena: {mode: 'world-job', phase: 'running',
+        worldJob: {definition: job, job: {...job, stepIndex, stepState: {}}}}});
+      const heading = worldJobHeading(hud);
+      assert.match(heading, /^[A-Z]/, `${job.id} step ${stepIndex} heading starts with a letter: "${heading}"`);
+      assert.match(heading, /[A-Z]$/, `${job.id} step ${stepIndex} heading ends with a letter, not a separator: "${heading}"`);
+      assert.equal(heading, job.name.toUpperCase().trim(), `${job.id} step ${stepIndex}`);
     }
   }
   const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8');
