@@ -14,3 +14,10 @@ Collection after the first rules run: an idle car caught drifting crates and cle
 under-three-minute idle contract. Options: weaken that assertion, reduce all upgrades, or require steering over
 the crate. Pick: steering (nonzero car velocity) at collection. The card explicitly asks for driving over pickups;
 no idle reward is needed. Keep the assertion and the satisfying weapon strength.
+
+Baseline balance checks: with crates, the old sweeper clears stages and the human driver wins stage 1 more often.
+Options: reduce upgrades until the old death/win limits hold, replace the old assertions, or test baseline balance
+with crates disabled and add enabled-feature checks. Pick: keep all old assertions on a go with powerUps:false,
+and test the enabled game separately (real scripted collection, wins, effects and determinism). newGo's optional
+third argument supplies this game-local switch; the actual page keeps it on inside arcade-preview. This protects
+the old guns and health balance without requiring the new reward to leave win rates unchanged.
