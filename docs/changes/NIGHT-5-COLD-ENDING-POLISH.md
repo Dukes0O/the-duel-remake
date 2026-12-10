@@ -22,3 +22,5 @@ did not exit inside 28 to 35 minutes, so it has no clean verdict here. It runs t
 **Look.** `docs/board/looks/night-5-cold-ending-polish/round-1.jpg` and `round-1-review.md`, each tile beside round 5's picture.
 
 **Owed on the laptop (does not hold the merge).** A hand drive of the arrival, the card and "A cold night".
+
+**Recut (after integration moved).** Merged current `integration/wasteland`, recut Tin Town's walking outlines (`node tools/world-outlines.mjs tin-town --write`) because this card changes the forge smoke drawing, and ran `test-walk-solids` (passes). Guards, `test-night-5`, `test-night-5-last`, `test-browser-scenarios` and `npm run build` pass again on the merged state.

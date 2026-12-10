@@ -99,7 +99,9 @@ export const FEATURE_STATES = Object.freeze({
   // FAR-REGION: the Far Side as a region through the tunnel under The Teeth (docs/board/cards/FAR-REGION.md), and the dev
   // drive there from the yard. Off in the game; with it off the Scablands and every replay are as they were.
   'far-side-open': 'dev',
-  // The stand-alone town screen (docs/WASTELAND_TOWN.md), which has ended: only the screen still reads this switch.
+  // The stand-alone town screen (docs/WASTELAND_TOWN.md) is gone (TOWN-SCREEN-REMOVE). This switch still gates the parts that
+  // had no switch of their own: the lent job vehicle (jobForRun), the outposts and Vane site walks, the town trucks' models and
+  // the town's sound cues. It goes when each of them has its own.
   'wasteland-town': 'dev',
   // TOWN-SWITCH-SPLIT: the garage's Wasteland paint finishes, bought with scrap. They had the town's switch before.
   'wasteland-paints': 'dev',
