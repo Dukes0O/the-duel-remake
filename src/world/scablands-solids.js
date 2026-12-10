@@ -541,10 +541,14 @@ export function createJobSolidGrid(baseGrid = SOLID_GRID) {
         halfX:BRAND_RULE.postRadius, halfZ:BRAND_RULE.postRadius,
         height:BRAND_RULE.postHeight + BRAND_RULE.lanternHeight / 2}));
     },
-    setCars(actors) {
-      this.cars = actors.map(actor => ({...make({id:`job-car-${actor.id}`, kind:'vehicle',
-        x:actor.position.x, z:actor.position.z, base:actor.position.y, halfX:.95, halfZ:2.2,
-        heading:actor.heading ?? 0, height:1.6, verticalClearance:true}), jobActor:actor}));
+    // Every job actor with a body (src/world/jobs/job-bodies.js): `bodies` is [{actor, body}]; a box centred `centreZ` metres along the actor's heading.
+    setCars(bodies) {
+      this.cars = bodies.map(({actor, body}) => {
+        const heading = actor.heading ?? 0, centre = body.centreZ ?? 0;
+        return {...make({id:`job-car-${actor.id}`, kind:'vehicle',
+          x:actor.position.x + Math.sin(heading) * centre, z:actor.position.z + Math.cos(heading) * centre, base:actor.position.y,
+          halfX:body.halfX, halfZ:body.halfZ, heading, height:body.height, verticalClearance:true}), jobActor:actor, ...(body.machine ? {machine:true} : {})};
+      });
     },
     setShelter(point) {
       shelterAt = point; shelterGrid = null;
