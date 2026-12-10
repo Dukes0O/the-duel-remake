@@ -2,7 +2,7 @@
 // Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
 // process command lines), so there is no process list to make up.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, existsSync, readFileSync} from 'node:fs';
+import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, request, status, sweep, takeTurn as take, withLock,
@@ -10,7 +10,9 @@ import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime,
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
 const MIN = 60000;
-const at = (hour, minute = 0) => new Date(2026, 11, 10, hour, minute, 0).getTime();   // local time on 10 December 2026
+// The tool's HH:MM is the laptop's clock, whose offset the test fixes (on 10 December 2026 Node's own zone was an hour behind Windows').
+process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
+const at = (hour, minute = 0) => Date.UTC(2026, 11, 10, hour + 7, minute);   // the laptop's clock on 10 December 2026
 let now = at(10);
 const live = new Set();
 const file = join(dir, 'schedule.json');
@@ -30,6 +32,10 @@ try {
   assert.equal(parseTime('09:00', at(10)), at(9) + 24 * 60 * MIN, 'a time already past is the next day');
   assert.equal(parseTime('09:58', at(10)), at(9, 58), 'five minutes of grace');
   assert.throws(() => parseTime('25:00', now), /not a time/);
+  assert.equal(parseTime('2026-12-11T14:30', now), at(14, 30) + 24 * 60 * MIN, 'a dated time is the laptop clock too');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-480';
+  assert.equal(parseTime('14:30', at(10)), at(14, 30) + 60 * MIN, 'the same words are an hour later in a zone an hour behind');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
 
   // An ordinary turn of 20 minutes or less is granted at once; three at a time, then a fourth waits.
   reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
@@ -209,7 +215,18 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
-  console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
+  // An unreadable schedule file is never written over as empty; a missing one is a new schedule; the copy kept at the last write rescues a damaged one.
+{
+  const damaged = join(mkdtempSync(join(tmpdir(), 'turns-damaged-')), 'schedule.json');
+  assert.deepEqual(readState(damaged).turns, [], 'a missing file is a new schedule');
+  writeFileSync(damaged, JSON.stringify({standing: 20, closed: [{n: 1, from: 1, to: 2, reason: 'x'}], turns: [], requests: [], next: 2}));
+  await withLock(async () => { const state = readState(damaged); state.next = 3; writeFileSync(damaged + '.tmp', JSON.stringify(state)); copyFileSync(damaged, damaged + '.bak'); renameSync(damaged + '.tmp', damaged); }, {file: damaged});
+  writeFileSync(damaged, '{"standing": 20, "clos');
+  assert.equal(readState(damaged).closed.length, 1, 'a half-written file is read from the copy kept at the last write');
+  rmSync(damaged + '.bak');
+  assert.throws(() => readState(damaged), /cannot be read/, 'with no usable copy the tool stops instead of starting empty');
+}
+console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
 } finally {
   rmSync(dir, {recursive: true, force: true});
 }
