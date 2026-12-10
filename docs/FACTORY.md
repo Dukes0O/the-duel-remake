@@ -305,30 +305,26 @@ chat, and at most two of them use a browser or the graphics card (rule 7,
 Kyle, 10 December 2026). The Director keeps the laptop's schedule (Kyle, 10
 December 2026): no session books the laptop for itself.
 
-**Until `tools/laptop-turn.mjs` lands (LAPTOP-TURNS),** every session,
-Claude or Codex, follows these four steps:
+**The command is `node tools/laptop-turn.mjs`** (LAPTOP-TURNS). It counts only the turns in its own file,
+`%LOCALAPPDATA%duel-laptopschedule.json`, so it works in a Codex lane too; the jobs a session starts without it are not seen.
 
-1. **Look.** Read the Holds section of `docs/playtest-inbox.md` for a hold
-   (FRAME CHECK, CLOSED for a video call, a booking) and count the jobs
-   already running. A job counts once, by its outermost process; its
-   children are never counted again:
-   `$p = Get-CimInstance Win32_Process -Filter "name='node.exe' or name='blender.exe'" | ? { $_.CommandLine -match 'run-tests|vite build|combat-balance|browser-harness|run-browser|blender|hand-drive' }; $ids = $p.ProcessId; ($p | ? { $ids -notcontains $_.ParentProcessId }).Count`
-2. **Start** only when the count is under three (under two for a browser,
-   a hand drive or Blender, counting only those), no hold is open, and the
-   job ends before the next closed window. Always `--jobs 4` or fewer.
-3. **Check again one minute later.** If the count is now over the limit, the
-   session whose job started last stops its own job and waits for the next
-   turn. Never stop another session's job. A release's own checks and the 04:00
-   night check are never the job that stops.
-4. **Anything longer or alone** (over 20 minutes, a recording, a frame
-   floor, a hand-drive sitting, a full check) is asked of the Director, who
-   books it under Holds or says no.
-
-**Once it lands,** a session runs `node tools/laptop-turn.mjs wait <who>
-<minutes>` before a heavy job and `release <who>` after. The tool grants a
-short ordinary turn on the Director's standing approval, refuses one that
-would run into a closed window, and takes every longer or alone turn as a
-request the Director approves or assigns.
+- `wait <who> <minutes> [--browser]` before a heavy job and `release <who>` after. It grants a short ordinary turn (20 minutes or
+  less, not alone; the Director sets the number) on the Director's standing approval, at once, when fewer than three turns are held
+  (fewer than two for `--browser`: a browser, a hand drive, Blender or the graphics card) and no closed window or booked time is in the
+  way. A job that would run into a closed window waits until it ends. One that is longer or alone is refused with the reason: it is a request.
+- `request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM]` files a request and prints its number. The
+  Director approves it at a time, refuses it (with a reason) or assigns a time unasked. `wait <who> --booking <n>` waits for that
+  time and takes the booking, with its own length and `--alone`.
+- `status` shows who holds what, the next closed windows and the open requests. A turn whose process is gone, or held past its minutes
+  plus 15, is freed with a note. The closed windows (Kyle's video calls, the night check, any hold) and the Director's commands
+  (`close`, `open`, `approve`, `refuse`, `assign`, `standing`) are the Director's alone: they need `--director` and are refused from a
+  lane folder (under the integration folder's `.lanes`, or on a
+  `lane/`, `codex/` or `cloud/` branch).
+- The tools that start heavy work take a turn themselves: `run-tests.mjs` (a lane tier or a few suites is an ordinary turn; a full tier
+  needs `--booking <n>`), `run-browser-scenarios.mjs` (a browser turn; `--timing-only` is alone, so it needs `--booking <n>`),
+  `hand-drive.mjs start` (a sitting: `--booking <n>`, held until `stop`) and `full-check.mjs` (the night check takes its own window and is
+  never stopped). `--no-turn` skips it for a suite run inside a job that already holds a turn. `npm run build` has no wrapper: wait for
+  it yourself. A release's own checks set `LAPTOP_TURN_EXEMPT=1`.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is
 `docs/HOW_WE_WORK.md` section 6 (rule 19).
