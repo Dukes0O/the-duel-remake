@@ -109,7 +109,9 @@ same(career, afterCinder, 'earning Cinder twice changes nothing');
   same(afterRun.story.ember.read, allJobs.story.ember.read, 'a run leaves the note as it was');
   same(JSON.stringify(allJobs), before, 'applying a run does not change the profile it was given');
   const partial = applyArrivedRun(read.profile, 'boneyard');
-  ok(!partial.ok && !partial.changed && partial.profile === read.profile, 'a run cannot arrive before job 6 is won');
+  // GAS-RUN-OFFER: whether a run may start is decided by the offer (gasRunAvailable, tools/test-gas-run-offer.mjs), not by the writer, so a
+  // save with no job marked counts an arrived run the same way (a new save reaches the run with Night 2 banked).
+  ok(partial.ok && partial.changed && emberRuns(partial.profile) === 1 && !has(emberOf(partial.profile), 'jobs'), 'an arrived run counts for a save with no job marked, and writes no job mark');
   ok(!applyArrivedRun(allJobs, 'sideways').ok, 'an unknown road is refused');
   const ahead = {...allJobs, story: {version: 2, ember: {feud: 3}}};
   ok(!applyArrivedRun(ahead, 'boneyard').ok, 'a save from a newer build is not written');
@@ -148,7 +150,7 @@ same(career, afterCinder, 'earning Cinder twice changes nothing');
   ok(!has(emberOf(arrived.profile), 'furnaceDead'), 'and writes no furnaceDead');
   // What it refuses.
   ok(!applyBattleEnding(warParty(), 'sideways').ok, 'an unknown ending is refused');
-  ok(!applyBattleEnding(allJobs, 'won').ok && !applyBattleEnding(read.profile, 'won').ok, 'no battle without War party, and none before job 6 is won');
+  ok(!applyBattleEnding(allJobs, 'won').ok && !applyBattleEnding(read.profile, 'won').ok, 'no battle without War party, with the six jobs marked or not');
   ok(!applyBattleEnding(warParty({feud: 3}), 'won').ok, 'no battle at Hunting');
   ok(!applyBattleEnding(warParty({furnaceDead: true}), 'won').ok && !applyBattleEnding(warParty({furnaceDead: true}), 'arrived').ok, 'no battle once the furnace is dead');
   const ahead = {...allJobs, story: {version: 2, ember: {feud: 4}}};
