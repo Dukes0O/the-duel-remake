@@ -11,7 +11,9 @@ export function readScreen(doc) {
     return {screen: 'pause', note: 'The pause screen is up. Its buttons take Enter and Space.'};
   const talk = doc.querySelector('.story-talk:not([hidden])');
   if (!talk || !shown(talk)) return {screen: 'game', note: 'No talk is on screen.'};
-  const speaker = text(doc.querySelector('.story-speaker')), speech = text(doc.querySelector('.story-speech'));
+  // A line that is not drawn is not on screen: the speech box keeps the last words said, and the choices follow it.
+  const drawn = element => (shown(element) ? text(element) : '');
+  const speaker = drawn(doc.querySelector('.story-speaker')), speech = drawn(doc.querySelector('.story-speech'));
   const choices = [...talk.querySelectorAll('.story-options button')].filter(shown).map(button => {
     const words = text(button), match = /^(\d+)\s*(.*)$/.exec(words);
     return {key: match ? Number(match[1]) : null, text: match ? match[2] : words};

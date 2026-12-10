@@ -32,6 +32,14 @@ const partly = page({
 });
 assert.deepEqual(readScreen(partly).choices.map(choice => choice.key), [1]);
 
+// Words the page keeps but does not draw are not read: a hidden speech box holds the last line said while the choices are up.
+const stale = readScreen(page({
+  '.story-talk:not([hidden])': [node('', {children: {'.story-options button': [node('1Hear him', {rects: 1})]}})],
+  '.story-speaker': [node('Old Smoke', {rects: 0})], '.story-speech': [node('Old Smoke' + 'A line from a talk long gone.', {rects: 0})],
+}));
+assert.equal(stale.line, '');
+assert.equal(stale.speaker, '');
+
 // A talk that is hidden (the game is paused, or none is open) is not on screen.
 assert.equal(readScreen(page({})).screen, 'game');
 assert.equal(readScreen(page({'.story-talk:not([hidden])': [node('', {rects: 0})]})).screen, 'game');
