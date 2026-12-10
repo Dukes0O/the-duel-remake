@@ -57,3 +57,9 @@ breakout. The `story-day-4` browser scenario (it times out in the cloud containe
 riders, the closing-in rule and the call). One old assertion moved: "the ships road ends 14 m or more clear of every hull" kept its
 lower bound and its upper bound went from 40 m to 90 m (the road now ends by the ships, 62 m off, not 13 m). The lane tier and the
 guards are listed below.
+
+Lane tier since the card's base with `test-day-4`, `test-night-1` and `test-day-3-screens` added: 108 suites, 106 passed. The failures:
+`test-full-check` (needs `pwsh`, missing in the cloud container) and `test-review-evidence`, which wanted a review note for each look
+sheet and passes now that they are written. `test-walk-solids` is not needed: no outline or drawing changed. The four guards (`core`,
+`test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build` pass with `integration/wasteland` at a5700a2d9
+merged in. Left to the night: `test-convoy-tanker-art`, `test-field-battle`, `test-old-smoke`, `test-opponents`.
