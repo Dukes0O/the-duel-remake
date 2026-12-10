@@ -986,7 +986,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/DAY-3-BURN-WAIT-SHOWN"
     needs: []
     locks: []
     details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
@@ -1062,7 +1063,7 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ART-DOCS-TIDY"
     needs: [CAR-RECIPE]
     locks: []
