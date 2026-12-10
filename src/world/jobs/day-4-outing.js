@@ -3,7 +3,7 @@ import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {nearestOnLine, pathLength, sampleLine, sliceLine} from '../scablands-ways.js';
 import {night2Point} from './night-2-sites.js';
-import {freshNight1Pot, NIGHT_1_BREAKOUT, stepNight1Drive} from './night-1-rule.js';
+import {freshNight1Pot, NIGHT_1_BREAKOUT, NIGHT_1_POT_RULE, stepNight1Drive} from './night-1-rule.js';
 import {haulKnockKg, haulRattle, HAUL_RULE} from './steps/haul.js';
 import {escortCarStart} from './steps/escort.js';
 import {day4RoadFriend} from './day-4-rule.js';
@@ -23,6 +23,21 @@ export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-bridge-rise': locate('tower-bridge-rise', 'The rise above the bridge', LAND.at('girder-bridge', -65, 65)),
 });
 
+// DAY-4-SHIPS: the pot's fire on the ships road. A lump lasts 100 / (cold per second x 6 lumps) = 300 s, about five minutes,
+// and the outing is kept only while both lumps are alight. On Easy the cold goes at `easyColdFactor` of that, so a steady
+// 65 km/h over the road (9.3 km, 514 s) arrives with ember left. Medium and Hard stay as built.
+export const DAY_4_SHIPS_POT = Object.freeze({easyColdFactor: .5, steadyKmh: 65});
+export const day4ShipsFireSeconds = difficulty =>
+  100 / (NIGHT_1_POT_RULE.coldPerSecond * 6 * (difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1));
+const MINUTES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const day4ShipsWhat = difficulty =>
+  `Take the pot to the ships. Its fire lasts about ${MINUTES[Math.round(day4ShipsFireSeconds(difficulty) / 60)]} minutes.`;
+// What the job sets on the drive when it starts: the line that says how long the fire lasts, and the cold's pace.
+export const day4ShipsPot = difficulty => ({what: day4ShipsWhat(difficulty),
+  coldFactor: difficulty === 'easy' ? DAY_4_SHIPS_POT.easyColdFactor : 1});
+
+// Where the road ends: Day 3's bend by the ships, 15 m clear of every hull, so that the ships stand in view.
+const shipsBend = LAND.at('ships-in-sand', -60, 70);
 const driveStage = (carStart, vehicle) => ({carStart, vehicle, positions: [], light: 'day', resetActors: true});
 const pathRows = (points, label, spacing = 92) => sampleLine(points, spacing).map((point, index) =>
   locate(label + '/' + index, label, point, index === 0 ? 24 : 36));
@@ -33,6 +48,7 @@ export function day4ShipsStep(ledger) {
   const salt = ROAD_NET.road('salt-road').points;
   const branch = nearestOnLine(salt, spur.at(-1).x, spur.at(-1).z).along;
   const points = [...ridge, ...spur, ...sliceLine(salt, branch, pathLength(salt))];
+  points[points.length - 1] = {...points.at(-1), x: shipsBend.x, z: shipsBend.z};
   const path = pathRows(points, 'Ships road', 110);
   const start = escortCarStart(path, -4, 2);
   const feud = Math.max(0, ['Watching', 'Raiding', 'Hunting', 'War party'].indexOf(ledger.feud));
@@ -54,7 +70,7 @@ export function day4ShipsStep(ledger) {
   const stage = driveStage(start, null);
   if (roadFriend) stage.positions.push(roadFriend);
   return {id: 'ships-drive', kind: 'day-4-ships', then: 'kiln-count', path, destination: path.at(-1),
-    what: 'Take the pot to the ships.', potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
+    ...day4ShipsPot('medium'), potOnCar: true, pot: {...freshNight1Pot(), lumps: 2},
     waitingActors: ambushes, chapterStage: stage, roadFriend, stopAtDestination: true};
 }
 
@@ -78,7 +94,8 @@ export function stepDay4Ships(step, state, view, dt) {
       events: [{type: 'day4Boxed', helper, state: {...next, boxedAt}}]};
   }
   if (!drive.complete) return {...drive, state: next};
-  return {...drive, state: next, goto: 'kiln-count', events: [{type: 'day4Ships', delivered: next.pot.lumps === 2}]};
+  const delivered = next.pot.lumps === 2;
+  return {...drive, state: next, goto: delivered ? 'ships-thanks' : 'kiln-count', events: [{type: 'day4Ships', delivered}]};
 }
 
 export function day4GirdersStep() {
