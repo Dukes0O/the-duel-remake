@@ -189,3 +189,17 @@ Method: each solid set was installed into a fresh open-roam world's walking grid
 - Dry Pump (14 boxes): 10 lines, all stopped. Walkers' camp lean-tos and fires: 6 lines.
 
 **What a walk cannot judge.** These were installed from their definitions, so they prove the walker meets each box, not that the box lies where the picture draws it; that stays a look. Not swept: Night 1 barricades and braziers and the mission lookout (they need the Night 1 job or a story save to exist); the Home Ground trench (a dug ditch, not a solid); the Vane depot, tank and fence (their definitions need a finished Vane build); the lighthouse and pilot boat; Tin Town's gate. Things above head height were skipped on purpose.
+
+
+## 10. WALK-SOLIDS-REST, part 2: Night 1 props, the Vane site, the lighthouse, the pilot boat, Tin Town's gate
+
+Method: a save cannot be built from memory alone for the Night 1 job or a finished Vane in a way that places these things, so each was placed from its own drawn walking cells (`src/world/*-site-walk.js`, the same data the game installs) at an open spot on the ground in a fresh memory-only open-roam world, and swept with `tools/solid-sweep-walk.mjs`. The lighthouse, the pilot boat and Tin Town's gate came from their own solid definitions. Maps: `rest2-*-sweep-map.png`.
+
+**Verdict: no walker passes through any of them.** Every line that met a solid stopped at its edge.
+
+- Night 1: braziers, the standing scrap barricade, the burnt barricade, the low scrap barricade, the bridge bank, the bridge kerb. All lines stopped.
+- Vane site: kiosk, billboard, depot (12 lines), tank (8), fence (9), tower (12). All stopped.
+- Lighthouse (8 lines) and pilot boat (16 lines): stopped.
+- Tin Town's gate: 19 of 20 lines stopped; the one that passed went through the gate opening.
+
+**What a walk cannot judge, and what is not covered.** A placement at a test spot proves the walker meets each drawn cell; it does not prove the piece stands where the Night 1 job or a finished Vane build puts it (a look, in the running job). The mission lookout has no walking cells of its own (it is a vantage, not a solid), so there was nothing to sweep. The Night 1 town door is a single flat cell and was not swept.
