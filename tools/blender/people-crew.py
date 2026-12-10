@@ -420,6 +420,7 @@ CREW['vesper'] = {
 }
 
 for name, spec in CREW.items():
+    spec['sole_rubber'] = True  # CREW-BOOT-SOLES: the crew's soles take worn rubber, not the black of the collars' insides
     if 'photos' in spec:
         continue
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]

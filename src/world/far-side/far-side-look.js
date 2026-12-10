@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import {PHOTO_FUNCTIONS} from '../scablands-ground-look.js';
 import {scrapNoise} from '../scrap-look.js';
 import {FAR_LAND, FAR_TRACK} from './far-side-land.js';
+import {RAIN_LOOK} from '../../render/rain-look.js';
 
 // Each photograph: its file, the metres one copy covers and its average colour (linear), so that the grain can be laid over
 // the code's colour without shifting it. `relief` is the scan's relief picture where it has one; mud and grass have none,
@@ -251,7 +252,59 @@ export function createFarWaterMaterial() {
  * stalks of their own. `createReeds(transforms)` gives one instanced mesh of every clump (a THREE.Matrix4 each: where it
  * stands, its turn and its size). About 70 triangles a clump.
  */
-export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x2f3b1c, tip: 0x77764a, head: 0x3a2a1b});
+export const FAR_REEDS = Object.freeze({blades: 24, heads: 3, foot: 0x2f3b1c, tip: 0x77764a, head: 0x3a2a1b,
+  // The sway: a blade bends with the square of its height over `reach`; in still air it nods by `calm` at that height, in
+  // full rain by `calm + storm`, and leans `lean` with the wind that drives the rain (RAIN_LOOK.fall.wind). Gusts run
+  // downwind across the pond, `gust.length` apart and `gust.seconds` apart, so that neighbouring clumps move together.
+  sway: Object.freeze({seconds: 2.4, calm: .05, storm: .12, lean: .16, reach: 2.2, gust: Object.freeze({length: 18, seconds: 6}),
+    wind: Object.freeze(RAIN_LOOK.fall.wind.map(v => v / Math.hypot(...RAIN_LOOK.fall.wind)))}),
+});
+/**
+ * How far the point of a reed `height` metres above its foot is moved by the sway at `seconds`, with rain falling at
+ * `rain` (0 to 1), for the clump whose foot stands at (`x`, `z`) in the Far Side's frame: `{x, z}` across the ground and
+ * `drop`, how far the point comes down as the blade bends. The reeds' shader draws the same bend (farReedBend below).
+ */
+export function reedSwayAt(x, z, height, seconds, rain) {
+  const {sway} = FAR_REEDS, [wx, wz] = sway.wind, wet = Math.max(0, Math.min(1, Number(rain) || 0)), turn = Math.PI * 2;
+  const h = Math.max(0, height), k = (h / sway.reach) ** 2, phase = x * .37 + z * .53;
+  if (k === 0) return {x: 0, z: 0, drop: 0};
+  const gust = .5 + .5 * Math.sin((x * wx + z * wz) * turn / sway.gust.length - seconds * turn / sway.gust.seconds);
+  const amount = sway.calm + sway.storm * wet;
+  const along = sway.lean * wet * (.6 + .4 * gust) + amount * (.45 + .55 * gust) * Math.sin(seconds * turn / sway.seconds + phase);
+  const across = amount * .35 * Math.sin(seconds * turn * 1.7 / sway.seconds + phase * 1.3);
+  const ox = (wx * along - wz * across) * k, oz = (wz * along + wx * across) * k;
+  return {x: ox, z: oz, drop: (ox * ox + oz * oz) / (2 * Math.max(h, .2))};
+}
+// The same bend in GLSL, for the reeds and for their shadows. `p` is the point after the clump's own placing, `foot` the
+// clump's foot, both in the Far Side's frame.
+function reedBendShader(shader, uniforms) {
+  const {sway} = FAR_REEDS, f = value => Number(value).toFixed(4), turn = f(Math.PI * 2);
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+      uniform float uFarReedTime,uFarReedRain;
+      vec3 farReedBend(vec3 p,vec3 foot){
+        float h=max(p.y-foot.y,0.0),k=h/${f(sway.reach)};k*=k;
+        vec2 w=vec2(${f(sway.wind[0])},${f(sway.wind[1])}),q=vec2(-w.y,w.x);
+        float phase=foot.x*.37+foot.z*.53;
+        float gust=.5+.5*sin(dot(foot.xz,w)*${turn}/${f(sway.gust.length)}-uFarReedTime*${turn}/${f(sway.gust.seconds)});
+        float amount=${f(sway.calm)}+${f(sway.storm)}*uFarReedRain;
+        float along=${f(sway.lean)}*uFarReedRain*(.6+.4*gust)+amount*(.45+.55*gust)*sin(uFarReedTime*${turn}/${f(sway.seconds)}+phase);
+        float across=amount*.35*sin(uFarReedTime*${turn}*1.7/${f(sway.seconds)}+phase*1.3);
+        vec2 off=(w*along+q*across)*k;
+        return vec3(p.x+off.x,p.y-dot(off,off)/(2.0*max(h,.2)),p.z+off.y);
+      }`)
+    .replace('#include <project_vertex>', `vec4 mvPosition=vec4(transformed,1.0);
+      #ifdef USE_INSTANCING
+        mvPosition=instanceMatrix*mvPosition;
+        vec3 fReedFoot=instanceMatrix[3].xyz;
+      #else
+        vec3 fReedFoot=vec3(0.0);
+      #endif
+      mvPosition.xyz=farReedBend(mvPosition.xyz,fReedFoot);
+      mvPosition=modelViewMatrix*mvPosition;
+      gl_Position=projectionMatrix*mvPosition;`);
+}
 export function reedClumpGeometry() {
   let n = 7;
   const next = () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; };
@@ -288,10 +341,22 @@ export function reedClumpGeometry() {
 }
 export function createReeds(transforms) {
   const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, metalness: 0, side: THREE.DoubleSide});
+  const uniforms = {uFarReedTime: {value: 0}, uFarReedRain: {value: 0}};
+  material.onBeforeCompile = shader => reedBendShader(shader, uniforms);
+  material.customProgramCacheKey = () => 'far-side-reeds-1';
+  const depth = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide});
+  depth.onBeforeCompile = shader => reedBendShader(shader, uniforms);
+  depth.customProgramCacheKey = () => 'far-side-reeds-depth-1';
   const mesh = new THREE.InstancedMesh(reedClumpGeometry(), material, transforms.length);
   transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
   mesh.instanceMatrix.needsUpdate = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'Top Pond reeds';
+  mesh.customDepthMaterial = depth;
+  // The contact shading draws its own depth without the bend, so it leaves the swaying reeds out (src/ambient-shading.js).
+  mesh.userData.excludeAmbientOcclusion = true;
   mesh.computeBoundingSphere();
+  if (mesh.boundingSphere) mesh.boundingSphere.radius += .6; // the tips sway out of the still clumps' sphere
+  mesh.userData.farReeds = {uniforms, animate: seconds => { uniforms.uFarReedTime.value = Number(seconds) || 0; },
+    rain: level => { uniforms.uFarReedRain.value = Math.max(0, Math.min(1, Number(level) || 0)); return uniforms.uFarReedRain.value; }};
   return mesh;
 }
 
