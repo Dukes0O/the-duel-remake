@@ -986,6 +986,42 @@ tasks:
     locks: []
     details: "docs/board/cards/HAND-DRIVE-WALK-ROUTE.md"
 
+  - id: DAY-4-POT-FAIR
+    title: "Day 4's ships outing deliverable on Medium: a careful drive keeps both lumps alight, a wild one loses one"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-POT-FAIR.md"
+
+  - id: DAY-4-ROAD-AND-RINGS
+    title: "Day 4's ground: the unsigned bend eased or signed, a clear lane to the forge ring, the loading ring clear of the wreck"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-ROAD-AND-RINGS.md"
+
+  - id: DAY-4-LIGHT-AND-STEP
+    title: "Day 4: the rule scene lit for the same evening as the raid, and no step number on any story heading"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [story-day-4]
+    details: "docs/board/cards/DAY-4-LIGHT-AND-STEP.md"
+
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
     owner: "claude-cloud"

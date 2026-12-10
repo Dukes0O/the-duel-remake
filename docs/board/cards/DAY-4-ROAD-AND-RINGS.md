@@ -1,0 +1,19 @@
+# DAY-4-ROAD-AND-RINGS
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+Written by the director on 9 December 2026 from FIRST-CUT-PLAY round 5.
+
+Three places where Day 4's ground fights the player:
+
+1. **An unsigned bend.** A 90-degree bend near x 1250, z -2050 throws a fast car into rough ground. Ease it into a
+   curve a car at 150 km/h can hold, or sign it ahead (a marker and a radio word), or both.
+2. **The forge approach.** The loaded flatbed wedges against shacks 36 m short of the forge ring, and 15 minutes of
+   hand driving did not get it in. Clear a lane at least one and a half flatbed widths wide from the road to the ring,
+   by moving shacks or moving the ring.
+3. **The loading ring.** At the Boneyard, the loading ring leaves the truck's nose against a plane wreck, pinned until
+   the player finds reverse. Turn the ring, or move the wreck, so the truck leaves forwards.
+
+Keep the walking outlines current: recut them for any place whose drawn shapes move, and run test-walk-solids. Done
+when the change note shows a scripted drive of each place that goes through without stopping, and the story-day-4
+scenes, test-walk-solids, the four guards and the build pass. The laptop drives them afterwards.
