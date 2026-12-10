@@ -133,7 +133,12 @@ export function townRaidHud(step, state, player) {
   const closing = state.phase === 'closing';
   const total = closing ? state.result.lampsStillLit.length : step.places.filter(lamp => lamps[lamp.id]).length;
   const stock = closing ? state.result.embersAfterBank : state.embers ?? step.embers;
-  const count = `${stock} ${stock === 1 ? 'ember' : 'embers'} in the store · ${total} of ${step.places.length} lamps lit`;
+  // NIGHT-5-LAST-NIGHT-MENDS: once the raiders are coming, the card says how many are still to be beaten or turned out. A man who is down
+  // or on his way out of the gate is not left; one who has not yet come in is.
+  const comers = !state.phase || state.phase === 'dusk' || state.phase === 'offer' || closing ? null
+    : step.count - Object.values(state.roster ?? {}).filter(man => !['in', 'carrying'].includes(man.phase)).length;
+  const left = comers === null ? '' : ` · ${comers} Ash ${comers === 1 ? 'Man' : 'Men'} left`;
+  const count = `${stock} ${stock === 1 ? 'ember' : 'embers'} in the store · ${total} of ${step.places.length} lamps lit${left}`;
   if (!state.phase || state.phase === 'dusk') {
     const lamp = step.places.find(place => footFightGap(player, place.position) <= BRAND_RULE.lampRadius);
     const byHearth = footFightGap(player, step.hearth.position) <= 4;
