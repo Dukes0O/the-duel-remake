@@ -4,22 +4,22 @@
 // Every position below is a place of the land (src/world/scablands-names.js) plus an offset in metres, or a share of the way
 // between two places plus an offset. `buildEverburn(land)` builds the jobs for any land, and the game's jobs are built from the
 // real one, so moving a place in the table moves every job that stands by it (tools/test-scablands-size.mjs).
-import {furnaceMarks} from './furnace-sightings.js';
-import {escortCarStart} from './steps/escort.js';
-import {GAS_LOAD_RULE, GAS_LOAD_LINES, GAS_RAID_LINES, GAS_FLASH_LINE, GAS_DRY_LINE} from './gas-load-rule.js';
-import {EMBER_RULE, SALT_RIDERS, bedMistFor} from './ember-rule.js';
-import {riverFor} from '../scablands-regions.js';
-import {bessRest} from '../boneyard-wrecks.js';
-import {HOT_DELIVERY_WAYS, routeFor, sliceLine} from '../scablands-ways.js';
-import {LAND} from '../scablands-names.js';
-import {tinTownGateFor} from '../tin-town-gate.js';
-import {ROAD_NET, roadNet, roadPointFrom} from '../scablands-road.js';
-import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../scablands-ground.js';
-import {FIRST_NIGHT_PLACES, firstNightPlaces} from '../../story/chapter-places.js';
-import {brandSites} from './brand-sites.js';
-import {BRAND_LINES} from './brand-rule.js';
-import {BELLOWS_RULE, BELLOWS_LINES, bellowsFootStart, bellowsWreckRoute} from './bellows-rule.js';
-import {boneyardWrecks} from '../boneyard-wrecks.js';
+import {furnaceMarks} from '../../src/world/jobs/furnace-sightings.js';
+import {escortCarStart} from '../../src/world/jobs/steps/escort.js';
+import {GAS_LOAD_RULE, GAS_LOAD_LINES, GAS_RAID_LINES, GAS_FLASH_LINE, GAS_DRY_LINE} from '../../src/world/jobs/gas-load-rule.js';
+import {EMBER_RULE, SALT_RIDERS, bedMistFor} from '../../src/world/jobs/ember-rule.js';
+import {riverFor} from '../../src/world/scablands-regions.js';
+import {bessRest} from '../../src/world/boneyard-wrecks.js';
+import {HOT_DELIVERY_WAYS, routeFor, sliceLine} from '../../src/world/scablands-ways.js';
+import {LAND} from '../../src/world/scablands-names.js';
+import {tinTownGateFor} from '../../src/world/tin-town-gate.js';
+import {ROAD_NET, roadNet, roadPointFrom} from '../../src/world/scablands-road.js';
+import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../../src/world/scablands-ground.js';
+import {FIRST_NIGHT_PLACES, firstNightPlaces} from '../../src/story/chapter-places.js';
+import {brandSites} from '../../src/world/jobs/brand-sites.js';
+import {BRAND_LINES} from '../../src/world/jobs/brand-rule.js';
+import {BELLOWS_RULE, BELLOWS_LINES, bellowsFootStart, bellowsWreckRoute} from '../../src/world/jobs/bellows-rule.js';
+import {boneyardWrecks} from '../../src/world/boneyard-wrecks.js';
 
 const path = (...places) => Object.freeze(places);
 const step = (kind, fields) => Object.freeze({kind, ...fields});

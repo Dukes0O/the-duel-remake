@@ -540,7 +540,7 @@ function chooseInOpen(app, id, effects) {
 
 // A normal trigger feeds the existing RPG, explosion and world tick. Cover stays solid.
 for (const covered of [false, true]) {
-  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn'].includes(id)};
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'scablands-runs'].includes(id)};
   const app = appAtYard(newFixture, flags), duel = app.duel;
   const point = (x, z) => ({x, y: scablandsSurfaceHeightAt(x, z), z});
   const start = point(sites.hearthApproach.position.x + 120, sites.hearthApproach.position.z);
@@ -575,7 +575,7 @@ for (const covered of [false, true]) {
 
 // A warning speaks from the right source, and the two later consequences leave explicit events.
 for (const auntieNear of [true, false]) {
-  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn'].includes(id)};
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'scablands-runs'].includes(id)};
   const app = appAtYard(newFixture, flags), duel = app.duel;
   const x = sites.hearthApproach.position.x, z = sites.gate.z + 155;
   const start = {x, y: scablandsSurfaceHeightAt(x, z), z};
@@ -702,7 +702,7 @@ for (const [jobId, start] of [
   ['gas-run-long', app => app.gasRun('long')],
 ]) {
   const flags = {enabled: id => on.enabled(id) ||
-    ['people-harm', 'save-points', 'story-everburn', 'scablands-runs'].includes(id)};
+    ['people-harm', 'save-points', 'scablands-runs'].includes(id)};
   const fixture = loadFixture('27-story-save-point.json');
   fixture[PLAYERS_KEY].players[0].profile.story.ember = {read: true, jobs: [...EMBER_JOBS]};
   const app = appAtYard(fixture, flags);
@@ -764,13 +764,11 @@ for (const [jobId, start] of [
 for (const [jobId, points, start] of [
   ['story-night-2', false, app => app.startNight2()],
   ['gas-run-long', false, app => app.gasRun('long')],
-  ['everburn-get-out-and-walk', false, app => app.everburnStep('get-out-and-walk')],
   ['open-roam', false, app => app.startOpenRoam()],
   ['town-drive', true, app => app.startTownDrive(createTown(67, 'Failure fixture'))],
-  ['everburn-get-out-and-walk', true, app => app.everburnStep('get-out-and-walk')],
 ]) {
   const flags = {enabled: id => on.enabled(id) || id === 'save-points' && points ||
-    ['people-harm', 'story-everburn', 'scablands-runs', 'wasteland-town'].includes(id)};
+    ['people-harm', 'scablands-runs', 'wasteland-town'].includes(id)};
   const fixture = loadFixture('27-story-save-point.json');
   fixture[PLAYERS_KEY].players[0].profile.story.ember = {read: true, jobs: jobId === 'gas-run-long' ? [...EMBER_JOBS] : [EMBER_JOBS[0]]};
   const app = appAtYard(fixture, flags);
@@ -799,7 +797,7 @@ for (const [jobId, points, start] of [
 
 // One memory-only career follows the exile from the ordinary impact event through real hauling.
 {
-  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'story-everburn', 'scablands-runs'].includes(id)};
+  const flags = {enabled: id => on.enabled(id) || ['people-harm', 'scablands-runs'].includes(id)};
   const app = appAtYard(loadFixture('27-story-save-point.json'), flags);
   const before = localStorage.getItem(PLAYERS_KEY);
   assert.equal(savedOpenRecord(app.profile).tinTownExile, undefined);

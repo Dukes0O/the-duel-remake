@@ -1608,6 +1608,15 @@ export function createStoryPeopleView(loadAsset) {
     }));
   };
   return {group,
+    // A palm's world position (the middle of the drawn hand), for what the owner of this view lets a person hold
+    // (PEOPLE-MOTION-HOME-SHEET); null while that person is not drawn.
+    palm(id, side, out) {
+      const figure = figures.get(id);
+      if (!figure?.root.visible) return null;
+      figure.palmSockets ??= {};
+      const socket = figure.palmSockets[side] ??= handSocket(figure, side);
+      return socket ? socket.getWorldPosition(out) : null;
+    },
     update(worldJob, viewer, clock, drawnShift, gazeTarget = null) {
       if (disposed) return;
       const people = worldJob?.storyPeople ?? EMPTY;

@@ -37,7 +37,7 @@ choose which one to read; they do not override the spec or current board.
 | The arcade in Tin Town | [Arcade](ARCADE.md): the contract between a cabinet and its games, how to add a game, the checks every game passes, and Kyle's list of games to make |
 | Courses and driving | [Course expansion](COURSE_EXPANSION.md), [course access](COURSE_ACCESS.md), [route landforms](ROUTE_LANDFORMS.md), [shortcut pace](SHORTCUT_PACE_AUDIT.md), [physics](PHYSICS_EXPANSION.md), [freestyle](FREESTYLE_EXPANSION.md), [stunt trial](STUNT_TRIAL.md) |
 | Arena and warlords | [Scrapdome](SCRAPDOME.md): play design, architecture and the handoff cards |
-| The Wasteland world | [Wasteland world](WASTELAND_WORLD.md): the Scablands, job kinds, the Bowl, and their cards (its Everburn story is retired) |
+| The Wasteland world | [Wasteland world](WASTELAND_WORLD.md): the Scablands, job kinds, the Bowl, and their cards |
 | When a boss comes out | [Feuds and runs](FEUDS_AND_RUNS.md): agreed 11 November 2026: feuds between communities, recurring escort runs, field battles and Scrapdome challenges |
 - `docs/HOME_GROUND.md`: the player's own ground in the Scablands, built by hand, with hens, raids and a real clock (Kyle settled it on 27 November 2026; it replaces the town screen).
 - `docs/story/strands-set-aside.md`: five older strands (Ships in the Sand, the Sea Works, There Is No 2:15, the Notice Board, the Polite Letter) and the town screen's own jobs, one paragraph each, set aside on 8 December 2026 for a later choice story.

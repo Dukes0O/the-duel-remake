@@ -31,7 +31,6 @@ import {chapterById, chapterForJob, chapterState} from './story/chapters.js';
 import {OPEN_ROAM_ID} from './world/open/roam-job.js';
 import {cacheControlWords, promptControlOptions} from './controls-help.js';
 import {arenaYardPanel} from './screen-arena.js';
-import {EMBER_JOBS} from './story/ember-save.js';
 import {finishArenaEvent} from './arena/arena-event.js';
 import {crewPanel} from './crew-ui.js';
 import {CREW,crewMember} from './crew.js';
@@ -415,14 +414,6 @@ root.addEventListener('click',e => {
     if(out?.setup==='race'){refreshRaceSetup();return;}
     lastScreen=null;renderState(app.duel.state);return;
   }
-  if(button.dataset.emberRun){const ok=app.gasRun?.(button.dataset.emberRun);if(ok){lastScreen=null;renderState(app.duel.state);}return;}
-  if(button.dataset.emberStep){const ok=app.everburnStep?.(button.dataset.emberStep);if(ok){lastScreen=null;renderState(app.duel.state);}return;}
-  if(button.dataset.emberSideJob){const ok=app.everburnSideJob?.(button.dataset.emberSideJob);if(ok){lastScreen=null;renderState(app.duel.state);}return;}
-  if(button.dataset.action==='ember-next-job'){
-    const job=app.duel.state.arena?.worldJob?.definition,index=job?.number;
-    const id=EMBER_JOBS[index];
-    if(id&&app.everburnStep?.(id)){lastScreen=null;renderState(app.duel.state);}return;
-  }
   if (button.dataset.arenaVenue) {
     if (!(arenaMode === 'ambush-alley' && button.dataset.arenaVenue === 'pit' &&
       app.ambushAlleyAvailable?.()) && !app.arenaVenueAvailable(button.dataset.arenaVenue)) return;
@@ -802,10 +793,10 @@ function renderState(s) {
     // otherwise the dawn stays in view with one line of what people remember and a Continue. The journal opens from the pause card.
     const dawn = !night2Result?.night2Replay && !!night2Result?.night2Page;
     const night2Modal = night2Result?.night2Replay ? ledgerReplayMarkup(night2Result.night2Replay, escapeHTML)
-      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, retry: night2Result.retryNightSave, ...(chapter?.resultCards?.showDawnPage ? {page: night2Result.night2Page} : {})}, escapeHTML)
+      : dawn ? night2DawnMarkup({remembered: night2Result.night2Remembered, issue: night2Result.night2SaveIssue, retry: night2Result.retryNightSave, night: chapter?.night, ...(chapter?.resultCards?.showDawnPage ? {page: night2Result.night2Page} : {})}, escapeHTML)
       : journalOpen ? night2JournalMarkup(app.chapterPage(storyJob, {inNight: true}), escapeHTML) : null;
     ui.stage.classList.toggle('story-dawn-active', dawn);
-    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,promptOptions,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),ember:app.storyProps?.('ember'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
+    const modal=practice ? controlCourseModal(practiceScreen) : heliPanelOpen ? '' : openRoamReturn ? openRoamReturnScreen(openRoamReturn, escapeHTML) : bowlScreens.modal(s,{yardActive})??(yardActive?yardHomeScreen({profile:profile(),playerName:app.player.name,escapeHTML,panel:yardPanel,promptOptions,featureFlags:app.duel.featureFlags,water:app.storyProps?.('water'),armoryMarkup:yardPanel==='armory'?armoryScreen.yardContent():'',message:garageMessage,warlordsAvailable:app.warlordsAvailable?.()===true,arenaMarkup:app.arenaAvailable?.()?arenaYardPanel({venueId:arenaVenue,mode:arenaMode,opponents:arenaOpponents,difficulty:app.cpuDifficulty,profile:profile(),featureFlags:app.duel.featureFlags,promptOptions}):''}):menu&&armoryOpen?armoryScreen():menu&&coursesOpen?courseScreen(profile(),choices.startStage,courseMessage):menu&&playersOpen?playerScreen():menu&&leaderboardOpen?leaderboardScreen():menu && garageOpen ? garageScreen() : menu||showImpact?'':night2Modal ?? modalScreen(s));
     modalLayer.innerHTML = modal;
     if (menuNavigation && journalOpen)
       modalLayer.querySelector('.story-journal .yard-home-content')?.setAttribute('tabindex', '0');

@@ -4,6 +4,8 @@ import {join} from 'node:path';
 import {westScarpTrial} from '../../src/world/scablands-tunnel-trial.js';
 import {scablandsActorHeightAt, scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {RIVER_LAND} from '../../src/world/scablands-regions.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 // The page uses the game bundle and a memory-only profile supplied by the harness.
 export async function run(context) {
@@ -36,7 +38,7 @@ export async function run(context) {
   };
   try {
     await context.command('Emulation.setDeviceMetricsOverride', {width:1280,height:720,deviceScaleFactor:1,mobile:false});
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,the-dig&harness=tunnel-trial');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,the-dig&harness=tunnel-trial');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await context.evaluate(`(() => {
       if(!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window,'localStorage')?.value) throw Error('Memory-only fixture required');
@@ -46,11 +48,7 @@ export async function run(context) {
     })()`);
     await click('#wasteland-visit');
     await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 90000);
-    await click('[data-action="yard-cards"]');
-    await context.waitFor('document.querySelector(".ember-wall")', 'Story Wall', 30000);
-    await click('[data-ember-step="read"]');
-    await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'note read');
-    await click('[data-ember-step="hot-delivery"]');
+    await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
     await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Scablands drive', 120000);
     await context.waitFor(`(() => {let root;window.__render.scene.traverse(n=>{if(n.name==='The Scablands')root=n;});return root?.userData.assetStatus==='ready';})()`, 'Scablands art', 120000);
     await context.evaluate(`(() => {const style=document.createElement('style');style.textContent='body *{visibility:hidden !important} canvas{visibility:visible !important} canvas.world-hud-minimap,.world-hud-minimap canvas{visibility:hidden !important}';document.head.appendChild(style);document.querySelectorAll('details').forEach(el=>el.remove());})()`);

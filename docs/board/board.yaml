@@ -401,33 +401,10 @@ tasks:
     lane: "SIM"
     size: "L"
     status: "backlog"
-    needs: [BOWL-FIREWORKS, BOWL-SHOW-3-LOOK]
+    needs: []
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-SHOW-3.md"
-
-  - id: BOWL-FIREWORKS
-    title: "Show Night's insane mode: fireworks over the Bowl after a won night"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "backlog"
-    needs: []
-    locks: [bowl-night]
-    flag: "bowl-insane"
-    details: "docs/board/cards/BOWL-FIREWORKS.md"
-
-  - id: BOWL-SHOW-3-LOOK
-    title: "Bowl: the crowd ramp, towed things in the crowd, the missile and its sight drawn, and every round 3 cue listened to"
-    owner: "claude-cloud"
-    lane: "ART"
-    size: "M"
-    status: "backlog"
-    needs: []
-    locks: []
-    flag: "titan-bowl"
-    details: "docs/board/cards/BOWL-SHOW-3-LOOK.md"
 
   - id: BOWL-TOUR
     title: "Bowl: nights 6 to 8, the tour (after the first release)"
@@ -961,20 +938,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-CARRY-VALVE-LAMP.md"
 
-  # Found on PEOPLE-MOTION-CREW's sheet, 8 December 2026: the run shows each boot's sole, drawn black.
-  - id: CREW-BOOT-SOLES
-    title: "The crew's boot soles in worn dark rubber, not black, now that the run shows them on every step"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/CREW-BOOT-SOLES"
-    needs: []
-    locks: ["crew-rig"]
-    details: "docs/board/cards/CREW-BOOT-SOLES.md"
-
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
@@ -994,23 +957,9 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: ["CREW-BOOT-SOLES"]
+    needs: []
     locks: ["crew-rig"]
     details: "docs/board/cards/ASH-BOOT-SOLES.md"
-
-  # Left by PEOPLE-MOTION-STORY, 8 December 2026.
-  - id: PEOPLE-MOTION-HOME-SHEET
-    title: "Home Ground's builders hold the tin sheet and the hammer in their palms, not at the wrists"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line People's motion, on branch lane/PEOPLE-MOTION-HOME-SHEET"
-    needs: []
-    locks: []
-    details: "docs/board/cards/PEOPLE-MOTION-HOME-SHEET.md"
 
   # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
   # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
@@ -1167,19 +1116,6 @@ tasks:
     flag: "story-day-4"
     details: "docs/board/cards/DAY-4-JOB-START-STALL.md"
 
-  - id: SHOW-NIGHT-EGG-LOCK
-    title: "Show Night opens once the player has found the Wasteland's easter egg; a player who has played it keeps it"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Town parts, on branch lane/SHOW-NIGHT-EGG-LOCK"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SHOW-NIGHT-EGG-LOCK.md"
-
   # The Show Night challenge's five build cards, from SHOW-NIGHT-CHALLENGE (its card, section 10). Each card's checks
   # are on its own page: the four guards, tools/test-bowl-challenge.mjs or tools/test-open-challenge.mjs, the older
   # suites that name what it changes, and npm run build. BOUT and WAGON pay or save, so each gets one review.
@@ -1190,7 +1126,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [SHOW-NIGHT-EGG-LOCK]
+    needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-BOUT.md"
@@ -1355,7 +1291,8 @@ tasks:
     model: "sonnet"
     lane: "TOOLS"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/FACTORY-STATUS-FEED"
     needs: []
     locks: []
     details: "docs/board/cards/FACTORY-STATUS-FEED.md"
@@ -1504,19 +1441,29 @@ tasks:
     flag: "story-night-5"
     details: "docs/board/cards/NIGHT-5-ROADS.md"
 
-  - id: NIGHT-5-SCREENS
-    title: "Night 5's screens: the EMBERS tile on the logo, the caption over the mirror, a car pill 2.7 km away, ending names over the picture"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-SCREENS"
+  - id: BOWL-SHOW-3-FINISH
+    title: "Show Night's insane mode, last faults: a readable billboard in the burst's light, larger green bursts, broken smoke, the frame time with eight trucks"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [bowl-night]
+    flag: "bowl-insane"
+    details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
+
+  - id: NIGHT-5-ENDING-PAGES
+    title: "Night 5's ending pages: the ending's name as the title, and the paper panel off the middle of the picture"
+    owner: "claude"
     lane: "UI"
     size: "S"
+    status: "ready"
     needs: []
     locks: [story-night-5]
     flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-SCREENS.md"
+    details: "docs/board/cards/NIGHT-5-ENDING-PAGES.md"
 
   - id: NIGHT-5-BUGGY-LOOK
     title: "Night 5's raider buggies (ash-vehicles on): seat a driver and let the wheels follow the ground"

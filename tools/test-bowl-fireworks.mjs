@@ -47,11 +47,11 @@ ok(fireworksSeconds() > FIREWORKS.before + 4, 'and go on well after the results 
   ok(least >= 2, `at least two shells in the air the whole time (${least})`);
 }
 {
-  // A star is white-hot at its burst, its own colour a little later, and a dim red at its end.
+  // A star is white-hot at its burst, its own colour soon after, and a deep shade of that colour at its end.
   const [r0, g0, b0] = starColour([0, 1, 0], 0), [r1, g1, b1] = starColour([0, 1, 0], .16), [r2, g2, b2] = starColour([0, 1, 0], 1);
   ok(r0 > .9 && g0 > .9 && b0 > .7, 'white-hot at the burst');
   equal([r1, g1, b1], [0, 1, 0], 'its own colour soon after');
-  ok(r2 > g2 && g2 > b2 && r2 < .7, 'a dim red at the end');
+  ok(g2 > 0 && g2 < .5 && r2 === 0 && b2 === 0, 'a deep shade of its own colour at the end, not white');
 }
 
 const view = createBowlFireworksView(), camera = new THREE.PerspectiveCamera(55, 1.6, .1, 1000);

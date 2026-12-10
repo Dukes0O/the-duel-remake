@@ -55,9 +55,12 @@ function options(scene, state, facts) {
   const known = new Set([...facts, ...state.asked]);
   const available = option => (option.needs ?? []).every(key => known.has(key));
   const questions = (scene.questions ?? []).filter(q => available(q));
-  return [...questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
-    ? {...option, disabled: 'You have already asked this.'} : option})),
-    ...(scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}))];
+  const asks = questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
+    ? {...option, disabled: 'You have already asked this.'} : option}));
+  const says = (scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}));
+  // NIGHT-5-SCREENS: a scene that sets `actionsFirst` lists what the player can do before the questions they can ask (the view
+  // groups them under "Choose what to do" and then "Ask"). Every other scene keeps its questions first.
+  return scene.actionsFirst ? [...says, ...asks] : [...asks, ...says];
 }
 
 // The scene writer assigns choice.plain from the ledger's plainStockChange. Rebuild the

@@ -3,7 +3,8 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {TIN_TOWN_GATE} from '../../src/world/tin-town-gate.js';
 import {BRAND_RULE} from '../../src/world/jobs/brand-rule.js';
-import {pageSource as job2} from './everburn-job2.mjs';
+import {pageSource as job2} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const {x, z, through} = TIN_TOWN_GATE;
 const gate = {x, z, through};
@@ -124,12 +125,12 @@ export function gatePageSource(action, metres) {
 
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism&harness=tin-town-gate-road');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism&harness=tin-town-gate-road');
   await context.waitFor(job2('ready'), 'memory-only menu', 60000);
   await context.evaluate(job2('prepare'));
   await context.waitFor(job2('yard'), 'yard', 60000);
-  await context.evaluate(job2('start'));
-  await context.waitFor(job2('loaded'), 'Light the Town and its art', 120000);
+  await context.evaluate(job2('start', EVERBURN_JOBS[1]));
+  await context.waitFor(job2('loaded', 'everburn-get-out-and-walk'), 'Light the Town and its art', 120000);
   await context.evaluate(gatePageSource('prepareView'));
   const views = [];
   for (const metres of [24, 5, 48]) {

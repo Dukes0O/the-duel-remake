@@ -69,7 +69,7 @@ const pastTunnel = script(() => {
 
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-day-3,scablands-runs,story-everburn&harness=story-day-3-mesa');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-day-3,scablands-runs&harness=story-day-3-mesa');
   await context.waitFor(story('ready'), 'memory-only Mesa chapter controls', 90000);
   await context.evaluate(script(prepare));
   await context.evaluate("document.querySelector('.qa-temporary-saves')?.removeAttribute('open')");
