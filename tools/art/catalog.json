@@ -4000,6 +4000,36 @@
           "sha256": "4b38542fa815817675dbe240dcd353feb3fa75557e76e76af98f46c13d4dc8bb"
         }
       ]
+    },
+    {
+      "id": "bo-later-nights",
+      "character": "Bo",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/later-nights/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/later-nights/bo-front.jpg",
+          "sha256": "201609c867ff24e368a47ca96d6c36bcc1320e68a47795a5dc70d19a693cda82"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-left.jpg",
+          "sha256": "e4c018f4e01235580a533b4aa671f5afd9db6b737355c412b882082ff79e37b8"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-rear.jpg",
+          "sha256": "ebc37304960d70089965cd4d0ef174306c6d5b1c2efb0187bc48939f27a6aa0b"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-head-front.jpg",
+          "sha256": "aeca373f2f175cc7af45d8cdd0fd60b48eec9cae2d80b13e9903c5911a96f907"
+        },
+        {
+          "path": "tools/blender/references/later-nights/bo-head-left.jpg",
+          "sha256": "bd36c9b8a89e550d220391ef88829e45ff3394eeadc56848eed35e97c04e23e4"
+        }
+      ]
     }
   ]
 }

@@ -13,3 +13,9 @@ Use the Night 2 portrait canvas, 1,024 by 1,536. Flatten the blue field to RGB (
 Ten, 1.35 m, about 6.1 heads tall. Prompt: short brown hair grey with ash, brown eyes, ordinary child's face, ash to the eyebrows; a cut-down charcoal wool man's jacket with rolled cuffs and frayed hem, tan shirt, dark patched trousers and worn brown lace-up boots. No headgear or held object.
 
 One set: five generation calls, first take of each. Compared all five before keeping: face and profile, ash-covered hair, lapels, cuffs, jacket length, trouser material and boots agree. The profile opens both sleeve silhouettes. The rear adds a trouser repair behind the knee; front and rear repairs are separate surfaces. Body views share the measured height and baseline. Clinker's boy is committed alone before the other people begin.
+
+## Bo
+
+Nine, 1.31 m. Prompt: straight dark hair beneath a worn brown rib-knit hat, chapped cheeks, faded olive coat buttoned wrong with an uneven hem, dark patched trousers and scuffed lace-up boots. Two empty knitted mittens hang on strings from the sleeves; bare hands remain open. Head studies look away from the camera; body studies look straight ahead.
+
+One set: five calls, first take of each. Compared all five: same face, hat, fringe, frayed collar corner, uneven coat, sleeve repairs, mittens and boots. The left view keeps both sleeves and mittens clear. The head-front gaze is visibly sideways, and the head-left gaze stays off camera. The three body heights and soles are registered together.
