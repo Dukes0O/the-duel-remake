@@ -1,6 +1,8 @@
 # RATCHET-WALKS-BODY
 
-Status: ready to merge
+Status: ready to merge. The look sheet could not be sent to the look judge: a message from this cloud session to the
+laptop session "Look judge Argus: score every look sheet" was refused (`elevated_session_untrusted_device`), so the
+integrator passes `docs/board/looks/ratchet-walks-body/round-1.jpg` on.
 
 Line Ground and walks, built in the cloud by Claude on `cloud/RATCHET-WALKS-BODY` (from `integration/wasteland` at
 0cf6f9481). Behind `under-the-wall` (`dev`). No save, pay or money code is touched.
@@ -10,24 +12,24 @@ Line Ground and walks, built in the cloud by Claude on `cloud/RATCHET-WALKS-BODY
 Ratchet's forty people now get out of the places that held them on the game's walking outlines. On the outlines,
 `test-open-routines` counts arrivals within 120 s: before this card 33, 40, 38, 40 and 35 at dark to dawn, dawn to day,
 day to dusk, dusk to dark and dusk to day; now 38, 40, 39, 40 and 39. The box-solid Ratchet counts are where they were
-(38, 40, 40, 40, 39) and Tin Town's rose from 15 to 16 on day to dusk. No count was loosened; five baselines were raised,
-each with its reason in the check's comment.
+(38, 40, 40, 40, 39) and Tin Town's rose from 15 to 16 on day to dusk. No count was loosened; five baselines were
+raised, each with its reason in the check's comment.
 
 The card's design question is answered in writing on the card ("Claude answers the design question"). The step stays a
 square of the walker's own radius, shared with the player and every walker. The causes the card listed were four
 different things, and the fixes are small:
 
-- `src/world/jobs/brand-sites.js`: a town walker's route search that finds no route is run again on a cell half the size,
-  twice (2 m, 1 m, 0.5 m). This is how a walker in the Flat Tyre's first row of seats (a band 1.8 m deep, with no 2 m
-  grid point in it) finds a way out. Ash's search has no limits and keeps its one cell and its pinned route. The search
-  also takes the walker's radius; `src/world/open/routine-rule.js` passes the larger of his own and 0.4 m, so a wider
-  walker plans for the body that steps (worker 4 at the tyre shop's corner) and a narrower one keeps today's routes.
-  `alleyFinerGrids` is in `src/world/jobs/brand-rule.js`.
-- `src/world/open/routine-rule.js`, `followRoutine`: a turn counts as reached 0.5 m short of it, and the next leg can clip
-  a bench's end from there, so every step was refused and Spanner stood still. A step that goes nowhere now goes on to the
-  turn he has just passed (or, on a new route, to the place its search began, since the search takes steps and he walks
-  on meanwhile) and takes the leg again from there. A step that a corner pushes out a hair too far to be taken slides
-  along one axis, as along a wall.
+- `src/world/jobs/brand-sites.js`: a town walker's route search that finds no route is run again on a cell half the
+  size, twice (2 m, 1 m, 0.5 m). This is how a walker in the Flat Tyre's first row of seats (a band 1.8 m deep, with no
+  2 m grid point in it) finds a way out. Ash's search has no limits and keeps its one cell and its pinned route. The
+  search also takes the walker's radius; `src/world/open/routine-rule.js` passes the larger of his own and 0.4 m, so a
+  wider walker plans for the body that steps (worker 4 at the tyre shop's corner) and a narrower one keeps today's
+  routes. `alleyFinerGrids` is in `src/world/jobs/brand-rule.js`.
+- `src/world/open/routine-rule.js`, `followRoutine`: a turn counts as reached 0.5 m short of it, and the next leg can
+  clip a bench's end from there, so every step was refused and Spanner stood still. A step that goes nowhere now goes on
+  to the turn he has just passed (or, on a new route, to the place its search began, since the search takes steps and he
+  walks on meanwhile) and takes the leg again from there. A step that a corner pushes out a hair too far to be taken
+  slides along one axis, as along a wall.
 - `tools/test-open-routines.mjs`: the new counts and their comment, a synthetic L of two 1.2 m lanes whose strip has a
   grid point only at 0.5 m (the 2 m search finds nothing, the finer finds a clear route to the goal), and a check that a
   blocked leg takes a walker back to the turn he has just passed and not otherwise.
@@ -35,17 +37,17 @@ different things, and the fixes are small:
 
 ## Who is still short, and why (the card's Done)
 
-- *Sump*, dark to dawn and dusk to day: his way to his shack is about 220 m (188 m walked in 120 s, 33 m still to go) and
-  his pace is 1.6 m/s, so 120 s cannot cover it, on the box solids as well. He is walking, not stopped.
-- *The lamp guard*, dark to dawn: he walked 150 m of the 192 m his pace allows. His first search from the buggy line runs
-  out of its 2,400 samples on each of the three cells and is tried again five seconds later. Starting a search while a man
-  only crawls along a wall brought him 30 m on but stopped three people on the box solids at dusk (chain, back guard,
-  relief guard), so it was not kept. He would arrive at about 130 s.
+- *Sump*, dark to dawn and dusk to day: his way to his shack is about 220 m (188 m walked in 120 s, 33 m still to go)
+  and his pace is 1.6 m/s, so 120 s cannot cover it, on the box solids as well. He is walking, not stopped.
+- *The lamp guard*, dark to dawn: he walked 150 m of the 192 m his pace allows. His first search from the buggy line
+  runs out of its 2,400 samples on each of the three cells and is tried again five seconds later. Starting a search
+  while a man only crawls along a wall brought him 30 m on but stopped three people on the box solids at dusk (chain,
+  back guard, relief guard), so it was not kept. He would arrive at about 130 s.
 - *One worker at dusk* (worker 2, to the Flat Tyre's band post at (159, -11)): Bonnet Bill stands 0.8 m from him at his
   own post, with the stallholders and the other workers round them, and the walker's way is closed by people. Nothing in
   the shape of his body or his route.
-- Not changed: the bar's seats and the stalls did not need to move. The relief guard and Dunk's seat (cause 4 on the card)
-  were answered by RATCHET-WALKS-OUTLINES round 2: Dunk sits in the one chair for the whole day.
+- Not changed: the bar's seats and the stalls did not need to move. The relief guard and Dunk's seat (cause 4 on the
+  card) were answered by RATCHET-WALKS-OUTLINES round 2: Dunk sits in the one chair for the whole day.
 
 ## Checks
 
@@ -74,13 +76,13 @@ there), memory-only storage.
 row of seats in the dark, Spanner up and out at dawn and at the street door, and the buggy-line workers past the tyre
 shop's corner at dusk. Nothing in them is wrong.
 
-The sheet was sent to the look judge (session "Look judge Argus: score every look sheet") by message; see below for
-whether it was reached.
+The sheet is not scored yet. Sending it to the look judge was refused (see the Status line), so it waits for the
+integrator to pass it on.
 
 ## What is left
 
-- Sump's and the lamp guard's long walks, if Kyle wants them inside 120 s: a second route cell budget for the lamp guard's
-  first search, or posts nearer to where they sleep. Not a body problem, so not on this card.
+- Sump's and the lamp guard's long walks, if Kyle wants them inside 120 s: a second route cell budget for the lamp
+  guard's first search, or posts nearer to where they sleep. Not a body problem, so not on this card.
 - Worker 2 and the crowd in the Flat Tyre at dusk.
 - A hand walk through the bar at dawn with the player in the way (laptop).
 - The four night suites above.
