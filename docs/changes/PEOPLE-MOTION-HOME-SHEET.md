@@ -35,6 +35,15 @@ Run from PowerShell on this branch (with `integration/wasteland` merged in):
 - the Home Ground browser scenes `open-home-ground` (7 pictures), `open-home-ground-digger` and `look-home-hens`
   (9 pictures): 3 of 3 passed, no warnings or errors.
 
+- `tools/test-people-motion.mjs` also holds every figure's legs to their own length (asked for by the look judge, who
+  saw legs that looked stretched in the look's pictures): each frame, an ankle's distance from its hip may not exceed
+  the body's standing distance by more than 3 percent. Result for every story and town figure, in every movement
+  including Rook's sheet carrying and Wren's hammering: at most 1.010 times standing (walk and talk 1.010, run 1.005,
+  home-carry-sheet 1.000, home-hammer 1.003). So the legs are not stretched in the game's own figure; the long legs in
+  the look's pictures came from the scene, which set the builders' rows by hand (positions jumped between frames, so
+  the feet had been planted somewhere else). A picture from the walking camera on the game's real path to the site has
+  not been taken.
+
 ## The look
 
 `docs/board/looks/people-motion-home-sheet/builders-before-after.jpg` with `VERDICT.md` beside it: Rook and Wren from
