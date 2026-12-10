@@ -957,18 +957,6 @@ tasks:
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-EMBERS-ON-FOOT.md"
 
-  - id: DRY-PUMP-SHOP-LOOK
-    title: "The Dead Mall shoe shop at the dry pump: a real counter, separate sacks and blanket rolls, worn walls, not toy blocks"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
-
   - id: NIGHT-5-BRIDGE-WEDGE
     title: "Night 5's bridge road: a missed marker is named, the trusses keep a fast car on the deck, and R frees a stuck car"
     owner: "claude-cloud"
@@ -980,31 +968,6 @@ tasks:
     needs: []
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-BRIDGE-WEDGE.md"
-
-  - id: NIGHT-5-COLD-ENDING-POLISH
-    title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["story-night-5"]
-    details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
-  # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
-  # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
-  - id: PEOPLE-REBUILD-OWN-BODIES
-    title: "Brian and the town view's crowd: jointed bodies, or a written reason each stays a fixed figure"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "M"
-    status: "backlog"
-    needs: [PEOPLE-PHOTOS-REST]
-    locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
   # RETIRED-METHODS-AUDIT, 8 December 2026 (docs/board/audits/retired-methods.md).
 
@@ -1424,27 +1387,3 @@ tasks:
     flag: "bowl-insane"
     details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
 
-  - id: NIGHT-5-ENDING-PAGES
-    title: "Night 5's ending pages: the ending's name as the title, and the paper panel off the middle of the picture"
-    owner: "claude"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-ENDING-PAGES.md"
-
-  # Left by RATCHET-WALKS-OUTLINES, 9 December 2026: the people still stopped on the game's outlines. Line Ground and walks.
-  - id: RATCHET-WALKS-BODY
-    title: "Ratchet's people step as the body their routes are planned for, and find a way out of the bar seats and stalls"
-    owner: "claude-cloud"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Ground and walks, on branch cloud/RATCHET-WALKS-BODY"
-    needs: []
-    locks: [walk-solids]
-    flag: "under-the-wall"
-    details: "docs/board/cards/RATCHET-WALKS-BODY.md"

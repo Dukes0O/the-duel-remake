@@ -19,3 +19,7 @@ memory-only saves, `story-night-5` driven by the game's own steps. Cases: one em
 - *The thread is faint at full size* on the card, by design (grey, thin, soft), and the "Continue" button hides its upper part.
 - The kiln card's count (30 embers, 30 nights) is the settled "A cold night" count.
 - The hand drive is owed on the laptop.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: smoke 4/5, ash 4/5, whole pot 5/5, grey dawn 3/5. The hearth's smoke is now a thin grey thread that fades out, and the ash is a grey heap with coals and stones showing, not white cloth. On the cold town card, the pot stands whole at the foot of the picture. "A cold night" has lost its midday blue sky. The sky is grey-pink, and the ground is darker: its mean colour fell from (121, 96, 69) to (77, 67, 50). The sheds are still lit warm orange, though, and the shadows are still crisp, so it reads as late golden light more than a cold grey dawn. That is too small to hold the card. Merge, and the card closes. The hand drive is owed on the laptop, as the review says.

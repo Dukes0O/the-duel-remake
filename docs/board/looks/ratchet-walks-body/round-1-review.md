@@ -25,3 +25,7 @@ walk through the bar at dawn with the player in the way.
 
 **What is not on the sheet.** Sump and the lamp guard are still walking at 120 s (the change note says why), and one
 worker in the Flat Tyre at dusk is held up by Bonnet Bill at his post; no view was taken of them.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: walking 4/5. Spanner leaves the bar seats by dawn plus 6 s and is at the street door by 10 s. The buggy-line workers stand clear of the tyre shop's corner at dusk. Everyone is upright, faces the way he walks, and stays out of the walls. The test-open-routines arrival counts carry the rocking-at-corners proof. Merge, and the card closes. A note for the Ratchet looks line, not this card: next to the player, Ratchet's townsfolk read as smooth dolls, with plain orange-brown limbs and pale faces, most of all Tappet in the front of tile 1.

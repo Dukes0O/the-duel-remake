@@ -36,8 +36,9 @@ const PLASTER_COLOUR = /* glsl */`
     plaster *= mix(.62, 1., smoothstep(0., .9, above));
     plaster *= mix(1., .9, smoothstep(.55, .85, wf(p * 1.7 + 11.)));
     // Cracks: thin dark lines where a slowly turning noise crosses one value, a fine pair and a few big ones.
-    float crack = min(abs(wf(p * vec3(3.1, 2.3, 3.1)) - .5), abs(wf(p * vec3(7.3, 5.1, 7.3) + 5.) - .5) * 1.9);
-    plaster *= mix(.55, 1., smoothstep(.0012, .0065, crack));
+    float widen = .35 + 1.3 * wn(p * 4.3 + 2.);
+    float crack = min(abs(wf(p * vec3(3.1, 2.3, 3.1)) - .5), abs(wf(p * vec3(7.3, 5.1, 7.3) + 5.) - .5) * 1.9) / widen;
+    plaster *= mix(.72, 1., smoothstep(.0015, .0085, crack));
     // Patches where the plaster has come away: lath over the largest, brick over the rest.
     float fall = wf(p * 1.35 + 3.7) + (1. - smoothstep(0., 1.1, above)) * .1;
     float hole = smoothstep(.6, .63, fall);
@@ -107,7 +108,7 @@ const mesh = (name, geometry, roughness = .9, metalness = 0) => {
 
 // ---- the counter ---------------------------------------------------------------------------------------------------
 
-const WOOD = new THREE.Color(0x6b4a32), WOOD_WORN = new THREE.Color(0x3a2a1d), PAINT = new THREE.Color(0x6d4a3a), PAINT_WORN = new THREE.Color(0x8d7a62);
+const WOOD = new THREE.Color(0x6b4a32), WOOD_WORN = new THREE.Color(0x3a2a1d), PAINT = new THREE.Color(0x4f372b), PAINT_WORN = new THREE.Color(0x6e5a46);
 const RUST = new THREE.Color(0x6a3a22);
 
 // A shop counter 2.0 m long, 0.6 m deep and 1.08 m to the top of its slab: a slab that overhangs a little, a front of
@@ -131,6 +132,31 @@ export function shopCounter(name = 'Shoe shop counter') {
       frame, PAINT_WORN, (p, n) => Math.max(0, .45 - p.y * .5) + hash(i, Math.floor(p.y * 10), 1) * .2));
     parts.push(tinted(put(new THREE.BoxGeometry(pw - .1, top - slab - .3, .02), matrix(x, .1 + (top - slab - .12) / 2 + .01, -deep / 2 - .024)),
       frame.clone().multiplyScalar(.82), PAINT_WORN, (p) => Math.max(0, .35 - p.y * .4) + hash(i, 4, Math.floor(p.y * 8)) * .25));
+  }
+  // The shopkeeper's side: a bank of four drawers with brass pulls and label slots above two cupboard doors, in the same
+  // dark wood. The overhead walking camera often sees this side, so it is drawn as carefully as the front.
+  const back = deep / 2 + .005, bodyTop = top - slab - .04;
+  const drawer = (x, y, w, h, i) => {
+    const wood = new THREE.Color().copy(PAINT).multiplyScalar(.92 + hash(i, 7, 3) * .22);
+    parts.push(tinted(put(new THREE.BoxGeometry(w, h, .03), matrix(x, y, back)), wood, PAINT_WORN, (p) => Math.max(0, .3 - (p.y - (y - h / 2)) * 2) + hash(i, Math.floor(p.x * 9), 2) * .2));
+    parts.push(tinted(put(new THREE.BoxGeometry(w - .08, h - .08, .012), matrix(x, y, back + .018)), wood.clone().multiplyScalar(.8), PAINT_WORN, () => .25 + hash(i, 5, 5) * .2));
+    return wood;
+  };
+  for (let i = 0; i < 4; i++) {
+    const x = -long / 2 + .06 + (long - .12) * (i + .5) / 4, w = (long - .12) / 4 - .012;
+    drawer(x, bodyTop - .12, w, .22, i);
+    parts.push(tinted(put(new THREE.CylinderGeometry(.015, .015, .03, 10), matrix(x, bodyTop - .12, back + .035, Math.PI / 2)), new THREE.Color(0x8a6a2a), RUST, () => .45, .3));
+    parts.push(tinted(put(new THREE.BoxGeometry(.09, .03, .008), matrix(x, bodyTop - .03, back + .022)), new THREE.Color(0x9b8a62), PAINT_WORN, () => .5, .3));
+  }
+  for (let i = 0; i < 2; i++) {
+    const x = -long / 4 + i * long / 2, w = long / 2 - .09;
+    drawer(x, .1 + (bodyTop - .26 - .1) / 2 + .03, w, bodyTop - .26 - .1 - .02, i + 4);
+    parts.push(tinted(put(new THREE.BoxGeometry(.02, .16, .02), matrix(x + (i ? -1 : 1) * (w / 2 - .06), .1 + (bodyTop - .26 - .1) / 2 + .1, back + .035)), new THREE.Color(0x6b5a3a), RUST, () => .4, .3));
+  }
+  // The ends: a frame and a sunk panel each.
+  for (const side of [-1, 1]) {
+    parts.push(tinted(put(new THREE.BoxGeometry(.03, top - slab - .12, deep - .06), matrix(side * (long / 2 - .02), .1 + (top - slab - .12) / 2 + .01, 0)), PAINT, PAINT_WORN, (p) => Math.max(0, .4 - p.y * .5) + hash(side, Math.floor(p.z * 9), 3) * .2));
+    parts.push(tinted(put(new THREE.BoxGeometry(.02, top - slab - .3, deep - .22), matrix(side * (long / 2 - .005), .1 + (top - slab - .12) / 2 + .01, 0)), PAINT.clone().multiplyScalar(.8), PAINT_WORN, () => .3));
   }
   // The toe board, and a rail of rust-brown iron along the front foot.
   parts.push(tinted(put(new THREE.BoxGeometry(long, .1, deep + .02), matrix(0, .05, 0)), WOOD_WORN, WOOD_WORN, () => .3));
@@ -157,17 +183,17 @@ const SACK = new THREE.Color(0x6e6753), SACK_ASH = new THREE.Color(0x8d8a80), SA
 
 // One sack: a boxy slumped body creased by folds, pinched only at the shoulder to a short gathered neck with a frill.
 function sackGeometry(random, w, h, d) {
-  const sphere = mergeVertices(new THREE.SphereGeometry(1, 26, 20).deleteAttribute('uv'));
+  const sphere = mergeVertices(new THREE.SphereGeometry(1, 34, 26).deleteAttribute('uv'));
   const position = sphere.attributes.position;
   const lean = (random() - .5) * .3, wob = random() * 10;
   for (let i = 0; i < position.count; i++) {
     let x = position.getX(i), y = position.getY(i), z = position.getZ(i);
     const angle = Math.atan2(z, x);
     // A sack is nearer a pillow than a ball: push the round body toward a box.
-    const box = Math.pow(1 / Math.max(Math.abs(x), Math.abs(y), Math.abs(z), .001), .38);
+    const box = Math.pow(1 / Math.max(Math.abs(x), Math.abs(y), Math.abs(z), .001), .26);
     x *= box; y *= box; z *= box;
     // Folds run down the cloth and one slump crease goes round the middle.
-    const fold = 1 + .06 * Math.sin(angle * 5 + y * 2 + wob) + .045 * Math.sin(angle * 9 - y * 3 + wob * 2) + .05 * Math.exp(-Math.pow((y - .15) * 5, 2));
+    const fold = 1 + .085 * Math.sin(angle * 5 + y * 2 + wob) + .055 * Math.sin(angle * 9 - y * 3 + wob * 2) + .05 * Math.exp(-Math.pow((y - .15) * 5, 2));
     const lumps = 1 + (hash(Math.round(x * 4), Math.round(y * 4), Math.round(z * 4) + wob) - .5) * .14;
     const shoulder = THREE.MathUtils.smoothstep(y, .62, 1.1);
     const pinch = THREE.MathUtils.lerp(1, .2, shoulder);
@@ -254,19 +280,32 @@ export function sacksAndBlankets() {
 
 const BOOT = new THREE.Color(0x2c2018), BOOT_WORN = new THREE.Color(0x5a4630), BOOT_PALE = new THREE.Color(0x4a3a28);
 
-// A left-behind boot: a sole with a heel block, a rounded toe, an instep, a tapered shaft with a turned collar and a
-// tongue. About 28 cm long, 20 cm tall. Its toe points along +x; `lying` tips it onto its side.
-function boot(random, turn, x, y, z, lying) {
-  const parts = [];
-  parts.push(put(new THREE.BoxGeometry(.25, .028, .09), matrix(-.005, .014, 0)));
-  parts.push(put(new THREE.BoxGeometry(.075, .03, .088), matrix(-.098, -.006, 0)));
-  parts.push(put(new THREE.SphereGeometry(1, 12, 8), matrix(.085, .05, 0, 0, 0, 0, .075, .04, .046)));
-  parts.push(put(new THREE.BoxGeometry(.13, .06, .08), matrix(-.02, .055, 0)));
-  parts.push(put(new THREE.CylinderGeometry(.042, .048, .15, 12), matrix(-.065, .14, 0)));
-  parts.push(put(new THREE.TorusGeometry(.043, .008, 6, 14), matrix(-.065, .215, 0, Math.PI / 2)));
-  parts.push(put(new THREE.BoxGeometry(.012, .1, .05), matrix(-.03, .15, 0, 0, 0, -.25)));
-  const g = mergeGeometries(parts.map(flat));
-  g.applyMatrix4(matrix(x, y, z, lying ? Math.PI / 2 : 0, turn, 0));
+// The side outline of a boot, toe to the right, 28 cm long, 20 cm tall: a flat sole with a heel step, a toe that turns up,
+// a low vamp, an instep and a shaft narrower than the foot. Metres.
+function bootShape() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-.14, 0); shape.lineTo(-.072, 0); shape.lineTo(-.07, .022); shape.lineTo(.035, .022);
+  shape.quadraticCurveTo(.06, .0, .085, .004); shape.lineTo(.125, .012); shape.quadraticCurveTo(.15, .02, .15, .048);
+  shape.quadraticCurveTo(.145, .075, .1, .082); shape.lineTo(.05, .092); shape.quadraticCurveTo(.025, .11, .02, .14);
+  shape.lineTo(.016, .2); shape.lineTo(-.085, .2); shape.lineTo(-.092, .15); shape.quadraticCurveTo(-.12, .08, -.14, .045);
+  shape.lineTo(-.14, 0);
+  return shape;
+}
+
+// A left-behind boot from that outline. It stands, leans against its neighbour, or lies on its side; `turn` swings it
+// about the vertical so the toe points either way along the shelf.
+function boot(random, turn, x, y, z, pose) {
+  const g = new THREE.ExtrudeGeometry(bootShape(), {depth: .075, bevelEnabled: true, bevelThickness: .008, bevelSize: .007, bevelSegments: 2, curveSegments: 6});
+  g.translate(0, 0, -.0375);
+  // The shaft is narrower than the foot: squeeze it in across the width above the ankle.
+  const position = g.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const squeeze = THREE.MathUtils.lerp(1, .72, THREE.MathUtils.smoothstep(position.getY(i), .09, .14));
+    position.setZ(i, position.getZ(i) * squeeze);
+  }
+  g.computeVertexNormals();
+  const lean = pose === 'lean' ? .32 : 0, side = pose === 'lying' ? Math.PI / 2 : 0;
+  g.applyMatrix4(matrix(x, y + (pose === 'lying' ? .04 : 0), z, side, turn, lean));
   return g;
 }
 
@@ -288,11 +327,12 @@ export function shoeShelves(length = 4) {
   const slots = Math.floor(length / .36);
   for (let i = 0; i < slots; i++) {
     const x = -length / 2 + .24 + i * (length - .48) / (slots - 1);
-    if (random() < .3) continue;
-    // A pair of boots, one standing and one fallen over, on the lower board; fewer on the upper.
-    boots.push(tinted(boot(random, (random() < .5 ? 0 : Math.PI) + (random() - .5) * .35, x, .015, .13, false), random() < .5 ? BOOT : BOOT_PALE, BOOT_WORN, (p) => Math.max(0, .15 - p.y), .35));
-    if (random() < .55) boots.push(tinted(boot(random, .3 + (random() < .5 ? 0 : Math.PI), x + .14, .043, .14, true), BOOT, BOOT_WORN, () => .25, .35));
-    if (random() < .5) boots.push(tinted(boot(random, random() < .5 ? 0 : Math.PI, x, .565, .13, false), BOOT_PALE, BOOT_WORN, (p) => Math.max(0, .15 - p.y), .35));
+    if (random() < .25) continue;
+    const toe = random() < .5 ? 0 : Math.PI;
+    const pose = ['stand', 'stand', 'lean', 'lying'][Math.floor(random() * 4)];
+    const colour = random() < .5 ? BOOT : BOOT_PALE;
+    boots.push(tinted(boot(random, toe + (random() - .5) * .3, x, .015, .13, pose), colour, BOOT_WORN, (p) => Math.max(0, .06 - p.y) * 7 + Math.max(0, hash(Math.round(p.x * 30), Math.round(p.y * 30), 2) - .7) * 1.5, .3));
+    if (random() < .5) boots.push(tinted(boot(random, toe + Math.PI + (random() - .5) * .3, x + .2, .565, .13, 'stand'), BOOT_PALE, BOOT_WORN, () => .25, .3));
   }
   for (let i = 0; i < 3; i++) {
     const x = -length / 2 + .5 + random() * (length - 1);
@@ -305,34 +345,44 @@ export function shoeShelves(length = 4) {
   return group;
 }
 
-// A faded painted sign hung on two chains: a board, a paler panel of old paint flaking away, a boot in dark paint, and
-// a rule of letter-like marks beneath. 1.5 m wide, 0.5 m high; origin at the middle of the board, facing +z.
+// A faded painted sign hung on two chains: a board, a pale panel of old paint flaking away, a boot in dark paint, and the
+// word SHOES in big block letters, some strokes flaked off. 1.5 m wide, 0.5 m high; origin at the middle of the board,
+// facing +z.
 export function fadedSign() {
   const random = rng(5);
-  const parts = [], ink = [], letters = [];
-  const board = tinted(put(new THREE.BoxGeometry(1.5, .5, .04), matrix(0, 0, 0)), WOOD_WORN, new THREE.Color(0x24190f), (p) => Math.abs(p.x) > .7 || Math.abs(p.y) > .22 ? .6 : 0, .3);
-  parts.push(board);
-  parts.push(tinted(put(new THREE.BoxGeometry(1.4, .4, .006), matrix(0, 0, .022)), new THREE.Color(0xb4a886), new THREE.Color(0x7d7458), (p) => Math.abs(hash(Math.round(p.x * 12), Math.round(p.y * 12), 3)) * 1.3, .3));
-  // The boot, in the old dark paint: sole, foot, shaft and heel as one profile.
-  const b = [
-    put(new THREE.BoxGeometry(.3, .035, .004), matrix(-.5, -.12, .026)), put(new THREE.BoxGeometry(.2, .09, .004), matrix(-.45, -.07, .026)),
-    put(new THREE.BoxGeometry(.09, .17, .004), matrix(-.55, .03, .026)), put(new THREE.BoxGeometry(.06, .035, .004), matrix(-.64, -.14, .026)),
-  ];
-  ink.push(tinted(mergeGeometries(b.map(flat)), new THREE.Color(0x2a251d), new THREE.Color(0x4f493b), () => .45, .3));
-  // The shop's name as a run of block marks, some already flaked away.
-  let x = -.28;
-  for (let i = 0; i < 9; i++) {
-    const w = .05 + random() * .05;
-    if (random() > .2) letters.push(put(new THREE.BoxGeometry(w, .11, .004), matrix(x + w / 2, .05, .026)));
-    if (random() > .35) letters.push(put(new THREE.BoxGeometry(w * .8, .07, .004), matrix(x + w / 2, -.08, .026)));
-    x += w + .035;
-  }
-  ink.push(tinted(mergeGeometries(letters.map(flat)), new THREE.Color(0x35291f), new THREE.Color(0x6a604d), () => .55, .3));
+  const ink = [], parts = [];
+  const post = (w, h, x, y) => put(new THREE.BoxGeometry(w, h, .004), matrix(x, y, .026));
+  parts.push(tinted(put(new THREE.BoxGeometry(1.5, .5, .04), matrix(0, 0, 0)), WOOD_WORN, new THREE.Color(0x24190f), (p) => Math.abs(p.x) > .7 || Math.abs(p.y) > .22 ? .6 : 0, .3));
+  parts.push(tinted(put(new THREE.BoxGeometry(1.4, .4, .006), matrix(0, 0, .022)), new THREE.Color(0xb4a886), new THREE.Color(0x7d7458), (p) => hash(Math.round(p.x * 12), Math.round(p.y * 12), 3) * 1.3, .3));
+  // A painted border inside the panel.
+  for (const [w, h, x, y] of [[1.34, .018, 0, .18], [1.34, .018, 0, -.18], [.018, .36, -.67, 0], [.018, .36, .67, 0]])
+    ink.push(tinted(post(w, h, x, y), new THREE.Color(0x4a4130), new THREE.Color(0x8a7f62), () => .4, .3));
+  // The boot, from the same outline as the shelf boots, painted thick: sole line, toe and shaft all read.
+  const painted = new THREE.ShapeGeometry(bootShape(), 8);
+  painted.applyMatrix4(matrix(-.5, -.16, .027, 0, 0, 0, 1.55, 1.5, 1));
+  ink.push(tinted(painted, new THREE.Color(0x2a251d), new THREE.Color(0x6a604d), (p) => hash(Math.round(p.x * 40), Math.round(p.y * 40), 5) * 1.1, .3));
+  const sole = put(new THREE.BoxGeometry(.46, .02, .004), matrix(-.5 + .02, -.165, .027));
+  ink.push(tinted(sole, new THREE.Color(0x1f1b15), new THREE.Color(0x5a5140), () => .3, .2));
+  // S H O E S: block letters from strokes, 18 cm wide and 24 cm tall, a few strokes flaked away.
+  const stroke = .032, LH = .26, LW = .15;
+  const letter = (ch, cx) => {
+    const bars = [];
+    const hz = (y, a = 0, b = 1) => bars.push([LW * (b - a), stroke, cx - LW / 2 + LW * (a + b) / 2, y]);
+    const vt = (x, y0, y1) => bars.push([stroke, LH * (y1 - y0), cx + x, -LH / 2 + LH * (y0 + y1) / 2 + .02]);
+    const top = LH / 2 - stroke / 2 + .02, mid = .02, bot = -LH / 2 + stroke / 2 + .02, l = -LW / 2 + stroke / 2, r = LW / 2 - stroke / 2;
+    if (ch === 'S') { hz(top); hz(mid); hz(bot); vt(l, .5, 1); vt(r, 0, .5); }
+    if (ch === 'H') { vt(l, 0, 1); vt(r, 0, 1); hz(mid); }
+    if (ch === 'O') { hz(top); hz(bot); vt(l, 0, 1); vt(r, 0, 1); }
+    if (ch === 'E') { vt(l, 0, 1); hz(top); hz(mid, 0, .8); hz(bot); }
+    for (const [w, h, x, y] of bars) if (random() > .12) ink.push(tinted(put(new THREE.BoxGeometry(w, h, .004), matrix(x, y, .026)), new THREE.Color(0x30261c), new THREE.Color(0x7a6e55), () => .4 + random() * .3, .35));
+  };
+  'SHOES'.split('').forEach((ch, i) => letter(ch, -.1 + i * .17));
   const group = new THREE.Group();
   group.name = 'Faded shoe shop sign';
   group.add(mesh('Sign board', mergeGeometries(parts.map(flat)), .9));
-  group.add(mesh('Sign paint', mergeGeometries(ink.map(flat)), .95));
-  // Two rust-brown chains from the wall to the board's top corners.
+  const paint = mesh('Sign paint', mergeGeometries(ink.map(flat)), .95);
+  paint.material.side = THREE.DoubleSide;
+  group.add(paint);
   const chains = [];
   for (const sx of [-.62, .62]) chains.push(tinted(put(new THREE.CylinderGeometry(.008, .008, .34, 6), matrix(sx, .4, -.03, .1, 0, 0)), RUST, RUST, () => .3));
   group.add(mesh('Sign chains', mergeGeometries(chains.map(flat)), .7, .4));
