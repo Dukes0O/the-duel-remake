@@ -654,7 +654,8 @@ tasks:
     owner: "claude"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: []
     locks: []
     details: "docs/board/cards/WALK-SOLIDS-HAND-WALKS.md"
@@ -756,7 +757,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: [BOXES-ASIDE-ALL]
     locks: []
     details: "docs/board/cards/BOXES-ASIDE-LOOK.md"
@@ -962,6 +964,31 @@ tasks:
     locks: [story-day-4]
     details: "docs/board/cards/DAY-4-RIDERS-CALL-PLATE.md"
 
+  - id: NIGHT-2-GATE-WHITE-BLOCKS
+    title: "Night 2's gate: find and mend the cream-white blocks that glow in the lamp light like toy boxes"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/NIGHT-2-GATE-WHITE-BLOCKS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/NIGHT-2-GATE-WHITE-BLOCKS.md"
+
+  - id: NIGHT-5-ROAD-STUCK
+    title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [NIGHT-5-FURNACE-WORDS]
+    locks: [story-night-5]
+    details: "docs/board/cards/NIGHT-5-ROAD-STUCK.md"
+
   - id: NIGHT-5-FURNACE-WORDS
     title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
     owner: "claude-cloud"
@@ -1007,7 +1034,8 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-LOADOUT (built on codex/RAIDER-RUN-POWER-UPS)"
     needs: [RAIDER-RUN-POWER-UPS]
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-LOADOUT.md"
