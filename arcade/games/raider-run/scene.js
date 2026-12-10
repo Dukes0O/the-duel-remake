@@ -774,9 +774,11 @@ export function createScene(win, doc) {
   let lastClock = 0;
   const shown = new THREE.Object3D();
   function frame(go, events, clock, now) {
-    holdFrameTime(now);
     const dt = Math.max(0, Math.min(.1, clock - lastClock));
     lastClock = clock;
+    // While the go stands still (paused by the cabinet) the picture does too, at the same resolution: the frame time is
+    // held only while the clock runs, as Junk Giant does (a pause changed the resolution when the laptop was busy).
+    if (dt > 0) holdFrameTime(now); else pace.last = null;
     const stage = STAGES[(go.garage?.stage ?? go.stage) - 1];
     setLand(stage.ground);
     scrollLand(go.scroll);
