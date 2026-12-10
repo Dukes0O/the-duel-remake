@@ -14,6 +14,7 @@ import {HOME_TANK} from './content/home-ground.js';
 import {goodwillEffects} from './goodwill-rule.js';
 import {visitNeed} from './site-rule.js';
 import {landSite} from './content/sites.js';
+import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {buildingDoor, buildInLand} from './home-rule.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -361,4 +362,15 @@ export function tradeReturnEffects(world, loads) {
   return [...(fuel ? [{type: 'scrap', by: fuel}] : []), ...(parts && world.open.home ?
     [{type: 'home', record: {...world.open.home, scrap: world.open.home.scrap + parts}}] :
     parts ? [{type: 'scrap', by: parts}] : [])];
+}
+
+export function tradeBoardSolids(boards, heightAt = scablandsSurfaceHeightAt) {
+  return boards.flatMap(board => {
+    const {x, z} = board.at, base = heightAt(x, z);
+    const panel = {id: 'trade/board/' + board.place, kind: 'barricade', shape: 'box', x, z,
+      halfX: 1.25, halfZ: .08, height: 2.8, base, heading: 0};
+    const pump = tradePlace(board.place).well ? [{id: 'trade/pump/' + board.place, kind: 'prop', shape: 'box',
+      x: x + 2, z, halfX: .32, halfZ: .65, height: 1.3, base: heightAt(x + 2, z), heading: 0}] : [];
+    return [panel, ...pump];
+  });
 }

@@ -608,6 +608,8 @@ import {applyEffects} from '../src/world/open/open-effects.js';
 import {savedOpenRecord, withReturnedTradeScrap} from '../src/world/open/open-save.js';
 import {errandScene} from '../src/world/open/content/talk-trade.js';
 import {validateTalkScene} from '../src/story/talk.js';
+import {tradeBoardSolids} from '../src/world/open/trade-rule.js';
+import {sweepObstacle} from '../src/collision.js';
 {
 const calm = {dry: [], wells: [], runouts: []};
 const allFound = (seed = 19, night = 10) => {
@@ -799,6 +801,11 @@ equal(withReturnedTradeScrap(returnedParts, spareParts), returnedParts, 'parts s
 equal(freeEggs({...w.open.home, eggs: 20, darkEggs: 9}, []), 11, 'ordinary trade reserves dark eggs for special orders');
 const noCommon = {...w, open: {...w.open, home: {...w.open.home, eggs: 20, darkEggs: 9}}};
 equal(tradeDeal(noCommon, 'diner', [{...whole[0], from: 'store'}], 'car', 1).effects, [], 'a sale cannot take reserved dark eggs');
+for (const place of TRADE_PLACES) {
+  const solids = tradeBoardSolids([{place: place.id, at: tradePosition(place, 19)}]);
+  equal(solids.length, place.well ? 2 : 1, 'every drawn board and pump has a physical shape');
+  for (const solid of solids) check(sweepObstacle({x: solid.x, z: solid.z - 10}, {x: solid.x, z: solid.z + 10}, solid), 'a car cannot pass through ' + solid.id);
+}
 // No existing assertion changed: new checks extend the original RADIO-GOODS suite.
 }
 console.log(`radio trade: ${checks} checks passed`);

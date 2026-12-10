@@ -27,7 +27,7 @@ import {controlKey} from '../../../control-text.js';
 import {wordOf, stageOf} from '../open-record.js';
 import {TRADE_PLACES, tradePosition} from '../content/trade-places.js';
 import {TRADE_TALK, dealLine, errandScene, priceLine} from '../content/talk-trade.js';
-import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellStopped, tradeReturnEffects} from '../trade-rule.js';
+import {tradeBoard, tradeWeather, tradeObservation, tradeDeal, tradeErrand, wellStopped, tradeReturnEffects, tradeBoardSolids} from '../trade-rule.js';
 import {goodwillEffects} from '../goodwill-rule.js';
 import {readableHome} from '../home-rule.js';
 import {TRADE, TRADE_CUES, TRADE_GOODS, TRADE_WORDS} from '../content/trade-goods.js';
@@ -184,6 +184,7 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
       (!place.site || world.open.found.includes(place.id)) && !['empty', 'burned'].includes(stageOf(world, place.id)))
       .map(place => ({place: place.id, name: place.name, at: tradePosition(place, world.open.landSeed), closed: true}));
     next.boardSignature = signature;
+    requests.push({type: 'solids', id: 'trade/boards', solids: tradeBoardSolids([...next.boards, ...next.closedBoards])});
   }
   // Morning reception is one chance per banked day; dusk follows the existing news by a short pause.
   const nearTown = at && Math.hypot(at.x - tradePosition(TRADE_PLACES[1]).x, at.z - tradePosition(TRADE_PLACES[1]).z) <= 4000;
