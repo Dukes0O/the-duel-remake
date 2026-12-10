@@ -1,7 +1,11 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 2 (Bo); part 1 (Clinker's boy) is with the integrator. The card stays open: Miss Quill, Old Smoke on foot,
-the line of four families and Clinker sitting follow on this lane.
+Status: ready to merge, part 3 (Miss Quill); parts 1 and 2 (Clinker's boy, Bo) are with the integrator. The card stays
+open.
+
+Where I am (10 December 2026, 12:50): Clinker's boy, Bo and Miss Quill are built, checked and on the lane. Next on the
+card: Old Smoke on foot (Argus: dirt on his hands; his photographs' 1,391 px include his hat), then the line of four
+families, then Clinker sitting. Nothing is half-built; no build or check is running.
 
 ## Clinker's boy
 
@@ -74,6 +78,36 @@ the line of four families and Clinker sitting follow on this lane.
 - Assertions changed: `OLD_FIGURE_PEOPLE` in `test-people-whole` from 57 to 56; `test-story-people` no longer
   approves `wim-old` for Bo; `test-day-4` checks Bo has no borrowed figure and has a `lookAt`, where it checked for
   Wim's figure. Each follows Bo leaving Wim's old figure; nothing was loosened.
+- Saves, money and pay: untouched. New player text: none.
+
+## Miss Quill
+
+- **Body**: `public/assets/models/wasteland/people/miss-quill.glb`, built by `tools/blender/people-miss-quill.py`
+  (Rell's builder, with the far body from Bo's) from Codex's photographs in `tools/blender/references/later-nights/`.
+  She is 1.70 m, on the female base body, thin and upright.
+- **Dress**: the scarf wound twice and hanging down her front, her light coat and the long skirt below it are one
+  shell from under her chin to the skirt's hem; her stockings and boots show below. Chalk dust is on one sleeve only,
+  as in her photographs.
+- **Chalk**: a stick 7 cm long in her right hand, on the hand's joint. It is laid after her arms are lowered, pinched
+  where her curled fingers end and pointing forward. Built in her palm, it lay hidden against the coat.
+- **Shoulders**: round 1 put her shoulder joints 1.5 cm inside the sleeve's top, and `test-people-whole` measured her
+  shoulders narrower than any grown body's (0.140 of her height, the least allowed 0.15). They now sit in the middle
+  of each sleeve where it meets the coat (0.158, as Rell's).
+- **Two levels**: 6,402 triangles near (limit 6,500), 1,713 far (limit 1,740); the file is 453 KB.
+- **Game**: `cast.js` gives her her own body and removes her `walker-6-old` stand-in row. Day 4's queue and her school
+  outpost draw her as herself. Day 4's scene and `test-day-4` looked for her on walker 6's figure and now look for her
+  own body. The tan lump Argus saw by the old figure's head in Day 4 has gone with it.
+- **Camera stand**: `tools/scenarios/people-stand/miss-quill.mjs` (`PEOPLE_STAND=miss-quill`), Bo's stand framed for a
+  grown woman, with the talk-distance head crops and, as Argus asked, her side head photograph beside the side crops.
+- **Sheet**: `docs/board/looks/people-later-nights-miss-quill/round-1.jpg`, with the builder's note `round-1-review.md`.
+
+## Checks (Miss Quill, on this lane)
+
+- The same 43 suites as Bo's, through `run-tests` under a booked turn: pass. `npm run build`: pass. Scenes
+  `people-stand` (Miss Quill) and `story-day-4`: pass.
+- Assertions changed: `OLD_FIGURE_PEOPLE` in `test-people-whole` from 56 to 55; `test-story-people` no longer approves
+  `walker-6-old` for her; `test-day-4` checks that she has no borrowed figure, where it checked for walker 6's. Each
+  follows her leaving walker 6's figure; nothing was loosened.
 - Saves, money and pay: untouched. New player text: none.
 
 ## Checks (Clinker's boy, on this lane)
