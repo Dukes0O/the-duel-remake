@@ -1,7 +1,6 @@
 // Mrs Vane's things in the land (TOWN-VANE-SCENE): her white kiosks at the town's edge while the town's water is brown, her billboards,
 // depots, tanks and white fences out in the Scablands as her deeds grow, and Vane Reach, her white tower, beyond the Dry Dam. All are
-// parts of public/assets/models/wasteland/town/vane.glb. New data: it moves no place of the land, and tools/test-town-vane-scene.mjs
-// checks every spot against the roads, the jobs' routes, the places and the ground.
+// parts of public/assets/models/wasteland/town/vane.glb. New data: it moves no place of the land.
 //
 // Measures are the model's own (read from vane.glb, 19 November 2026): `bounds` [west, north, east, south] in metres at no turn, `lift`
 // how far the part is raised so its lowest point is on its floor (the fence set's feet stand 0.15 m up in the file), and each box

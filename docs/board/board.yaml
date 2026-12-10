@@ -949,18 +949,6 @@ tasks:
     needs: []
     locks: ["story-night-5"]
     details: "docs/board/cards/NIGHT-5-COLD-ENDING-POLISH.md"
-  - id: ASH-BOOT-SOLES
-    title: "The Ash men's boot soles in worn dark rubber, not a black cap, as the crew's now are"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["crew-rig"]
-    details: "docs/board/cards/ASH-BOOT-SOLES.md"
-
   # Found by PEOPLE-WHOLE-CHECK, 8 December 2026; cut into batches the same day (PEOPLE-REBUILD-OPEN-FIGURES,
   # -TIN-TOWN-FOLK, -TRAVELLERS). What is left here: the two bodies with no joints.
   - id: PEOPLE-REBUILD-OWN-BODIES
@@ -1025,31 +1013,17 @@ tasks:
     locks: []
     details: "docs/board/cards/ART-DOCS-TIDY.md"
 
-  - id: ARMOR-KIT-NO-BOXES
-    title: "A kit that is loading or missing draws nothing and is reported; the box kit and its tests go"
-    owner: "codex"
-    model: "sol"
+  - id: ARMOR-KIT-COUNTDOWN-LOAD
+    title: "A fight's kits load during the countdown, so no car runs bare after the start"
+    owner: "claude"
+    model: "sonnet"
     cloud: "no"
     lane: "RENDER"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/ARMOR-KIT-NO-BOXES"
+    status: "ready"
     needs: []
     locks: []
-    details: "docs/board/cards/ARMOR-KIT-NO-BOXES.md"
-
-  - id: RUNNER-RETIRE-OLD
-    title: "Remove the merge tier, the wide value, runSuites, --changed-since, the frozen suite order and integrate-lane.mjs"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session) for Codex, since 8 December 2026, line Clear-out, on branch lane/RUNNER-RETIRE-OLD"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RUNNER-RETIRE-OLD.md"
+    details: "docs/board/cards/ARMOR-KIT-COUNTDOWN-LOAD.md"
 
   - id: SWITCHES-SETTLED-SWEEP
     title: "Remove the off branches of switches that are on for good, the three lesson switches first"
@@ -1285,29 +1259,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
-  - id: FACTORY-STATUS-FEED
-    title: "The factory's status in Kyle's Command Center: a plain script prints the staff, lines, merge queue and what waits for Kyle, and Command Center shows it"
-    owner: "claude"
-    model: "sonnet"
-    lane: "TOOLS"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 9 December 2026, line Tools and saves, on branch lane/FACTORY-STATUS-FEED"
-    needs: []
-    locks: []
-    details: "docs/board/cards/FACTORY-STATUS-FEED.md"
-  - id: RADIO-RAID-MATCHES-DEFENCE
-    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
-
   - id: RADIO-HOME-TIMBER
     title: "The radio, home: timber builds a braced gate, firing steps, the gatehouse and a tall tower that works the egg thrower"
     owner: "claude-cloud"
@@ -1387,18 +1338,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RETIRED-EVERBURN-REMOVE.md"
-
-  - id: TOWN-SCREEN-REMOVE
-    title: "Remove the stand-alone town screen, keeping every save reader and the parts the open land and Home Ground use"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "L"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TOWN-SCREEN-REMOVE.md"
 
   - id: DAY-4-SHIPS
     title: "Day 4's ships outing: say the fire runs down, give the arrival a moment, and stop pointing at a car 7 km away"
