@@ -31,3 +31,7 @@ Mall Road: none of the seven current boards stands physically on that road. Opti
 with no effect, add an eighth place, or name the boards supplied from that road. Pick: the Diner, Tin Town and the
 Glasshouse depend on its supplies; put that link in their content rows. A newer opening suspends the dusk rise for
 the storyline's existing seven nights. This is an explicit interpretation of "places on the Mall Road" for review.
+
+The Dry Pump's brass valve is an authored story job. Pick: its open need raises prices until that story supplies
+the valve. A generic box repairs only a drawn weather stoppage; it cannot bypass that story or claim to have fixed
+its valve. This keeps the older job intact while allowing repeatable weather repairs after it.
