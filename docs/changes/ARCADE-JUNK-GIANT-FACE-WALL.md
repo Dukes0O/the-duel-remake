@@ -20,6 +20,9 @@ The game draws him so itself (`monsters.js`, `scene.js`), and the rules are unch
   column. On the street this works out to exactly the old twist.
 - **The climb.** On a wall his chest leans in to the wall instead of back from it, so he reads as a climber from behind.
   The arms gripping above in turn and the knees bent in are unchanged.
+- **Turning.** Between the street (or the roof) and a wall he now turns through most of a half turn, so the scene turns
+  him at 16 radians a second (about a tenth of a second), not in one frame. He turns through side-on, as a climber
+  would. After a gap (a new go, or a picture for a look sheet) he is set at once.
 - **His eyes.** They face the wall now. A little of their ember glow still shows past his head; that is kept on purpose.
   It marks where his eyes are and keeps him the same giant as on the street. Nothing was added for it: it is the glow
   the eyes already had.
