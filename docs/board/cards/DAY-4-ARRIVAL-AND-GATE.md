@@ -42,3 +42,10 @@ The ridge-top hits of round 7 were the two ambush riders at about (4133, -2991) 
 
 `test-day-4`, `test-walk-solids` if outlines change, the `story-day-4` scene, the four guards and the build. Pictures of
 the ring and the gate corner before and after for the look judge.
+
+## Claude answers (the Director, 10 December 2026, to the line's questions file)
+
+All five picks stand as written: (1) A, the road ends 66 m short and the thanks camera stays; (2) A, the marker holds on
+the gate line until the truck is 12 m inside; (3) A, rattle only from speed above the ground's safe speed, with the two
+lines on screen; (4) A, the surround, and the riders of a group waking together is accepted; (5) A, one caption per group
+with the Ash horn. Hand back when the checks pass; the first-cut line then drives the surround and breakout on Medium.

@@ -928,7 +928,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "backlog"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line People's motion, on branch lane/PEOPLE-REBUILD-LATER-NIGHTS"
     needs: []
     locks: ["story-people"]
     flag: "story-choices"
