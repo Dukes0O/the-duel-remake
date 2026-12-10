@@ -393,7 +393,7 @@ ring (speed under 1 km/h), and a stop that sheds more than 8 km/h in a frame cou
 | Card | What the player meets |
 |---|---|
 | DAY-4-SHIPS-RING-STOP (to judge) | The ships step ends only when the car stops inside the ring, and a drop of 50 km/h in one frame (56 to 6 km/h at about x -75, z -4260, 38 ms) took 27 heat and the second lump, so a car that arrived with both lumps was lost at the ring. Nothing was found there to cause it (no solid within 60 m, ground gradient 0.16 against a limit of 0.3). It may be the brake alone; a gentle stop (the 140 km/h run) delivered. Worth deciding whether the arrival stop should count as a hit. |
-| DAY-4-RIDGE-JOLT (not a road fault as far as seen) | At path points 28 to 34 (x 4250, z -2830 to x 3810, z -2840, the ridge top after a turn of about 60 degrees) the pot took hits of 27 heat in 4 of 5 early passes at 100 to 120 km/h and in none at 140 km/h. A last pass at a 110 km/h cap, with a hook on the game's hit events (`scablandsHit`) and a per-frame speed logger, took no hit at all there (jolts 0, ember 62 at path point 56) and delivered both lumps. The ground is smooth (44.3 m) and no solid lies within 40 m. The earlier hits came when the script cut the corner onto the salt flat beside the road (the car was 40 to 70 m from the path point), so they are most likely the car leaving the road, not a fault in it. No card unless a hit shows up again on a line that stays on the road. |
+| DAY-4-RIDGE-JOLT (corrected in round 8) | The hits at the ridge top (path points 28 to 34) were the ambush riders, not the road or my steering: see round 8. The line saying the car had left the road was a guess, and it was wrong. |
 | DAY-4-GATE-CORNER-PIN | The loaded flatbed coming in from the Boneyard was pinned for about 40 s against the fence at the gate's corner at x 5986, z 71 (61 m from the forge ring) until backed out; from x 5985, z 87 a straight line reached the ring, with one 4 s pin at x 5995, z 71. |
 | DAY-4-GIRDER-SHED | A girder fell off at 38 to 55 km/h on the way back (x 5487, z 1015), a pace the caption's "drive slowly" would call slow. The loss itself is by design; whether 38 km/h is too fast, or the script's steering caused it, was not settled. |
 | NIGHT-5-KICKER-DOT | The heading reads "THE LONG COLD ·" with a lone dot after it, where "· STEP n" used to be. |
@@ -410,3 +410,56 @@ gas runs, Easy and Hard.
 ### Tools
 
 None changed. Scratch scripts, pictures and the log files were removed.
+
+## Round 8: Day 4's ships ambush, surround and breakout on Medium (10 December 2026)
+
+### How it was played
+
+The same set-up as round 7 on a lane merged with integration at 728c17499 (the Night 5 mends are not on integration yet:
+`NIGHT-5-LAST-NIGHT-MENDS` is still building on its cloud branch, so Night 5 was not played this round). Medium, read back
+as `medium medium` before each start. Three drives of the Day 4 ships road to the ridge top, at about 110 km/h to path point 27
+and then at 35 to 60 km/h, with a per-frame log of both ambush riders' distance and the pot's lumps, ember and hit count.
+
+### What the ridge top is
+
+Two Ash riders wait for the ships drive at x 4133, z -2991 and x 4185, z -2873, 129 m apart and either side of path points 29 to
+32. A rider starts to charge only when the car is within 120 m of it, at 18 m/s (65 km/h). That explains round 7's hits:
+a car that passes at about 60 to 120 km/h is caught by a rider closing from the side (one 24 to 27 heat hit at 60 km/h this
+round, none at 110 and 140 km/h when the riders were left behind). So the ridge-top hits were the riders, as the
+ambush is meant to be, and the corrected card row above stands.
+
+### The surround was not reachable
+
+Aim: stop with both riders close and be boxed in (the rule needs two riders within 22 m of a car under 8 km/h for 3.5 seconds in
+a row), then play "ships-surround" and the breakout.
+
+| Try | What happened |
+|---|---|
+| Stopped short of the ridge | One rider charged and rammed the car three times in about 25 seconds (each ram 27 heat, about a quarter of the ember in a lump); the second rider never came, because it was 229 m away, outside its 120 m wake-up. |
+| Crept on until both rode in | Both were charging, but the pot died (lump lost, then the last lump) inside a further 10 seconds, before the outing could be boxed: the game went to the kiln count with the mark `day-4/ships-pot-lost`. |
+| Stopped midway between the riders from a fresh start | Both charged, but they took turns: while one rammed and pulled back to about 36 to 40 m, the other waited at that distance and came in only after the first had left. Over about 28 seconds of game time (five rams after the first hit, one lump lost, 12.9 ember left on the last lump) the two were never inside 22 m together, so `boxed` stayed at 0 and the surround never began. |
+
+So with riders that ram and pull back in turn, the surround as written does not seem reachable on Medium, and the pot is
+gone in about 25 seconds of standing still. The surround and the breakout were not played: their talks and scenes were not seen.
+
+### What was seen on the screen
+
+The HUD line stayed "Take the pot to the ships. Its fire lasts about thirteen minutes." through every ram. No other line was
+caught in the HUD while the riders charged; the radio and the sound were not checked. A ram that costs a lump gave no extra
+words that I read.
+
+### Faults and cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-SURROUND-UNREACHABLE | Two Ash riders ram a stopped car in turn, so they are never both inside 22 m for 3.5 s; the pot dies first. Either the rule (`stepDay4ShipsRule`, 22 m and 3.5 s) or the riders' turn-taking needs to change, or the surround is dead code on Medium. Judge before adding a test that only fakes both riders near. |
+| DAY-4-SHIPS-RIDERS-SILENT (to judge) | While the riders charge and ram nothing on the HUD says who or why; the line stays the pot's. Whether a word on the radio is wanted is a design question, not a fault. |
+
+### Not played
+
+Night 5's furnace fight, the raid after it and the endings (the mends are not merged), the ships surround and breakout, the
+190 km/h trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy and Hard.
+
+### Tools
+
+None changed.
