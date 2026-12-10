@@ -36,9 +36,9 @@
 //   Other named ledgers: hunting, dark, hunting-dark and witnesses. Use a dedicated Chrome port.
 //   Set HAND_DRIVE_AUDIO=1 before start to hear the game during a sound review.
 //   4. node tools/hand-drive.mjs stop       closes that Chrome, deletes its throwaway profile and gives the laptop turn back
-//   LAPTOP-TURNS: start waits for a heavy-job turn (tools/laptop-turn.mjs; add --alone for a frame floor or a recording, which holds the
-//   laptop to this drive until stop). `--difficulty easy|medium|hard` on raid or do sets the difficulty on the page; every step prints
-//   the one it reads back, and the drive is refused when that is not the one asked for (the QA page starts on Easy).
+//   LAPTOP-TURNS: start needs an approved booking (node tools/laptop-turn.mjs request ...; then start ... --booking <n> --as <who>), which the
+//   drive holds until stop. `--difficulty easy|medium|hard` on raid or do sets the difficulty on the page; every step prints the one it
+//   reads back, and the drive is refused when that is not the one asked for (the QA page starts on Easy).
 // Pictures are saved as .evidence/hand-drive/<name>.jpg under the folder the tool is run from, and are deleted after the review.
 // Two sessions driving at once: each gives its own Chrome a port of its own, HAND_DRIVE_PORT=9341 before every command (the
 // default, 9333, belongs to whoever started first). Never save a source file the page loads while a drive is running: the
@@ -54,7 +54,7 @@ import {townRaidTrial} from '../src/world/jobs/town-raid.js';
 import {choiceCode, readScreenSource, talkKey} from './hand-drive-talk.mjs';
 import {bounds, nextBurst, planWalk, readWalkSource, trimRoute} from './hand-drive-walk.mjs';
 import {checkDifficulty, readDifficultySource, setDifficultySource, takeDifficulty} from './hand-drive-difficulty.mjs';
-import {adoptTurn, release, takeTurn} from './laptop-turn.mjs';
+import {adoptTurn, gate, release} from './laptop-turn.mjs';
 
 const here = join(process.cwd(), '.evidence', 'hand-drive'), PORT = Number(process.env.HAND_DRIVE_PORT) || 9333, profile = join(here, 'chrome-profile'), pidFile = join(here, 'chrome.pid');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
@@ -95,34 +95,42 @@ async function connect() {
 }
 
 // --difficulty easy|medium|hard (LAPTOP-TURNS): set on the page, read back from it and printed at every step; the drive is refused when
-// the read-back differs. It is kept beside the profile, so the later commands of the same drive need not repeat it. --alone (on start)
-// takes the laptop alone for the drive (frame floors and recordings, rule 8); without it start waits for an ordinary heavy-job turn.
+// the read-back differs. It is kept beside the profile, so the later commands of the same drive need not repeat it. A drive is a sitting, so
+// start needs an approved booking from the Director (--booking <n>; --no-turn inside a job that holds a turn).
 const {args: cliArgs, difficulty: askedDifficulty} = takeDifficulty(process.argv.slice(2));
-const alone = cliArgs.includes('--alone');
-const [command, ...steps] = cliArgs.filter(argument => argument !== '--alone');
+// --booking <n> and --no-turn belong to the turn (start only): the booking number is kept out of the steps.
+const turnArgs = [];
+const plainArgs = [];
+for (let index = 0; index < cliArgs.length; index++) {
+  if (cliArgs[index] === '--no-turn') turnArgs.push('--no-turn');
+  else if (cliArgs[index] === '--booking' || cliArgs[index] === '--as') turnArgs.push(cliArgs[index], cliArgs[++index]);
+  else plainArgs.push(cliArgs[index]);
+}
+const [command, ...steps] = plainArgs;
 const difficultyFile = join(here, 'difficulty');
 const wantedDifficulty = async () => (askedDifficulty ?? (await readFile(difficultyFile, 'utf8').catch(() => '')).trim()) || null;
-const turnName = 'hand-drive-' + PORT;
+const turnName = 'hand-drive-' + PORT, turnNameFile = join(here, 'turn-name');
 if (command === 'start' && /:5174\b/.test(steps[0] ?? '')) throw Error('Port 5174 is the live game. Use a private port.');
 if (command === 'start' || command === 'do') await mkdir(here, {recursive: true});
 if (command === 'start') {
   await mkdir(profile, {recursive: true});
   if (askedDifficulty) await writeFile(difficultyFile, askedDifficulty);
   // The Chrome is the heavy job here, so the turn belongs to its process and goes when it does; stop gives it back.
-  const turn = await takeTurn(turnName, {alone, pid: null, minutes: 90});
+  // A sitting is a request: its approved booking number comes with --booking <n> (node tools/laptop-turn.mjs request ...).
+  const held = await gate(turnName, turnArgs, {pid: null, browser: true, minutes: 90}).catch(cause => { console.error('hand-drive: ' + cause.message); process.exit(2); });
   const chrome = spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', ['--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-extensions',
     ...(process.env.HAND_DRIVE_AUDIO === '1' ? [] : ['--mute-audio']),
     `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--window-size=1296,810', steps[0]], {detached: true, stdio: 'ignore'});
   chrome.unref(); await writeFile(pidFile, String(chrome.pid));
   // Now the turn follows the Chrome: if it dies, the turn is freed.
-  if (turn.turn) await adoptTurn(turnName, chrome.pid);
+  if (held.turn.turn) { await adoptTurn(held.who, chrome.pid); await writeFile(turnNameFile, held.who); }
   await page(); console.log('chrome', chrome.pid);
 } else if (command === 'stop') {
   const pid = Number(await readFile(pidFile, 'utf8'));
   try { const browser = await connect(); await Promise.race([browser.send('Browser.close'), sleep(3000)]); browser.close(); } catch { try { process.kill(pid); } catch { /* gone */ } }
   await sleep(1500); await rm(profile, {recursive: true, force: true}); await rm(pidFile, {force: true}); await rm(difficultyFile, {force: true});
-  await release(turnName); console.log('stopped', pid);
+  await release((await readFile(turnNameFile, 'utf8').catch(() => '')).trim() || turnName); await rm(turnNameFile, {force: true}); console.log('stopped', pid);
 } else if (command === 'raid') {
   const job = townRaidTrial(steps[0] ?? 'watching');
   const browser = await connect();

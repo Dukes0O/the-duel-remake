@@ -3,7 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { takeTurn, release } from './laptop-turn.mjs';
+import { gate } from './laptop-turn.mjs';
 import { buildQaBundle, removeQaBundle, evidenceOutputDir, resolveEvidenceDir } from './browser-harness.mjs';
 
 export const PROJECT_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -650,10 +650,13 @@ export async function main(args = process.argv.slice(2), {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  // LAPTOP-TURNS: waits for a heavy-job turn (docs/FACTORY.md section 8); frame timing runs take the laptop alone (rule 8).
-  const args = process.argv.slice(2), who = 'run-browser-scenarios-' + process.pid;
-  const turn = args.includes('--list') ? {} : await takeTurn(who, {alone: args.includes('--timing-only'), exempt: process.env.LAPTOP_TURN_EXEMPT === '1'});
-  main().then(code => { process.exitCode = code; })
+  // LAPTOP-TURNS: takes a heavy-job turn that uses a browser (docs/FACTORY.md section 8): an ordinary turn of 20 minutes, or, for frame
+  // timing (--timing-only) and long runs, an approved booking (--booking <n>). --no-turn skips it inside a job that holds a turn.
+  const raw = process.argv.slice(2), who = 'run-browser-scenarios-' + process.pid;
+  let held;
+  try { held = await gate(who, raw, {skip: raw.includes('--list'), browser: true, minutes: raw.includes('--all') ? 60 : 20, alone: raw.includes('--timing-only'), exempt: process.env.LAPTOP_TURN_EXEMPT === '1'}); }
+  catch (cause) { console.error('Browser scenario suite: ' + cause.message); process.exit(2); }
+  main(held.args).then(code => { process.exitCode = code; })
     .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; })
-    .finally(() => (turn.turn ? release(who) : null));
+    .finally(() => held.done());
 }

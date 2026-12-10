@@ -1,153 +1,213 @@
-// LAPTOP-TURNS: the turn file's rules, run against a temporary file with a made-up clock, a made-up list of running jobs and a
-// made-up list of live processes. Nothing here starts a heavy job or reads the real turn file.
+// LAPTOP-TURNS: the schedule file's rules, run against a temporary file with a made-up clock and a made-up list of live processes.
+// Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
+// process command lines), so there is no process list to make up.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, existsSync} from 'node:fs';
+import {mkdtempSync, rmSync, existsSync, readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {book, describe, mayStart, readState, release, status, sweep, takeTurn as take, withLock, BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
+import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, request, status, sweep, takeTurn as take, withLock,
+  BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
-let clock = Date.parse('2026-12-10T10:00:00Z');
 const MIN = 60000;
+const at = (hour, minute = 0) => new Date(2026, 11, 10, hour, minute, 0).getTime();   // local time on 10 December 2026
+let now = at(10);
 const live = new Set();
-const jobs = [];
-const world = () => ({file: join(dir, 'turns.json'), now: () => clock, alive: pid => live.has(pid), log: () => {}});
-const options = (extra = {}) => ({...world(), count: () => jobs, sleepFn: async () => { clock += 5000; }, pollMs: 0, ...extra});
-const reset = () => { rmSync(join(dir, 'turns.json'), {force: true}); live.clear(); jobs.length = 0; };
-delete process.env.LAPTOP_TURN_HELD; delete process.env.LAPTOP_TURN_EXEMPT; delete process.env.LAPTOP_TURN;
+const file = join(dir, 'schedule.json');
+const world = () => ({file, now: () => now, alive: pid => live.has(pid)});
+const quiet = () => ({...world(), log: () => {}, sleepFn: async () => { now += 5000; }, pollMs: 0});
+const reset = () => { rmSync(file, {force: true}); live.clear(); now = at(10); };
 // Each take is a different tool's own process: the marker a take leaves is cleared unless a test asks for it (the inherited case).
 let keepHeld = false;
-const takeTurn = async (...args) => { if (!keepHeld) delete process.env.LAPTOP_TURN_HELD; return take(...args); };
+const takeTurn = async (who, options = {}) => { if (!keepHeld) delete process.env.LAPTOP_TURN_HELD; return take(who, {...quiet(), maxWaitMs: 30000, ...options}); };
+delete process.env.LAPTOP_TURN_EXEMPT; delete process.env.LAPTOP_TURN_HELD;
+const boss = (command, ...args) => director(command, args.filter(arg => !String(arg).startsWith('--')),
+  {...world(), flags: ['--director', ...args.filter(arg => String(arg).startsWith('--'))], cwd: dir, branch: () => 'integration/wasteland'});
 
 try {
-  // A first and a second turn are given at once; a third waits.
-  reset(); live.add(101); live.add(102); live.add(103);
-  assert.ok((await takeTurn('a', options({pid: 101}))).turn);
-  assert.ok((await takeTurn('b', options({pid: 102}))).turn);
-  const third = await takeTurn('c', options({pid: 103, maxWaitMs: 60000}));
-  assert.equal(third.timedOut, true, 'a third heavy job waits while two hold turns');
-  assert.match(third.why, /2 heavy jobs are running/);
+  // Times.
+  assert.equal(parseTime('14:30', at(10)), at(14, 30));
+  assert.equal(parseTime('09:00', at(10)), at(9) + 24 * 60 * MIN, 'a time already past is the next day');
+  assert.equal(parseTime('09:58', at(10)), at(9, 58), 'five minutes of grace');
+  assert.throws(() => parseTime('25:00', now), /not a time/);
 
-  // A turn given back lets the waiting one in.
+  // An ordinary turn of 20 minutes or less is granted at once; three at a time, then a fourth waits.
+  reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
+  for (const [index, who] of ['a', 'b', 'c'].entries()) assert.ok((await takeTurn(who, {pid: index + 1, minutes: 20})).turn, who + ' is granted');
+  const fourth = await takeTurn('d', {pid: 4, minutes: 20});
+  assert.equal(fourth.timedOut, true, 'a fourth heavy job waits');
+  assert.match(fourth.why, /3 heavy jobs are held/);
   await release('a', world());
-  assert.ok((await takeTurn('c', options({pid: 103}))).turn, 'the turn freed is taken');
-  assert.deepEqual(readState(world().file).turns.map(turn => turn.who).sort(), ['b', 'c']);
-  delete process.env.LAPTOP_TURN_HELD;
+  assert.ok((await takeTurn('d', {pid: 4, minutes: 20})).turn, 'a freed turn is taken');
 
-  // Jobs the process list shows that hold no turn of their own count too; one that does is counted once.
-  reset(); live.add(201);
-  jobs.push({pid: 900, command: 'node tools/run-tests.mjs'}, {pid: 901, command: 'node tools/run-browser-scenarios.mjs'});
-  assert.equal((await takeTurn('d', options({pid: 201, maxWaitMs: 20000}))).timedOut, true, 'two running jobs outside the file block a start');
-  jobs.length = 0; jobs.push({pid: 900, command: 'node tools/run-tests.mjs'});
-  assert.ok((await takeTurn('d', options({pid: 201}))).turn, 'one other job running leaves a place');
-  // Once it has a turn, a job that also shows in the process list is counted once.
-  const counted = await status({...world(), count: () => [{pid: 201, command: 'its own process'}, {pid: 900, command: 'node tools/run-tests.mjs'}]});
-  assert.equal(counted.running.length, 1);
-  assert.match(describe(counted), /heavy count: 2 of 2/);
-  delete process.env.LAPTOP_TURN_HELD;
+  // At most two use a browser or the graphics card: the third heavy job is granted only without one.
+  reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
+  assert.ok((await takeTurn('b1', {pid: 1, minutes: 10, browser: true})).turn);
+  assert.ok((await takeTurn('b2', {pid: 2, minutes: 10, browser: true})).turn);
+  const thirdBrowser = await takeTurn('b3', {pid: 3, minutes: 10, browser: true});
+  assert.equal(thirdBrowser.timedOut, true); assert.match(thirdBrowser.why, /2 jobs already use a browser/);
+  assert.ok((await takeTurn('plain', {pid: 4, minutes: 10})).turn, 'a third job with no browser goes');
 
-  // A turn whose owner's process is gone is freed, with a note.
-  reset(); live.add(301); live.add(302);
-  await takeTurn('old', options({pid: 301})); await takeTurn('old2', options({pid: 302}));
-  delete process.env.LAPTOP_TURN_HELD;
-  live.delete(301);
-  const notes = [];
-  assert.ok((await takeTurn('new', options({pid: 303, log: line => notes.push(line)}))).turn, 'a turn of a gone process is freed for the next');
-  assert.ok(notes.some(note => /freed old's turn: its process 301 is gone/.test(note)), notes.join('\n'));
-  delete process.env.LAPTOP_TURN_HELD;
-
-  // A turn older than its stated minutes plus 15 is freed even though its process is alive.
-  reset(); live.add(401);
-  await takeTurn('long', options({pid: 401, minutes: 10})); delete process.env.LAPTOP_TURN_HELD;
-  clock += (10 + TURN_GRACE_MIN) * MIN - 1;
-  assert.equal((await status(world())).turns.length, 1, 'still held at its limit');
-  clock += 2;
-  const late = await status(world());
-  assert.equal(late.turns.length, 0, 'freed after its stated minutes plus 15');
-  assert.match(late.notes.join(), /freed long's turn: \d+ minutes old/);
-
-  // A turn with no process (the command line's own) lasts until it is released.
+  // A job over the standing length, and anything alone, is refused into a request.
   reset();
-  await takeTurn('hand', options({pid: null, minutes: 60})); delete process.env.LAPTOP_TURN_HELD;
-  clock += 30 * MIN;
-  assert.equal((await status(world())).turns.length, 1, 'no process, so only age frees it');
+  const long = await takeTurn('long', {minutes: 21});
+  assert.equal(long.refused, true); assert.match(long.why, /21 minutes is over the 20 minutes of the standing approval; it is a request/);
+  assert.equal((await takeTurn('floor', {minutes: 10, alone: true})).refused, true, 'alone is a request');
+  assert.equal(readState(file).turns.length, 0);
 
-  // One booking at a time; the owner's wait takes it; others wait behind it.
-  reset(); live.add(501); live.add(502); live.add(503);
-  assert.equal((await book('first', 5, world())).ok, true);
-  const second = await book('second', 5, world());
-  assert.equal(second.ok, false); assert.match(second.why, /first already has the next turn booked/);
-  assert.equal((await book('first', 10, world())).ok, true, 'the owner may move their own booking');
-  jobs.push({pid: 900, command: 'node tools/run-tests.mjs'});
-  const behind = await takeTurn('other', options({pid: 502, maxWaitMs: 20000}));
-  assert.equal(behind.timedOut, true, 'with one job running and a booking for someone else, a start waits');
-  assert.match(behind.why, /first has the next turn booked/);
-  assert.ok((await takeTurn('first', options({pid: 501}))).turn, 'the booking owner starts at once');
-  assert.equal(readState(world().file).booking, null, 'taking the turn ends the booking');
-  delete process.env.LAPTOP_TURN_HELD;
+  // A closed window: a job inside it waits, and so does one that would run into it.
+  reset(); live.add(11);
+  await boss('close', '10:30', '11:15', 'a call');
+  assert.equal((await takeTurn('short', {pid: 11, minutes: 20})).turn.minutes, 20, 'ends at 10:20, before the window');
+  await release('short', world());
+  now = at(10, 20);
+  const run = await takeTurn('run', {pid: 11, minutes: 20, maxWaitMs: 1000});
+  assert.equal(run.timedOut, true); assert.match(run.why, /closed window 10:30 to 11:15 \(a call\)/);
+  now = at(11, 20);
+  assert.ok((await takeTurn('later', {pid: 11, minutes: 20})).turn, 'after the window it goes');
 
-  // A booking nobody takes ends 20 minutes after its time.
+  // The standing length is the Director's: lowered to 5, 10 minutes becomes a request; at 0 every job is.
   reset();
-  await book('late', 10, world());
-  clock += (10 + BOOKING_GRACE_MIN) * MIN - 1;
-  assert.ok((await status(world())).booking, 'still booked at the end of its grace');
-  clock += 2;
-  const expired = await status(world());
-  assert.equal(expired.booking, null); assert.match(expired.notes.join(), /late's booking/);
+  await boss('standing', '5');
+  assert.equal((await takeTurn('x', {minutes: 10})).refused, true);
+  assert.ok((await takeTurn('x', {minutes: 5})).turn);
+  await release('x', world());
+  await boss('standing', '0');
+  assert.match((await takeTurn('x', {minutes: 1})).why, /over the 0 minutes of the standing approval/);
+  await boss('standing', '30');
+  assert.ok((await takeTurn('x', {minutes: 30})).turn);
 
-  // Alone: waits until nothing runs, then holds every other start until released.
-  reset(); live.add(601); live.add(602); live.add(603);
-  await takeTurn('plain', options({pid: 601})); delete process.env.LAPTOP_TURN_HELD;
-  const alone = takeTurn('frames', options({pid: 602, alone: true, sleepFn: async () => { clock += 5000; if (clock > Date.parse('2026-12-10T10:00:30Z')) await release('plain', world()); }}));
-  const got = await alone;
-  assert.ok(got.turn?.alone, 'alone starts once the count is 0');
-  delete process.env.LAPTOP_TURN_HELD;
-  const blocked = await takeTurn('plain2', options({pid: 603, maxWaitMs: 30000}));
-  assert.equal(blocked.timedOut, true); assert.match(blocked.why, /frames holds the laptop alone/);
+  // A request: filed, open until the Director acts; approve gives it a time; the owner waits for the time and takes it once.
+  reset(); live.add(21); live.add(22); live.add(23);
+  const filed = await request('rec', 'Day 4 recording', 5, {...world(), alone: true, browser: true, after: '14:00'});
+  assert.equal(filed.n, 1); assert.equal(filed.status, 'open');
+  const early = await takeTurn('rec', {pid: 21, booking: 1, maxWaitMs: 10000});
+  assert.equal(early.timedOut, true); assert.match(early.why, /request 1 is not approved yet/);
+  assert.match(await boss('approve', '1', '14:10'), /approved 1 for 14:10 \(5 min, alone\)/);
+  const notYet = await takeTurn('rec', {pid: 21, booking: 1, maxWaitMs: 10000});
+  assert.match(notYet.why, /booking 1 is for 14:10/);
+  now = at(14, 10);
+  const got = await takeTurn('rec', {pid: 21, booking: 1});
+  assert.ok(got.turn?.alone && got.turn.browser && got.turn.minutes === 5, 'the booking gives its own length, alone and browser');
+  assert.equal(readState(file).requests[0].status, 'taken');
+  assert.equal((await takeTurn('rec', {pid: 21, booking: 1})).refused, true, 'a booking is taken once');
+  // Alone holds every other start until released.
+  const behind = await takeTurn('other', {pid: 22, minutes: 5});
+  assert.equal(behind.timedOut, true); assert.match(behind.why, /rec holds the laptop alone/);
+  await release('rec', world());
+  assert.ok((await takeTurn('other', {pid: 22, minutes: 5})).turn);
+
+  // Alone needs nothing else held.
+  reset(); live.add(31); live.add(32);
+  await takeTurn('plain', {pid: 31, minutes: 10});
+  await request('frames', 'frame floor', 10, {...world(), alone: true});
+  await boss('approve', '1', '10:00');
+  const floor = await takeTurn('frames', {pid: 32, booking: 1, maxWaitMs: 20000});
+  assert.equal(floor.timedOut, true); assert.match(floor.why, /1 heavy job still held; alone needs none/);
+  await release('plain', world());
+  assert.ok((await takeTurn('frames', {pid: 32, booking: 1})).turn.alone);
   await release('frames', world());
-  assert.ok((await takeTurn('plain2', options({pid: 603}))).turn, 'released, the next start goes');
-  delete process.env.LAPTOP_TURN_HELD;
 
-  // An alone booking keeps others out, and one alone job waiting does not start while any job runs.
-  reset(); live.add(701);
-  await book('rec', 0, {...world(), alone: true});
-  assert.equal((await takeTurn('x', options({pid: 701, maxWaitMs: 20000}))).timedOut, true);
-  assert.deepEqual(mayStart({turns: [], booking: {who: 'rec', alone: true, at: clock}}, {who: 'x', alone: false, running: 0}), {ok: false, why: 'rec has the laptop booked alone'});
-  assert.equal(mayStart({turns: [], booking: null}, {who: 'a', alone: true, running: 1}).ok, false);
-  assert.equal(mayStart({turns: [], booking: null}, {who: 'a', alone: true, running: 0}).ok, true);
-
-  // A release's own checks and the night check never wait, and still count.
-  reset(); live.add(801); live.add(802); live.add(803); live.add(804);
-  await takeTurn('a', options({pid: 801})); await takeTurn('b', options({pid: 802})); delete process.env.LAPTOP_TURN_HELD;
-  assert.ok((await takeTurn('night', options({pid: 803, exempt: true}))).turn, 'an exempt job starts with two running');
-  delete process.env.LAPTOP_TURN_HELD;
-  assert.equal(readState(world().file).turns.length, 3);
-  await release('night', world());
-  assert.equal(describe(await status({...world(), count: () => []})).includes('heavy count: 2 of 2'), true);
-
-  // A tool started by one that holds a turn does not wait for a second one (no waiting on its own parent).
-  reset(); live.add(901); live.add(902); live.add(903);
-  await takeTurn('p1', options({pid: 901}));
-  await takeTurn('p2', options({pid: 902}));
-  assert.equal(process.env.LAPTOP_TURN_HELD, '902');
-  keepHeld = true;
-  assert.equal((await takeTurn('child', options({pid: 903}))).inherited, 902, 'a child of a turn holder passes');
-  keepHeld = false; delete process.env.LAPTOP_TURN_HELD;
-
-  // The sweep and the lock themselves.
-  const state = {turns: [{who: 'g', pid: 1, since: clock, minutes: 5}], booking: null};
-  assert.equal(sweep(state, {now: clock, alive: () => false}).length, 1);
+  // An alone booking at 11:00 for 30 minutes keeps out an ordinary job that would run into it, and not one that ends before.
   reset();
+  await request('rec2', 'recording', 30, {...world(), alone: true}); await boss('approve', '1', '11:00');
+  now = at(10, 45);
+  const into = await takeTurn('tail', {minutes: 20, maxWaitMs: 1000});
+  assert.equal(into.timedOut, true); assert.match(into.why, /rec2's booking 1 \(alone\) at 11:00/);
+  now = at(10, 30);
+  assert.ok((await takeTurn('tail', {minutes: 20})).turn, 'it ends at 10:50, before the booking');
+
+  // A request refused says why; a booking nobody takes lapses; an assignment is approved unasked.
+  reset();
+  await request('big', 'full check', 60, world());
+  assert.match(await boss('refuse', '1', 'Kyle is on a call'), /refused 1: Kyle is on a call/);
+  assert.match((await takeTurn('big', {booking: 1})).why, /refused: Kyle is on a call/);
+  assert.match(await boss('assign', 'tamsin', 'merge gate', '15:00', '40', '--browser'), /assigned 2: tamsin, merge gate, 15:00 for 40 min/);
+  assert.equal(readState(file).requests[1].status, 'approved'); assert.equal(readState(file).requests[1].browser, true);
+  now = at(15) + (BOOKING_GRACE_MIN + 1) * MIN;
+  assert.match((await status(world())).notes.join(), /booking 2 \(tamsin, merge gate\) lapsed/);
+  assert.match((await takeTurn('tamsin', {booking: 2})).why, /lapsed/);
+
+  // A turn whose owner's process is gone is freed with a note; one held past its minutes plus 15 is freed though its process lives.
+  reset(); live.add(41); live.add(42);
+  await takeTurn('gone', {pid: 41, minutes: 10}); await takeTurn('old', {pid: 42, minutes: 10});
+  live.delete(41);
+  assert.match((await status(world())).notes.join(), /freed gone's turn: its process 41 is gone/);
+  now += (10 + TURN_GRACE_MIN) * MIN - 1;
+  assert.equal((await status(world())).turns.length, 1, 'still held at its limit');
+  now += 2;
+  assert.match((await status(world())).notes.join(), /freed old's turn: held \d+ minutes, stated 10 plus 15/);
+  // The turn of a tool with no process (the command line's own) lasts until released or too old; adopting follows a process.
+  reset(); live.add(51);
+  await takeTurn('hand', {pid: null, minutes: 20});
+  now += 30 * MIN;
+  assert.equal((await status(world())).turns.length, 1);
+  assert.equal((await adoptTurn('hand', 51, world())).adopted, true);
+  live.delete(51);
+  assert.equal((await status(world())).turns.length, 0, 'it follows the Chrome');
+
+  // The night check and a release's own check take a turn that never waits, is never stopped, and still counts.
+  reset(); [61, 62, 63, 64].forEach(pid => live.add(pid));
+  await boss('close', '10:00', '11:00', 'night check');
+  for (const [index, who] of ['a', 'b', 'c'].entries()) assert.ok((await takeTurn(who, {pid: 61 + index, minutes: 10, exempt: true})).turn);
+  assert.ok((await takeTurn('night', {pid: 64, minutes: 240, browser: true, exempt: true})).turn.exempt, 'exempt starts with three held and a closed window');
+  now += 600 * MIN;
+  assert.equal((await status(world())).turns.length, 4, 'an exempt turn is not freed for age');
+
+  // A tool started by one that holds a turn does not wait for a second one; --no-turn and --booking are taken out of the arguments.
+  reset(); live.add(71); live.add(72);
+  await takeTurn('parent', {pid: 71, minutes: 10});
+  assert.equal(process.env.LAPTOP_TURN_HELD, '71');
+  keepHeld = true;
+  assert.equal((await takeTurn('child', {pid: 72})).inherited, 71);
+  keepHeld = false; delete process.env.LAPTOP_TURN_HELD;
+  reset(); live.add(72);
+  const skipped = await gate('t', ['--tier', 'lane', '--no-turn', '--jobs', '4'], quiet());
+  assert.deepEqual(skipped.args, ['--tier', 'lane', '--jobs', '4']); assert.deepEqual(skipped.turn, {});
+  const listing = await gate('t', ['--list'], {...quiet(), skip: true});
+  assert.deepEqual(listing.args, ['--list']);
+  await assert.rejects(gate('t', ['--timing-only', '--booking', '9'], {...quiet(), maxWaitMs: 1000, browser: true}), /there is no request 9/);
+  await assert.rejects(gate('t', [], {...quiet(), minutes: 90}), /over the 20 minutes of the standing approval/);
+  // --as names the owner of a booking (the name it was filed under).
+  await request('sess', 'sitting', 15, {...world(), browser: true}); await boss('approve', '1', '10:00');
+  const named = await gate('hand-drive-9341', ['start', '--booking', '1', '--as', 'sess'], {...quiet(), pid: 72, browser: true});
+  assert.deepEqual(named.args, ['start']); assert.equal(named.who, 'sess'); assert.equal(readState(file).turns[0].who, 'sess');
+  await named.done(); delete process.env.LAPTOP_TURN_HELD;
+  const taken = await gate('t', ['--tier', 'lane'], {...quiet(), minutes: 20, pid: 72});
+  assert.ok(taken.turn.turn); await taken.done();
+  assert.equal(readState(file).turns.some(turn => turn.who === 't'), false);
+  delete process.env.LAPTOP_TURN_HELD;
+
+  // The Director's commands: refused without --director, and from a lane folder (a Claude worktree, a lane/ or codex/ branch).
+  reset();
+  await assert.rejects(director('standing', ['0'], {...world(), flags: [], cwd: dir, branch: () => 'integration/wasteland'}), /add --director/);
+  for (const [cwd, branch, pattern] of [
+    ['C:/Users/kyleb/dev/the-duel-remake/.claude/worktrees/x', () => 'integration/wasteland', /a Claude worktree/],
+    ['C:\\Users\\kyleb\\dev\\the-duel-remake\\.claude\\worktrees\\x', () => '', /a Claude worktree/],
+    [dir, () => 'lane/CARD', /branch lane\/CARD/], [dir, () => 'codex/card', /branch codex\/card/]]) {
+    await assert.rejects(director('close', ['10:00', '11:00', 'call'], {...world(), flags: ['--director'], cwd, branch}), pattern);
+  }
+  assert.equal(laneFolder(dir, () => 'integration/wasteland'), null);
+  assert.equal(readState(file).closed.length, 0, 'a refused command changes nothing');
+  // Each Director command works from the Director's own folder; open removes a window.
+  assert.match(await boss('close', '09:00', '09:30', 'hold'), /closed \[1\] 09:00 to 09:30/);
+  assert.match(await boss('open', '1'), /opened window 1/);
+  assert.match(await boss('open', '1'), /no closed window 1/);
+  await assert.rejects(boss('close', '09:00', '09:30'), /needs <from> <to> <reason>/);
+  await assert.rejects(boss('approve', '99', '10:00'), /no request 99/);
+
+  // describe shows the requests; the sweep and the lock themselves.
+  await request('r', 'job', 15, {...world(), browser: true, before: '18:00'});
+  assert.match(describe(await status(world())), /request \d+ open: r, job, 15 min, browser, before 18:00/);
+  const state = {turns: [{who: 'g', pid: 1, since: now, minutes: 5}], requests: [], closed: []};
+  assert.equal(sweep(state, {now, alive: () => false}).length, 1);
   const order = [];
   await Promise.all([1, 2, 3].map(async number => withLock(async () => { order.push('in' + number); await new Promise(done => setTimeout(done, 20)); order.push('out' + number); }, world())));
   assert.deepEqual(order.map(item => item.slice(0, 2)), ['in', 'ou', 'in', 'ou', 'in', 'ou'], 'one holder of the lock at a time');
-  assert.equal(existsSync(world().file + '.lock'), false, 'the lock folder is gone');
-
-  // Off switch for a machine without the tool.
-  process.env.LAPTOP_TURN = 'off';
-  assert.equal((await takeTurn('anyone', options())).skipped, 'LAPTOP_TURN=off');
-  delete process.env.LAPTOP_TURN;
-  console.log('laptop turn ok: take, wait, release, stale owner, age limit, one booking, booking expiry, alone, exempt, inherited, lock');
+  assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
+  assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
+  assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
+  console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
 } finally {
   rmSync(dir, {recursive: true, force: true});
 }

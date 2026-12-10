@@ -91,7 +91,7 @@ assert.deepEqual(run(readDifficultySource, appOf('hard', {status: 'menu', cpuDif
 const window = appOf('easy', {status: 'running', cpuDifficulty: 'easy'});
 assert.equal(run(setDifficultySource('medium'), window), true);
 assert.deepEqual([window.__qaApp.cpuDifficulty, window.__qaApp.duel.state.cpuDifficulty], ['medium', 'medium']);
-for (const phrase of ['--difficulty', '--alone', 'laptop-turn.mjs'])
+for (const phrase of ['--difficulty', '--booking', 'laptop-turn.mjs'])
   assert.ok(tool.includes(phrase), `hand-drive.mjs names ${phrase}`);
 
 console.log('hand-drive talks: reading, choice keys and pause refusal ok; difficulty read-back ok');

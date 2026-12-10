@@ -1,6 +1,7 @@
 // Full check: installed tools run serially on one detached source commit.
 // Importing this module never starts jobs, installs a task, rewrites or pushes.
 import { spawn, spawnSync } from 'node:child_process';
+import {gate} from './laptop-turn.mjs';
 import { appendFile, mkdir, mkdtemp, readFile, readdir, writeFile, rmdir, statfs } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -941,9 +942,12 @@ export async function runNight(options,overrides={}) {
   return packet;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  runNight(parseNightArguments(process.argv.slice(2))).then(packet=>{
+  // LAPTOP-TURNS: the night check takes its own window in the schedule (a turn that never waits, is never stopped, and still counts);
+  // the suites it starts pass without a second turn.
+  const held=await gate('night-check',process.argv.slice(2),{exempt:true,minutes:240,browser:true});
+  runNight(parseNightArguments(held.args)).then(packet=>{
     if(packet.size==='none'){console.log(`Night ${packet.date}: ${packet.sizeLine} For the run log: ${packet.runLogLine}`);return;}
     console.log(`Full check ${packet.date}: ${packet.status}; docs/board/checks/night-${packet.date}.json`);
     process.exitCode=packet.status==='failed'?1:0;
-  }).catch(error=>{console.error(error.message);process.exitCode=2;});
+  }).catch(error=>{console.error(error.message);process.exitCode=2;}).finally(()=>held.done());
 }
