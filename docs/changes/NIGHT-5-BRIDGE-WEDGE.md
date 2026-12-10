@@ -28,4 +28,6 @@ The hand drive at 190 km/h into both trusses is the laptop's, as is the full `st
 
 The 61st, `tools/test-run-gas-medium.mjs`, never finished: it ran for 62 minutes in this container and I stopped it, so the log shows it as failed without a verdict. It is the Everburn gas run's Medium chase (like `test-everburn-easy`, noted on NIGHT-5-COLD-ENDING-POLISH), not a Night 5 drive, and every part of this change is gated to Night 5's own steps and job, so it should be unaffected; it is owed on the laptop.
 
+After a second merge of `integration/wasteland` (batch 22's board and hand-drive tools) the four guards, `test-night-5*`, `test-scablands-solid`, `test-world-job-mode`, `test-repo-hygiene` and `npm run build` pass again (12 of 12).
+
 The hand drive at 190 km/h into both trusses and the full `story-night-5` scenario are owed on the laptop, as above.
