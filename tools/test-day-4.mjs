@@ -972,3 +972,32 @@ test('the riders close in only on a car that has been slow for two seconds with 
   assert.deepEqual(called.events.filter(event => event.type === 'day4Riders').map(event => event.text), [DAY_4_RIDER_CALLS[0]]);
   assert.equal(stepDay4Ships(step, called.state, view(40, pair), .1).events.some(event => event.type === 'day4Riders'), false, 'once per group');
 });
+
+// DAY-4-RIDERS-CALL-PLATE: the riders' call stands on a dark plate that reaches 4.5 to 1 against its letters.
+import {readFileSync} from 'node:fs';
+test('the riders’ call is drawn on a dark plate, at least 4.5 to 1 against its letters, and the hud marks it', () => {
+  const css = readFileSync(new URL('../src/world/world-hud.css', import.meta.url), 'utf8');
+  const plate = css.match(/\.race-callout\.rider-call\{[^}]*background:#([0-9a-f]{6})([0-9a-f]{2})?/);
+  const letters = css.match(/\.race-callout\.rider-call>b\{[^}]*color:#([0-9a-f]{6})/);
+  assert(plate && letters, 'the plate and the letters are styled');
+  const light = hex => { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const [hi, lo] = [light(letters[1]), light(plate[1])].sort((a, b) => b - a);
+  const contrast = (hi + .05) / (lo + .05);
+  assert(contrast >= 4.5, `letters on the plate are ${contrast.toFixed(1)} to 1`);
+  assert(parseInt(plate[2] ?? 'ff', 16) >= 0xe6, 'the plate is nearly opaque, so the sky and the salt do not come through');
+});
+
+import {createCaptionQueue} from '../src/story/caption-queue.js';
+test('a caption is plated by the option its caller passes, not by its words', () => {
+  const queue = createCaptionQueue();
+  queue.add('Any reworded line at all.', true, 0, undefined, false, undefined, {plate: true});
+  assert.equal(queue.advance(.1), 'Any reworded line at all.');
+  assert.equal(queue.plated(), true, 'asked for a plate: plated, whatever it says');
+  queue.clear(10);
+  queue.add(DAY_4_RIDER_CALLS[0], true, 10);
+  assert.equal(queue.advance(10.1), DAY_4_RIDER_CALLS[0]);
+  assert.equal(queue.plated(), false, 'the call\u2019s own words with no option are not plated');
+  const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'), job = readFileSync(new URL('../src/arena/modes/world-job.js', import.meta.url), 'utf8');
+  assert.match(hud, /toggle\('rider-call'.*captions\.plated\(\)/);
+  assert.match(job, /event\.type === 'day4Riders'\) \{\s+duel\._storyCallout\(event\.text, 6, true, false, \{plate: true\}\)/);
+});
