@@ -957,6 +957,18 @@ tasks:
     locks: [story-night-5]
     details: "docs/board/cards/NIGHT-5-EMBERS-ON-FOOT.md"
 
+  - id: DRY-PUMP-SHOP-LOOK
+    title: "The Dead Mall shoe shop at the dry pump: a real counter, separate sacks and blanket rolls, worn walls, not toy blocks"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [PEOPLE-CARRY-VALVE-LAMP]
+    locks: []
+    details: "docs/board/cards/DRY-PUMP-SHOP-LOOK.md"
+
   - id: NIGHT-5-COLD-ENDING-POLISH
     title: "Night 5's cold ending, three small faults: grey smoke at the dead hearth, the whole pot in frame, a grey dawn for 'A cold night'"
     owner: "claude-cloud"
