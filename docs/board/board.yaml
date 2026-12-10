@@ -94,40 +94,6 @@ tasks:
     locks: [release]
     details: "docs/board/cards/EIFEL-CROWN-C7.md"
 
-  - id: LAB-LOOK
-    title: "The Lab's lessons: a compelling place to learn (look and lesson UX)"
-    owner: "claude"
-    lane: "UI"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 11 November 2026"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LAB-LOOK.md"
-
-  - id: RUN-GAS
-    title: "The gas run: Big Bess to Tin Town again and again, and the Ash Men's feud"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 11 November 2026"
-    needs: []
-    locks: []
-    flag: "scablands-runs"
-    details: "docs/board/cards/RUN-GAS.md"
-
-  - id: SCABLANDS-LAND
-    title: "The Scablands as a place: coloured models, drawn ground and wear, a flat road, Tin Town's gate"
-    owner: "claude"
-    lane: "ART"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 11 November 2026"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SCABLANDS-LAND.md"
-
   - id: QA-FIRE-VIEW-FRAMES
     title: "The burnt course's frame check failed on Performance for the first time (night of 29 November)"
     owner: "claude"
@@ -169,18 +135,6 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/STORY-OPEN-WORLD.md"
 
-  - id: FIELD-BATTLE-ASH
-    title: "The Ash Men's war party: the patched furnace hunts Big Bess on the Boneyard road"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (Director) with Sonnet helpers, since 12 November 2026"
-    needs: [RUN-GAS]
-    locks: []
-    flag: "scablands-runs"
-    details: "docs/board/cards/FIELD-BATTLE-ASH.md"
-
   - id: BOWL-EXPAND
     title: "The Bowl far larger and in proportion to the trucks (Kyle, 19 November)"
     owner: "claude"
@@ -203,21 +157,6 @@ tasks:
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-FINISH.md"
-
-
-  - id: BOWL-SHOW-2
-    title: "Show Night round 2 from Kyle's try: a real first event, the trick set, out of the arena and back, damage, weapons, variety (first priority, for Gratian)"
-    owner: "claude"
-    lane: "SIM"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude: the design is written and cut into slices (20 November 2026); the card closes with Claude's drive by hand of every night once the slices are merged, then Kyle's try"
-    needs: [BOWL-WALLS, BOWL-TRICKS, BOWL-TRICKS-ALL, BOWL-HUD, BOWL-CAMERA, BOWL-TRICK-SCHOOL, BOWL-CRUSH, BOWL-SOUND-CRUSH, BOWL-OUT-SIM, BOWL-OUT-LOOK, BOWL-RIVALS-2, BOWL-WEAPONS, BOWL-WEAPONS-LOOK, BOWL-REX-2, BOWL-REX-LOOK, BOWL-JUMP-EVENTS, BOWL-NIGHTS, BOWL-NIGHT-4, BOWL-FREESTYLE-NIGHTS]
-    locks: []
-    flag: "titan-bowl"
-    details: "docs/board/cards/BOWL-SHOW-2.md"
-
-  # Show Night round 2, the slices of BOWL-SHOW-2 (its "Design" section). Nights 1 to 5 are the first release; BOWL-TOUR follows it.
 
 
   - id: BOWL-REX-3-LOOK
@@ -490,7 +429,8 @@ tasks:
     owner: "claude"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: []
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
@@ -986,7 +926,8 @@ tasks:
     cloud: "no"
     lane: "UI"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/DAY-3-BURN-WAIT-SHOWN"
     needs: []
     locks: []
     details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
@@ -1003,6 +944,30 @@ tasks:
     needs: []
     locks: [tools-saves]
     details: "docs/board/cards/BOARD-SLIM.md"
+
+  - id: SCABLANDS-LAND-REST
+    title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SCABLANDS-LAND-REST.md"
+
+  - id: LANE-TIER-DEEP
+    title: "The lane tier runs the Deep suites whenever a change names src/deep"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [BOARD-SLIM]
+    locks: [tools-saves]
+    details: "docs/board/cards/LANE-TIER-DEEP.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1062,7 +1027,7 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/ART-DOCS-TIDY"
     needs: [CAR-RECIPE]
     locks: []
