@@ -1,7 +1,56 @@
-# FIVE-COLD-NIGHTS-LINES: Day 3, with Night 1 below
+# FIVE-COLD-NIGHTS-LINES: Day 4, with Day 3 and Night 1 below
 
-The card stays open after this merge: Day 4 and Night 5 follow, one night at a time. Keep the card's file. Night 1 was
-handed over at `d506a8400`; its part of this note is unchanged below, in case this merge carries both nights.
+The card stays open after this merge: Night 5 follows. Keep the card's file. Night 1 was handed over at `d506a8400` and
+Day 3 at `15778f503`; their parts of this note are unchanged below, in case this merge carries them too.
+
+## Day 4
+
+**What changed.** Twenty of Day 4's lines, as the review lists them with the old words beside the new
+(`docs/story/five-cold-nights-lines-review.md`, "Day 4: Word gets round, and the raid that night"). No rule, cost or choice changed. Story switches
+are `dev`. The review's four helper lines of the last night (Clinker's boy, Dace, Rell and the families at the fence) are
+not in this hand-over: they play only on Night 5, so they go in with Night 5.
+
+**The new player lines, for the look judge** (where the line shows, then the words on screen):
+
+1. Chapter note, what to do: "Listen to the people queuing at Tin Town's gate, and decide who shares the fire."
+2. Chapter note, what it is worth: "The rule you give Auntie Solder decides who gets fire from now on."
+3. Choice at Dot's turn: "I'll give you two embers a week for the pies."
+4. Choice at Dot's turn: "I can't spare any embers this week, Dot."
+5. Choice at Miss Quill's turn: "Take two embers, one for tonight and one for the Long Cold."
+6. Choice at Odessa's turn: "Take two embers for the forge, and plate Bess's tank."
+7. Choice at Odessa's turn: "Bess will have to stay as she is."
+8. Cinder, the outing: "There is only time for one outing today, so choose the one that matters most."
+9. Auntie Solder, a friend's errand: "A friend who owes you a favour could take the pot to the ships while you're busy."
+10. Cinder, the tower: "Where do you want the tower to stand?"
+11. Auntie Solder, the tower: "Who is going to keep watch from it?"
+12. Auntie Solder, rule 1: "Fire for work is a rule I can shout, and it even sounds fair, which worries me. Things that sound fair usually have a catch."
+13. Auntie Solder, rule 2: "So it's fire for anyone. Then you'd better be very good at fetching gas."
+14. Auntie Solder, rule 3: "Fire for Tin Town is what I would have said myself, and I don't like that it is."
+15. Dot, the morning pie: "Here's today's pie, hot, at your gate, just as I promised. Who is going to have it?"
+16. Road caption: "Auntie Solder: There are Ash riders on the ridge, so keep moving."
+17. Road caption: "Auntie Solder: There are more Ash riders on the salt road, so keep moving."
+18. Cinder, the raid, when the scout counted the lamps: "They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper watch on our fence the night the Walkers came, did they?"
+19. Auntie Solder, the raid's end with no lamp lit: "Every lamp was dark at dawn, and two families decided that our fire won't hold. They walked out by the East Road."
+20. Auntie Solder, the raid's end with the tower lost: "Nobody was keeping watch in the tower, so the Ash Men burned it down."
+
+**Changed assertions (rule 18).** `tools/test-day-4.mjs` and `tools/scenarios/story-day-4.mjs` pick a choice by its words,
+so each now names the new words of the same two choices (Dot's refusal and Odessa's refusal). `tools/test-day-4.mjs` also
+waited a fixed 22 seconds for the raid to end; it now waits 26. Line 19 is longer than the line it replaces, the game
+keeps a caption up for longer when the line is longer, and the raid ends only after its last caption. No comparison
+changed.
+
+**Design pages.** `docs/story/five-cold-nights.md` quotes the new words for Dot's and the school's choices, the three rule
+replies and Cinder's raid line.
+
+**Checks.** On `030ba0f42` (the lane with `integration/wasteland` at `19a5fce6e` merged in), the off-switch set of rule 23:
+`core`, `test-replays`, `test-combat-replays`, `test-world-composition`, `test-day-4`, `test-town-raid`,
+`test-town-raid-walking`, the six `test-night-5` suites (the raid's rule and the chapter notes are shared with Night 5),
+`test-day-3-screens`, `test-job-solids`, `test-story-talk`, `test-story-talk-input`, `test-story-chapters` and
+`test-story-replay-pick`: 19 passed, 0 failed. `npm run build` passed. The first run failed four parts of `test-day-4`:
+the raid had not ended inside the suite's 22 seconds, for the reason given above. No browser scenario was run: the look
+judge reads the lines on screen.
+
+**Removed.** Nothing: words were replaced in place.
 
 ## Day 3
 
