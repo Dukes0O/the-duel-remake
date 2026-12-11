@@ -3,9 +3,10 @@
 Status: ready to merge, part 4b (Old Smoke round 2, his collar on the furnace's step); parts 1 to 4 (Clinker's boy,
 Bo, Miss Quill, Old Smoke) are with the integrator. The card stays open.
 
-Where I am (10 December 2026, evening): Clinker's boy, Bo, Miss Quill (her look done in round 2) and Old Smoke are on
-the lane. Next on the card: the line of four families (the first is the cream sweeper with Moss's broom and bucket in Day
-4's queue), then Clinker sitting. Nothing is half-built; no build or check is running.
+Where I am (10 December 2026, late evening): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look
+judge has passed all four. The line of four families waits on the Director's choice of bodies for them (the card says
+"from the bodies that exist", and none fits as it is); then Clinker sitting. `PEOPLE-ASLEEP-POSE`, given to this line,
+is built on this lane meanwhile, with its own change note. Nothing is half-built.
 
 ## Clinker's boy
 
@@ -152,6 +153,8 @@ the lane. Next on the card: the line of four families (the first is the cream sw
   below). Their colour stays; their shading is tipped outward to at most 25 degrees above level (`tip_collar` in the
   builder), so the band now reads 110 against 40 and shows as the coat's brown. By day it looks as it did. Sheet
   `round-2.jpg` with `round-2-review.md`.
+- **Look done**: the look judge passed round 2 (verdict at d3a94660d on `c/look-verdicts`): his collar on the step 5, by
+  day 5. Asleep on the stool his hands came up before his face; that is the shared asleep pose, now `PEOPLE-ASLEEP-POSE`.
 
 ## Checks (Old Smoke, on this lane)
 
