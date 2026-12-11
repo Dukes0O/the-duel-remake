@@ -12,11 +12,27 @@ by the Stacks' own code as a second group with its own seed, and the open west f
 open where the job lines and the Ridge Road's way to the gate come in. Both are solid; the walking outlines are cut
 again (every old cell kept). The six old blocks and their solids hash the same as before. The gate is unchanged.
 
+**Round 2: the ground inside the fence** (the round 1 verdict and the Director, 11 December). The design is on the card
+("The ground inside the fence: round 2 design"). `src/world/tin-town-yards.js` draws trodden paths where the town
+already walks (the job lines, the townspeople's walks, a lane and door paths along each block's front, a path from each
+block to the pump under the water tower) as one see-through layer on the drawn ground, and 127 pieces of low scrap
+(under 0.6 m, below a wheel's height, so not in the cars' solids) round the stacks' decks and at the inside foot of the
+open west fence, clear of every spot the story names, the walks, the job lines and the fence's gaps. The walking
+outlines are cut again with the scrap in them (3967 boxes; every old cell kept). `tin-town-shacks.js` gains
+`tinTownDoors` and `shackKit`, and each drawn shack records its door; the shacks' drawing is byte for byte the same. The
+look scenario adds three views from the player's walking camera (West Street, the west gap, and the full-size cut the
+judge asked for). Sheet: `docs/board/looks/scablands-land-rest/round-2.jpg`.
+
 **Changed assertion.** `test-scablands-size`'s 88 m ring check names the west fence apart (88 to 92 m). Not a test:
 the home strip's refusal now looks for a road, a place or a site before a solid, so "Tin Town keeps its ground in
 words" still holds with the fence in the strip's way (`home-grow-rule.js`; whether a strip is refused is unchanged).
 
-**Checks** on 6d6d97122 with integration 678109077 merged in: `test-tin-town-size` (new), the Scablands suites,
+**Checks, round 2**, with integration bc442180e merged in: `test-tin-town-size` (eight tests, two new for the yards),
+the Scablands suites, `test-walk-solids`, `test-job-solids`, `test-brand-rules`, `test-home-ground`,
+`test-browser-scenarios`, `test-review-evidence`, the repository hygiene suites, the four guards (world composition
+unchanged) and `npm run build` pass. `test-scenery-fence-bounce` still fails 2 of 72, as in round 1 (SHOVE-STALE-SWEEP).
+
+**Checks, round 1**, on 6d6d97122 with integration 678109077 merged in: `test-tin-town-size` (new), the Scablands suites,
 `test-walk-solids`, `test-job-solids`, `test-brand-rules`, `test-home-ground`, `test-browser-scenarios`, the four guards
 (world composition unchanged) and `npm run build` pass; the lane's `test-full-check` needs `pwsh`. Look sheet:
 `docs/board/looks/scablands-land-rest/round-1.jpg`. The frame check needs the laptop and is left for later, as are the

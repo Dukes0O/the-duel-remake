@@ -16,12 +16,14 @@ import {scablandsSurfaceHeightAt as ground} from '../src/world/scablands-ground.
 import {tinTownLayout, tinTownWestEnd, tinTownWestFence, tinTownFence, tinTownSolids, createTinTownShacks, createTinTownWestEnd,
   WEST_END, WEST_FENCE, TIN_TOWN_ROADS} from '../src/world/tin-town-shacks.js';
 import {tinTownGateFor, tinTownGateSolids, TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
-import {SCABLANDS_SOLIDS, createSolidGrid} from '../src/world/scablands-solids.js';
+import {SCABLANDS_SOLIDS, createSolidGrid, WHEEL_HEIGHT} from '../src/world/scablands-solids.js';
 import {ROAD_NET, EAST_ROAD, distanceToNet} from '../src/world/scablands-road.js';
 import {TOWN_PEOPLE, TOWN_BACKGROUND, WALKER_COMPANIONS} from '../src/world/open/content/people-town.js';
 import {EXILE_BARRICADES} from '../src/world/tin-town-exile-places.js';
 import {TIN_TOWN_WALK} from '../src/world/tin-town-walk-outlines.js';
 import {sweepObstacle} from '../src/collision.js';
+import {tinTownYards, createTinTownYards, townWalks, YARDS, drawnTownGround} from '../src/world/tin-town-yards.js';
+import {tinTownDoors} from '../src/world/tin-town-shacks.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const centre = LAND.at('tin-town');
@@ -41,6 +43,12 @@ const footprint = solid => {
   const c = Math.abs(Math.cos(solid.heading || 0)), s = Math.abs(Math.sin(solid.heading || 0));
   const hx = solid.halfX * c + solid.halfZ * s, hz = solid.halfX * s + solid.halfZ * c;
   return {x0: solid.x - hx, x1: solid.x + hx, z0: solid.z - hz, z1: solid.z + hz};
+};
+// How far a point is from a solid's box as it stands, turned (its x runs along (cos h, -sin h)).
+const boxToPoint = (solid, x, z) => {
+  const dx = x - solid.x, dz = z - solid.z, c = Math.cos(solid.heading || 0), s = Math.sin(solid.heading || 0);
+  if (solid.shape === 'ellipse') return Math.max(0, Math.hypot(dx, dz) - Math.max(solid.halfX, solid.halfZ));
+  return Math.hypot(Math.max(Math.abs(dx * c - dz * s) - solid.halfX, 0), Math.max(Math.abs(dx * s + dz * c) - solid.halfZ, 0));
 };
 // Points along a rectangle's edges, a metre apart.
 const edge = r => {
@@ -256,4 +264,95 @@ test('the walking outlines hold the West End', () => {
       (x0 + x1) / 8 > r.x0 && (x0 + x1) / 8 < r.x1 && (z0 + z1) / 8 > r.z0 && (z0 + z1) / 8 < r.z1);
     assert.ok(cells.length > 20, `${block.name}: a person on foot meets its stacks (${cells.length} boxes)`);
   }
+});
+
+// Round 2 (the card's "The ground inside the fence"): trodden paths where the town walks, and low scrap along the walls and the west fence.
+const yards = tinTownYards(), allBlocks = [...oldBlocks, ...westEnd.clusters];
+const well = town(YARDS.well.east, YARDS.well.south);
+
+test('the trodden paths go where the town walks, inside the fence, and are paint on the ground', () => {
+  const kinds = new Set(yards.paths.map(path => path.kind));
+  for (const kind of ['street', 'walk', 'lane', 'door', 'well']) assert.ok(kinds.has(kind), `there are ${kind} paths`);
+  for (const path of yards.paths) for (const point of path.points)
+    assert.ok(Math.hypot(point.x - centre.x, point.z - centre.z) <= YARDS.inside + .01, `a ${path.kind} path stays inside the fence`);
+  // Each townsperson's leg inside the fence is trodden, and each job line through the town is a street.
+  const legsInside = townWalks().filter(([a, b]) => [a, b].some(p => Math.hypot(p.x - centre.x, p.z - centre.z) < YARDS.inside - 1));
+  for (const [a, b] of legsInside) {
+    const middle = {x: (a.x + b.x) / 2, z: (a.z + b.z) / 2};
+    if (Math.hypot(middle.x - centre.x, middle.z - centre.z) < YARDS.middle || Math.hypot(middle.x - centre.x, middle.z - centre.z) > YARDS.inside) continue;
+    assert.ok(yards.paths.some(path => path.kind === 'walk' && path.points.some(p => Math.hypot(p.x - middle.x, p.z - middle.z) < 1)), 'a walk leg is trodden');
+  }
+  for (const [a, b] of JOB_LINES) {
+    const inside = [.25, .5, .75].map(t => ({x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t}))
+      .filter(p => Math.hypot(p.x - centre.x, p.z - centre.z) > YARDS.middle + 1 && Math.hypot(p.x - centre.x, p.z - centre.z) < YARDS.inside - 1);
+    for (const p of inside) assert.ok(yards.paths.some(path => path.kind === 'street' && path.points.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 1)), 'a job line is a street');
+  }
+  // Every ground-floor door, old and new, has its path, and every block has a path to the well.
+  const doors = tinTownDoors();
+  assert.equal(doors.length, 42, 'the 42 ground-floor shacks of the nine blocks');
+  for (const door of doors) assert.ok(yards.paths.some(path => path.kind === 'door' && Math.hypot(path.points[0].x - door.deck.x, path.points[0].z - door.deck.z) < .5),
+    `block ${door.cluster + 1}, slot ${door.slot + 1}: a path from its door`);
+  const wells = yards.paths.filter(path => path.kind === 'well');
+  for (const block of allBlocks) {
+    const nearWell = rectToPoint(block.rect, well.x, well.z) < YARDS.well.apron + 4;
+    assert.ok(nearWell || wells.some(path => rectToPoint(block.rect, path.points[0].x, path.points[0].z) < 3), `${block.name ?? 'old block ' + (block.index + 1)}: a path to the well`);
+  }
+  for (const path of wells) assert.ok(Math.abs(Math.hypot(path.points.at(-1).x - well.x, path.points.at(-1).z - well.z) - YARDS.well.apron) < .1, 'a well path ends at the pump\'s worn patch');
+  // Drawn: one see-through mesh that lies on the ground, writes no depth, and is walked over.
+  const group = createTinTownYards(), paths = group.getObjectByName('Tin Town trodden paths');
+  assert.ok(paths.material.transparent && !paths.material.depthWrite && paths.userData.walkThrough, 'the paths are paint on the ground');
+  const p = paths.geometry.attributes.position;
+  for (let index = 0; index < p.count; index++) assert.ok(Math.abs(p.getY(index) - drawnTownGround(p.getX(index), p.getZ(index)) - .05) < .01, 'the paths lie on the drawn ground');
+  // Every face is turned up, whichever way its path runs, so none is culled from above.
+  const normal = paths.geometry.attributes.normal;
+  for (let index = 0; index < normal.count; index++) assert.ok(normal.getY(index) > .9, 'the paths face up');
+  group.userData.dispose();
+});
+
+test('the scrap is low, clear of everything the story uses, not in the cars\' solids, and walked round on foot', async () => {
+  // The named spots, without the solids' own centres (the scrap keeps off the solids themselves, below).
+  const spots = (await townSpots()).filter(spot => !/SCABLANDS_SOLIDS/.test(spot.from));
+  const scrap = yards.scrap, fence = scrap.filter(piece => piece.along === 'fence'), wall = scrap.filter(piece => piece.along === 'wall');
+  assert.ok(scrap.length > 50, `there is scrap in the town (${scrap.length} pieces)`);
+  assert.ok(fence.length >= 4, `scrap lies at the foot of the west fence (${fence.length})`);
+  for (const block of westEnd.clusters) assert.ok(wall.filter(piece => rectToPoint(block.rect, piece.x, piece.z) === 0).length >= 3, `${block.name}: scrap along its walls`);
+  const near = SCABLANDS_SOLIDS.filter(solid => Math.hypot(solid.x - centre.x, solid.z - centre.z) < 140);
+  const way = WEST_FENCE.way.map(({east, south}) => town(east, south));
+  for (const piece of scrap) {
+    const label = `${piece.kind} at ${(piece.x - centre.x).toFixed(1)}, ${(piece.z - centre.z).toFixed(1)}`, r = piece.radius;
+    assert.ok(piece.high <= YARDS.tallest && YARDS.tallest < WHEEL_HEIGHT, `${label}: under ${YARDS.tallest} m, below a wheel's height`);
+    for (const spot of spots) assert.ok(Math.hypot(spot.x - piece.x, spot.z - piece.z) >= 3.5 + r, `${label}: 3.5 m from ${spot.from} at ${(spot.x - centre.x).toFixed(1)}, ${(spot.z - centre.z).toFixed(1)}`);
+    for (const [a, b] of walks) assert.ok(segment(piece.x, piece.z, a, b) >= 2.5 + r, `${label}: 2.5 m off the townspeople's walks`);
+    for (const [a, b] of JOB_LINES) assert.ok(segment(piece.x, piece.z, a, b) >= (piece.along === 'fence' ? 12.5 : 9) + r, `${label}: clear of a job line`);
+    // The fence's scrap keeps out of the fence's gap for the way; the way's straight line crosses the Gate Stacks themselves, whose
+    // scrap stays inside the block's outline with the block.
+    if (piece.along === 'fence') assert.ok(segment(piece.x, piece.z, way[0], way[1]) >= 8 + r, `${label}: 8 m from the way from the Ridge Road to the gate`);
+    for (const solid of near) assert.ok(boxToPoint(solid, piece.x, piece.z) >= r, `${label}: off ${solid.id}`);
+    if (piece.along === 'wall') assert.ok(allBlocks.some(block => rectToPoint(block.rect, piece.x, piece.z) === 0), `${label}: inside a block's outline`);
+    else {
+      const out = Math.hypot(piece.x - centre.x, piece.z - centre.z);
+      assert.ok(out > 86.5 && out < WEST_FENCE.radius, `${label}: at the inside foot of the west fence (${out.toFixed(1)} m out)`);
+    }
+  }
+  assert.ok(!SCABLANDS_SOLIDS.some(solid => /^tin-town-yard/.test(solid.id)), 'none of it is in the cars\' solids');
+  // Drawn: every point of the scrap under its height, and every piece above the ankle is in the walking outlines.
+  const group = createTinTownYards(), v = new THREE.Vector3();
+  group.updateMatrixWorld(true);
+  let tallest = 0;
+  for (const mesh of group.children) {
+    if (mesh.name === 'Tin Town trodden paths') continue;
+    assert.ok(!mesh.userData.walkThrough, `${mesh.name} is walked round`);
+    const p = mesh.geometry.attributes.position;
+    for (let index = 0; index < p.count; index++) { v.fromBufferAttribute(p, index); tallest = Math.max(tallest, v.y - drawnTownGround(v.x, v.z)); }
+  }
+  assert.ok(tallest <= YARDS.tallest + .02, `the drawn scrap stands under ${YARDS.tallest} m (${tallest.toFixed(2)} m)`);
+  assert.ok(group.children.length <= 3 && group.userData.triangles < 30000, `a few meshes and a small cost (${group.children.length} meshes, ${group.userData.triangles} triangles)`);
+  // The outlines are cut from the drawing, so whatever of the scrap stands above the ankle is in them; a piece 0.45 m high or more
+  // stands above it wherever it lies (where the drawn ground dips below the walking ground at the fence, a low heap may not).
+  for (const piece of scrap.filter(piece => piece.high >= .45)) {
+    const covered = TIN_TOWN_WALK.some(([state, x0, , z0, x1, , z1]) => state === 'town' &&
+      Math.max(x0 / 4 - piece.x, 0, piece.x - x1 / 4) < piece.radius && Math.max(z0 / 4 - piece.z, 0, piece.z - z1 / 4) < piece.radius);
+    assert.ok(covered, `${piece.kind} at ${(piece.x - centre.x).toFixed(1)}, ${(piece.z - centre.z).toFixed(1)}: in the walking outlines`);
+  }
+  group.userData.dispose();
 });

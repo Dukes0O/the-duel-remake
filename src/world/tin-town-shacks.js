@@ -358,6 +358,24 @@ function assembly(){
   return {put,box,strut,lists,get triangles(){return triangles;}};
 }
 
+// The tools the shacks are drawn with, for the yards' scrap (tin-town-yards.js): the same colours, sheet and merging, so the scrap
+// matches the shacks it lies against.
+export function shackKit(){PALETTE??=makePalette();return {assembly,palette:PALETTE,stripOfSheet};}
+// Where a ground-floor shack's door is: on its front, at the offset drawStacks gives it (the shack sits square in its slot, so its
+// door follows from the slot alone). Each row is {cluster, slot, x, z (the doorway's foot on the front wall), out ({x, z}, the way
+// the front faces), deck ({x, z}, the deck's edge in front of the door)}. drawStacks records the same points as it draws.
+const doorOf=(cluster,slot)=>{
+  const n=cluster.turned?{x:slot.facing,z:0}:{x:0,z:slot.facing},t={x:Math.abs(n.z),z:Math.abs(n.x)};
+  const sizeX=cluster.turned?slot.size[1]:slot.size[0],sizeZ=cluster.turned?slot.size[0]:slot.size[1],front=n.x?sizeZ:sizeX;
+  const variant=cluster.index*7+slot.slot*3,doorAt=(variant%3-1)*Math.max(0,Math.min(.9,front/2-1));
+  const x=slot.x+n.x*sizeX/2+t.x*doorAt,z=slot.z+n.z*sizeZ/2+t.z*doorAt,deckX=slot.cell.w/2+.4,deckZ=slot.cell.d/2+.4;
+  return {cluster:cluster.index,slot:slot.slot,x,z,out:n,deck:{x:n.x?slot.x+n.x*deckX:x,z:n.z?slot.z+n.z*deckZ:z}};
+};
+export function tinTownDoors(land=LAND){
+  return [...tinTownLayout(land).clusters,...tinTownWestEnd(land).clusters].flatMap(cluster=>cluster.slots
+    .filter(slot=>slot.kind==='shack'&&slot.levels>0).map(slot=>doorOf(cluster,slot)));
+}
+
 export const TOWN_WINDOWS=Object.freeze({clusterGapSeconds:.55,riseSeconds:.5,glowWidth:1.9,glowHeight:1.5});
 export function createTinTownShacks(serviceShells = []){
   return drawStacks({name:'Tin Town shacks',clusters:tinTownLayout().clusters,seed:0x7157a9,serviceShells,fence:tinTownFence()});
@@ -425,6 +443,7 @@ function drawStacks({name,clusters,seed,serviceShells,fence=null,westFence=null,
       const [lx,ly,lz]=at(doorAt+(doorAt>0?-1:1)*.95,1.95,.2);
       box('frame',.08,.08,.3,PALETTE.iron,lx,ly+.2,lz,turn);box('lamp',.2,.28,.2,PALETTE.iron,lx,ly,lz);
     }
+    const [doorX,,doorZ]=at(doorAt,0,0);return {x:doorX,z:doorZ};
   };
 
   // One slot: a stack of shacks on four scaffold legs, each leg standing on the ground at its own point.
@@ -455,14 +474,14 @@ function drawStacks({name,clusters,seed,serviceShells,fence=null,westFence=null,
       }
       const variant=cluster.index*7+slot.slot*3+level*5,sizeX=cluster.turned?size[1]:size[0],sizeZ=cluster.turned?size[0]:size[1];
       const sx=x+(random()-.5)*(cell.w-sizeX)*.5,sz=z+(random()-.5)*(cell.d-sizeZ)*.5;
-      shack(sx,y,sz,sizeX,sizeZ,h,n,variant);
+      const door=shack(sx,y,sz,sizeX,sizeZ,h,n,variant);
       // Three shacks in different clusters (the top of slot 1 in clusters 1, 3 and 5) have a stovepipe, and smoke.
       if(slot.slot===1&&level===levels-1&&cluster.index%2===0){
         const px=sx+sizeX*.25,pz=sz-n.z*sizeZ*.25-n.x*0,top=y+h+1.9;
         box('frame',.26,1.7,.26,PALETTE.iron,px,y+h+1.05,pz);box('frame',.4,.1,.4,PALETTE.iron,px,top+.02,pz);
         chimneys.push({x:px,y:top,z:pz,cluster:cluster.index});
       }
-      shacks.push({cluster:cluster.index,slot:slot.slot,level,size:slot.sizeName,x:sx,z:sz,y});
+      shacks.push({cluster:cluster.index,slot:slot.slot,level,size:slot.sizeName,x:sx,z:sz,y,door});
     }
   };
 

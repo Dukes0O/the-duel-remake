@@ -156,15 +156,16 @@ solids list; on foot, a piece above the ankle (0.2 m) is in Tin Town's walking o
 
 Every piece keeps 3.5 m from every spot a story, job or the arcade names in the town (the same reading of the files as
 the blocks' rule, so the runaway's hiding places in block 5, the arcade in block 1, the lamps, the exile's barricade
-line and the Ash Men's entries are all kept clear), 2.5 m from every townsperson's walk, 9 m from every job line (12.5 m
-along the west fence, so its gaps stay as wide as they are) and 8 m from the way from the Ridge Road's end down to the
-gate. The ring fence gets none: the Ash Men's entries stand every two metres along its inside.
+line and the Ash Men's entries are all kept clear), 2.5 m from every townsperson's walk and 9 m from every job line. Along the west fence it keeps out of the fence's gaps:
+12.5 m from the job lines and 8 m from the way from the Ridge Road's end down to the gate. (That way's straight line
+crosses the Gate Stacks themselves; their scrap stays inside the block's outline with the block.) The ring fence gets none: the Ash Men's entries stand every two metres along its inside.
 
 **What the player sees.** On foot in West Street: a worn street down the middle, door paths from the West Row's fronts
 joining it, a path off south-east to the pump, scrap against the West Row's decks and heaped at the foot of the west
-fence's runs either side of the gap. The look sheet is round 2: West Street from the walking camera with the West Row and
-the fence's runs on either side of the gap in frame, before and after, by day and at dusk; and one cut at full size of a
-West End shack beside an old Stacks shack from the walking camera by day.
+fence's runs either side of the gap. The look sheet is round 2, all from the player's walking camera: West Street with the West Row,
+the fence's south-west run and the gap in frame, before and after, by day and at dusk; the west gap looking north to the
+fence's north-west run, which stands behind the West Row from anywhere on West Street; and one cut at full size of a
+West End shack beside an old Stacks shack by day.
 
 **Checks.** `tools/test-tin-town-size.mjs` adds the paths (they follow the tables above and stay inside the fence) and
 the scrap (its height, the clearances above against the files, none of it in the cars' solids, all of it in the walking

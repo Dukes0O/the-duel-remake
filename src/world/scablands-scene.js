@@ -39,6 +39,7 @@ import {createFarSideScene, farSideDrawnFeet} from './far-side/far-side-scene.js
 import {createScrapWear,createFlameMaterial,createSmokeMaterial,createGroundGlowMaterial,createSparks,createCinderArc,createGroundShade,createDustTrail} from './scrap-look.js';
 import {createTinTownGate,TIN_TOWN_GATE,tinTownDoorPose} from './tin-town-gate.js';
 import {createTinTownShacks,createTinTownChimneySmoke,createTinTownWestEnd} from './tin-town-shacks.js';
+import {createTinTownYards} from './tin-town-yards.js';
 import {createForge} from './forge-look.js';
 import {createDay4Look} from './day-4-look.js';
 import {createFurnaceOpenLook,createFurnaceFlameMaterial} from './furnace-open-look.js';
@@ -782,6 +783,8 @@ export function createScablandsScene(course,options={}){
   const chimneySmoke=createTinTownChimneySmoke(tinTownShacks.userData.chimneys);group.add(chimneySmoke.group);chimneySmoke.animate(0);
   // SCABLANDS-LAND-REST: the West End (three more stack blocks and the open west fence), with smoke from its two stovepipes.
   const tinTownWestEnd=createTinTownWestEnd();group.add(tinTownWestEnd);
+  // The ground inside the fence: trodden paths and low scrap (src/world/tin-town-yards.js).
+  const tinTownYards=createTinTownYards({heightAt:(x,z)=>nearGroundHeightAt(x,z,plainHeightAt)});group.add(tinTownYards);
   const westEndSmoke=createTinTownChimneySmoke(tinTownWestEnd.userData.chimneys);westEndSmoke.group.name='Tin Town west end chimney smoke';
   group.add(westEndSmoke.group);westEndSmoke.animate(0);
   // The fire stands on the gate's beam, with its three tongues along the beam.
@@ -1095,7 +1098,7 @@ export function createScablandsScene(course,options={}){
         deckTown?.update(worldJob?.deckTown,here,presentationDt);
         placeNearGround(here.x,here.z);things?.update(here.x,here.z,worldJob?.open?.parts.sites?.clearings);tracks?.update(here.x,here.z);
         nearTinTown=within(tinTownPlace);nearWell=within(everburnPlace);
-        tinTownGate.visible=tinTownShacks.visible=tinTownWestEnd.visible=chimneySmoke.group.visible=westEndSmoke.group.visible=forge.group.visible=nearTinTown;
+        tinTownGate.visible=tinTownShacks.visible=tinTownWestEnd.visible=tinTownYards.visible=chimneySmoke.group.visible=westEndSmoke.group.visible=forge.group.visible=nearTinTown;
         forge.watch(here.x,here.z);
         everburnFire.group.visible=nearWell;mast.visible=within(ironLinePlace);
         roads.update(here.x,here.z);gorge.update(here.x,here.z);crossings.update(here.x,here.z);stepsWay.update(here.x,here.z);
@@ -1474,7 +1477,7 @@ export function createScablandsScene(course,options={}){
     storyPeople.dispose(); night1Bridge?.dispose(); night1Wash?.dispose(); night1?.dispose(); dotDiner?.dispose(); night2?.dispose(); openLand?.dispose(); dustNight?.dispose();
     barricadeMaterial.map?.dispose();gasLoadView.dispose();forge.dispose();day4Look?.dispose();bessPlate?.dispose();bessSplash?.dispose();brandLamps.dispose();brandAuntie.dispose();carriedBrand.dispose();carriedValve.dispose();brandAshView.dispose();townRaidAshView?.view.dispose();roadRidersView?.dispose();mountedAsh.dispose();brandThief.dispose();emberTheft.dispose();bellowsView.dispose();
     stopOpenMarkWatch();
-    things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();tinTownWestEnd.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
+    things?.dispose();tracks?.dispose();editedGround.dispose();digFx.dispose();digTexture?.dispose();whites?.dispose();farSide?.dispose();tinTownGate.userData.dispose();tinTownShacks.userData.dispose();tinTownWestEnd.userData.dispose();tinTownYards.userData.dispose();riverField.texture.dispose();groundPhotos?.dispose();
     const geometries=new Set(),materials=new Set();
     group.traverse(node=>{if(node.geometry)geometries.add(node.geometry);for(const material of [].concat(node.material||[]))materials.add(material);});
     for(const geometry of geometries)geometry.dispose();
