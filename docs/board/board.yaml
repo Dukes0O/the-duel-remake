@@ -716,19 +716,6 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
-  - id: PEOPLE-REBUILD-LATER-NIGHTS
-    title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line People's motion, on branch lane/PEOPLE-REBUILD-LATER-NIGHTS"
-    needs: []
-    locks: ["story-people"]
-    flag: "story-choices"
-    details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
