@@ -1,13 +1,12 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 5a round 2 (the line of families: their bedding redrawn); parts 1 to 5a (Clinker's boy,
-Bo, Miss Quill, Old Smoke, the families in Day 4's queue) are with the integrator. The card stays open.
+Status: ready. Every part of the card is built: Clinker's boy, Bo, Miss Quill, Old Smoke, the line of families on Day 4
+and on Night 5, and Clinker sitting on Night 5's bridge (part 6, handed back 10 December 2026).
 
-Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
-has passed all four. The line of families is built for Day 4 (part 5a); the look judge passed round 1 to merge and
-asked for the bedding again, and round 2 waits for the look judge. Night 5's fence (part 5b) comes next, then Clinker
-sitting. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
-half-built.
+Where I am (11 December 2026): the look judge has passed Clinker's boy, Bo, Miss Quill, Old Smoke, the families'
+bedding and the line on Night 5's fence with its two pans (round 2). Clinker sitting (part 6) merges, with a round 2
+for the sacks' weave at night, which is built and waits for the look judge. `PEOPLE-ASLEEP-POSE` is closed.
+The queue's shuffle on Day 4 was dropped by the Director (see "The queue's shuffle").
 
 ## Clinker's boy
 
@@ -225,7 +224,157 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
   queue camera and far level, which round 1 passed.
 - Look: `docs/board/looks/people-later-nights-families/round-2.jpg`, with its review note.
 
+## The line of families, part 5b: Night 5's fence and hearth
+
+- `src/world/jobs/night-5-last.js`: the fence's six (`families`) are Tin Town's cook and porter and the four families
+  of Day 4's queue, in the same six places (`town-raid-rule.js` still asks for six, and nothing in it changed). Four
+  Walkers stood in for the families before. The four are told they stand a watch (`watch: 'fence'`).
+- The hearth, when the town is held (`hearthFour`): when the line stood the fence, the line stands behind the others,
+  its pole and pans lowered (`watch: 'ease'`), in the order man, child, old woman, woman, so the ending's camera sees
+  the old woman over the child's head. When the line did not stand the fence, the cook, the porter and two Walkers
+  stand there as before.
+- `src/world/jobs/story-people.js`: a placement's `watch` ('fence' or 'ease') is kept on the person.
+- `src/world/family-bedding.js`: `setFamilyLoad` (it replaces `addFamilyBedding`) gives a family member the day's
+  bedding or the watch's thing: the man a pole (`watchPole`, with a wood picture drawn in code), the woman her pan
+  alone, the child a small pan, the old woman her blanket. `placeFamilyPole` keeps the pole upright on the ground in
+  his right hand after each pose.
+- `src/world/story-people-view.js`: `FAMILY_WATCH_POSES` and `FAMILY_EASE_POSES`.
+- The shared-road ending's three Walkers who walk with Clinker are Walkers and stay as they are.
+- New checks, with no older assertion changed: `tools/test-walker-looks.mjs` (on watch each has one drawn thing of at
+  most 1,500 triangles, the figure stays within 8,000, the pole stands on the ground within reach of his right hand),
+  `tools/test-night-5.mjs` (the fence's six, the four on watch, and none of the line when the families do not help),
+  `tools/test-night-5-last.mjs` (who stands behind the others at the hearth, both ways).
+- `tools/scenarios/people-stand/families.mjs`: `PEOPLE_FAMILIES_WATCH=1` photographs the watch, the hearth's camera
+  and the group walking.
+- Look: `docs/board/looks/people-later-nights-families-watch/round-1.jpg`, with its review note.
+- Not built: the queue's shuffle on Day 4. Nothing in the game moves the line today. The line walks as a group on the
+  stand with every load in place. The Director decides whether Day 4's queue should step forward.
+
+## Clinker sitting, part 6: Night 5's bridge
+
+The look judge's note of 9 December 2026: the sack blanket was a flat beige plane with straight edges that read as
+card, and Clinker was a hunched lump with no face or hands showing. Asked for: the blanket hangs and folds over his
+knees with ragged edges, his face and at least one hand show in the arrival cut's frame, and the look sheet includes
+that frame.
+
+- `src/world/jobs/night-5.js`: Clinker has a seat of his own at the bridge (`clinkerSeat`), 6.36 m out from the road's
+  middle, facing across the road with his back to the side girder (a kerb 0.35 m high whose middle runs 0.71 m beyond
+  `clinkerAt`). `clinkerAt` itself is unchanged: the arrival cut still looks at it, the player still walks up to it and
+  `NIGHT_5_PLACES` still gives it. `clinkerYaw` is gone, since nothing else read it. The steps' `blanket` place is his
+  seat. He is still asleep (`action: 'sleep'`), as the scene and the tests expect.
+- `src/world/story-people-view.js`: asleep away from the open land, Clinker sits on the deck against the girder
+  (`GIRDER_SIT`, `poseGirderSit`) in place of lying on his side. His body is unchanged; only the pose is new. Asleep in
+  the open land, on a stool or awake, nothing changed.
+- `src/world/sack-blanket.js` (new): the blanket of sacks, drawn in code. It is draped once over his body as he sits
+  (`bodyUnderSacks`, `drapeSacks`): its top edge against his chest, over his lap and knees, sagging between them, falling
+  in folds and lying on the deck in a torn hem, with his right arm on top. Its picture (`sackPicture`) is six jute sacks
+  sewn with twine, with stripes, a stamped ring, stains and holes, and a height picture for the weave. 845 triangles at
+  the bridge, at most 1,450 (`SACK_BLANKET.most`); one draw. It is hidden while he stands.
+- `src/world/family-bedding.js`: `cloud`, `mix`, `band`, `shade` and `clothMaterial` are exported for the sacks, and
+  `clothMaterial` takes a picture's function as well as a name. Nothing the families draw changed.
+- `src/world/scablands-scene.js`: the flat plane named "Clinker's sack blanket" is removed; the blanket of that name
+  is now drawn on Clinker. `chapter.blanket` still says the night has reached the bridge.
+- New checks, in `tools/test-story-people.mjs`: at Night 5's bridge Clinker sits on the deck with his head up and his
+  knees drawn up; his blanket of sacks is drawn and lies from over his knees down to the deck, with an uneven hem in
+  front of him; his head is above it and his right wrist lies on top of it; the figure stays within 8,000 triangles;
+  standing, he has no blanket.
+- `tools/scenarios/people-stand/clinker.mjs` (new, `PEOPLE_STAND=clinker`): photographs him where Night 5 places him,
+  from four sides, through the arrival cut's camera and close up, and measures his seat and the blanket. The stand
+  lifts him onto the bridge's deck as the scene does. `tools/scenarios/people-stand/families.mjs` gives its shots a
+  `height` and exports its page functions for this stand.
+- Look: `docs/board/looks/people-later-nights-clinker/round-1.jpg`, with its review note. The sheet's second row is the
+  real arrival cut from Night 5's scene at night, whole and enlarged.
+
+## The line of families on Night 5, round 2: the two pans held in the hand
+
+The look judge passed the watch (part 5b) to merge, and asked for a small round 2: the woman's raised pan read as
+balanced beside her open hand, and the child's pan handle hung about 2 cm clear of the curled hand.
+
+- `src/world/family-bedding.js`: on watch, both pans are placed from the middle of the hand as drawn (the mean of the
+  body's points that move with that hand alone), not from the wrist joint (`palm`, `gripped`). The woman's handle lies
+  across the front of her palm, 2 cm proud of it, rising past the thumb's side; the child's handle end lies 1.2 cm inside
+  the curled hand. New sizes in `FAMILY_BEDDING.pan`: `grip` .027 (where the handle's end stands on the shape),
+  `through` .05, `proud` .02, `cross` 1.3 radians, `inside` .012. By day nothing changed.
+- `src/world/story-people-view.js`: the woman's arm on the fence (`FAMILY_WATCH_POSES`, right arm) changed from
+  `[-.75, 0, .2, -2, .5]` to `[-.6, 0, 0, -1.75, 0]`: her forearm stands up before her right shoulder with her palm
+  forward. A family pose may now give a sixth number, the forearm turned about its own length; none uses it.
+- `tools/scenarios/people-stand/families.mjs`: the watch sheet's second row shows the woman's pan, the woman from the
+  front, the child's pan and the man's pole, and the stand measures how far each pan's handle end is from the hand.
+- Look: `docs/board/looks/people-later-nights-families-watch/round-2.jpg`, with its review note.
+
+Checks (round 2 of the pans, on this lane with integration merged at 7d513da9e): 46 suites passed, 0 failed, 0 not
+run (the same set as Clinker sitting, below, including the four guards, `test-walker-looks`, `test-story-people`, every
+`test-night-5*` suite and `test-day-4`); `npm run build` passed; scenes `story-night-5`, `story-day-4` and
+`people-ground` passed; the watch stand passed. Changed numbers in older checks: none, and no check file changed.
+
+## Clinker sitting, round 2: the sacks' weave at night
+
+The look judge passed Clinker sitting to merge and asked for one small round 2: lit by the pot at night, the sacks'
+weave read as long hairs, so the cloth read as fur. The old picture drew its grain as soft smudges about 1.6 cm across,
+in colour and in the height the light reads, and the pot's low light drew each one out as a streak.
+
+- `src/world/sack-blanket.js`: the weave is a plain jute weave of crossing threads (`weaveAt`), 8 mm apart
+  (`SACK_BLANKET.pitch` .008), with dark gaps between threads, each thread a little paler or darker than the next and
+  about one in twenty a thick slub. The smudged grain is gone from the colour and the height. The picture is drawn at
+  768 dots (`size`, was 384); the sacks, seams and stains are still drawn at 384 (`base`) and the weave is laid over
+  them. The light reads the height less strongly: `relief` 1.1 (the material's bump was 2.4). Fourteen loose threads
+  lie out from the hem on the deck (`frays`: 14, 4 to 10 cm long, 6 mm wide at the cloth).
+- Making the picture takes about 0.45 s once when the scene opens, where it took about 0.3 s.
+- By day the weave changed too: it shows as crossing threads where it showed as soft grain. Colours, seams, stripes,
+  stains and holes are unchanged.
+- Look: `docs/board/looks/people-later-nights-clinker/round-2.jpg`, with its review note.
+
+Checks (the weave, on this lane with integration merged at 7d3d37f94): 46 suites passed, 0 failed (the same set as
+Clinker sitting, below; `test-review-evidence` failed once because the review note was not yet staged, and passed on
+the rerun with the ten suites the first run left out); `npm run build` passed; scenes `story-night-5`, `story-day-4`
+and `people-ground` passed. Changed numbers in older checks: none, and no check file changed. `test-story-people`
+still finds the blanket within its triangle limit with the loose threads added.
+
+## The queue's shuffle
+
+Dropped by the Director on 10 December 2026: Day 4's queue stands, with no step forward, and Day 4's passed cut stays as
+it is. The four families already use the shared standing idle that every standing person has (a slow breath in the
+chest and neck and a slow settle of the hips; their own poses set only their arms). There is no shared motion of a
+hand going to a load, so nothing more was added.
+
+## Checks (Clinker sitting, part 6, on this lane)
+
+Before integration was merged in:
+
+- 46 suites passed (`tools/run-tests.mjs`), among them the four guards (`src/test.js`, `test-replays`,
+  `test-combat-replays`, `test-world-composition`), `test-story-people` (with the new checks), every `test-night-5*`
+  suite (`test-night-5`, `-bridge`, `-roads`, `-furnace`, `-standoff`, `-last`), `test-scablands-scene`,
+  `test-walker-looks`, `test-people-whole`, `test-people-motion`, `test-people-bodies`, `test-old-smoke`,
+  `test-story-chapters`, `test-story-save`, `test-job-solids`, `test-walk-solids`, `test-scablands-drawn-feet`, the Night
+  1, Night 2, Day 3 and Day 4 suites, `test-town-raid`, `test-open-*`, `test-crew-motion`, `test-art-sourcing`,
+  `test-feature-flags`, `test-preview-launcher`, `test-course-kit`, `test-review-evidence`, `test-repo-hygiene`.
+  `npm run build` passed.
+- Scenes passed: `story-night-5` (its bridge check still finds "Clinker's sack blanket" shown), `story-day-4`,
+  `people-ground`. The camera stand (`people-stand`, clinker) passed.
+- Changed numbers in older checks: none. Every check in part 6 is new.
+
+With integration merged in at 7d513da9e: the same 46 suites passed, `npm run build` passed, and the scenes `story-night-5`,
+`story-day-4` and `people-ground` passed. In the merged game's arrival cut he still sits under the sacks with his face
+and right hand showing.
+
+## Checks (the line of families, part 5b, on this lane)
+
+- 34 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks`, `test-night-5`, `test-night-5-last`
+  (each with the new checks), `test-town-raid`, `test-town-raid-walking`, `test-story-people`, `test-people-whole`,
+  `test-people-motion`, `test-people-bodies`, `test-day-4`, `test-day-3-screens`, `test-night-2`, `test-open-long-haul`,
+  `test-open-state`, `test-open-routines`, `test-crew-motion`, `test-art-sourcing`, `test-feature-flags`,
+  `test-preview-launcher`, `test-course-kit`, `test-review-evidence`, `test-repo-hygiene` and their matches.
+  `npm run build` passed.
+- Scenes passed: `story-day-4`, `story-night-5`, `people-ground`. The camera stand (`people-stand`, families, with
+  `PEOPLE_FAMILIES_WATCH=1`) passed.
+- Changed numbers in older checks: none. Every check in part 5b is new.
+
 ## Checks (the families' bedding, round 2, on this lane)
+
+- Changed numbers in an older check (`tools/test-walker-looks.mjs`, the families' bedding pieces, added in part 5a):
+  the man 3 to 1, the woman 3 to 2, the old woman 1 to 1, the child 0 to 0, because each load became one shape. My
+  hand-back said no older assertion had changed, which was wrong. Rule 18 review (the Director, 10 December 2026):
+  accepted, "since the pieces were merged into single shapes".
 
 - 29 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks`, `test-story-people`,
   `test-people-whole`, `test-people-motion`, `test-people-bodies`, `test-day-4`, `test-day-3-screens`,

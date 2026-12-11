@@ -3,6 +3,9 @@
 // a knotted bundle in faded check cloth hanging from her left hand and a sooty iron pan from her right; the old woman
 // wears a wool blanket round her shoulders. The child carries nothing: the child holds the man's hand.
 // Each piece is bound to the joint it rests on, as the body stands at rest, so it moves with that joint.
+// On Night 5 the same four stand a watch on Tin Town's fence with pans and poles ("watch"): the man leans on a pole in
+// place of his mattress, the woman holds her pan up and has put her bundle down, the child has a small pan, and the
+// old woman keeps her blanket.
 // Sizes in metres. Colours are given as they look on screen, undyed or faded and dirty, never bright.
 // A whole dressed figure draws at most 8,000 triangles (tools/test-story-people.mjs), and a body takes up to 6,500, so
 // one person's load has about 1,500: the roll about 900, the blanket about 1,450, the bundle and pan about 1,400.
@@ -13,8 +16,15 @@ export const FAMILY_BEDDING = Object.freeze({
   mattress: Object.freeze({radius: .092, length: .64, ties: .19, pinch: .87, sag: .022, lift: 0, inward: -.02, back: .07,
     ground: [.58, .55, .49], stripe: [.3, .34, .42], rope: [.36, .29, .2], stain: [.5, .4, .28]}),
   bundle: Object.freeze({size: [.18, .15, .16], drop: .2, cloth: [.6, .52, .4], check: [.45, .27, .2], dirt: [.36, .3, .23]}),
-  pan: Object.freeze({radius: .118, base: .092, depth: .042, handle: .19, iron: [.2, .19, .18], rust: [.36, .22, .14],
-    soot: [.035, .035, .035], worn: [.34, .34, .34]}),
+  // `grip`: how far the handle's end stands beyond the shape's origin. Held on watch, the handle's end lies `through`
+  // past the middle of the woman's hand, `proud` in front of her palm and leaning `cross` (radians) from straight across
+  // it; and `inside` within the child's curled hand, towards the wrist.
+  pan: Object.freeze({radius: .118, base: .092, depth: .042, handle: .19, grip: .027, through: .05, proud: .02, cross: 1.3,
+    inside: .012,
+    iron: [.2, .19, .18], rust: [.36, .22, .14], soot: [.035, .035, .035], worn: [.34, .34, .34]}),
+  pole: Object.freeze({length: 1.96, foot: .021, top: .015, reach: .07, wood: [.25, .21, .16], bark: [.09, .075, .06], knot: [.07, .06, .05],
+    worn: [.36, .31, .24], rag: [.36, .13, .1]}),
+  childPan: .78,
   blanket: Object.freeze({rows: [[.065, .055], [.11, .045], [.165, .01], [.2, -.055], [.212, -.2], [.212, -.4], [.215, -.6]],
     wide: 1.08, deep: .8, lap: .5, folds: .034, hem: .007, wool: [.29, .265, .25], band: [.5, .41, .3], stitch: [.5, .46, .38],
     patch: [.4, .34, .26]}),
@@ -23,15 +33,15 @@ export const FAMILY_BEDDING = Object.freeze({
 // A number from 0 to 1 that is always the same for the same two whole numbers.
 const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 // Smooth cloud-like variation from 0 to 1 that repeats after `period` cells each way, so a picture's edges meet.
-function cloud(u, v, period) {
+export function cloud(u, v, period) {
   const x = u * period, y = v * period, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), wrap = i => ((i % period) + period) % period;
   const h = (i, j) => hash(wrap(i), wrap(j));
   return (h(x0, y0) * (1 - sx) + h(x0 + 1, y0) * sx) * (1 - sy) + (h(x0, y0 + 1) * (1 - sx) + h(x0 + 1, y0 + 1) * sx) * sy;
 }
-const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
-const band = (value, middle, half, soft = .25) => Math.min(1, Math.max(0, (half - Math.abs(value - middle)) / (half * soft)));
-const shade = (colour, k) => colour.map(value => value * k);
+export const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+export const band = (value, middle, half, soft = .25) => Math.min(1, Math.max(0, (half - Math.abs(value - middle)) / (half * soft)));
+export const shade = (colour, k) => colour.map(value => value * k);
 
 // The blanket's folds at a place round it (`angle`, 0 straight ahead) and down it (`down`, 0 at the neck, 1 at the hem):
 // from -1 in a crease to 1 on a ridge. Round ridges with sharp creases between, deeper lower down; in front they slant
@@ -135,6 +145,25 @@ export const FAMILY_PICTURES = Object.freeze({
     colour = shade(colour, 1 - .55 * crease);
     return [...colour, .4 + .3 * weave - .35 * crease];
   },
+  // The pole's wood: u runs round it, v from its foot (0) to its top (1). A sapling roughly peeled: grey-brown with
+  // long grain, strips of dark bark left on it, dark knots where side shoots were cut, paler where hands have worn it,
+  // damp and dark at the foot, and a rag bound round it below the top.
+  wood(u, v) {
+    const {wood, bark, knot, worn, rag} = FAMILY_BEDDING.pole;
+    const grain = .5 * cloud(u * 3, v, 60) + .5 * cloud(u, v * 4, 14), streak = .5 + .5 * Math.sin(u * 44 + 6 * cloud(u, v, 9));
+    let colour = shade(wood, .62 + .42 * grain + .1 * streak), height = .3 + .3 * grain;
+    const left = cloud(u * 2, v, 11) * .6 + cloud(u, v * 3, 5) * .4;
+    if (left > .56) { const edge = Math.min(1, (left - .56) / .05); colour = mix(colour, shade(bark, .8 + .4 * grain), edge); height = .55 + .4 * edge * grain; }
+    for (const [ku, kv] of [[.2, .2], [.7, .38], [.45, .66], [.88, .8], [.05, .52]]) {
+      const far = Math.hypot(Math.min(Math.abs(u - ku), 1 - Math.abs(u - ku)) / .16, (v - kv) / .018);
+      if (far < 1) { colour = mix(knot, colour, far * far); height = .95 - .5 * far; }
+    }
+    colour = mix(colour, worn, band(v, .6, .06, 1) * .5);
+    colour = shade(colour, .5 + .5 * Math.min(1, v / .08));
+    const tied = band(v, .9, .035), wound = .5 + .5 * Math.sin(v * 1100 + u * 12);
+    colour = mix(colour, shade(rag, .65 + .5 * wound), tied);
+    return [...colour, Math.max(height, tied * (.7 + .3 * wound))];
+  },
   // The pan's iron: v runs from the middle of its underside (0), up its outside wall (.3 to .45), over the rim
   // (.45 to .55), down its inside wall and across its inside (to 1); the handle takes v .2. Rusted and dull outside,
   // worn bright on the rim, black with soot inside with a paler scraped ring.
@@ -153,8 +182,10 @@ export const FAMILY_PICTURES = Object.freeze({
 });
 
 // Draws one cloth picture into a colour picture and a height picture for a material, owned by the figure.
-function clothMaterial(figure, name, size, wrap, options = {}) {
-  const paint = FAMILY_PICTURES[name], colour = new Uint8Array(size * size * 4), height = new Uint8Array(size * size * 4);
+// (The pole's wood is drawn the same way.)
+// `name` is one of FAMILY_PICTURES, or a picture's own function (Clinker's blanket of sacks, sack-blanket.js).
+export function clothMaterial(figure, name, size, wrap, options = {}) {
+  const paint = typeof name === 'function' ? name : FAMILY_PICTURES[name], colour = new Uint8Array(size * size * 4), height = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const [r, g, b, h] = paint((x + .5) / size, (y + .5) / size), at = (y * size + x) * 4;
     colour.set([r, g, b].map(value => Math.round(255 * Math.min(1, Math.max(0, value)))), at);
@@ -321,9 +352,28 @@ export function fryingPan() {
   return shadePoints(pan, () => 1);
 }
 
-// Builds a family's bedding and binds it to the body as it stands at rest. `figure` has the body's root, its joints
-// by name and the list of things it owns (disposed with it).
-export function addFamilyBedding(figure, id) {
+// The watch's pole, standing on the ground at the origin: a peeled pole a little crooked, thicker at the foot.
+export function watchPole() {
+  const {length, foot, top} = FAMILY_BEDDING.pole, pole = new THREE.CylinderGeometry(top, foot, length, 7, 12);
+  pole.translate(0, length / 2, 0);
+  const position = pole.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    position.setXYZ(i, position.getX(i) + .024 * Math.sin(y * 2.3 + .4), y, position.getZ(i) + .016 * Math.sin(y * 3.4 + 1.2));
+  }
+  pole.computeVertexNormals();
+  return shadePoints(pole, () => .8);
+}
+
+// Gives a family member the load for what the person is doing, in place of any other: the bedding carried by day, or
+// the watch's pan or pole (`watch`). It is built once and bound to the body as it stands at rest; asking again for
+// the same load does nothing. `figure` has the body's root, its joints by name and the list of things it owns
+// (disposed with it).
+export function setFamilyLoad(figure, id, watch = false) {
+  const kind = watch ? 'watch' : 'carry';
+  if (figure.familyLoad?.kind === kind) return;
+  for (const node of figure.familyLoad?.nodes ?? []) node.removeFromParent();
+  const load = figure.familyLoad = {kind, nodes: [], pole: null};
   const {root, joints} = figure;
   root.updateMatrixWorld(true);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -336,16 +386,47 @@ export function addFamilyBedding(figure, id) {
     if (quaternion) node.quaternion.copy(quaternion);
     root.add(node);
     node.updateMatrixWorld(true);
-    joints[joint].bone.attach(node);
+    if (joint) joints[joint].bone.attach(node);
     figure.owned.push(geometry);
+    load.nodes.push(node);
     return node;
   };
+  // Hangs a shape from a hand: the bundle by its knot, a pan by the end of its handle with its inside outward.
+  const inHand = (side, geometry, material) => {
+    const hand = at('hand' + side), down = hand.clone().sub(at('forearm' + side)).normalize();
+    const out = new THREE.Vector3(Math.sign(hand.x - at('pelvis').x) || 1, 0, 0);
+    return place(geometry, material, 'hand' + side, hand.clone().addScaledVector(down, .05), hung(down, out));
+  };
+  // The middle of a hand as drawn at rest: the mean of the body's points that move with that hand alone.
+  const palm = side => {
+    const {body} = figure, {skinIndex, skinWeight} = body.geometry.attributes, bone = joints['hand' + side].index;
+    const sum = new THREE.Vector3(), point = new THREE.Vector3();
+    let count = 0;
+    for (let i = 0; i < skinIndex.count; i++) {
+      if (skinIndex.getX(i) !== bone || skinWeight.getX(i) < .8) continue;
+      sum.add(body.getVertexPosition(i, point).applyMatrix4(body.matrixWorld).applyMatrix4(toRoot)); count++;
+    }
+    return count ? sum.divideScalar(count) : at('hand' + side);
+  };
+  // A pan held by its handle (PEOPLE-REBUILD-LATER-NIGHTS round 2 of the watch): the handle runs along `along` from
+  // its end, which lies `end` metres behind the middle of the hand; the pan's inside faces `out`. `scale` is the pan's.
+  const gripped = (side, scale, along, out, end, shift = null) => {
+    const geometry = fryingPan();
+    if (scale !== 1) geometry.scale(scale, scale, scale);
+    const {grip} = FAMILY_BEDDING.pan, at = palm(side).addScaledVector(along, grip * scale - end);
+    if (shift) at.add(shift);
+    return place(geometry, iron(), 'hand' + side, at, hung(along, out));
+  };
+  const iron = () => clothMaterial(figure, 'iron', 64, true, {roughness: 1, metalness: 0, bumpScale: 1});
   // Turns a shape made with its length down -y and its face to +x so that it hangs along `down`, facing `out`.
   const hung = (down, out) => {
     const y = down.clone().negate().normalize(), x = out.clone().addScaledVector(y, -out.dot(y)).normalize();
     return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
   };
-  if (id === 'day-4-family-1') {
+  if (id === 'day-4-family-1' && watch) {
+    // The pole stands on the ground beside him, upright; placeFamilyPole keeps it in his right hand.
+    load.pole = {node: place(watchPole(), clothMaterial(figure, 'wood', 128, true, {bumpScale: 1.4}), null, new THREE.Vector3()), side: 'R'};
+  } else if (id === 'day-4-family-1') {
     // The roll lies front to back across the top of his right shoulder.
     const {radius, lift, inward, back} = FAMILY_BEDDING.mattress;
     const shoulder = at('upper_armR'), toNeck = Math.sign(at('neck').x - shoulder.x);
@@ -354,14 +435,43 @@ export function addFamilyBedding(figure, id) {
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
   } else if (id === 'day-4-family-2') {
     // The bundle hangs by its knot from her left hand, and the pan by its handle from her right, its inside outward.
-    const middle = at('pelvis');
-    for (const [side, shape, picture, size, options] of [['L', clothBundle, 'check', 128, {}],
-      ['R', fryingPan, 'iron', 64, {roughness: 1, metalness: 0, bumpScale: 1}]]) {
-      const hand = at('hand' + side), down = hand.clone().sub(at('forearm' + side)).normalize();
-      const out = new THREE.Vector3(Math.sign(hand.x - middle.x) || 1, 0, 0);
-      place(shape(), clothMaterial(figure, picture, size, true, options), 'hand' + side, hand.clone().addScaledVector(down, .05), hung(down, out));
+    // On watch she has put the bundle down and holds only the pan.
+    if (!watch) {
+      inHand('L', clothBundle(), clothMaterial(figure, 'check', 128, true));
+      inHand('R', fryingPan(), iron());
+    } else {
+      // On watch she grips it in her hand: at rest, with her arm down and her palm forward, the handle lies across the
+      // front of her palm from its heel out past her thumb and towards her fingertips; posed, her forearm stands up
+      // before her shoulder, so the handle rises across her palm with her fingers behind it and the pan stands up beside
+      // her hand with its inside towards her. `cross` is how far it leans from straight across towards her fingertips.
+      const down = at('handR').sub(at('forearmR')).normalize();
+      const front = new THREE.Vector3(0, 0, 1).addScaledVector(down, -down.z).normalize();
+      const thumb = new THREE.Vector3().crossVectors(down, front);
+      if (thumb.x * (at('handR').x - at('pelvis').x) < 0) thumb.negate();
+      const {cross, proud} = FAMILY_BEDDING.pan;
+      const along = thumb.multiplyScalar(Math.cos(cross)).addScaledVector(down, Math.sin(cross));
+      gripped('R', 1, along, front.clone().negate(), FAMILY_BEDDING.pan.through, front.multiplyScalar(proud));
     }
+  } else if (id === 'day-4-family-4' && watch) {
+    // The child's pan is a small one, hanging by its handle with the handle's end inside the curled hand.
+    const down = at('handR').sub(at('forearmR')).normalize();
+    const out = new THREE.Vector3(Math.sign(at('handR').x - at('pelvis').x) || 1, 0, 0);
+    gripped('R', FAMILY_BEDDING.childPan, down, out, FAMILY_BEDDING.pan.inside);
   } else if (id === 'day-4-family-3') {
     place(woolBlanket(), clothMaterial(figure, 'wool', 256, false, {bumpScale: 2}), 'chest', at('neck'));
   }
+}
+
+// Keeps the watch's pole upright on the ground and in the hand that holds it, after the body is posed.
+const poleHand = new THREE.Vector3(), poleElbow = new THREE.Vector3();
+export function placeFamilyPole(figure) {
+  const pole = figure.familyLoad?.pole;
+  if (!pole) return;
+  const {root, joints} = figure;
+  joints['hand' + pole.side].bone.getWorldPosition(poleHand);
+  joints['forearm' + pole.side].bone.getWorldPosition(poleElbow);
+  // The palm lies a little beyond the wrist, along the forearm.
+  poleHand.addScaledVector(poleElbow.sub(poleHand).normalize(), -FAMILY_BEDDING.pole.reach);
+  root.worldToLocal(poleHand);
+  pole.node.position.set(poleHand.x, 0, poleHand.z);
 }

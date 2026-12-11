@@ -16,7 +16,8 @@
 //   node tools/laptop-turn.mjs release <who>
 //   node tools/laptop-turn.mjs status                                      turns, running count, next closed windows, open requests
 //   The Director only (needs --director and a folder that is not a lane: not under .lanes, not on a lane/, codex/ or cloud/ branch): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> |
-//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>
+//   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] [--session <id>] | standing <minutes>
+//   (approve and assign also take --session <id>: the session that holds the booking, so the Watcher can wake it before its time)
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
 // ~\.duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
@@ -25,7 +26,7 @@
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export const MAX_JOBS = 3;
@@ -34,6 +35,14 @@ export const DEFAULT_STANDING_MIN = 20;
 export const BOOKING_GRACE_MIN = 20;
 export const TURN_GRACE_MIN = 15;
 const MIN = 60000;
+
+// WATCHER-WAKE-BOOKINGS: the line (as the Watcher's lines.json names it) that holds each booking seat. approve and assign write it on the booking,
+// and the Watcher turns it into a session; `--session <id>` on either command names the session directly instead.
+export const SEAT_LINES = Object.freeze({
+  'play-tester': 'Play-tester', 'claude-day3-burn': 'Clear-out', 'claude-tools': 'Tools and saves', 'claude-sound': 'Sound',
+  'peoples-motion': "People's motion", integrator: 'Integrator', director: 'Director',
+});
+const holder = (row, session) => { if (session) row.session = session; const line = SEAT_LINES[row.who]; if (line) row.line = line; };
 
 // LAPTOP-TURNS-PATH (10 December 2026): the schedule lives in the home folder, which every shell sees as the same folder. It used to live in
 // %LOCALAPPDATA%, and the Claude app's own sessions (a packaged app) were given a private copy of that folder: the Bash tool read one file and
@@ -78,7 +87,7 @@ export function utcOffsetMinutes(at = Date.now()) {
   }
   return offsetMinutes;
 }
-const clock = at => {
+export const clock = at => {
   const local = new Date(at + utcOffsetMinutes(at) * 60000);
   return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
 };
@@ -108,7 +117,7 @@ export function readState(file = scheduleFile()) {
   throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
-export function writeState(state, file) {
+export function writeState(state, file, renaming = {}) {
   mkdirSync(dirname(file), {recursive: true});
   // Booking numbers only grow, so a state that numbers lower than the file it would replace is a fresh schedule written over a used one.
   try {
@@ -118,7 +127,32 @@ export function writeState(state, file) {
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
   try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
-  renameSync(temporary, file);
+  try { renameWithRetry(temporary, file, renaming); } catch (cause) { try { rmSync(temporary, {force: true}); } catch { /* left for the sweep below */ } throw cause; }
+  removeStaleTemporaries(file);
+}
+
+// A write that was stopped (its process ended mid-rename) leaves `<file>.<pid>.tmp` behind; any such file over 10 minutes old is gone with the next write.
+export function removeStaleTemporaries(file, {now = Date.now(), maxAgeMs = 10 * 60000} = {}) {
+  const removed = [], base = basename(file) + '.';
+  try {
+    for (const name of readdirSync(dirname(file))) {
+      if (!name.startsWith(base) || !/^\d+\.tmp$/.test(name.slice(base.length))) continue;
+      const path = join(dirname(file), name);
+      try { if (now - statSync(path).mtimeMs > maxAgeMs) { rmSync(path, {force: true}); removed.push(name); } } catch { /* in use or already gone */ }
+    }
+  } catch { /* the folder cannot be read: nothing to sweep */ }
+  return removed;
+}
+
+// On Windows a rename onto a file that another process has open for reading fails with EPERM or EBUSY for a moment (a waiter polling the
+// schedule killed `wait claude-tools --booking 62` that way on 11 December 2026). Try again for about a second before giving up.
+export function renameWithRetry(from, to, {rename = renameSync, tries = 40, pauseMs = 25} = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try { return rename(from, to); } catch (cause) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(cause.code) || attempt >= tries) throw cause;
+      const until = Date.now() + pauseMs; while (Date.now() < until) { /* a short pause */ }
+    }
+  }
 }
 
 // A lock folder: making it either works or fails, so only one process changes the file at a time. One left behind by a crash is taken
@@ -210,7 +244,11 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
       if (other.alone && overlaps(now, end, other.at, other.at + other.minutes * MIN)) return {ok: false, why: `${other.who}'s booking ${other.n} (alone) at ${clock(other.at)}`};
     }
   }
-  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now);
+  // A booking whose time has come keeps its place for its own seat. Two such bookings used to wait on each other for ever (11 December 2026,
+  // bookings 59 and 60 at 09:00, one browser place left: each counted the other and neither was granted). A booking holder counts only the
+  // started bookings that rank ahead of its own (earlier time, then lower number); a job with no booking counts them all.
+  const mine = request ?? null, ahead = row => !mine || row.at < mine.at || (row.at === mine.at && row.n < mine.n);
+  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now && ahead(row));
   if (inForce.some(row => row.alone)) return {ok: false, why: `${inForce.find(row => row.alone).who} has the laptop booked alone`};
   const holding = others.length + inForce.length;
   if (alone ? holding > 0 : holding >= MAX_JOBS) return {ok: false, why: alone ? `${holding} heavy job${holding === 1 ? '' : 's'} still held; alone needs none` : `${holding} heavy jobs are held (the limit is ${MAX_JOBS})`};
@@ -360,7 +398,7 @@ export function laneFolder(cwd = process.cwd(), branch = () => { try { return ex
   return null;
 }
 
-export async function director(command, args, {file = scheduleFile(), now = () => Date.now(), alive = processAlive, flags = [], cwd = process.cwd(), branch} = {}) {
+export async function director(command, args, {file = scheduleFile(), now = () => Date.now(), alive = processAlive, flags = [], cwd = process.cwd(), branch, session = null} = {}) {
   if (!flags.includes('--director')) throw Error(`${command} is the Director's: add --director.`);
   const lane = laneFolder(cwd, branch);
   if (lane) throw Error(`${command} is refused: ${lane}. The Director's commands run from the Director's own folder.`);
@@ -383,7 +421,7 @@ export async function director(command, args, {file = scheduleFile(), now = () =
     } else if (command === 'approve') {
       const row = state.requests.find(item => item.n === Number(args[0]));
       if (!row) throw Error(`no request ${args[0]}`);
-      row.at = parseTime(args[1], at); row.status = 'approved'; delete row.reason;
+      row.at = parseTime(args[1], at); row.status = 'approved'; delete row.reason; holder(row, session);
       said = `approved ${row.n} for ${clock(row.at)} (${row.minutes} min${row.alone ? ', alone' : ''})`;
       if (row.after && row.at < row.after) said += `; note: asked for after ${clock(row.after)}`;
       if (row.before && row.at + row.minutes * MIN > row.before) said += `; note: asked to end before ${clock(row.before)}`;
@@ -398,6 +436,7 @@ export async function director(command, args, {file = scheduleFile(), now = () =
       const [who, job, time, stated] = args;
       if (!who || !job || !time || !(Number(stated) > 0)) throw Error('assign needs <who> <job> <HH:MM> <minutes>.');
       const row = {n: state.next++, who, job, minutes: Number(stated), alone: flags.includes('--alone'), browser: flags.includes('--browser'), status: 'approved', filed: at, at: parseTime(time, at), assigned: true};
+      holder(row, session);
       state.requests.push(row);
       said = `assigned ${row.n}: ${who}, ${job}, ${clock(row.at)} for ${row.minutes} min`;
     } else if (command === 'standing') {
@@ -417,12 +456,12 @@ async function cli(argv) {
   const flags = [], words = [], values = {};
   for (let index = 0; index < argv.length; index++) {
     const argument = argv[index];
-    if (['--after', '--before', '--booking'].includes(argument)) values[argument.slice(2)] = argv[++index];
+    if (['--after', '--before', '--booking', '--session'].includes(argument)) values[argument.slice(2)] = argv[++index];
     else if (argument.startsWith('--')) flags.push(argument); else words.push(argument);
   }
   const [command, ...rest] = words;
   try {
-    if (DIRECTOR.includes(command)) { console.log(await director(command, rest, {flags})); return 0; }
+    if (DIRECTOR.includes(command)) { console.log(await director(command, rest, {flags, session: values.session ?? null})); return 0; }
     if (command === 'wait' && rest[0]) {
       const booking = values.booking !== undefined ? Number(values.booking) : null;
       // This command ends at once, so no process holds the turn: it is kept until released, or freed when its minutes plus 15 pass.
@@ -445,7 +484,7 @@ async function cli(argv) {
     }
   } catch (cause) { console.error('laptop-turn: ' + cause.message); return 2; }
   console.log('Usage: node tools/laptop-turn.mjs wait <who> <minutes> [--browser] | wait <who> --booking <n> | request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM] | release <who> | status\n' +
-    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>');
+    'Director only (--director, not from a lane folder): close <from> <to> <reason> | open <n> | approve <n> <HH:MM> | refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | approve and assign also take --session <id> | standing <minutes>');
   return 2;
 }
 
