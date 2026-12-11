@@ -781,19 +781,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER.md"
 
-  - id: FIVE-COLD-NIGHTS-LINES
-    title: "Five Cold Nights: every line outside Night 2 read again and rewritten as whole sentences with one job each"
-    owner: "claude"
-    model: "fable"
-    cloud: "no"
-    lane: "STORY"
-    size: "L"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/FIVE-COLD-NIGHTS-LINES"
-    needs: []
-    locks: []
-    details: "docs/board/cards/FIVE-COLD-NIGHTS-LINES.md"
-
   - id: ARCADE-GAMES-LOOK
     title: "Raider Run and Junk Giant look finished: cars, monsters, shots, explosions, buildings and ground drawn properly"
     owner: "claude"
