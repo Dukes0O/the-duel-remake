@@ -87,12 +87,6 @@ async function connect() {
     if (result.exceptionDetails) throw Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
   };
-  // The game pauses itself ("JOB ON HOLD") when the page loses focus, and the page loses it whenever the laptop's focus moves to
-  // another program, which every call from the terminal does. So each call tells the page it keeps focus while the call is
-  // connected, and takes the game off the pause the last call left behind (10 December 2026; the pause cost minutes in every drive).
-  // Not tried against a live page when written: the first drive that uses it checks that shots no longer show the pause screen.
-  await send('Emulation.setFocusEmulationEnabled', {enabled: true}).catch(() => {});
-  await evaluate(`(() => { const app = window.__qaApp; const back = [...document.querySelectorAll('button')].find(b => /back to the job/i.test(b.innerText)); if (app?.duel?.state?.paused && back) back.click(); })()`).catch(() => {});
   // A page that is hidden draws no frames, and the game stands still. Something on the laptop can minimise this window during a
   // long drive (it happened on 16 November 2026, four minutes into a bore), so it is put back before every step.
   const restore = async () => {
