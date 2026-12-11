@@ -9,7 +9,10 @@ import {challengeBankedNight, settleChallengeBout} from '../src/bowl/bowl-challe
 import {bowlHudView, featuredBowlTricks} from '../src/bowl/bowl-night.js';
 import {SHOW_NIGHTS} from '../src/bowl/bowl-show.js';
 import {bowlRivalLapTarget} from '../src/bowl/bowl-rivals.js';
-import {createLedger} from '../src/story/ledger.js';
+import {applyChoice, bankHearth, createLedger} from '../src/story/ledger.js';
+import {savedLedger} from '../src/story/ledger-save.js';
+import {settleNight1} from '../src/story/night-1-save.js';
+import {settleNight2} from '../src/story/night-2-save.js';
 import {newOpenRecord} from '../src/world/open/open-record.js';
 import {makeRng} from '../src/rng.js';
 import {createFreestyleDriver} from './bowl-freestyle-balance.mjs';
@@ -90,6 +93,29 @@ assert.ok(normalizeProfile(first.profile).story.ledger.marks.includes(first.mark
 const old = createProfile(), oldCopy = structuredClone(old);
 assert.equal(challengeBankedNight(old), 0); assert.deepEqual(old, oldCopy);
 assert.equal(settleChallengeBout(old, result('cinder', {bankedNight: 0})).purse, 50);
+
+// A menu bout before the story must leave both optional first tellings available.
+for (const won of [true, false]) {
+  const bout = settleChallengeBout(old, result('cinder', {bankedNight: 0, won}));
+  assert.ok(bout.ok);
+  assert.equal(bout.purse, won ? 50 : 0);
+  assert.equal(bout.profile.bowl.bestScores.freestyle, 4000);
+  for (const [night, settle] of [[1, settleNight1], [2, settleNight2]]) {
+    const opening = {seed: 73, night, embers: 0, gas: 8};
+    const delivery = {id: `night-${night}/delivery`, effects: [{type: 'stock', stock: 'embers', by: 5}]};
+    const played = applyChoice(createLedger(opening), delivery).ledger;
+    const chapter = {opening, journal: [delivery], ledger: bankHearth(played).ledger,
+      completed: true, route: 'wash', pie: false, pot: {lumps: 5}};
+    const kept = settle(bout.profile, chapter);
+    assert.ok(kept.ok && kept.changed, `Night ${night} writes its first telling after a bout (${won})`);
+    assert.equal(kept.replay, undefined, `Night ${night} is not a replay after a bout`);
+    assert.equal(savedLedger(kept.profile).seed, opening.seed);
+    assert.deepEqual(savedLedger(kept.profile), {version: 1, ...chapter.ledger});
+  }
+  assert.equal(savedLedger(bout.profile), null, 'a bout never begins the story ledger');
+  assert.deepEqual(bout.profile.story, old.story, 'a story-less career stays story-less');
+}
+assert.deepEqual(old, oldCopy, 'settling a story-less bout leaves the input unchanged');
 
 for (const id of Object.keys(BOWL_CHALLENGERS)) for (const level of ['easy', 'medium', 'hard']) {
   let previous;

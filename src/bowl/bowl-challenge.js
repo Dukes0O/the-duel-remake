@@ -3,7 +3,7 @@ import {recordBowlScore, recordBowlSecret} from './bowl-save.js';
 import {SAVE_EVENT_IDS} from './bowl-night.js';
 import {BOWL_EVENT_NAMES, BOWL_CHALLENGE_LINES} from './bowl-lines.js';
 import {BOWL_CHALLENGERS, CHALLENGE_PURSE, challengeWins} from './bowl-challengers.js';
-import {beginLedger, savedLedger} from '../story/ledger-save.js';
+import {savedLedger} from '../story/ledger-save.js';
 import {savedOpenRecord} from '../world/open/open-save.js';
 import {newOpenRecord} from '../world/open/open-record.js';
 import {applyEffects} from '../world/open/open-effects.js';
@@ -32,19 +32,18 @@ export function settleChallengeBout(profile, result) {
     if (!secret.ok) return none(secret.reason);
     next = secret.profile;
   }
-  if (!savedLedger(next)) {
-    const begun = beginLedger(next, {night: 1, seed: 1989, embers: 0, gas: 0});
-    if (!begun.ok) return none(begun.reason);
-    next = begun.profile;
-  }
   const ledger = savedLedger(next), suffix = result.won ? 'won' : 'lost';
   const mark = `challenge/${row.id}/night-${result.bankedNight}/${suffix}`;
+  const alreadyMarked = ledger?.marks.includes(mark) ?? false;
   let purse = 0;
-  if (!ledger.marks.includes(mark)) {
-    const text = BOWL_CHALLENGE_LINES[result.won ? 'ledgerWon' : 'ledgerLost'](row.name, BOWL_EVENT_NAMES[row.event]);
-    const {world} = applyEffects({ledger, open: savedOpenRecord(next) ?? newOpenRecord(), scrap: 0},
-      {id: mark, effects: [{type: 'mark', id: mark}, {type: 'tell', sourceMark: mark, text}]});
-    next = {...next, story: {...next.story, ledger: world.ledger}};
+  if (!alreadyMarked) {
+    // Menu bouts can precede the story. Only the story may begin its ledger.
+    if (ledger) {
+      const text = BOWL_CHALLENGE_LINES[result.won ? 'ledgerWon' : 'ledgerLost'](row.name, BOWL_EVENT_NAMES[row.event]);
+      const {world} = applyEffects({ledger, open: savedOpenRecord(next) ?? newOpenRecord(), scrap: 0},
+        {id: mark, effects: [{type: 'mark', id: mark}, {type: 'tell', sourceMark: mark, text}]});
+      next = {...next, story: {...next.story, ledger: world.ledger}};
+    }
     if (result.won) {
       const due = challengeWins(profile, row.id) ? CHALLENGE_PURSE.later : CHALLENGE_PURSE.first;
       const before = Number.isSafeInteger(next.wasteland?.scrap) && next.wasteland.scrap >= 0
@@ -54,5 +53,5 @@ export function settleChallengeBout(profile, result) {
     }
   }
   return {ok: true, profile: next, changed: next !== profile, purse, mark,
-    alreadyPaid: result.won && ledger.marks.includes(mark)};
+    alreadyPaid: result.won && alreadyMarked};
 }
