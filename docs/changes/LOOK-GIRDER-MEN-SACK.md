@@ -41,3 +41,12 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
 - **Open: `tools/test-day-3-looks.mjs` fails.** Its lob test pins the old design: the lob lasts 1.8 to 2.3 s (now 1.77), its top is more than
   4 m above the truss's top chords and it spends 1.5 s above the truss, "against the open sky". Lowering the arc as asked changes those numbers, so
   that test needs new limits or a different arc. Changing a test's limits is not mine to do; the Director decides (see the hand-back).
+
+## Round 4 (Argus round 3: no, the half-flight sack is behind the mirror)
+
+- Final arc so far: `lob` 0.5 m over his hand (was 3 m; 2 m in round 2 and 3, 1 m in a try that left the sack's top touching the mirror's lower edge at 25% and 50%).
+  Flight about 1.1 s (was about 1.9 s). Start and landing points unchanged. Sack colour (burlap tan), size (2.6 times) and trail as in round 3.
+- The low sack's shadow on her tank was too small for `day-3-sack-over-bess` (30 pixels needed: 9 at a 0.45 m lowest half-width, 18 at 0.8 m), so the shadow's lowest half-width is now 1.2 m
+  and its darkness 0.75 (was 0.3 m and 0.62). Drawn shadow only.
+- `look-girder-men` passes with it. I looked at all three crops before sending: the whole sack shows below the mirror panel at 25, 50 and 75%, tan against the pale sky, with its trail.
+- `tools/test-day-3-looks.mjs` still pins the old arc; its limits are re-pinned after Argus passes a round (Director's approval, rule 18, old margins).
