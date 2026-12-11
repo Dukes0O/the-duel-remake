@@ -62,12 +62,18 @@ export function idleGap(state, {now, director, sessions = {}}) {
   const closed = (state.closed ?? []).find(window => window.from <= now && now < window.to);
   if (closed) return null;
   const next = (state.requests ?? []).filter(row => row.status === 'approved' && row.at + row.minutes * MIN > now).sort((a, b) => a.at - b.at);
-  if (!next.length || next[0].at - now < IDLE_GAP_MINUTES * MIN) return null;
-  const freeMinutes = Math.floor((next[0].at - now) / MIN);
-  const fits = row => !(state.closed ?? []).some(window => now < window.to && now + row.minutes * MIN > window.from);
+  if (!next.length) return null;
+  // The gap ends at the next booking or at the start of the next closed window (Kyle's call), whichever is first; it is reported when it is
+  // 20 minutes or more and a booking whose seat has a session is short enough to fit in it.
+  const windowStart = (state.closed ?? []).filter(window => window.from > now).map(window => window.from).sort((a, b) => a - b)[0] ?? Infinity;
+  const end = Math.min(next[0].at, windowStart);
+  if (end - now < IDLE_GAP_MINUTES * MIN) return null;
+  const freeMinutes = Math.floor((end - now) / MIN);
+  const fits = row => row.at > now && now + row.minutes * MIN <= end && !!bookingSession(row, sessions);
+  if (!next.some(fits)) return null;
   const list = next.slice(0, 4).map(row => `booking ${row.n} (${row.who}, ${row.job}, ${clock(row.at)} for ${row.minutes} min${row.alone ? ', alone' : ''}${row.browser ? ', browser' : ''}` +
-    `${fits(row) && bookingSession(row, sessions) ? ', could move up' : ''})`);
-  return {to: director, key: `idle:${next[0].n}:${next[0].at}`,
-    text: `Alarm clock: the laptop holds no turn and is free for ${freeMinutes} minutes, until ${clock(next[0].at)}. Next in order: ${list.join('; ')}. ` +
+    `${fits(row) ? ', could move up' : ''})`);
+  return {to: director, key: `idle:${next[0].n}:${end}`,
+    text: `Alarm clock: the laptop holds no turn and is free for ${freeMinutes} minutes, until ${clock(end)}${end < next[0].at ? ' (a closed window starts then)' : ''}. Next in order: ${list.join('; ')}. ` +
       'Move one earlier with: node tools/laptop-turn.mjs approve <n> <HH:MM> --director; its session is woken for the new time.'};
 }
