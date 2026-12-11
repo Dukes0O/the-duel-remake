@@ -29,6 +29,8 @@ export const TIN_TOWN_VIEWS = Object.freeze([
   {name: 'walk-west-street', walk: true, from: town(-28, 4), toward: town(-90, -4)},
   {name: 'walk-west-gap', walk: true, from: town(-79, 7), toward: town(-80, -45)},
   {name: 'walk-shack-cut', walk: true, day: true, from: town(-31, -40), toward: town(-32, -60)},
+  // WEST-STREET-STANDING: across West Street's market from the street, on foot.
+  {name: 'walk-west-market', walk: true, from: town(-45, -3), toward: town(-50, -20)},
 ]);
 
 const prepareView = () => {
