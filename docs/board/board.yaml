@@ -1040,19 +1040,6 @@ tasks:
     locks: []
     details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
 
-  - id: LAPTOP-TURNS-PATH
-    title: "One schedule file for every shell: PowerShell and Bash saw two different copies"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-PATH"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/LAPTOP-TURNS-PATH.md"
-
   - id: VEHICLE-LOAD-NO-HANG
     title: "A vehicle model that fails to load freezes the game behind PREPARING THE ROAD: retry, then a stand-in"
     owner: "claude-cloud"
