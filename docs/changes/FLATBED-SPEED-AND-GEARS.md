@@ -42,5 +42,8 @@ money and **needs one independent review before it merges** (AGENTS.md).
   enough, are nine gears fun, and is Medium's corner limit fair? The limits are numbers in `LOOSE_GIRDERS`.
 - The slide rule for the other flatbed loads (kits, sand, timber, the amends' steel).
 - Shorter routes for the long Home Ground drives (10 to 14 km), which stay 4 to 5 minutes with every gear.
+- DAY-4-PILE-AND-PROMPTS (on the board since this branch started) moves the girder pile's stopping place in the same file,
+  `src/world/jobs/day-4-outing.js`. The two touch different lines; whichever merges second runs `test-day-4` and this
+  card's suite again.
 - The Scablands road graph is in 5 pieces that do not join (`scablands-ways.js` joins road ends only within 3 m), found
   while measuring the drives.
