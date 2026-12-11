@@ -104,6 +104,18 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
+  - id: LAPTOP-QUEUE
+    title: "The laptop as a queue: first come first served, the Integrator first, and a job running into a call is stopped"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LAPTOP-QUEUE.md"
+
   - id: BROWSER-HARNESS-START-HANG
     title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
     owner: "claude"
@@ -1293,7 +1305,7 @@ tasks:
     details: "docs/board/cards/CAR-RECIPE.md"
 
   - id: CAR-METHOD-TRIAL
-    title: "Real cars stall at a low score: build the Boss 429's front three-quarter by the loft and by carving from photographs, judged blind"
+    title: "The Boss 429 carved from one consistent ring of generated pictures, each with a fitted camera (the loft is dropped)"
     owner: "claude"
     model: "opus"
     cloud: "no"
