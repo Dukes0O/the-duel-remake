@@ -2,10 +2,10 @@
 // Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
 // process command lines), so there is no process list to make up.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
+import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, utimesSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+import {removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -222,6 +222,21 @@ try {
     calls = 0; assert.equal(renameWithRetry('a', 'b', {rename: busy('EBUSY'), pauseMs: 1}), 'moved');
     assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('stuck'), {code: 'EPERM'}); }, tries: 5, pauseMs: 1}), /stuck/, 'a rename that never goes through still throws');
     assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('gone'), {code: 'ENOENT'}); }, pauseMs: 1}), /gone/, 'another error is not retried');
+  }
+  // Stale `schedule.json.<pid>.tmp` files (left when a write was stopped, 11 December) are swept on the next write; a fresh one and other files stay.
+  {
+    const folder = mkdtempSync(join(tmpdir(), 'tmpsweep-')), schedule = join(folder, 'schedule.json'), at = Date.now();
+    try {
+      for (const name of ['schedule.json.111.tmp', 'schedule.json.222.tmp', 'schedule.json.keep', 'other.111.tmp', 'schedule.json.abc.tmp']) writeFileSync(join(folder, name), 'x');
+      utimesSync(join(folder, 'schedule.json.111.tmp'), new Date(at - 20 * 60000), new Date(at - 20 * 60000));
+      assert.deepEqual(removeStaleTemporaries(schedule, {now: at}), ['schedule.json.111.tmp'], 'only the old temporary of this schedule goes');
+      assert.deepEqual(readdirSync(folder).sort(), ['other.111.tmp', 'schedule.json.222.tmp', 'schedule.json.abc.tmp', 'schedule.json.keep']);
+      // A write whose rename never goes through removes its own temporary, then throws.
+      assert.throws(() => writeState({...readState(schedule), next: 5}, schedule, {rename: () => { throw Object.assign(Error('held open'), {code: 'EPERM'}); }, tries: 2, pauseMs: 1}), /held open/);
+      assert.ok(!readdirSync(folder).some(name => name === `schedule.json.${process.pid}.tmp`), 'a write whose rename never goes through removes its own temporary');
+      writeState({...readState(schedule), next: 5}, schedule);
+      assert.ok(!readdirSync(folder).some(name => name === `schedule.json.${process.pid}.tmp`), 'a good write leaves no temporary of its own');
+    } finally { rmSync(folder, {recursive: true, force: true}); }
   }
   // Two started bookings must not wait on each other: bookings 59 and 60 (both browser) with one browser place left, as on 11 December 2026.
   {
