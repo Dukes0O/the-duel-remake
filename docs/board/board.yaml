@@ -116,6 +116,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LAPTOP-QUEUE.md"
 
+  - id: CLOUD-REGISTER
+    title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CLOUD-REGISTER.md"
+
   - id: BROWSER-HARNESS-START-HANG
     title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
     owner: "claude"

@@ -16,13 +16,14 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 | People builder | Imogen | the laptop session "Imogen (people builder)" | Opus, high | [people.md](people.md) |
 | Car builder | Dorian | the laptop session "Dorian (car builder)" | Opus, high | [cars.md](cars.md) |
 | Sound engineer | Selwyn | the laptop session "Selwyn (sound engineer)" | Sonnet, high | [sound.md](sound.md) |
+| Arcade lead | Soren | the laptop session "Soren (arcade lead)" | Opus, high | [arcade.md](arcade.md) |
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
 picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
 the sheet's heading. A staff session's title is its seat name, then its role in brackets, such as "Juno (director)" (Kyle, 11 December
-2026). The three specialist seats (people, cars, sound, Kyle, 11 December 2026) keep what they learn in their documents, so a
-new session in the seat starts where the last stopped. A contractor has a first name too, but no seat: its title is "<name> (contractor): <what it is doing>", such as
-"Ansel (contractor): tools and saves". The director gives the name when the session starts, a name not used before
+2026). The four specialist seats (people, cars, sound and the arcade, Kyle, 11 December 2026) keep what they learn in their documents, so a
+new session in the seat starts where the last stopped. A contractor has a first name too, but no seat: its title is "<name> (K): <what it is doing>", K being
+short for contractor, such as "Ansel (K): tools and saves". The director gives the name when the session starts, a name not used before
 for a session. A seat name is never a name used in the game. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
 messaging other staff.
 
