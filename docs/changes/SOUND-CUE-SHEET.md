@@ -130,10 +130,11 @@ played, and with the switch off the furnace asks for its borrowed sound. `npm ru
 comparison with the switches off (`audio-baseline`, in a browser) passed: the largest difference before the limiter
 was 0.00000024 against a limit of 0.000002, in all five of its cases.
 
-The lane tier for this change is 161 suites, and seven long ones that the lane leaves to the night. (A first count
-of 799 was wrong: it was taken just after integration was merged in, while the laptop's own copy of integration
-was behind, so that evening's merges were counted as this branch's changes.) It is booked for 23:00 on 10 December,
-two suites at a time, with the seven long ones added, and its result is reported to the Integrator before the merge.
+The lane tier for this change ran on the night of 10 December (laptop booking 35, 22:00 to 22:38, three suites at
+a time): 118 suites, with the seven long ones the lane leaves to the night included. All 118 passed, none failed and
+none were left unrun. They were counted from the point where this branch parts from integration (af67bd770), with
+integration merged in up to f1d292f32 (the last merge before the run began). Earlier counts of 799 and 161 were
+taken against a copy of integration that was behind, so they counted other lines' merges as this branch's changes.
 
 **Not done here, on purpose**
 
