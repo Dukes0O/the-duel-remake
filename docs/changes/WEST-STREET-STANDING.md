@@ -1,6 +1,6 @@
 # WEST-STREET-STANDING: West Street's market
 
-Status: ready to merge
+Status: building (round 2 of the look: the stalls' wear, goods that read, a view from the west gap)
 
 It merges after `cloud/SCABLANDS-LAND-REST` (2e5b291fd), which it is built on, and with Codex's fix for the shove fault
 (`codex/SHOVE-STALE-SWEEP`, 23b0064b5), which merges with that card. On this branch alone `test-scenery-fence-bounce`
