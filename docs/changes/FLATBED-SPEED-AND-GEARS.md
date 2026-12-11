@@ -35,6 +35,14 @@ Files:
 Bess's plating is, and an older save reads as five gears. The forge takes scrap for it, so this change touches saves and
 money and **needs one independent review before it merges** (AGENTS.md).
 
+**Checks** (cloud, with `integration/wasteland` at 9a892f14a merged in): the four guards pass (core, replays, combat
+replays, world composition; no replay moved); `test-flatbed-speed-and-gears` 12 of 12; `test-day-4`, `test-town-vehicles`,
+`test-open-doors`, `test-open-state` and every other suite that names the flatbed or the forge pass; `npm run build` passes.
+The lane tier ran 133 suites: 131 pass and 2 fail on this machine alone. `test-full-check` needs PowerShell
+(`spawnSync pwsh ENOENT`). `test-first-person-gear` reads crew models from commit 6c23a2a6 by `git show`
+(`tools/blender/people-arm-contact.mjs`), which this shallow clone does not have. Neither touches anything this card
+changed; the laptop runs both.
+
 **Removed:** nothing. No assertion was weakened and no race fingerprint was re-recorded.
 
 **Left for the board** (none holds the merge):
