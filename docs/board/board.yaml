@@ -104,6 +104,18 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
+  - id: BROWSER-HARNESS-START-HANG
+    title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BROWSER-HARNESS-START-HANG.md"
+
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
@@ -1278,6 +1290,18 @@ tasks:
     needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
+
+  - id: OPEN-ROAM-TIN-COOK
+    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put her back"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/OPEN-ROAM-TIN-COOK.md"
 
   - id: PEOPLE-REBUILD-TRAVELLERS
     title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
