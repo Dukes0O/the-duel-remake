@@ -200,6 +200,9 @@ Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
 
+**Kyle, 11 December 2026: no new games beyond The Derrick and Junk Karts for now.** The arcade lead improves the
+existing games instead: their feel, mechanics and graphics where they need it. The rest of this list waits.
+
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
   those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).
 - **A giant-monster game in the style of the 1986 city-smashing machine: Junk Giant.** Card `ARCADE-JUNK-GIANT`.

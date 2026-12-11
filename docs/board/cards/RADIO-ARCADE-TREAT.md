@@ -16,8 +16,11 @@ player when Tin Town reaches Family. It keeps scores and changes what a go costs
   theme that copies no existing game's name, characters, pictures, sounds, levels or layout, and keeps the mechanics of
   the old game it follows (docs/ARCADE.md); drawn in code on the cabinet's screen; two to
   five minutes a go; easy to start and hard to master; the keyboard, and the joystick through the same controls.
-- **The game is chosen on this card's first commit,** after the first cabinet has been played, so it is chosen
-  knowing what Gratian liked. That choice is written under "Design" before any code.
+- **The game is Junk Karts** (Kyle, 11 December 2026): karts built from scrap race round Tin Town's yards and the wall
+  (`docs/ARCADE.md`). Kyle: "it must be a wickedly fun game." Fun decides every choice: speed, the feel of a slide and
+  a bump, pickups worth fighting over, a race that stays close to the last corner. Soren (arcade lead) settles its
+  design in writing under "Design" with the mechanics of the old kart racers it follows, before any code, and plays it
+  by keyboard, wheel and joystick before the look judge sees it.
 - **The gift:** at Family, the keeper wheels the cabinet out of the back room under a sheet, drums on a bin lid and
   pulls the sheet off. It is free for him for good; before Family nobody can play it. At One of us, goes on the first
   cabinet are on the house (RADIO-GOODWILL's ladder decides both; this card reads it).
