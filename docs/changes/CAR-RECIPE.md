@@ -1,3 +1,32 @@
+# CAR-RECIPE, '69 Boss 429 round 2: the stance, the scoop, the nose, the side crease and the roof
+
+Status: ready for Argus's score, then to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42
+and F1 rounds (below). Argus passed the Boss 429's round 1 at 3 of 5 as seen (verdict cd92545cd), tame for Kyle's
+"absolute beast", and named a round 2; this is that round
+(`art-library/ford-mustang-boss-429-1969/sheets/banshee-round-2-pictures.jpg`,
+`docs/board/looks/banshee-muscle/round-2-review.md`).
+
+- **The car** (`src/banshee-muscle-vehicle.js`): square-shouldered tyres in arches 1.5 cm over them, so the car
+  crouches; bright rims with black between the spokes; a low, long scoop open at its front with a duct behind; the face
+  between the wing tips set back 12 cm under a crisp hood edge, so the wing tips jut past the grille; a hard side crease
+  from behind the front wheel to the rear quarter; a flat roof and a straight fastback. 78,174 triangles, 62 draws.
+- **The wheel recipe** (`src/car-body.js`): `roadWheel` takes `square` (a muscle tyre's flat tread and square
+  shoulders) and `centre` (the material seen through the rim's windows). Both are off by default, so every other car's
+  wheels are drawn as before.
+- **The armour kit** (`public/assets/models/wasteland/kits/banshee_muscle.glb`) was rebuilt on the new body; the
+  kit-fit suite passes. Its turret mount rose 1.4 cm with the roof's edges, so the Banshee's entry in
+  `tools/blender/gunn-turret.json` moves to 1.537 m; Gunn drives the 959, whose entry is unchanged.
+  `tools/test-warlord-gunn-art.mjs` pins the kits its card left alone, and its Banshee pin names the rebuilt kit.
+- **The export** (`tools/export-unlock-vehicles.mjs`) checks the outer headlamp at its new place, 1 cm further out.
+- **`docs/ART_LINE.md`** says why mirror chrome on a rim reads grey and what to use instead.
+
+The race is unchanged: the car's collision box, mass and stats did not move, no physics file changed, and Gunn's own
+mount is the 959's.
+
+Changed assertions: the Gunn kit pin and the export's lamp target, above, each for the rebuilt car.
+
+Checks: recorded in the next commit.
+
 # CAR-RECIPE, Falcone F42 round 2 and McLaren F1 round 4: the faults Argus named on passing them
 
 Status: ready to merge; Argus passed both cars at 4 of 5 as seen and called both looks done (verdicts at e92081b0a on

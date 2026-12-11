@@ -17,43 +17,49 @@ export const BANSHEE_MUSCLE_DIMENSIONS = Object.freeze({ width: 1.811, length: 4
 const NOSE = 2.31, TAIL = -2.30, FRONT_BAR = 2.335, REAR_BAR = -2.335;
 const FRONT = Object.freeze({ z: 1.399, track: .743, tyre: [.245, .60, 15] });
 const REAR = Object.freeze({ z: -1.344, track: .743, tyre: [.245, .60, 15] });
-// The arches stand 2 to 3 cm over the tall tyres, as in the side picture.
-const WHEELS = [{ z: FRONT.z, arch: .365, archY: .335 }, { z: REAR.z, arch: .37, archY: .335 }];
+// The arches stand about 1.5 cm over the tall tyres, so the tyres fill them and the car crouches, as in the pictures
+// (round 2; round 1 left 3 cm).
+const WHEELS = [{ z: FRONT.z, arch: .352, archY: .336 }, { z: REAR.z, arch: .355, archY: .336 }];
 // The hard lines: the sill; the shoulder along the fender tops, the door's sill line and the quarters; the roof's, the
-// hood's and the deck's edges; a soft waist down the flanks.
-const CREASES = { sill: () => 1, waist: z => z < -.4 ? .75 : .45, belt: () => 1, top: () => .9 };
+// hood's and the deck's edges; the waist, a clear line from behind the front wheel back to the rear quarter (round 2), soft
+// over the front wheel and the nose.
+const CREASES = { sill: () => 1, waist: z => .45 + .45 * (1 - THREE.MathUtils.smoothstep(z, .85, 1.15)), belt: () => 1, top: () => 1 };
 
 // Stations [z, base, wS, yS, wM, yM, wB, yB, wT, yT, yC], tail to nose. The top line follows the traced side picture:
 // the flat deck, the long fastback from the deck to the roof's peak (1.285 over the doors), the windscreen, the cowl
 // and the long hood. The widths follow the front and rear pictures: the body widest (.905) at the fenders' and
-// quarters' middle, tucked under to the sill, the cabin's sides leaning in to a narrow roof.
+// quarters' middle, tucked under to the sill, the cabin's sides leaning in to a narrow roof. Round 2: the roof is flat
+// (its crown 2 cm over its edges, where round 1 domed it 4.5 cm) and breaks at -.50 into a straight fastback down to the
+// deck, and the hood's front edge stays high and crisp to the nose instead of rolling down 7 cm. Over the front wheel
+// the side is widest near the arch's top, so the arch's edge lays no shelf (docs/ART_LINE.md).
 const STATIONS = [
   [TAIL, .30, .845, .33, .893, .66, .862, .88, .76, .925, .925],
   [-2.25, .26, .855, .29, .90, .68, .866, .875, .76, .885, .885],
   [-2.10, .23, .85, .27, .903, .70, .868, .878, .74, .89, .888],
   [-1.95, .21, .87, .26, .905, .72, .868, .88, .70, .905, .908],
   [-1.80, .20, .885, .26, .905, .74, .87, .882, .66, .925, .94],
-  [-1.60, .20, .892, .26, .905, .75, .87, .886, .635, .975, .99],
-  [-1.40, .20, .892, .26, .905, .74, .865, .886, .625, 1.025, 1.045],
-  [-1.20, .20, .89, .26, .905, .71, .86, .885, .62, 1.075, 1.10],
-  [-1.00, .20, .875, .26, .903, .67, .855, .885, .615, 1.12, 1.15],
-  [-.80, .20, .86, .26, .90, .635, .85, .885, .60, 1.18, 1.215],
-  [-.60, .20, .86, .26, .90, .61, .845, .885, .585, 1.215, 1.25],
-  [-.30, .20, .86, .26, .90, .60, .845, .885, .575, 1.235, 1.274],
-  [0, .20, .86, .26, .90, .60, .845, .885, .575, 1.24, 1.285],
-  [.20, .20, .86, .26, .90, .60, .845, .885, .575, 1.232, 1.276],
-  [.31, .20, .86, .26, .90, .60, .845, .885, .58, 1.212, 1.256],
+  [-1.60, .20, .892, .26, .905, .75, .87, .886, .635, .976, .99],
+  [-1.40, .20, .892, .26, .905, .74, .865, .886, .625, 1.026, 1.042],
+  [-1.20, .20, .89, .26, .905, .71, .86, .885, .62, 1.077, 1.093],
+  [-1.00, .20, .875, .26, .903, .67, .855, .885, .615, 1.128, 1.144],
+  [-.80, .20, .86, .26, .90, .635, .85, .885, .60, 1.179, 1.195],
+  [-.60, .20, .86, .26, .90, .61, .845, .885, .585, 1.230, 1.247],
+  [-.50, .20, .86, .26, .90, .605, .845, .885, .58, 1.255, 1.275],
+  [-.30, .20, .86, .26, .90, .60, .845, .885, .575, 1.259, 1.281],
+  [0, .20, .86, .26, .90, .60, .845, .885, .575, 1.262, 1.285],
+  [.20, .20, .86, .26, .90, .60, .845, .885, .575, 1.255, 1.278],
+  [.31, .20, .86, .26, .90, .60, .845, .885, .58, 1.236, 1.258],
   [.46, .20, .86, .26, .90, .60, .843, .885, .62, 1.07, 1.10],
   [.62, .20, .86, .26, .90, .60, .84, .885, .655, .908, .925],
   [.80, .20, .86, .26, .902, .60, .836, .882, .66, .905, .921],
-  [1.00, .20, .87, .26, .904, .60, .833, .88, .65, .904, .918],
-  [1.20, .20, .89, .26, .905, .60, .83, .878, .64, .903, .915],
-  [FRONT.z, .20, .892, .26, .905, .60, .83, .875, .63, .90, .912],
-  [1.70, .20, .89, .26, .905, .60, .832, .87, .62, .895, .905],
+  [1.00, .20, .87, .26, .904, .615, .833, .88, .65, .904, .918],
+  [1.20, .20, .89, .26, .905, .655, .83, .878, .64, .903, .915],
+  [FRONT.z, .20, .892, .26, .905, .675, .83, .875, .63, .90, .912],
+  [1.70, .20, .89, .26, .905, .645, .832, .87, .62, .895, .905],
   [2.00, .21, .865, .27, .90, .58, .836, .865, .61, .885, .89],
-  [2.15, .23, .85, .25, .898, .56, .842, .85, .61, .87, .87],
-  [2.26, .24, .845, .245, .896, .55, .842, .81, .60, .835, .835],
-  [NOSE, .25, .84, .24, .894, .55, .84, .76, .59, .80, .80],
+  [2.15, .23, .85, .25, .898, .56, .848, .855, .61, .875, .876],
+  [2.26, .24, .845, .245, .896, .55, .852, .84, .60, .862, .863],
+  [NOSE, .25, .84, .24, .894, .55, .852, .83, .59, .85, .851],
 ];
 const C = k => SIDE_START + k * 5;
 const SIDES = [1, -1];
@@ -73,10 +79,14 @@ const QUARTER_SCOOP = [[-.70, .765], [-.70, .855], [-1.02, .845], [-1.02, .81]];
 // The windscreen and the long rear window in plan, as [z, x].
 const SCREEN = [[.62, .64], [.62, -.64], [.31, -.56], [.31, .56]];
 const BACKLIGHT = [[-.74, .52], [-.74, -.52], [-1.58, -.55], [-1.58, .55]];
-// On the nose, as [x, y]: the wide grille holding the inner lamps, the outer lamps in their own round recesses, and the
-// turn lamps low in the valance. On the tail: the recessed panel holding three tall lamps a side.
-const GRILLE = [[-.645, .47], [.645, .47], [.655, .49], [.655, .69], [.645, .705], [-.645, .705], [-.655, .69], [-.655, .49]];
-const LAMP_R = .085, INNER_X = .495, OUTER_X = .755, LAMP_Y = .587;
+// On the nose, as [x, y]: the face between the wing tips set back RECESS under the hood's front edge (round 2: the wing
+// tips jut forward past it, as in the pictures), holding the wide grille and the inner lamps; the outer lamps in their own
+// round recesses in the wing tips; the turn lamps low in the valance. On the tail: the recessed panel holding three tall
+// lamps a side.
+const RECESS = .12, FACE = NOSE - RECESS;
+const NOSE_FACE = [[-.645, .40], [.645, .40], [.645, .79], [-.645, .79]];
+const GRILLE = [[-.615, .47], [.615, .47], [.625, .49], [.625, .69], [.615, .705], [-.615, .705], [-.625, .69], [-.625, .49]];
+const LAMP_R = .085, INNER_X = .475, OUTER_X = .765, LAMP_Y = .587;
 const roundOutline = (x, y, r, n = 12) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * Math.PI * 2), y + r * Math.sin(i / n * Math.PI * 2)]);
 const TURN = [[.66, .30], [.78, .30], [.78, .34], [.66, .34]];
 const TAIL_PANEL = [[-.80, .59], [.80, .59], [.81, .60], [.81, .79], [.80, .80], [-.80, .80], [-.81, .79], [-.81, .60]];
@@ -95,7 +105,7 @@ const REGIONS = [
   ]),
   region({ name: 'glass', outline: SCREEN, project: zx, applies: onTop, frame: .028, frameName: 'chrome' }),
   region({ name: 'glass', outline: BACKLIGHT, project: zx, applies: onTop, frame: .024, frameName: 'chrome' }),
-  region({ name: null, outline: GRILLE, project: xy, applies: onFront }),
+  region({ name: null, outline: NOSE_FACE, project: xy, applies: onFront }),
   region({ name: null, outline: TAIL_PANEL, project: xy, applies: onTail }),
 ];
 
@@ -107,6 +117,10 @@ export function createBansheeMuscleVehicle({ key = 'banshee_muscle', color = 0xd
   m.glass.color.setHex(0x1a2423); m.glass.opacity = .8;
   const chrome = new THREE.MeshStandardMaterial({ name: 'Bright chrome', color: 0xe4e7e8, metalness: 1, roughness: .12 });
   const grille = new THREE.MeshStandardMaterial({ name: 'Grille mesh', color: 0x0b0c0d, roughness: .85, metalness: .1 });
+  // The rims' centres are painted black between the bright spokes (round 2). Mirror chrome on a rim's face reflects the
+  // dark road and reads flat grey, so the rims' chrome is a brighter, more diffuse polish.
+  const wheelChrome = new THREE.MeshStandardMaterial({ name: 'Polished rim', color: 0xffffff, metalness: .55, roughness: .2 });
+  const rimBlack = new THREE.MeshStandardMaterial({ name: 'Rim centre black', color: 0x0a0b0c, roughness: .6, metalness: .2 });
   const scoopBlack = new THREE.MeshStandardMaterial({ name: 'Satin black scoop', color: 0x141516, roughness: .55, metalness: .1 });
   const indicator = new THREE.MeshStandardMaterial({ name: 'Indicator lenses', color: 0xe0862a, emissive: 0x6b3008, roughness: .25 });
   const marker = new THREE.MeshStandardMaterial({ name: 'Rear marker lenses', color: 0x9b1712, emissive: 0x3a0503, roughness: .3 });
@@ -147,7 +161,8 @@ export function createBansheeMuscleVehicle({ key = 'banshee_muscle', color = 0xd
     b.box(chrome, [.012, .022, .13], [side * .868, .80, -.36], [0, 0, 0], .008);
   }
   for (const [axle, isFront] of [[FRONT, true], [REAR, false]]) for (const side of SIDES) {
-    const { spin, caliper, radius } = roadWheel(m, { tyre: axle.tyre, side, spokes: 5, rimMaterial: chrome, caliperColor: 0x3a3d40 });
+    const { spin, caliper, radius } = roadWheel(m, { tyre: axle.tyre, side, spokes: 5, rimMaterial: wheelChrome, caliperColor: 0x3a3d40,
+      square: true, centre: rimBlack });
     const pivot = new THREE.Group();
     pivot.name = `${isFront ? 'Front' : 'Rear'} wheel ${side > 0 ? 'left' : 'right'}`;
     pivot.position.set(side * axle.track, radius, axle.z);
@@ -187,24 +202,35 @@ function pockets(b, { grille, paint }, groups) {
     add(pocket({ outline: roundOutline(OUTER_X * s, LAMP_Y, LAMP_R + .012), place: (x, y, z) => [x, y, z], surface: () => NOSE,
       depth: .08, inward: -1, steps: 2 }), grille);
   }
-  add(pocket({ outline: GRILLE, place: (x, y, z) => [x, y, z], surface: () => NOSE, depth: .15, inward: -1 }), grille);
+  // The recessed face: painted walls from the nose back to FACE, the face itself a painted panel with the grille's
+  // opening, and the grille's own pocket behind it.
+  const recess = pocket({ outline: NOSE_FACE, place: (x, y, z) => [x, y, z], surface: () => NOSE, depth: RECESS - .004, inward: -1, steps: 6 });
+  b.add(recess.walls, paint); recess.walls.dispose(); recess.back.dispose();
+  const panel = new THREE.Shape(NOSE_FACE.map(([x, y]) => new THREE.Vector2(x, y)));
+  panel.holes.push(new THREE.Path(GRILLE.map(([x, y]) => new THREE.Vector2(x, y))));
+  const face = new THREE.ShapeGeometry(panel); face.translate(0, 0, FACE); b.add(face, paint); face.dispose();
+  add(pocket({ outline: GRILLE, place: (x, y, z) => [x, y, z], surface: () => FACE, depth: .15, inward: -1 }), grille);
   add(pocket({ outline: TAIL_PANEL, place: (x, y, z) => [x, y, z], surface: () => TAIL, depth: .06, inward: 1, steps: 2 }), paint);
 }
 
-// The hood's big scoop: a low, wide, satin-black shell rising from the hood toward a squared mouth that faces forward.
+// The hood's big scoop (round 2): low, long and flat, 9 cm over the hood where round 1's stood 16 cm, rising from the hood
+// behind and open across its front in a wide slot with a dark duct behind it.
 function scoop(b, black, grille) {
+  const FRONT_Z = 1.86;
   const stations = [
-    [1.10, .86, .26, .87, .29, .88, .28, .895, .24, .90, .903],
-    [1.22, .86, .30, .87, .305, .92, .30, .99, .285, 1.0, 1.0],
-    [1.40, .86, .30, .87, .305, .93, .30, 1.025, .285, 1.035, 1.035],
-    [1.60, .86, .30, .87, .305, .94, .30, 1.045, .285, 1.055, 1.055],
-    [1.76, .86, .30, .87, .305, .945, .30, 1.055, .285, 1.065, 1.065],
+    [.95, .86, .25, .87, .26, .885, .25, .895, .22, .90, .903],
+    [1.10, .86, .31, .87, .32, .91, .31, .935, .29, .945, .95],
+    [1.40, .86, .32, .87, .325, .925, .32, .965, .30, .975, .982],
+    [1.70, .86, .32, .87, .325, .93, .32, .975, .30, .985, .992],
+    [FRONT_Z, .86, .32, .87, .325, .93, .32, .975, .30, .985, .992],
   ];
-  const mouth = [[-.26, .92], [.26, .92], [.26, 1.04], [-.26, 1.04]];
-  const { groups } = loftSkin({ stations, step: .03, regions: [region({ name: 'mouth', outline: mouth, project: xy, applies: f => f.cap > 0 })],
+  const mouth = [[-.275, .918], [.275, .918], [.275, .962], [-.275, .962]];
+  const { groups } = loftSkin({ stations, step: .03, regions: [region({ name: null, outline: mouth, project: xy, applies: f => f.cap > 0 })],
     // A cap's column is -1, so the ends are kept before the underside is dropped.
     classify: face => face.cap ? 'shell' : face.column < SIDE_START ? null : 'shell' });
-  for (const [name, geometry] of groups) { b.add(geometry, name === 'mouth' ? grille : black); geometry.dispose(); }
+  for (const [, geometry] of groups) { b.add(geometry, black); geometry.dispose(); }
+  const duct = pocket({ outline: mouth, place: (x, y, z) => [x, y, z], surface: () => FRONT_Z, depth: .30, inward: -1, steps: 4 });
+  b.add(duct.walls, grille); b.add(duct.back, grille); duct.walls.dispose(); duct.back.dispose();
 }
 
 // The nose: the four round lamps (the inner pair in the grille, the outer pair in their recesses), the grille's bright
@@ -215,12 +241,12 @@ function front(b, m, chrome, grille) {
     const lens = new THREE.SphereGeometry(LAMP_R * .96, 24, 10, 0, Math.PI * 2, 0, .55).rotateX(Math.PI / 2).scale(1, 1, .45);
     b.add(lens, m.headlight, [x, LAMP_Y, z - .015]); lens.dispose();
   };
-  for (const s of SIDES) { lampAt(s * INNER_X, NOSE - .12); lampAt(s * OUTER_X, NOSE - .065); }
-  // The grille's bars, and its bright surround on the nose.
-  for (let i = 0; i < 6; i++) b.box(m.carbon, [1.28, .006, .01], [0, .49 + i * .04, NOSE - .13], [0, 0, 0], 0);
-  for (let i = 0; i < 15; i++) b.box(m.carbon, [.006, .23, .01], [-.63 + i * .09, .587, NOSE - .13], [0, 0, 0], 0);
-  const surround = [[-.655, .47], [.655, .47], [.665, .49], [.665, .69], [.655, .712], [-.655, .712], [-.665, .69], [-.665, .49], [-.655, .47]]
-    .map(([x, y]) => [x, y, NOSE + .004]);
+  for (const s of SIDES) { lampAt(s * INNER_X, FACE - .12); lampAt(s * OUTER_X, NOSE - .065); }
+  // The grille's bars, and its bright surround on the recessed face.
+  for (let i = 0; i < 6; i++) b.box(m.carbon, [1.22, .006, .01], [0, .49 + i * .04, FACE - .13], [0, 0, 0], 0);
+  for (let i = 0; i < 14; i++) b.box(m.carbon, [.006, .23, .01], [-.585 + i * .09, .587, FACE - .13], [0, 0, 0], 0);
+  const surround = [[-.615, .47], [.615, .47], [.625, .49], [.625, .69], [.615, .712], [-.615, .712], [-.625, .69], [-.625, .49], [-.615, .47]]
+    .map(([x, y]) => [x, y, FACE + .004]);
   b.tube(chrome, surround, .009, 48);
   // The bumper: a bright blade across the nose, its ends turning back round the fenders' corners.
   const bar = [[-.86, .42, 2.03], [-.855, .42, 2.18], [-.82, .42, 2.285], [-.68, .42, FRONT_BAR - .01], [0, .42, FRONT_BAR],

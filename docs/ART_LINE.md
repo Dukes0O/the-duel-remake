@@ -1076,6 +1076,9 @@ roof at that point), with smooth curves between them, real wheel wells cut by th
   bends show as a ripple in its shine. Rays cast down the F40's bonnet in lines found 1.5 to 2 degree bends at every
   station and none between. Where a panel must read flat and crisp, set its stations from one smooth curve for each
   value, sampled every 5 cm, rather than by hand.
+- Mirror chrome (metalness 1, low roughness) on a wheel's face reflects the dark road under the car and reads flat grey
+  at the menu and side cameras; the Boss 429's first round-2 render showed it. A bright rim wants a white, more diffuse
+  polish (metalness about .55, roughness about .2) with dark paint between the spokes, as the Boss 429 draws it.
 - A body that reads as soft is mended with hard lines: the Boss 429 scored 70% with soft fender tops and roof edges,
   and 72% once the beltline and the top edge were creases (sharpness 1 and .9) with the waist rising over the rear
   wheel. Square ends need the sides' widths kept nearly to the nose and tail; narrowing them over the last 15 cm drew

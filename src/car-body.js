@@ -381,15 +381,19 @@ export function edgeDistance(u, v, polygon) {
 
 // A road wheel from its real tyre size: a low tyre turned from its section, the rim's face with its spokes cut out,
 // a barrel, the brake disc behind and the caliper on the upright. `tyre` is [section width m, aspect, rim inches].
-export function roadWheel(m, {tyre: [section, aspect, rimInches], spokes = 5, side = 1, rimMaterial = m.alloy, caliperColor = 0x8a6a2a}) {
+// square: a bias-ply muscle tyre, its tread flat nearly to the edges and its shoulders square. centre: the material seen
+// through the rim's windows (the barrel and the disc), for a rim painted dark between its spokes.
+export function roadWheel(m, {tyre: [section, aspect, rimInches], spokes = 5, side = 1, rimMaterial = m.alloy, caliperColor = 0x8a6a2a,
+  square = false, centre = null}) {
   const rimRadius = rimInches * .0254 / 2, radius = rimRadius + section * aspect, half = section / 2;
   const spin = new THREE.Group(), parts = [];
   const add = (geometry, material, x = 0) => { geometry.translate(x, 0, 0); const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = true; mesh.receiveShadow = true; spin.add(mesh); parts.push(mesh); };
   const wall = radius - rimRadius;
   const bead = rimRadius * 1.07;
+  const [s1, s2, s3] = square ? [.99, .94, .82] : [.93, .74, .45];
   const profile = [[bead, -half * .84], [rimRadius + wall * .3, -half * .97], [rimRadius + wall * .72, -half],
-    [radius - .02, -half * .93], [radius - .004, -half * .74], [radius, -half * .45], [radius, half * .45], [radius - .004, half * .74],
-    [radius - .02, half * .93], [rimRadius + wall * .72, half], [rimRadius + wall * .3, half * .97], [bead, half * .84]];
+    [radius - .02, -half * s1], [radius - .004, -half * s2], [radius, -half * s3], [radius, half * s3], [radius - .004, half * s2],
+    [radius - .02, half * s1], [rimRadius + wall * .72, half], [rimRadius + wall * .3, half * .97], [bead, half * .84]];
   const tyreGeometry = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 48).rotateZ(-Math.PI / 2);
   add(tyreGeometry, m.rubber);
   // The rim's face: a disc with a window between each pair of spokes, so the disc and caliper show through.
@@ -408,8 +412,8 @@ export function roadWheel(m, {tyre: [section, aspect, rimInches], spokes = 5, si
   add(faceGeometry, rimMaterial, side * (half * .62 - .02));
   const lip = new THREE.TorusGeometry(rimRadius * 1.09, .011, 6, 40).rotateY(Math.PI / 2);
   add(lip, rimMaterial, side * (half * .78));
-  add(new THREE.CylinderGeometry(rimRadius * .99, rimRadius * .95, section * .78, 40, 1, true).rotateZ(Math.PI / 2), m.darkAlloy);
-  add(new THREE.CylinderGeometry(rimRadius * .78, rimRadius * .78, .03, 36).rotateZ(Math.PI / 2), m.disc ?? m.darkAlloy, side * (half * .12));
+  add(new THREE.CylinderGeometry(rimRadius * .99, rimRadius * .95, section * .78, 40, 1, true).rotateZ(Math.PI / 2), centre ?? m.darkAlloy);
+  add(new THREE.CylinderGeometry(rimRadius * .78, rimRadius * .78, .03, 36).rotateZ(Math.PI / 2), centre ?? m.disc ?? m.darkAlloy, side * (half * .12));
   add(new THREE.CylinderGeometry(rimRadius * .14, rimRadius * .17, .06, 6).rotateZ(Math.PI / 2), rimMaterial, side * (half * .7));
   const caliper = new THREE.Mesh(new THREE.BoxGeometry(.05, rimRadius * .62, rimRadius * .34),
     new THREE.MeshStandardMaterial({name: 'Brake caliper', color: caliperColor, roughness: .45, metalness: .35}));
