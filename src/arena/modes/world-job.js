@@ -55,6 +55,7 @@ import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {jobBodyOf} from '../../world/jobs/job-bodies.js';
+import {FURNACE_WORDS, FURNACE_WORDS_SECONDS, furnaceLostLateLines, furnaceRestLines} from '../../world/jobs/night-5-furnace-words.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_GATE} from '../../world/tin-town-gate.js';
@@ -1614,6 +1615,12 @@ const BATTLE_CUES = Object.freeze({stoke: 'arena.tell', doorOpen: 'gate.latch', 
 const BATTLE_LINES = Object.freeze({sighted: 'story.ember.moss.11', comesOut: 'story.ember.clinker.1', door: 'story.ember.clinker.2', cinders: 'story.ember.moss.12',
   dead: 'story.ember.cinder.25'});
 
+// NIGHT-5-FURNACE-WORDS: one of Moss's lines about the furnace fight, on the screen (the job's `captions` hold the words, night-5-furnace-words.js).
+function mossFurnaceLine(duel, worldJob, line, urgent = false) {
+  const text = captionFor(worldJob, line.id);
+  if (text) duel._storyCallout(text, line.seconds, urgent);
+}
+
 function handleBattleEvent(duel, worldJob, actor, event) {
   const furnace = actor.furnace;
   logFurnace(duel, worldJob, event);
@@ -1621,7 +1628,10 @@ function handleBattleEvent(duel, worldJob, actor, event) {
   if (cue) furnaceCue(duel, actor, cue, event.seconds ?? 0);
   if (event.type === 'stoke' && duel.state.cpuDifficulty === 'easy') duel._storyCallout(FURNACE_ARROWS[event.door] ?? '', event.seconds, true, true);
   else if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'last-road') {
-    if (event.type === 'comesOut') duel._storyCallout('The furnace is coming up behind Bess.', 3);
+    // NIGHT-5-FURNACE-WORDS: Moss says what the fight is for before it begins, and when the last door shuts on a furnace that has burned out.
+    if (event.type === 'comesOut') for (const id of [FURNACE_WORDS.outId, FURNACE_WORDS.stakesId]) mossFurnaceLine(duel, worldJob, {id, seconds: FURNACE_WORDS_SECONDS[id]});
+    if (event.type === 'doorSlam' && event.reason === 'missed')
+      for (const line of furnaceLostLateLines(furnace, worldJob.chapter?.lastNight?.first)) mossFurnaceLine(duel, worldJob, line, true);
     if (event.type === 'dead') duel._storyCallout('The furnace has stopped.', 3);
   } else if (event.type === 'comesOut') {
     // Moss sees it first, then Clinker speaks; the screen's caption queue shows both in order.
@@ -3671,6 +3681,13 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (event.type === 'rest' && (worldJob.definition.battle === true || currentStep?.furnaceActor?.battle)) {
       const hunter = worldJob.actors.find(actor => actor.furnace?.battle);
       if (hunter) furnaceRested(hunter.furnace);
+      // NIGHT-5-FURNACE-WORDS: how many falls Bess has left, and at once when the fire is lost.
+      if (hunter && currentStep?.id === 'last-road') {
+        const lines = furnaceRestLines(hunter.furnace, worldJob.chapter?.lastNight?.first);
+        const spent = hunter.furnace.spent;
+        for (const line of lines) mossFurnaceLine(duel, worldJob, line, true);
+        if (spent) furnaceCue(duel, hunter, 'world.brand.out', 0);
+      }
     }
     if (event.type === 'waveRestarted') {
       const step = next.steps[next.stepIndex];

@@ -122,7 +122,6 @@ export function play(difficulty, {ambushes = false, riders = true, seconds = 420
       }
     }
     duel.setInput(input);
-    if (log && t > 98 && t < 98.12) { const cp = carPos(); console.log('TICK', t.toFixed(3), 'car', cp.x.toFixed(2), cp.z.toFixed(2), 'mph', s.speedMph.toFixed(2), 'thr', input.throttle.toFixed(2), 'brk', input.brake.toFixed(2), 'steer', input.steer.toFixed(2), 'hit', s.scablandsHitKmh, 'furn', fa ? fa.furnace.x.toFixed(2) + ',' + fa.furnace.z.toFixed(2) : '-', 'phase', fa?.furnace.phase); }
     duel.step(dt);
     if (duel.state.status === 'arena_result' || duel.state.arena.result != null) { out.ended = out.ended ?? 'result'; break; }
   }

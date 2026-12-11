@@ -11,6 +11,7 @@ import {nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
 import {advanceLastNight, enterLastNight, ROAD_WATCH_CAPTIONS} from './night-5-last.js';
+import {FURNACE_WORDS_CAPTIONS} from './night-5-furnace-words.js';
 import {NIGHT_5_ENDING_NAMES, seeLastNightChoices} from './night-5-last-rule.js';
 import {mesaTunnelSegments} from './day-3-mesa-rule.js';
 import {OLD_SMOKE} from './old-smoke.js';
@@ -274,7 +275,7 @@ export function night5Job(seed, {world, snapshot = null}) {
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
     furnaceActor: FURNACE_ID, escortTruck: 'big-bess',
     // NIGHT-5-ROADS: the East Road's three watch lines (see roadWatch in night-5-last.js), each a whole sentence with one job.
-    captions: {...ROAD_WATCH_CAPTIONS},
+    captions: {...ROAD_WATCH_CAPTIONS, ...FURNACE_WORDS_CAPTIONS},
     ...(world.ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     mapWays: [{id: 'bridge', name: 'East Road to the Girder Bridge', points: bridgeRoad}],
     steps: [
