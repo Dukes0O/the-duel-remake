@@ -41,7 +41,7 @@ follower. Their mechanics are kept, as `docs/ARCADE.md` asks. The karts, drivers
 sounds and tunes are ours, and nothing is taken from those games' characters, courses, items or figures.
 
 The mechanics kept:
-- a field of eight karts, seen from just behind and above the player's kart;
+- a field of eight karts, seen from behind the player's kart;
 - a cup of races on different tracks, with points by finishing place, and the cup won on points;
 - engine classes, each faster than the last;
 - karts of different builds: weight, speed, grip and how quickly they get going;
@@ -55,8 +55,12 @@ The mechanics kept:
 
 **Fun decides every choice** (Kyle: "it must be a wickedly fun game"). Four things are tuned until they feel right by
 hand, and the numbers below are first values only:
-1. **Speed.** The karts feel fast: the camera's view widens a little with speed and more on a boost, dust and grit fly
-   from the wheels, and the track's edges rush past close to the kart.
+1. **Speed, from close in.** Kyle, 11 December 2026: "sometimes the excitement comes from being close to the action.
+   The farther away you are, the less it feels like you're actually in the action." The camera rides low and close
+   behind the kart, about a kart's length back and a little above the driver's head, so the kart fills the bottom of
+   the screen and speed, bumps and near misses fill the rest. It never pulls back to show the whole track. The camera
+   swings a little late into a slide and shakes on a bump. Its view widens a little with speed and more on a boost,
+   dust and grit fly from the wheels past the camera, and the track's edges rush past close to the kart.
 2. **The slide.** A tap of the hop makes the kart bounce. Held with a turn, the hop becomes a slide, and the kart swings
    its tail out and holds a tight line. Sparks from the back wheels turn amber after 0.8 seconds of sliding and white
    after 1.6. Letting go on amber gives a boost of 0.6 seconds, and on white 1.2 seconds.
