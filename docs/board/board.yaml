@@ -1164,7 +1164,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 11 December 2026, on branch lane/PEOPLE-WALK-NATURAL"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-WALK-NATURAL.md"
