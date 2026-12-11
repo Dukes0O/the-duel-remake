@@ -228,3 +228,12 @@ Driven in the real page with `tools/hand-drive.mjs` and my own key-by-key follow
 **Not driven in this booking** (still owed): walking off from Tally's minute to hear her stop, call back and lose the load; the ash wagon escort leg itself (the tail from the crossing), so whether the haul and wagon legs feel alike is not judged; the roadblock's failure side (driving out of the gap); a real-mouse judgement of any fight.
 
 **Method note.** The tool cannot take the mouse, so on foot it could only stand and take hits. The follower script that holds W and S to stay beside the cart is in the scratchpad only (not committed); the committed tools are unchanged.
+
+## 12. CLAUDE-HAND-DRIVES, drive 2 of the second set: HOME-SNEAKS (10 Dec), not driven
+
+Set up with the scenario's own steps (memory-only Night 2 player, Home Ground with the greenhouse, panels and tower, seed 37, the clock set to just before dusk) and then let the page run live instead of stepping it. Tried twice (the climb case with the tower manned, the latch case with no tower).
+
+**Fault, for the director to card**
+1. At dusk the raid starts ("Rats on the road! Get up the tower!" shows once) and the page then stays on the "PREPARING THE ROAD" veil for over five minutes, twice. The clock stays at dusk (960 s), the raid stays at 0 seconds, and the game does not run on (`visualReady` stays false; the gate's state and course are the current ones, so it is waiting on a drawn frame). The scenario test steps the game by hand and waits up to 90 s for a drawn frame, so it does not show this. Unknown whether this is a real hang on a machine with a slower graphics card or only this tool's browser; the raid cannot be played by hand here until it is checked on the laptop's real screen.
+
+**Not judged:** whether the sneaks' climb, latch and turn-back poses read from the seat, staying at the fence, guarding the greenhouse, arms at the latch.
