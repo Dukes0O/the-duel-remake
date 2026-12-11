@@ -99,7 +99,8 @@ tasks:
     owner: "claude"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES"
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
