@@ -927,6 +927,19 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
+  - id: HARNESS-OPEN-ROAM-WAIT
+    title: "Seven browser scenes wait for the open land to be drawn before they advance time"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Ansel (K): tools and saves, laptop session, on branch lane/HARNESS-OPEN-ROAM-WAIT"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HARNESS-OPEN-ROAM-WAIT.md"
+
   - id: WALK-SOLIDS-STANDS
     title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
     owner: "claude"
