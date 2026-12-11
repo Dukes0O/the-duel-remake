@@ -166,8 +166,11 @@ export class EngineAudio {
       play: id => this.cueBuffers[id] ? this._playCue(id) : null,
       duration: id => this.cueBuffers[id]?.duration,
     });
-    // The story's own sounds (src/story-sound.js): nothing plays from it unless the story's switch is on.
-    this.storySound = createStorySound(this);
+  }
+
+  // The story's own sounds (src/story-sound.js): nothing plays from it unless the story's switch is on.
+  get storySound() {
+    return this._storySound ??= createStorySound(this);
   }
 
   unlock() {
