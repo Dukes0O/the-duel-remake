@@ -246,3 +246,11 @@ Loaded the Salt Mile at the Parrot offer, set the clock to three minutes into du
 1. Two dusk starts in a row (the Home Ground raid at 960 s and the Salt Mile at 1140 s) hang on "PREPARING THE ROAD" with the clock stopped, while the roadblock's dusk (965 s) and the ash wagon's dark (1205 s) ran fine in the same session. The drive could not tell whether this belongs to the game or to the tool's browser; a hand drive on the laptop's real screen should look at both before the drives are tried again.
 
 **Left owed on CLAUDE-HAND-DRIVES:** HOME-SNEAKS, OPEN-T-SALT-MILE, ASH-VEHICLES with PEOPLE-REBUILD-ASH-RIDERS, NIGHTS-THINGS' sacks, DAY-4-HAUL-MARKER, DAY-4-CRANE-AND-KILN, NIGHT-1-WASH-LOOK, EVERBURN-FURNACE-LOOK, PEOPLE-MOTION-STORY.
+
+## 14. Cause of the "PREPARING THE ROAD" hang (10 Dec)
+
+**Cause: my set-up, not the game.** I served the page with the QA config's dev server (`npx vite --config tools/vite-qa.config.js`). That config sets `publicDir:false` and serves the public folder only through its preview server (`qa:preview`, from a built `.qa-dist`). Under the dev server `/assets/models/car-concept.glb` returns 404 (checked with curl: 404 for the model and for CREDITS.md). The Falcone Heritage body is that licensed model, so its load fails. The Salt Mile's cars are `falcone_heritage`, and in the Home raid the riders' buggy look is switched off (the `ash-vehicles` flag was not on), so the render falls back to `falcone_heritage` too. The renderer then waits for that model (`prepareVehicle` in `src/render3d.js`, status `error`, no retry) and holds the visual gate, so the veil stays and the clock stops. The roadblock, ash wagon and Long Haul use other models, so they ran. Dusk was a coincidence.
+
+**So no player-facing hang from this.** A real build serves the file. Retry both drives with the preview server (`npm run qa:build`, then `vite preview --config tools/vite-qa.config.js --port 5199`) or the ash-vehicles flag.
+
+**One small fault line, for a card:** when a vehicle model fails to load, the game never retries and never shows an error; the "PREPARING THE ROAD" veil stays for good (`prepareVehicle` is called without `retry`, and a failed licensed model stays failed). Worth a retry or a plain message.
