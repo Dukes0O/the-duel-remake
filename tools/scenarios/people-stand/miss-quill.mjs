@@ -30,7 +30,7 @@ const WINDOW = [1920, 1200];
 const NEAR = 1;
 // Her card's height and an adult's usual head count, for the measures.
 const TABLE = {height: 1.70, heads: 7.5};
-const ROUND = 'Miss Quill, the schoolteacher, round 1: dressed from her photographs on the female jointed body, chalk on one sleeve and a piece in her hand';
+const ROUND = 'Miss Quill, the schoolteacher, round 2 (her skirt swings as cloth): dressed from her photographs on the female jointed body, chalk on one sleeve and a piece in her hand';
 const home = NIGHT_1_SITES.home.position;
 let at = {x: home.x, y: home.y, z: home.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
@@ -52,7 +52,7 @@ function prepare(at, open, night2, talkPose) {
   w.job.stepState = {};
   w.night1 = null; w.night2 = null; w.open = open;
   const canvas = document.createElement('canvas');
-  canvas.width = 2112; canvas.height = 4800;
+  canvas.width = 2112; canvas.height = 5760;
   const g = canvas.getContext('2d');
   g.fillStyle = '#171b20'; g.fillRect(0, 0, canvas.width, canvas.height);
   // The game's own talk camera, from its source text.
@@ -337,7 +337,7 @@ async function moveStrip(spec) {
 
 function sheet() {
   const c = window.quillStand.canvas;
-  for (const quality of [.86, .78, .68, .58, .48]) {
+  for (const quality of [.86, .78, .68, .58, .48, .42, .36]) {
     const data = c.toDataURL('image/jpeg', quality).split(',')[1];
     if (data.length * .75 < 500000) return data;
   }
@@ -469,6 +469,24 @@ export async function quillStand(context) {
     report.strips[action] = await call(moveStrip, {action, speed, every: 3, count: 6, x: 0, y, label: words.split(',')[0], camera: STRIP});
     y += STRIP.h + 8;
   }
+  // Round 2, as the look judge asked: the back of the skirt from behind at mid-stride (three frames, so one is at
+  // mid-stride), then her stepping aside as the driving camera sees her. She steps aside when a car comes within 9 m
+  // (OUTPOST_STEP_ASIDE), and the chase camera stands 8.7 m behind the car and 3.65 m up with a 54 degree view
+  // (src/render3d.js), so the player sees her from about 15 m, on her far level. She walks on the spot at the stand,
+  // not at the school outpost.
+  await call(text, ['Walk from behind, 1.15 m/s, every 0.15 s'], 8, y + 16, 15);
+  y += 26;
+  report.strips.behind = await call(moveStrip, {action: 'walk', speed: 1.15, every: 3, count: 3, x: 0, y, label: 'Walk, from behind',
+    camera: {...STRIP, angle: Math.PI}});
+  y += STRIP.h + 8;
+  await call(text, ['Stepping aside as the driving camera sees her: 15 m, 3.65 m up, 54 degree view, her far level (walked on the spot at the stand)'], 8, y + 16, 15);
+  y += 26;
+  await call(() => { window.quillStand.level = 'far'; });
+  const CHASE = {w: 528, h: 440, distance: 15, eye: 3.65, look: 1.05, fov: 54};
+  report.strips.aside = await call(moveStrip, {action: 'walk', speed: 1.15, every: 4, count: 2, x: 0, y, label: 'Stepping aside, driving camera',
+    camera: {...CHASE, angle: 1.1}});
+  await call(() => { window.quillStand.level = 'near'; });
+  y += CHASE.h + 8;
   await call(text, ['Standing, the chalk in her right hand: front, three-quarter, side'], 8, y + 16, 15);
   y += 26;
   await call(() => { window.quillStand.w.storyPeople[0].action = 'stand'; });

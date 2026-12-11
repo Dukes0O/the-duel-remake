@@ -1054,18 +1054,6 @@ tasks:
     locks: []
     details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
 
-  - id: PEOPLE-ASLEEP-POSE
-    title: "Every sleeper raises both hands to the face: rest the hands in the lap, chin down"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-ASLEEP-POSE.md"
-
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
     owner: "claude"
