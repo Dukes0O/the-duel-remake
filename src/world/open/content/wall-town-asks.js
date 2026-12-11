@@ -25,7 +25,7 @@ export const TOWN_ASK_WORDS = Object.freeze({
   "bill-greet": "It's two scrap a song, and I know nine songs. They're all about buggies.",
   "bill-ask": "This bonnet is from a delivery van, and it sounds like one. Sump uses a bonnet for a desk, up at his shack, that rings like a church. He writes his sums on it, and I think that's a waste of a good bonnet.",
   "jinx-turn": "We aren't following you. We're only going the same way as you, a bit behind.",
-  "jinx-ask": "You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't say. My kite is on the roof of the place with the sleepy man. Can you jump?",
+  "jinx-ask": "You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't tell anyone. My kite is on the roof of the place with the sleepy man. Can you jump?",
   "jinx-done": "We'll whistle when anybody is coming. One whistle means that there's a lamp, and two means that it's Sump.",
   "nan-greet": "You're too thin. All of you are. Sit down, there's soup.",
   "nan-ask": "There was a boy in the pen, months ago, a small one with careful eyes. I gave him soup through the wire, and then one morning he was gone. If you ever meet him out there, tell him the old woman is glad he got out.",

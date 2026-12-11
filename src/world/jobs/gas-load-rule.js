@@ -112,10 +112,10 @@ export function gasLoadMeeting(step, state, view) {
 // When a raid sets out Moss says where from, by the small map's north (in Claude's hand drive a raid was a dot on that
 // map and a horn, and a driver looking at the road ahead knew nothing of it).
 export const GAS_RAID_LINES = Object.freeze({
-  'gas.raid.north': 'Moss: Riders, coming in from the north!',
-  'gas.raid.east': 'Moss: Riders, coming in from the east!',
-  'gas.raid.south': 'Moss: Riders, coming in from the south!',
-  'gas.raid.west': 'Moss: Riders, coming in from the west!',
+  'gas.raid.north': 'Moss: Riders are coming in from the north!',
+  'gas.raid.east': 'Moss: Riders are coming in from the east!',
+  'gas.raid.south': 'Moss: Riders are coming in from the south!',
+  'gas.raid.west': 'Moss: Riders are coming in from the west!',
 });
 export function gasRaidLineId(raid, truck) {
   const from = raid.place?.position ?? raid.place, at = truck?.position ?? truck;
@@ -164,7 +164,7 @@ export function gasLoadRaids(step, state, view, truck, share, dt) {
     gas:Math.max(0, (state.gas ?? GAS_LOAD_RULE.start) - rate * leakingSeconds)}, requests, events};
 }
 
-export const GAS_FLASH_LINE = "Moss: Not near the tank when she's weeping!";
+export const GAS_FLASH_LINE = "Moss: Don't use the flamer near the tank while she's leaking! You just burned off some of our gas.";
 
 export function gasLoadFlash(step, state, view, truck, dt) {
   const seconds = Math.max(0, dt), requests = [], events = [];

@@ -1,0 +1,21 @@
+# ARCADE-GAMES-LOOK
+
+The short board entry controls current state, ownership, dependencies and locks.
+
+**Builder:** Claude, laptop session, model Fable, effort high. A contractor: it ends when the card closes.
+
+Kyle, 10 December 2026: "we should put some substantial effort into building out those games themselves", graphics
+included. Raider Run and Junk Giant play well enough now; make them look finished. Raider Run: the cars, the raiders
+and their bosses, shots, rockets, the fan, crates and pickups, explosions and wrecks, and the ground scrolling under it
+all. Junk Giant: the giant and Big Henny, the buildings as they break, the street, the people and the sky. Draw in code
+first (decisions.md "Art and sound"; the arcade kit in `arcade/kit/`); a model only where a shape needs one.
+
+The two games are being changed by others now: Codex builds RAIDER-RUN-TWO-PLAYER (lock `arcade-raider-run`) and the
+Arcade line builds ARCADE-JUNK-GIANT-FACE-WALL and the roof blow (lock `arcade-junk-giant`). So start with a look plan
+for each game, `docs/board/looks/arcade-games-look/plan.md`, with test pictures made from standalone scenes that touch
+no game file, and build each game's look only once its lock is free; the Director tells you when. Keep every rule,
+number and save as it is: this card changes how the games look and nothing about how they play.
+
+Hand back a look sheet per game, before and after, from the play camera, for the look judge, and keep each game above
+its frame-time floor (`docs/ARCADE.md`). Checks: each game's suites, the arcade contract and cabinet suites, the guards
+and the build; picture runs and `arcade-games` through `node tools/laptop-turn.mjs`, each under 20 minutes.

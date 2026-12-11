@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gate } from './laptop-turn.mjs';
 import { buildQaBundle, removeQaBundle, evidenceOutputDir, resolveEvidenceDir } from './browser-harness.mjs';
 
 export const PROJECT_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -101,6 +102,8 @@ export const SCENARIO_AREAS = [
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
   {prefixes:['look-furnace-chase'], paths:['src/world/furnace-fight-look.js','src/world/scablands-scene.js','tools/scenarios/look-furnace-chase.mjs']},
+  {prefixes:['look-day-4-bedding'], paths:['src/world/day-4-look.js','src/world/day-4-tower-look.js','tools/scenarios/look-day-4-bedding.mjs']},
+  {prefixes:['look-night-2-gate-salt'], paths:['src/world/night-2-look.js','tools/scenarios/look-night-2-gate-salt.mjs']},
   {prefixes:['look-wash-sand'], paths:['src/world/night-1-wash.js','tools/scenarios/look-wash-sand.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
     'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
@@ -136,7 +139,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
     'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
-  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
+  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js','tools/arcade-picture.mjs',
     'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
@@ -648,6 +651,14 @@ export async function main(args = process.argv.slice(2), {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  main().then(code => { process.exitCode = code; })
-    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; });
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  // LAPTOP-TURNS: takes a heavy-job turn that uses a browser (docs/FACTORY.md section 8): an ordinary turn of 20 minutes, or, for frame
+  // timing (--timing-only) and long runs, an approved booking (--booking <n>). --no-turn skips it inside a job that holds a turn.
+  const raw = process.argv.slice(2), who = 'run-browser-scenarios-' + process.pid;
+  let held;
+  try { held = await gate(who, raw, {skip: raw.includes('--list'), browser: true, minutes: raw.includes('--all') ? 60 : 20, alone: raw.includes('--timing-only'), exempt: process.env.LAPTOP_TURN_EXEMPT === '1'}); }
+  catch (cause) { console.error('Browser scenario suite: ' + cause.message); process.exit(2); }
+  main(held.args).then(code => { process.exitCode = code; })
+    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; })
+    .finally(() => held.done());
+}

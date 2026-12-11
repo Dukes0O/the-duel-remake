@@ -8,7 +8,7 @@ import {pathLength, sliceLine} from '../scablands-ways.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening} from './day-4-close.js';
 import {createDay4, day4Friends, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing} from './day-4-rule.js';
-import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsPot, day4ShipsStep} from './day-4-outing.js';
+import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsPot, day4ShipsStep, SHIPS_RING_BACK} from './day-4-outing.js';
 import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
   pendingMesaAnswer, settleMesaAtDusk} from './day-3-mesa-rule.js';
 import {mesaRadioScene} from './day-3-mesa.js';
@@ -82,13 +82,17 @@ export function day4QueuePeople(queue) {
     person('auntie-solder', gate, -2.1, -2), person('cinder', gate, 2.1, -2),
     person('odessa', gate, -2.6, 4.7),
     ...(queue.dot ? [person('dot', gate, 1.8, 4.2)] : []),
-    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6, {figure: 'walker-6'}),
-      person('bo', gate, .9, 7.2, {figure: 'wim'})] : []),
+    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6),
+      // Bo looks at the player's car, in its place at the gate, and not at whoever speaks.
+      person('bo', gate, .9, 7.2, {lookAt: NIGHT_2_SITES.car})] : []),
+    // The line of families (PEOPLE-REBUILD-LATER-NIGHTS) stands as one group at the queue's end, each on a body of
+    // its own with its bedding: the man with his mattress, the child at his left hand, the woman with her bundle and
+    // pan, and the old woman in her blanket behind them.
     ...(queue.families ? [
-      person('day-4-family-1', gate, 1.2, 10, {figure: 'moss'}),
-      person('day-4-family-2', gate, 2.5, 12.2, {figure: 'dot'}),
-      person('day-4-family-3', gate, 1.8, 15.2, {figure: 'cinder'}),
-      person('day-4-family-4', gate, 3.2, 17.5, {figure: 'odessa'}),
+      person('day-4-family-1', gate, 1.6, 11.2),
+      person('day-4-family-4', gate, .97, 11.2),
+      person('day-4-family-2', gate, 3.2, 11.3),
+      person('day-4-family-3', gate, 2.3, 12.7),
     ] : []),
   ];
 }
@@ -383,9 +387,13 @@ function copiedGasSteps(base, ledger) {
 }
 
 // DAY-4-SHIPS: Imre's thanks looks at the ships from the road's last 34 m, the ring's edge, as Day 3's ships talk does.
+// DAY-4-ARRIVAL-AND-GATE: the road now stops SHIPS_RING_BACK metres short of where it did, so the camera keeps its old place, 34 m
+// short of the old end: a point 4 m past the new one along the road's last stretch. (From 90 m the hull drew as a black wall.)
 function shipsThanksCamera(ships) {
   const points = ships.path.map(row => row.position), end = pathLength(points);
-  return shipsCamera(sliceLine(points, end - 34, end - 33)[0]);
+  const last = points.at(-1), before = sliceLine(points, end - 1, end - .99)[0], run = Math.hypot(last.x - before.x, last.z - before.z) || 1;
+  const ahead = SHIPS_RING_BACK - 34;
+  return shipsCamera({x: last.x + (last.x - before.x) / run * ahead, z: last.z + (last.z - before.z) / run * ahead});
 }
 
 export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {

@@ -93,6 +93,11 @@ On the Night 2 chase, some raiders disappear into the dark and others burst into
 
 ## Land, cars and encounters
 
+- A solid object is solid (Kyle, 10 December 2026, "make it a rule"). Nothing a car can reach is driven through: a
+  building, a wall, a vehicle, the furnace, a person's wagon. Some things are built to give, and they give by their own
+  rule: a tree or a post is knocked down, the Deep's rocks are pushed aside. Solid is the default every build gets, not
+  something each job switches on, and a check fails a build that lets a car through. Kyle: "I can't really think of any
+  instance anywhere that driving through a solid wall is an appropriate part of game mechanics and physics."
 - Build land before jobs. The Scablands must be larger than the multi-kilometre courses. Give opponents and players terrain to cross or hide behind, open ground for battles and routes worth weighing.
   Buildings block travel unless they collapse, with a scrap cost to rebuild. A fixed-position tank or catapult tied to the Lab's parabola lesson is a later idea.
 - Earned cars can race in most places. Keep access the same on every difficulty setting: a limit that differs by difficulty "is adding difficulty without adding anything interesting" (Kyle, 17 November 2026). The Jesko can race on every course. The McMurtry is the exceptional top car flown to a top course.

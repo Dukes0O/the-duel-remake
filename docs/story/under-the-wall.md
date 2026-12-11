@@ -1008,7 +1008,7 @@ Jinx is nine and can whistle through her teeth. Five children go where she goes.
 > as you, a bit behind.
 >
 > **Jinx:** *(after a fried dough, or a ride)* You aren't from here. I can tell, because you look at everything.
-> Nobody here looks at anything. I won't say. *(A pause.)* My kite is on the roof of the place with the sleepy man.
+> Nobody here looks at anything. I won't tell anyone. *(A pause.)* My kite is on the roof of the place with the sleepy man.
 > Can you jump?
 >
 > **Jinx:** *(with the kite)* We'll whistle when anybody is coming. One whistle means that there's a lamp, and two
@@ -1362,10 +1362,10 @@ report says so. Nothing of his is left standing at Ratchet's gate.
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Send to Tin Town. They'll pay." | A ransom: a tenth of the scrap in his store, and never more than thirty | He is home by morning. Auntie Solder complains for a year. A door they found is filled with wrecks |
+| a | "Send word to Tin Town, and my people will pay you." | A ransom: a tenth of the scrap in his store, and never more than thirty | He is home by morning. Auntie Solder complains for a year. A door they found is filled with wrecks |
 | b | "Keep the tunnel. Put a gate on it and trade through it." *(only if a door was found, and he asked the third question)* | Sump holds out his hand | Peace with the Rats. They do not come to his fence again. The barn becomes Sump's Other Gate: a stall of Rat goods three kilometres from Tin Town, open by day. He goes home free |
 | c | Say nothing | Sump shrugs and takes his chair away | That night Finch lifts the drain's grating from outside, as he once did from inside, or Slack comes back with help. A creep past one lamp. Caught again, and the ransom is the only way |
-| d | "I'll buy the fireworks. Fair price." *(only if the Market is Friendly and nothing counted has ever gone missing)* | Six scrap a crate, as many as he wants | Sump is glad to be rid of them. No bang, no chase, no feud. The dullest ending and the cheapest, and it is there for a player who thinks of it |
+| d | "I'll buy the fireworks from you at a fair price." *(only if the Market is Friendly and nothing counted has ever gone missing)* | Six scrap a crate, as many as he wants | Sump is glad to be rid of them. No bang, no chase, no feud. The dullest ending and the cheapest, and it is there for a player who thinks of it |
 
 > **Sump:** *(b)* I'll shake hands on that, then. I never thought I'd be going into business with a hole in the
 > ground. Tell your people that the gate has prices on it now, and that nobody will be hitting them over the head.
