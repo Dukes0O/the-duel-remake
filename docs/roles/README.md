@@ -13,11 +13,15 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 | Look judge | Argus | the laptop session "Argus (look judge)" | Opus, high | [look-judge.md](look-judge.md) |
 | Watcher | Halden | the scheduled task `duel-alarm-clock` ("Halden (watcher)"), hourly | Haiku | [watcher.md](watcher.md) |
 | Session keeper | Odell | the scheduled task `duel-session-review` ("Odell (session keeper)"), daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
+| People builder | Imogen | the laptop session "Imogen (people builder)" | Opus, high | [people.md](people.md) |
+| Car builder | Dorian | the laptop session "Dorian (car builder)" | Opus, high | [cars.md](cars.md) |
+| Sound engineer | Selwyn | the laptop session "Selwyn (sound engineer)" | Sonnet, high | [sound.md](sound.md) |
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
 picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
 the sheet's heading. A staff session's title is its seat name, then its role in brackets, such as "Juno (director)" (Kyle, 11 December
-2026). A contractor has no seat name: its title is its role, then its current work, such as "Sound: story sound, then
+2026). The three specialist seats (people, cars, sound, Kyle, 11 December 2026) keep what they learn in their documents, so a
+new session in the seat starts where the last stopped. A contractor has no seat name: its title is its role, then its current work, such as "Sound: story sound, then
 the cue sheet". A seat name is never a name used in the game. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
 messaging other staff.
 
