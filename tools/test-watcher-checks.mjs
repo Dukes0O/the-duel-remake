@@ -4,7 +4,7 @@ import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {director, request, readState, SEAT_LINES} from './laptop-turn.mjs';
-import {bookingSession, bookingWakes, lapsedBookings, readyNotMerged} from './watcher-checks.mjs';
+import {bookingSession, bookingWakes, lapsedBookings, readyNotMerged, idleGap} from './watcher-checks.mjs';
 
 const MIN = 60000, now = Date.UTC(2026, 11, 11, 12, 0);
 const sessions = {'Play-tester': 'local_play', 'Tools and saves': 'local_tools', Integrator: 'local_integ'};
@@ -62,5 +62,25 @@ check(readyNotMerged([{...tip(5), merged: true}], state(), {now, director: 'd'})
 check(readyNotMerged([{...tip(5), status: 'building'}], state(), {now, director: 'd'}).length === 0, 'a branch not marked ready is not reported');
 const booked = readyNotMerged([tip(5)], state({requests: [row(9, 'integrator', 30, {job: 'Batch: X and Y'})]}), {now, director: 'd'});
 check(/is booked \(booking 9, integrator\)/.test(booked[0].text), 'a card a booking names is reported as booked, not as waiting');
+
+// The idle laptop: a gap of 20 minutes or more with no turn held, reported once, naming who could move up.
+{
+  const gap = (extra, at = now) => idleGap(state(extra), {now: at, director: 'local_dir', sessions});
+  const bookings = [row(5, 'play-tester', 45, {job: 'a drive'}), row(6, 'claude-tools', 90, {minutes: 30, job: 'a run'}), row(7, 'nobody', 120)];
+  const one = gap({requests: bookings});
+  check(one && one.to === 'local_dir' && /free for 45 minutes, until \d\d:\d\d/.test(one.text), 'a 45 minute gap with no turn is reported with its length');
+  check(/booking 5 \(play-tester[^)]*could move up\)/.test(one.text) && /booking 6 \(claude-tools[^)]*could move up\)/.test(one.text), 'bookings that can move up say so');
+  check(!/booking 7 \(nobody[^)]*could move up/.test(one.text), 'a booking whose seat has no session does not');
+  check(one.key === gap({requests: bookings}, now + 5 * MIN).key, 'the same gap has the same key, so it is reported once');
+  check(gap({requests: [row(5, 'play-tester', 19)]}) === null, 'a gap under 20 minutes is not reported');
+  check(gap({requests: [row(5, 'play-tester', 45)], turns: [{who: 'integrator'}]}) === null, 'a held turn means no gap');
+  check(gap({requests: []}) === null, 'no booking, nothing to report');
+  check(gap({requests: [row(5, 'play-tester', 45)], closed: [{from: now - MIN, to: now + 30 * MIN}]}) === null, 'a closed window now means no gap');
+  const closedLater = gap({requests: [row(5, 'play-tester', 60, {minutes: 30})], closed: [{from: now + 10 * MIN, to: now + 20 * MIN}]});
+  check(!/could move up/.test(closedLater.text), 'a booking that would run into a closed window does not move up');
+  // A moved booking's wake follows its new time: moved to 20 minutes away, it now wakes; at 60 it did not.
+  check(bookingWakes(state({requests: [row(5, 'play-tester', 60)]}), {now, sessions}).length === 0 &&
+    bookingWakes(state({requests: [row(5, 'play-tester', 20)]}), {now, sessions})[0].key === `wake:5:${now + 20 * MIN}`, 'a moved booking\'s wake-up follows its new time');
+}
 
 console.log(`watcher checks ok: ${checks} checks`);
