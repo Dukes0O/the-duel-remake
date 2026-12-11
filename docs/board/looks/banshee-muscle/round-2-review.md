@@ -30,7 +30,14 @@ kit was rebuilt on the new body; Gunn's turret mount on it rose 1.4 cm with the 
 
 ## Verdict
 
-Argus passed the round at 4 of 5 as seen, up from 3 (side 4, front three-quarter 3, rear three-quarter 4, menu 3,
-chase 4; `c/look-verdicts` at e046f671e), with a round 3: the scoop's top reads as a pale plate at the menu camera; the
-outer lamps sit in deep black holes; the rims read as flat pale discs; the sidewalls are plain black; and the side
-crease wants one clearer light edge.
+Kyle looked at the sheet himself and scored it 1.5 to 2 out of 5. Argus's corrected verdict
+(`round-2-corrected-verdict.md`, cb0f241dd on `c/look-verdicts`) agrees: 2 of 5 as seen (front three-quarter 1.5,
+menu 2, side 3, rear three-quarter 3, chase 3). His first verdict of 4 judged the round against round 1, not against
+the reference. It merges because it beats the old Banshee; the look stays open for a real round 3, worst first: a
+rounded, shaped nose with fender humps over the front wheels, a thin chrome bumper wrapping the corners and round lamps
+in chrome rings set forward in a dark grille; a power bulge on the hood and a scoop with a dark mouth; wide fat tyres
+with a pale sidewall stripe and dark-centred chrome rims with a lip; body-shaped fenders, not a flat side; and a clear
+light edge on the side crease.
+
+The builder's own lesson: this note and the sheet compared round 2 with round 1. Each round's sheet is judged against
+the reference at every view.

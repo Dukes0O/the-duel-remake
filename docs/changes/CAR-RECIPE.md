@@ -1,7 +1,9 @@
 # CAR-RECIPE, '69 Boss 429 round 2: the stance, the scoop, the nose, the side crease and the roof
 
-Status: ready to merge; Argus passed it at 4 of 5 as seen, up from 3 (verdict at e046f671e on `c/look-verdicts`), with
-a round 3. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 and F1 rounds (below). Argus passed the Boss 429's round 1 at 3 of 5 as seen (verdict cd92545cd), tame for Kyle's
+Status: ready to merge, because it beats the old Banshee; the look is open. Kyle looked at the sheet himself and scored
+it 1.5 to 2 out of 5, and Argus's corrected verdict (cb0f241dd on `c/look-verdicts`, replacing e046f671e's 4) is 2 of 5
+as seen: the flat slab nose, no fender humps, thin tyres and a plain body, judged against the reference views rather
+than against round 1. A real round 3 follows. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 and F1 rounds (below). Argus passed the Boss 429's round 1 at 3 of 5 as seen (verdict cd92545cd), tame for Kyle's
 "absolute beast", and named a round 2; this is that round
 (`art-library/ford-mustang-boss-429-1969/sheets/banshee-round-2-pictures.jpg`,
 `docs/board/looks/banshee-muscle/round-2-review.md`).
