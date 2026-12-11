@@ -72,8 +72,14 @@ QUILL = {
     'shells': [
         # One shell from under her chin to the skirt's hem: the scarf, the coat and the skirt below it.
         {'name': 'coat', 'kind': 'column', 'rows': (COLLAR, SKIRT_HEM), 'around': 22, 'power': 2.4, 'limit': 'armpits',
-         'outline_error': .004, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .65),
-         'slits': {'back': 1000}, 'caps': {'top': (.82, .015)}, 'avoid': 'hands'},
+         'outline_error': .004, 'collar': (.03, .016, .014), 'weights': 'trunk',
+         # Round 2 (Argus): the coat and the skirt are one shell, so a back slit would run on to the skirt's hem and
+         # each half would swing with one thigh as a flat board. No slit, a wide share between the thighs and a light
+         # follow behind keep the back of the skirt hanging between her legs, curved, as cloth does. In front, the
+         # leading thigh carries only part of the skirt, and below the knee the shins carry it (Clinker's drape, from
+         # her knee's row to the skirt's hem): a shin hangs nearer upright than a thigh in a stride, so the skirt bends
+         # at the knee instead of swinging out as one straight board with a corner at the hem.
+         'vent': .16, 'follow': (.72, .32), 'knee_drape': .7, 'drape_rows': (1090, 1250),'caps': {'top': (.82, .015)}, 'avoid': 'hands'},
         {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
          'around': 12, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
         # Her stockings and boots show only for the 24 cm below the skirt.
