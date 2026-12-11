@@ -4,8 +4,9 @@ Status: ready. Every part of the card is built: Clinker's boy, Bo, Miss Quill, O
 and on Night 5, and Clinker sitting on Night 5's bridge (part 6, handed back 10 December 2026).
 
 Where I am (10 December 2026, late): the look judge has passed Clinker's boy, Bo, Miss Quill, Old Smoke and the
-families' bedding. The line on Night 5's fence (part 5b) and Clinker sitting (part 6) wait for the look judge.
-`PEOPLE-ASLEEP-POSE` is closed. Not built, and the Director's to decide: the queue's shuffle on Day 4.
+families' bedding. The line on Night 5's fence (part 5b) merges, with a round 2 for its two pans, which is built and
+waits for the look judge. Clinker sitting (part 6) also waits for the look judge. `PEOPLE-ASLEEP-POSE` is closed.
+The queue's shuffle on Day 4 was dropped by the Director (see "The queue's shuffle").
 
 ## Clinker's boy
 
@@ -283,6 +284,35 @@ that frame.
   `height` and exports its page functions for this stand.
 - Look: `docs/board/looks/people-later-nights-clinker/round-1.jpg`, with its review note. The sheet's second row is the
   real arrival cut from Night 5's scene at night, whole and enlarged.
+
+## The line of families on Night 5, round 2: the two pans held in the hand
+
+The look judge passed the watch (part 5b) to merge, and asked for a small round 2: the woman's raised pan read as
+balanced beside her open hand, and the child's pan handle hung about 2 cm clear of the curled hand.
+
+- `src/world/family-bedding.js`: on watch, both pans are placed from the middle of the hand as drawn (the mean of the
+  body's points that move with that hand alone), not from the wrist joint (`palm`, `gripped`). The woman's handle lies
+  across the front of her palm, 2 cm proud of it, rising past the thumb's side; the child's handle end lies 1.2 cm inside
+  the curled hand. New sizes in `FAMILY_BEDDING.pan`: `grip` .027 (where the handle's end stands on the shape),
+  `through` .05, `proud` .02, `cross` 1.3 radians, `inside` .012. By day nothing changed.
+- `src/world/story-people-view.js`: the woman's arm on the fence (`FAMILY_WATCH_POSES`, right arm) changed from
+  `[-.75, 0, .2, -2, .5]` to `[-.6, 0, 0, -1.75, 0]`: her forearm stands up before her right shoulder with her palm
+  forward. A family pose may now give a sixth number, the forearm turned about its own length; none uses it.
+- `tools/scenarios/people-stand/families.mjs`: the watch sheet's second row shows the woman's pan, the woman from the
+  front, the child's pan and the man's pole, and the stand measures how far each pan's handle end is from the hand.
+- Look: `docs/board/looks/people-later-nights-families-watch/round-2.jpg`, with its review note.
+
+Checks (round 2 of the pans, on this lane with integration merged at 7d513da9e): 46 suites passed, 0 failed, 0 not
+run (the same set as Clinker sitting, below, including the four guards, `test-walker-looks`, `test-story-people`, every
+`test-night-5*` suite and `test-day-4`); `npm run build` passed; scenes `story-night-5`, `story-day-4` and
+`people-ground` passed; the watch stand passed. Changed numbers in older checks: none, and no check file changed.
+
+## The queue's shuffle
+
+Dropped by the Director on 10 December 2026: Day 4's queue stands, with no step forward, and Day 4's passed cut stays as
+it is. The four families already use the shared standing idle that every standing person has (a slow breath in the
+chest and neck and a slow settle of the hips; their own poses set only their arms). There is no shared motion of a
+hand going to a load, so nothing more was added.
 
 ## Checks (Clinker sitting, part 6, on this lane)
 

@@ -837,7 +837,7 @@ const FAMILY_POSES = Object.freeze({
 // woman holds her pan upright before her right shoulder; at ease it hangs from her hand as it does by day.
 const FAMILY_WATCH_POSES = Object.freeze({
   'day-4-family-1': Object.freeze({L: [.04, 0, .1, -.12, 0], R: [-.5, 0, -.2, -1.2, 0]}),
-  'day-4-family-2': Object.freeze({L: [.04, 0, .12, -.12, 0], R: [-.75, 0, .2, -2, .5]}),
+  'day-4-family-2': Object.freeze({L: [.04, 0, .12, -.12, 0], R: [-.6, 0, 0, -1.75, 0]}),
   'day-4-family-3': FAMILY_POSES['day-4-family-3'],
   'day-4-family-4': Object.freeze({L: [0, 0, .2, -.1, 0], R: [0, 0, -.2, -.1, 0]}),
 });
@@ -848,9 +848,10 @@ function poseFamily(figure, id, watch) {
   const {joints} = figure;
   const pose = (figure.familyLoad?.kind !== 'watch' ? FAMILY_POSES : watch === 'ease' ? FAMILY_EASE_POSES : FAMILY_WATCH_POSES)[id];
   for (const side of ['L', 'R']) {
-    const [pitch, yaw, roll, forearm, twist] = pose[side];
+    // `turn`: the forearm turned about its own length, which turns the hand's palm (her thumb on top on the fence).
+    const [pitch, yaw, roll, forearm, twist, turn = 0] = pose[side];
     poseBone(joints['upper_arm' + side], pitch, yaw, roll);
-    poseBone(joints['forearm' + side], forearm, 0, twist);
+    poseBone(joints['forearm' + side], forearm, turn, twist);
   }
 }
 

@@ -265,11 +265,29 @@ async function watchSheet(context, call, spot) {
   for (const [i, [words, angle]] of [['front', Math.PI / 2], ['three-quarter', Math.PI / 2 - .75], ['side', 0], ['back', -Math.PI / 2]].entries())
     report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, angle, distance: 6, rise: .5, fov: 40, window: [1200, 1200], scale: .6, label: words});
   y += H + 8;
-  await call(text, ['Each alone from 4 m, cut at full size from a 1920 x 1200 window: the man\'s pole, the woman\'s pan held up, the child\'s small pan, the old woman'], 8, y + 16, 15);
+  await call(text, ['Each alone from 4 m, cut at full size from a 1920 x 1200 window: the woman\'s pan held up, the woman from the front, the child\'s small pan, the man\'s pole'], 8, y + 16, 15);
   y += 26;
-  for (const [i, [words, load, angle]] of [['the man\'s pole', ['day-4-family-1', 0], 1.1], ['the woman\'s pan', ['day-4-family-2', 0], 1.0],
-    ['the child\'s pan', ['day-4-family-4', 0], 1.2], ['the old woman\'s blanket', ['day-4-family-3', 0], 1.0]].entries())
+  for (const [i, [words, load, angle]] of [['the woman\'s pan', ['day-4-family-2', 0], 1.0], ['the woman from the front', ['day-4-family-2', 0], Math.PI / 2],
+    ['the child\'s pan', ['day-4-family-4', 0], 1.2], ['the man\'s pole', ['day-4-family-1', 0], 1.1]].entries())
     report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, load, alone: true, angle, distance: 4, rise: .35, fov: 40, window: [1920, 1200], label: words});
+  // How far each pan's handle end is from the middle of the hand that holds it.
+  report.grips = await call(() => {
+    const group = window.familyStand.api.scene.getObjectByName('Wasteland story people'), out = {};
+    for (const id of ['day-4-family-2', 'day-4-family-4']) {
+      const root = group.getObjectByName('story-person-' + id);
+      let pan = null, body = null;
+      root.traverse(n => { if (n.name === id + '-bedding') pan = n; if (n.isSkinnedMesh && n.visible) body = n; });
+      const hand = body.skeleton.bones.findIndex(b => b.name.replace(/_\d+$/, '').replace(/\./g, '') === 'handR');
+      const {skinIndex, skinWeight} = body.geometry.attributes, p = pan.position.clone(), sum = p.clone().set(0, 0, 0);
+      let n = 0;
+      for (let i = 0; i < skinIndex.count; i++) if (skinIndex.getX(i) === hand && skinWeight.getX(i) > .8) { sum.add(body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld)); n++; }
+      sum.divideScalar(n);
+      pan.geometry.computeBoundingBox();
+      const end = pan.localToWorld(p.set(0, pan.geometry.boundingBox.max.y, 0));
+      out[id] = {endFromPalm: +end.distanceTo(sum).toFixed(3), handleUp: +pan.localToWorld(p.clone().set(0, -.1, 0)).sub(end).normalize().y.toFixed(2)};
+    }
+    return out;
+  });
   y += H + 8;
   // The hearth: the four behind the others, turned to Auntie Solder as a talk turns them, from the ending's camera.
   const hearth = {x: spot.x - 1.2, y: spot.y, z: spot.z - 4.3};
