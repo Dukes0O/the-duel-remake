@@ -9,6 +9,7 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
+import {addFamilyBedding} from './family-bedding.js';
 import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
@@ -818,125 +819,17 @@ const STOOL_SLEEP = Object.freeze({chest: .28, lean: .06, neck: .36, head: .34, 
 // stay higher, on his belly (PEOPLE-ASLEEP-POSE, round 2).
 const slightness = width => Math.min(1, Math.max(0, (.95 - width) / .07));
 
-// The line of families' bedding (PEOPLE-REBUILD-LATER-NIGHTS), built in code and bound to the body as it stands at rest,
-// so it moves with the joint it rests on: the man's rolled mattress across his right shoulder, the woman's cloth bundle
-// on her left hip and the pan in her right hand, the old woman's blanket round her shoulders. The child carries
-// nothing: the child holds the man's hand. Sizes in metres; colours undyed and dirty, never bright.
-const FAMILY_BEDDING = Object.freeze({
-  mattress: Object.freeze({radius: .085, length: .62, lift: -.01, inward: -.02, back: .2, ticking: [[.4, .41, .43], [.24, .26, .31]], rope: [.24, .2, .15]}),
-  bundle: Object.freeze({size: [.21, .14, .13], out: .15, up: .06, ahead: .03, cloth: [.42, .36, .3]}),
-  pan: Object.freeze({radius: .115, depth: .035, handle: .2, iron: [.12, .12, .12]}),
-  blanket: Object.freeze({rows: [[.07, .05], [.15, .02], [.2, -.05], [.22, -.2], [.23, -.38]], ragged: .04, folds: .035,
-    wool: [.3, .26, .23], band: [.42, .3, .22]}),
-});
-// The arms that hold them, in place of the free arms' swing (radians, as poseBone takes them): the man's right hand up on
-// his mattress and his left hand down for the child's; the woman's left arm over her bundle and her right arm hanging
-// with the pan; the old woman's forearms crossed in front, holding her blanket shut; the child's right hand up in the
-// man's. Each is [upper arm pitch, yaw, roll, forearm pitch, roll], left arm then right.
+// The line of families (PEOPLE-REBUILD-LATER-NIGHTS) carry bedding drawn in code (src/world/family-bedding.js). These
+// are the arms that hold it, in place of the free arms' swing (radians, as poseBone takes them): the man's right hand
+// up on his mattress and his left hand down for the child's; the woman's arms hanging, the bundle from her left hand
+// and the pan from her right; the old woman's forearms folded up under her blanket, holding it shut from inside; the
+// child's right hand up in the man's. Each is [upper arm pitch, yaw, roll, forearm pitch, roll], left arm then right.
 const FAMILY_POSES = Object.freeze({
-  'day-4-family-1': Object.freeze({L: [.05, 0, .28, -.15, 0], R: [-.55, 0, -1.05, -1.95, 0]}),
-  'day-4-family-2': Object.freeze({L: [.1, 0, .3, -1.0, .35], R: [.04, 0, -.12, -.12, 0]}),
-  'day-4-family-3': Object.freeze({L: [-.1, 0, .055, -.85, 0], R: [-.1, 0, -.055, -.85, 0]}),
+  'day-4-family-1': Object.freeze({L: [.05, 0, .28, -.15, 0], R: [-.72, 0, -1.05, -2.2, 0]}),
+  'day-4-family-2': Object.freeze({L: [.04, 0, .12, -.12, 0], R: [.04, 0, -.12, -.12, 0]}),
+  'day-4-family-3': Object.freeze({L: [.05, 0, .25, -1.7, .95], R: [.05, 0, -.25, -1.7, -.95]}),
   'day-4-family-4': Object.freeze({L: [0, 0, .06, -.1, 0], R: [-.1, 0, .9, -.2, 0]}),
 });
-
-function familyMaterial(figure) {
-  const material = new THREE.MeshStandardMaterial({color: 0xffffff, vertexColors: true, roughness: .95, side: THREE.DoubleSide});
-  figure.owned.push(material);
-  return material;
-}
-
-// Colours each point of a geometry by `pick(point, index)`, with a little dirt so no cloth is flat.
-function paintFamily(geometry, pick) {
-  const position = geometry.attributes.position, colours = new Float32Array(position.count * 3), point = new THREE.Vector3();
-  for (let i = 0; i < position.count; i++) {
-    point.fromBufferAttribute(position, i);
-    // The colours are given as they look on screen; the renderer works in linear light.
-    const dirt = .86 + .14 * Math.abs(Math.sin(point.x * 37 + point.y * 23 + point.z * 41));
-    colours.set(pick(point, i).map(c => (c * dirt) ** 2.2), i * 3);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  return geometry;
-}
-
-function addFamilyBedding(figure, id) {
-  const {root, joints} = figure;
-  root.updateMatrixWorld(true);
-  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const at = name => joints[name].bone.getWorldPosition(new THREE.Vector3()).applyMatrix4(toRoot);
-  const material = familyMaterial(figure);
-  const place = (geometry, joint, position, quaternion = null) => {
-    const node = new THREE.Mesh(geometry, material);
-    node.name = id + '-bedding';
-    node.castShadow = true;
-    node.position.copy(position);
-    if (quaternion) node.quaternion.copy(quaternion);
-    root.add(node);
-    node.updateMatrixWorld(true);
-    joints[joint].bone.attach(node);
-    figure.owned.push(geometry);
-    return node;
-  };
-  if (id === 'day-4-family-1') {
-    // The roll lies front to back across the top of his right shoulder, tied with two bands of rope.
-    const {radius, length, lift, inward, back, ticking, rope} = FAMILY_BEDDING.mattress;
-    const shoulder = at('upper_armR'), along = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-    const toNeck = Math.sign(at('neck').x - shoulder.x);
-    const middle = shoulder.clone().add(new THREE.Vector3(toNeck * inward, radius + lift, -back));
-    // Ticking: grey and blue-grey stripes running the roll's length, one to each face around it.
-    const roll = paintFamily(new THREE.CylinderGeometry(radius, radius * .96, length, 16, 4),
-      point => ticking[Math.floor((Math.atan2(point.z, point.x) / Math.PI + 1) * 8) % 2]);
-    place(roll, 'chest', middle, along);
-    for (const end of [-.21, .21]) {
-      const band = paintFamily(new THREE.TorusGeometry(radius + .006, .012, 5, 14), () => rope);
-      place(band, 'chest', middle.clone().add(new THREE.Vector3(0, 0, end)));
-    }
-  } else if (id === 'day-4-family-2') {
-    // A knotted cloth bundle on her left hip, and an iron pan hanging by its handle from her right hand.
-    const {size, out, up, ahead, cloth} = FAMILY_BEDDING.bundle;
-    const hip = at('thighL'), side = Math.sign(hip.x - at('pelvis').x) || 1, bundle = new THREE.SphereGeometry(1, 10, 8);
-    // Lumpy, as cloth round bedding and a few pots is: each point pushed in or out a little.
-    const lumps = bundle.attributes.position;
-    for (let i = 0; i < lumps.count; i++) {
-      const k = 1 + .14 * Math.sin(lumps.getX(i) * 9 + lumps.getY(i) * 7) * Math.cos(lumps.getZ(i) * 8 - lumps.getY(i) * 5);
-      lumps.setXYZ(i, lumps.getX(i) * k, lumps.getY(i) * k, lumps.getZ(i) * k);
-    }
-    bundle.scale(...size);
-    bundle.computeVertexNormals();
-    paintFamily(bundle, () => cloth);
-    place(bundle, 'pelvis', hip.clone().add(new THREE.Vector3(side * out, up, ahead)));
-    const {radius, depth, handle, iron} = FAMILY_BEDDING.pan;
-    const hand = at('handR'), down = hand.clone().sub(at('forearmR')).normalize();
-    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), down);
-    place(paintFamily(new THREE.CylinderGeometry(.011, .011, handle, 6), () => iron), 'handR',
-      hand.clone().addScaledVector(down, handle / 2), turn);
-    const across = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0));
-    place(paintFamily(new THREE.CylinderGeometry(radius, radius * .88, depth, 16), () => iron), 'handR',
-      hand.clone().addScaledVector(down, handle + radius * .9), across);
-  } else if (id === 'day-4-family-3') {
-    // A blanket round her shoulders down past her hips, its hem ragged.
-    const {rows, ragged, folds, wool, band} = FAMILY_BEDDING.blanket;
-    // Three points between each pair of rows, so the folds bend smoothly down the length.
-    const points = rows.flatMap(([r, y], k) => k === 0 ? [new THREE.Vector2(r, y)] : [1, 2, 3].map(s =>
-      new THREE.Vector2(rows[k - 1][0] + (r - rows[k - 1][0]) * s / 3, rows[k - 1][1] + (y - rows[k - 1][1]) * s / 3)));
-    const blanket = new THREE.LatheGeometry(points, 42);
-    const position = blanket.attributes.position, shade = new Float32Array(position.count);
-    for (let i = 0; i < position.count; i++) {
-      const a = Math.atan2(position.getZ(i), position.getX(i)), y = position.getY(i);
-      shade[i] = (Math.sin(a * 7 + .7) + .5 * Math.sin(a * 13 + 2.1)) / 1.5 * Math.min(1, Math.max(0, -y / .25));
-      // Folds hanging down from the shoulders, deeper towards the hem, and a ragged hem.
-      const fold = 1 + folds / .2 * shade[i] * 1.5;
-      position.setX(i, position.getX(i) * fold); position.setZ(i, position.getZ(i) * fold);
-      if (y < rows.at(-1)[1] + .01) position.setY(i, y + ragged * (.5 + .5 * Math.sin(a * 5 + 1.3)) * Math.sin(a * 3 + .4));
-    }
-    blanket.computeVertexNormals();
-    // Undyed wool, with one faded band woven in above the hem.
-    const hem = rows.at(-1)[1];
-    // The folds' hollows are darker than their ridges, as the light reaches them less.
-    paintFamily(blanket, (point, i) => (point.y < hem + .1 && point.y > hem + .05 ? band : wool).map(c => c * (.78 + .26 * shade[i])));
-    place(blanket, 'chest', at('neck'));
-  }
-}
 
 function poseFamily({joints}, id) {
   const pose = FAMILY_POSES[id];
