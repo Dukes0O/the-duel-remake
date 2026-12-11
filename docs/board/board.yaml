@@ -985,7 +985,7 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
     needs: []
     locks: []
@@ -1139,7 +1139,8 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/WEST-STREET-STANDING"
     needs: [SCABLANDS-LAND-REST]
     locks: []
     details: "docs/board/cards/WEST-STREET-STANDING.md"
