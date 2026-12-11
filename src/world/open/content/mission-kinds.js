@@ -357,6 +357,12 @@ export function comingFrom(fighter, man) {
   if (degrees >= BEHIND_DEGREES) return 'behind';
   return right > 0 ? 'right' : 'left';
 }
+// The warnings are instructions, so the screen puts them first, ahead of the talk's last lines (urgent).
+function warn(mission, name, requests, events) {
+  const from = requests.length;
+  missionMoment(mission, name, requests, events);
+  for (const request of requests.slice(from)) request.urgent = true;
+}
 const defend = {
   prepare({by, rule = {}}, place) {
     const at = place(rule.at), entries = (rule.entries ?? []).slice(0, rule.count).map(place);
@@ -372,7 +378,7 @@ const defend = {
     const homes = Object.fromEntries(entries.map((entry, index) => [mission.id + '/' + index, entry]));
     const fight = createFootFight(Object.keys(homes).map(id => ({id, kind: 'ash-searcher'})));
     const requests = [{type: 'missionDefence', id: mission.id, entries, weapons: mission.rule.weapons}];
-    if (mission.rule.setOutSeconds) missionMoment(mission, 'begin', requests, []);
+    if (mission.rule.setOutSeconds) warn(mission, 'begin', requests, []);
     return {state: {route, homes, fight, driven: [], elapsed: 0, setOut: []}, requests};
   },
   step(mission, state, view, dt) {
@@ -391,7 +397,7 @@ const defend = {
         !!fighter && distance(fighter.position, actor.position ?? actor) <= SET_OUT_NEAR;
       if (!due) continue;
       setOut.push(actor.id);
-      if (times && fighter) missionMoment(mission, 'coming-' + comingFrom(fighter, actor), sayRequests, sayEvents);
+      if (times && fighter) warn(mission, 'coming-' + comingFrom(fighter, actor), sayRequests, sayEvents);
     }
     const orders = Object.fromEntries(ashMen.filter(actor => setOut.includes(actor.id)).map(actor => [actor.id, fighter?.position]));
     const brandSeconds = rule.weapons.includes('brand') && view.brandSwingHot !== false ? view.brandSeconds ?? Infinity : 0;

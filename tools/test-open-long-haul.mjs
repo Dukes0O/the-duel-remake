@@ -420,6 +420,8 @@ assert.equal(active(stand)?.mission.kind, 'defend');
 // from. A man still waiting by his buggy is given no order to walk.
 const tallySays = moment => 'Tally: ' + story.beats['hold-road'].mission.lines.find(row => row.moment === moment).words;
 assert.ok(said(standFrame).includes(tallySays('begin')), 'Tally warns the player as the stand begins');
+assert.equal(standFrame.requests.find(row => row.type === 'say' && row.text === tallySays('begin'))?.urgent, true,
+  "Tally's warning goes ahead of the talk's last lines on screen");
 const holdId = active(stand).id, buggies = active(stand).state.homes;
 const facingFirst = Math.atan2(buggies[holdId + '/0'].x - foot.x, buggies[holdId + '/0'].z - foot.z);
 const byBuggies = Object.entries(buggies).map(([actorId, at]) => ({id: actorId, position: at}));

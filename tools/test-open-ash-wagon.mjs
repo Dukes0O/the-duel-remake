@@ -210,6 +210,8 @@ assert.equal(active(standing).state.route.entries.length, 3);
 // twenty. A man still waiting stands at his entry and is given no order to walk.
 const rellSays = moment => 'Rell: ' + story.beats.defend.mission.lines.find(row => row.moment === moment).words;
 assert.ok(said(standFrame).includes(rellSays('begin')), 'Rell says how they will come as the stand begins');
+assert.equal(standFrame.requests.find(row => row.type === 'say' && row.text === rellSays('begin'))?.urgent, true,
+  "Rell's warning goes ahead of the talk's last lines on screen");
 const defence = active(standing), homes = defence.state.homes, roadMan = defence.id + '/1';
 const facingRoad = Math.atan2(homes[roadMan].x - ruts.x, homes[roadMan].z - ruts.z);
 const atEntries = Object.entries(homes).map(([actorId, at]) => ({id: actorId, position: at}));
@@ -218,6 +220,7 @@ const wave = (open, fighter, seconds = 24) => {
   for (let second = 1; second <= seconds && active(open)?.id === defence.id; second++) {
     const result = frame(open, fighter.position, {...onFoot, ...dark, actors: atEntries, fighter: {health: 100, ...fighter}}, 1);
     for (const row of result.requests.filter(row => row.type === 'moveBrandAsh')) setOut[row.id] ??= second;
+    assert.ok(result.requests.every(row => row.type !== 'say' || row.urgent === true), 'each warning goes first');
     warnings.push(...said(result));
     open = result.open;
   }
