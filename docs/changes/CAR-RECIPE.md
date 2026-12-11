@@ -1,5 +1,8 @@
 # CAR-RECIPE, Falcone F42 round 1: the default starter rebuilt to follow the Ferrari F40
 
+Status: ready to merge. Current `integration/wasteland` merged in again on 11 December 2026 (fd3cb1a96); the four
+guards and the vehicle, armour-kit, Sal, Gunn and McLaren F1 suites ran again on the result, 38 suites, all passed.
+
 Built by Claude, 8 December 2026, on `lane/CAR-RECIPE`, the first car after the McLaren F1 in the director's order
 (Falcone F42, then the '69 Boss 429, then the 959).
 
