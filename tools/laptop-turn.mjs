@@ -219,7 +219,11 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
       if (other.alone && overlaps(now, end, other.at, other.at + other.minutes * MIN)) return {ok: false, why: `${other.who}'s booking ${other.n} (alone) at ${clock(other.at)}`};
     }
   }
-  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now);
+  // A booking whose time has come keeps its place for its own seat. Two such bookings used to wait on each other for ever (11 December 2026,
+  // bookings 59 and 60 at 09:00, one browser place left: each counted the other and neither was granted). A booking holder counts only the
+  // started bookings that rank ahead of its own (earlier time, then lower number); a job with no booking counts them all.
+  const mine = request ?? null, ahead = row => !mine || row.at < mine.at || (row.at === mine.at && row.n < mine.n);
+  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now && ahead(row));
   if (inForce.some(row => row.alone)) return {ok: false, why: `${inForce.find(row => row.alone).who} has the laptop booked alone`};
   const holding = others.length + inForce.length;
   if (alone ? holding > 0 : holding >= MAX_JOBS) return {ok: false, why: alone ? `${holding} heavy job${holding === 1 ? '' : 's'} still held; alone needs none` : `${holding} heavy jobs are held (the limit is ${MAX_JOBS})`};
