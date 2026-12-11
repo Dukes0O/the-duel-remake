@@ -28,7 +28,9 @@ The car is 78,174 triangles and 62 draws. The measuring check still reads it who
 kit was rebuilt on the new body; Gunn's turret mount on it rose 1.4 cm with the roof's edges, and its entry in
 `tools/blender/gunn-turret.json` moves to match (Gunn drives the 959, whose entry is unchanged).
 
-## Not yet scored
+## Verdict
 
-Argus scores this round from the sheet. Faults the builder can still see: the outer lamps sit deep in dark round holes
-in the wing tips, and the scoop reads as one flat black plate from the menu camera.
+Argus passed the round at 4 of 5 as seen, up from 3 (side 4, front three-quarter 3, rear three-quarter 4, menu 3,
+chase 4; `c/look-verdicts` at e046f671e), with a round 3: the scoop's top reads as a pale plate at the menu camera; the
+outer lamps sit in deep black holes; the rims read as flat pale discs; the sidewalls are plain black; and the side
+crease wants one clearer light edge.

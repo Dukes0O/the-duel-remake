@@ -1,7 +1,7 @@
 # CAR-RECIPE, '69 Boss 429 round 2: the stance, the scoop, the nose, the side crease and the roof
 
-Status: ready for Argus's score, then to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42
-and F1 rounds (below). Argus passed the Boss 429's round 1 at 3 of 5 as seen (verdict cd92545cd), tame for Kyle's
+Status: ready to merge; Argus passed it at 4 of 5 as seen, up from 3 (verdict at e046f671e on `c/look-verdicts`), with
+a round 3. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 and F1 rounds (below). Argus passed the Boss 429's round 1 at 3 of 5 as seen (verdict cd92545cd), tame for Kyle's
 "absolute beast", and named a round 2; this is that round
 (`art-library/ford-mustang-boss-429-1969/sheets/banshee-round-2-pictures.jpg`,
 `docs/board/looks/banshee-muscle/round-2-review.md`).
@@ -25,7 +25,10 @@ mount is the 959's.
 
 Changed assertions: the Gunn kit pin and the export's lamp target, above, each for the rebuilt car.
 
-Checks: recorded in the next commit.
+Checks, run from PowerShell on this branch with current `integration/wasteland` merged in: the same 59 suites as the
+F42 and F1 rounds below (with the side-saw and Sal suites), all passed, and `npm run build`. The unlock export's check
+passed. The browser scenarios that show the kit (sal-art, armor-kit-visuals) passed on the rebuilt kit. Not run:
+test-blender-output, left for the night check.
 
 # CAR-RECIPE, Falcone F42 round 2 and McLaren F1 round 4: the faults Argus named on passing them
 
