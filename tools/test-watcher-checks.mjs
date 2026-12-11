@@ -83,4 +83,18 @@ check(/is booked \(booking 9, integrator\)/.test(booked[0].text), 'a card a book
     bookingWakes(state({requests: [row(5, 'play-tester', 20)]}), {now, sessions})[0].key === `wake:5:${now + 20 * MIN}`, 'a moved booking\'s wake-up follows its new time');
 }
 
+// One clock: a booking at 08:00 on the laptop reads 08:00 in the Watcher's words, with Node's zone an hour behind Windows (offset forced here).
+{
+  const saved = process.env.LAPTOP_TURN_UTC_OFFSET_MIN;
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';   // the laptop's zone: UTC-7, so 08:00 is 15:00 UTC; Node's own table is not consulted
+  try {
+    const at = Date.UTC(2026, 11, 11, 15, 0), nearHour = Date.UTC(2026, 11, 11, 14, 59);
+    const lapse = lapsedBookings({requests: [{n: 57, who: 'play-tester', job: 'a drive', status: 'lapsed', at}, {n: 58, who: 'play-tester', job: 'a drive', status: 'lapsed', at: nearHour}]}, {sessions, director: 'dir'});
+    check(/booking 57 .* at 08:00 /.test(lapse[0].text) && /booking 58 .* at 07:59 /.test(lapse[1].text), 'a lapse report shows the laptop\'s clock, the same as laptop-turn (08:00 and 07:59)');
+    const wake = bookingWakes({requests: [row(59, 'play-tester', 10, {at: at + 10 * MIN * 0 + (at - at)})]}, {now: at - 10 * MIN, sessions});
+    check(wake.length === 1 && /starts at 08:00 /.test(wake[0].text), 'a wake-up says the booking starts at the laptop\'s 08:00');
+    const gap = idleGap({requests: [row(60, 'play-tester', 90, {at})], turns: []}, {now: at - 90 * MIN, director: 'dir', sessions});
+    check(/until 08:00\./.test(gap.text) && /\(play-tester, a job, 08:00 for/.test(gap.text), 'a free-gap report shows the laptop\'s clock');
+  } finally { if (saved === undefined) delete process.env.LAPTOP_TURN_UTC_OFFSET_MIN; else process.env.LAPTOP_TURN_UTC_OFFSET_MIN = saved; }
+}
 console.log(`watcher checks ok: ${checks} checks`);
