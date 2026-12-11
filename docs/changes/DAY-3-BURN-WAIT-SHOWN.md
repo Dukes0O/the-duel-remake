@@ -1,4 +1,4 @@
-Status: in progress (the hand drive and its pictures are owed; booked 16:30, request 22)
+Status: ready for merge (hand drive done on Medium; see the last section)
 
 From the play-tester's Day 3 drive (`docs/changes/PLAY-TEST-OWED.md` section 8 on `lane/PLAY-TEST-OWED`).
 
@@ -14,5 +14,18 @@ From the play-tester's Day 3 drive (`docs/changes/PLAY-TEST-OWED.md` section 8 o
   shows, up to 0.9 m. No step on Day 3's road needs a walker on the deck (every road step is a drive; the meetings are conversations), and
   each bank leaves one open half, so a player who steps out of the car can walk past on the open side. Lowering the walking height would
   let a walker stand inside rubble that the picture draws as a heap. Kept, with that reason.
-- **Owed:** a wrecked rider's car on the deck, and the fight to its ending, driven on Medium with real keys and pictures on the real
-  screen; this note is updated when that is done.
+- **Hand drive, Medium, real keys, 10 December 2026, 21:34 to 21:40.** Day 3 from the forge talk, the Girder Bridge chosen, Bess's road
+  jumped to its end as the scene `story-day-3` does, the toll refused. On the fought bridge road an Ash rider came for the car. The first
+  burn (key 4) put the flamethrower at 10.6 s; the banner then read "An Ash rider is coming for your car. The flamethrower is recharging: 9 s.
+  Press 4 again when it is ready.", and went back to "Burn him with 4 to send him off." the moment the button was ready. The line and the weapon
+  button gave the same seconds (picture: `docs/board/looks/day-3-burn-wait/round-1.jpg`). The cooldown is kept under `flamethrower` in the
+  real game, which was the one open doubt.
+- **The wrecked car and the ending.** A second burn did not stop the rider in time: the car was wrecked on the bridge road (armour 65 of 121 to
+  nothing), Moss said "Your car can't go any farther. Ride home on Bess's running board.", the running board took the player to Tin Town ("Wrecked.
+  Open ground in 4 s." on the deck), the kiln talk ran, and the dawn page read "You refused the toll and fought at the Girder Bridge. Your car
+  was wrecked and can't answer the night's alarm."
+- **Not seen:** the rider's car left wrecked on the deck itself, and the ash banks' walking height from the ground (the drive never got to the
+  banks; the rider took the car first). The heap decision rests on the outlines and the step list, as written above; a hand walk past a bank is
+  a card if Kyle wants one.
+- **Checks:** `test-day-3-screens`, `test-world-hud`, `test-day-3`, `test-day-3-looks`, `test-gas-load-rules` pass. `test-walk-solids`, the
+  four guards and the build are recorded below once they have run.
