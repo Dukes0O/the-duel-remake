@@ -48,7 +48,7 @@ export function readyNotMerged(branches, state, {now, director, hours = READY_HO
     const booking = booked(row.card);
     found.push({to: director, key: `ready-unmerged:${row.branch}:${row.sha}`, text: booking
       ? `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) has waited ${hoursText} since it was handed back; it is booked (booking ${booking.n}, ${booking.who}).`
-      : `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) says Status: ready to merge and is not on integration after ${hoursText}. Nobody has booked it.`});
+      : `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) says Status: ready to merge and is not yet merged after ${hoursText}.`});
   }
   return found;
 }
