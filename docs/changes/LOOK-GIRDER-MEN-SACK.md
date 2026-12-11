@@ -28,3 +28,16 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
 - Not the sack's own clock, and no wall-clock use was found in `gas-load-view.js` (the ash-falling code). The thing that differs between two
   renders still has to be found: the next run should dump the two grabs' differing pixels as pictures for one shot and look at what is drawn there.
 - Whether the machine's load changes the noise is unknown; the Integrator's 1 and 161 and my 283, 12, 279 and 2 are all on a laptop shared with other jobs.
+
+## 11 December, afternoon: the arc (Argus said the sack does not read; Director chose option (a))
+
+- Cause of the failing shot, found in the settled picture: at the half of the flight the sack sits behind the rear-view mirror panel (round-1 sheet).
+  The scene's own measuring was also unsteady because the chase camera eases toward its place a little each render (`converge` in the scene now waits for it).
+- Change (src/world/girder-men-look.js, Day 3 only; start and landing points unchanged): the sack's climb `lob` goes from 3 m to 2 m over his hand (its flight
+  from about 1.9 s to 1.77 s), the trail clouds start 0.9 m across (was 0.6), spread to 2.2 m (was 1.6) and start at full strength (`fade` 1), and the
+  sack's shadow at its lowest is 0.45 m wide each side (was 0.3) so that the shadow on her tank (`day-3-sack-over-bess`, 30 pixels needed) still counts
+  with the lower sack. A climb of 1 m failed that shadow check (7 pixels) and 2 m with the old shadow gave 29.
+- `look-girder-men` passes with it (once so far). Round 2 sheet: `docs/board/looks/day-3-sack-mirror/round-2.jpg`.
+- **Open: `tools/test-day-3-looks.mjs` fails.** Its lob test pins the old design: the lob lasts 1.8 to 2.3 s (now 1.77), its top is more than
+  4 m above the truss's top chords and it spends 1.5 s above the truss, "against the open sky". Lowering the arc as asked changes those numbers, so
+  that test needs new limits or a different arc. Changing a test's limits is not mine to do; the Director decides (see the hand-back).
