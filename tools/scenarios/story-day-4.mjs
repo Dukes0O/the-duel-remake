@@ -80,6 +80,8 @@ function workFrame() {
     mirror: document.querySelector('#view3d')?.dataset.rearView,
     towerCues: window.__day4TowerCueCount,
     footPrompts: visible('.combat-foot-action, .combat-foot-car, .combat-foot-reticle'),
+    // DAY-4-PILE-AND-PROMPTS: the three on-foot prompts are put away (hidden), not only unseen under the hidden hud.
+    promptsAway: ['.combat-foot-action', '.combat-foot-car', '.combat-foot-reticle'].every(selector => document.querySelector(selector)?.hidden === true),
     heldGear: gear?.visible === true,
     onFoot: state.onFoot,
     raised: fromCrane && job.stepState.lift === 1 && job.stepState.hold >= 2 &&
@@ -196,6 +198,8 @@ async function checkForgeWork(context, failures) {
     const crane = await photograph('day-4-crane-controls');
     if (crane.fighting || crane.mirror !== 'off')
       failures.push('the stationary crane shows driving combat controls or the rear view');
+    if (crane.footPrompts || !crane.promptsAway)
+      failures.push('the crane frame leaves the on-foot combat prompts in the layout: ' + JSON.stringify(crane));
 
     await hold(context, 'KeyF', .12);
     await hold(context, 'ArrowRight', 3.7);
@@ -214,7 +218,7 @@ async function checkForgeWork(context, failures) {
     }));
     await context.waitFor(stage('kiln-count'), 'the first kiln frame', 90000);
     const kiln = await photograph('day-4-kiln-first-frame');
-    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts)
+    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts || !kiln.promptsAway)
       failures.push('the first kiln frame shows held gear or on-foot combat prompts');
     if (kiln.coldCount) failures.push('the cold kiln shows a zero-of-zero counter');
   } finally {
