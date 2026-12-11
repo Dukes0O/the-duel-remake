@@ -121,3 +121,51 @@ solids); `test-scablands-scene`, `test-scablands-solid`, `test-scablands-size` a
 by day and at dusk from the chase camera on the East Road and at eye height on foot, the town before and after. Left
 for later: the frame check (it needs the laptop), the second look sheet of the strata and ripples (item 1), and the
 west fence mended.
+
+## The ground inside the fence: round 2 design (line Scablands, 11 December 2026)
+
+The look judge's round 1 (`round-1-verdict.md`) and the Director: West Street on foot is still bare cracked flats, the
+same mud as the open land outside. The ground inside the fence gets trodden paths and low scrap, drawn in code in
+`src/world/tin-town-yards.js`, so that it reads as the inside of a town. Nothing a story uses moves, and nothing here is
+solid to a car.
+
+**Trodden paths.** They go where the town already walks, read from the game's own tables, not drawn by hand:
+
+- *streets*: every job line (`TIN_TOWN_ROADS`) inside the fence, a band about 6 m wide, worn hardest in the middle;
+- *walks*: every leg of every townsperson's walking route (`people-town.js`), about 2 m wide;
+- *door paths*: from the door of every ground-floor shack, old and new, out along its front and over to the nearest
+  street, walk or other door path;
+- *the well*: Tin Town's water is the pump under the water tower (Night 2's pump, at -15, -40). From the front of each
+  block a path goes to it, and the ground round the pump is worn bare in a patch about 8 m across. Each door has a
+  small worn patch of its own.
+
+A path is packed earth: darker and smoother than the cracked mud, its edges soft, its wear patchy along its length. It
+lies on the ground as a thin layer that the cracked mud shows through at its edges. It is paint on the ground: it blocks
+nothing and hides no marker.
+
+**Low scrap.** Drums lying on their side, tyres flat or two high, crates, short planks, sheet leant against a deck,
+lengths of pipe, buckets and small heaps of sheet and bolts, from one seeded sequence. Every piece is under 0.6 m high,
+well below a wheel's height (0.9 m, `WHEEL_HEIGHT`), so by the solid rule a wheel climbs it and it is not in the cars'
+solids list; on foot, a piece above the ankle (0.2 m) is in Tin Town's walking outlines and is walked round. It lies:
+
+- *along the walls*: round the decks of the stacks, old and new, on their backs and their alley sides, never on the
+  street front (doors, ladders and walkways stay clear), and always inside the block's own outline, the ground the
+  blocks' rules already keep clear of the job lines, the roads and the other blocks;
+- *along the open west fence*: at the inside foot of its standing and leaning runs, where scrap blows up against a
+  fence, never in its gaps.
+
+Every piece keeps 3.5 m from every spot a story, job or the arcade names in the town (the same reading of the files as
+the blocks' rule, so the runaway's hiding places in block 5, the arcade in block 1, the lamps, the exile's barricade
+line and the Ash Men's entries are all kept clear), 2.5 m from every townsperson's walk, 9 m from every job line (12.5 m
+along the west fence, so its gaps stay as wide as they are) and 8 m from the way from the Ridge Road's end down to the
+gate. The ring fence gets none: the Ash Men's entries stand every two metres along its inside.
+
+**What the player sees.** On foot in West Street: a worn street down the middle, door paths from the West Row's fronts
+joining it, a path off south-east to the pump, scrap against the West Row's decks and heaped at the foot of the west
+fence's runs either side of the gap. The look sheet is round 2: West Street from the walking camera with the West Row and
+the fence's runs on either side of the gap in frame, before and after, by day and at dusk; and one cut at full size of a
+West End shack beside an old Stacks shack from the walking camera by day.
+
+**Checks.** `tools/test-tin-town-size.mjs` adds the paths (they follow the tables above and stay inside the fence) and
+the scrap (its height, the clearances above against the files, none of it in the cars' solids, all of it in the walking
+outlines); Tin Town's walking outlines are cut again; and the round 1 checks.
