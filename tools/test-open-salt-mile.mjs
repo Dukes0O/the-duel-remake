@@ -1,5 +1,6 @@
 // OPEN-T-SALT-MILE: The Salt Mile in the open land, with no graphics and memory-only saves.
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import story from '../src/story/threads/content/salt-mile.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
 import {abandonOpenMission, missionsPart, prepareThreadMission} from '../src/world/open/parts/missions.js';
@@ -452,7 +453,13 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
       Math.abs(gate.rotation.y - finish.heading) < 1e-9, 'the gate stands on the line, square to the last leg');
     const banners = gate.children.filter(child => child.name === 'FINISH painted shed sign');
     assert.equal(banners.length, 2, 'the banner reads FINISH on both faces');
-    assert.ok(banners.every(banner => banner.visible && banner.position.y >= 4.5), 'the banner hangs 5 m up');
+    assert.ok(banners.every(banner => banner.visible && banner.position.y >= 9.5), 'the banner hangs 10 m up');
+    // At the line the camera passes under the banner: its foot is above the highest driving camera, the wide camera
+    // behind a tall truck 7.5 m above the truck's feet (render3d.js), with half a metre to spare.
+    gate.updateMatrixWorld(true);
+    const foot = Math.min(...gate.children.filter(child => child.position.y >= FINISH_GATE.bannerHeight - .5 &&
+      child.position.y <= FINISH_GATE.bannerHeight + .5).map(child => new THREE.Box3().setFromObject(child).min.y)) - gate.position.y;
+    assert.ok(foot >= 8, `the banner's foot is ${foot.toFixed(2)} m up, above every driving camera`);
     assert.ok(Math.abs(banners[0].rotation.y - banners[1].rotation.y) === Math.PI);
     const lastDrums = saltMileDrums().filter(drum => Math.hypot(drum.x - finish.x, drum.z - finish.z) < 8);
     assert.equal(lastDrums.length, 2);

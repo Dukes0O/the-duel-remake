@@ -12,9 +12,11 @@ const DRUM = [[0, 0], [.28, 0], [.29, .03], [.29, .28], [.305, .3], [.29, .32], 
   [.29, .86], [.27, .88], [.2, .87], [0, .87]].map(([radius, height]) => new THREE.Vector2(radius, height));
 const PAINT = [0x8b3a22, 0x2f4f6b, 0x8c7a2c];
 // RAID-AND-RACE-SIGNALS: the finish gate stands over the line, its posts outside the last pair of drums (7 m either side
-// of the strip's middle), its banner 5 m up, so a driver sees it coming from the bend 800 m off. A chequered band of
-// 0.6 m squares lies across the salt between the drums.
-export const FINISH_GATE = Object.freeze({postSide: 9.5, postHeight: 6.6, bannerHeight: 5, bannerScale: 2.6,
+// of the strip's middle), its banner's middle 10 m up, so a driver sees it coming from the bend 800 m off. The banner's
+// foot is 8.6 m up, above every driving camera (render3d.js: the chase camera stands 3.65 m above the car's feet, the
+// wide one 5.6 m, and 5.8 m and 7.5 m behind a tall truck), so no camera passes through it at the line. A chequered
+// band of 0.6 m squares lies across the salt between the drums.
+export const FINISH_GATE = Object.freeze({postSide: 9.5, postHeight: 11.6, bannerHeight: 10, bannerScale: 2.6,
   band: Object.freeze({half: 7.5, depth: 1.2, square: .6})});
 
 export const saltMileLookActive = open => !!open?.parts?.threads?.places?.checkpointsEnabled &&
