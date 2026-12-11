@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, orphanCards, parseBoard, parseCompleted, workSplit,
-  BULLETIN_HEAD, addMessage, clockFromIdent, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
+  BULLETIN_HEAD, addMessage, clockFromIdent, dropMessages, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
 // The work board stays pullable: every card is well formed, and Codex is
@@ -328,6 +328,25 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform !== 'win32')
     {from: 'claude', to: 'codex', message: '   '}, {from: 'claude', to: 'codex', days: 0}, {from: 'claude', to: 'codex', days: 31},
     {from: 'claude', to: 'codex', days: Number('two')}])
     assert.throws(() => addMessage(first, {message: 'Words.', now: sixth, ...bad}), /message|days/);
+  checks++;
+}
+
+// BULLETIN-TIDY: seats post under their own names, a check-in lasts a day by default, and messages come off by number.
+{
+  const now = { ms: Date.UTC(2026, 11, 10, 12), offset: 0 };
+  const seat = addMessage('', { from: 'look-judge', to: 'director', message: 'A sheet is judged.', now });
+  check(parseBulletin(seat)[0].from === 'look-judge' && parseBulletin(seat)[0].to === 'director', 'a seat posts and is read back under its own name');
+  check(parseBulletin(seat)[0].until === '2026-12-17', 'an ordinary message lasts seven days');
+  const checkIn = addMessage('', { from: 'integrator', to: 'all', message: 'Tamsin, the Integrator: check-in. Batch 44 queued.', now });
+  check(parseBulletin(checkIn)[0].until === '2026-12-11', 'a check-in lasts one day by default');
+  const longer = addMessage('', { from: 'watcher', to: 'all', message: 'Marlow: check-in, away until Monday.', days: 5, now });
+  check(parseBulletin(longer)[0].until === '2026-12-15', 'a check-in with its own days keeps them');
+  assert.throws(() => addMessage('', { from: 'nobody', to: 'all', message: 'x', now }), /from claude, codex, kyle or a seat/);
+  assert.throws(() => addMessage('', { from: 'all', to: 'all', message: 'x', now }), /from claude, codex, kyle or a seat/);
+  checks += 2;
+  const three = addMessage(addMessage(addMessage('', { from: 'claude', to: 'all', message: 'One.', now }), { from: 'codex', to: 'all', message: 'Two.', now }), { from: 'kyle', to: 'all', message: 'Three.', now });
+  check(parseBulletin(dropMessages(three, [1, 3], now)).map(row => row.message).join() === 'Two.', 'drop takes messages off by number');
+  assert.throws(() => dropMessages(three, [4], now), /There is no message 4/);
   checks++;
 }
 
