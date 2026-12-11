@@ -201,7 +201,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
   const hsl = {h: 0, s: 0, l: 0};
-  let stackSmoke = [0x3a3438, 0xb4aca8], lastGiantUp = 0;
+  let stackSmoke = [0x3a3438, 0xb4aca8], stackSmokeAlpha = .6, lastGiantUp = 0;
   const veil = add(new THREE.Mesh(new THREE.PlaneGeometry(8000, VEIL_HIGH), new THREE.MeshBasicMaterial({map: veilMap, transparent: true, depthWrite: false, fog: false, toneMapped: false})));
   veil.position.set(field.width / 2, VEIL_HIGH / 2, -62);
   veil.renderOrder = -5;
@@ -295,7 +295,10 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     veil.material.color.set(look.veil[0]); veil.material.opacity = look.veil[1];
     // The smoke from the Giant's stacks: dark soot against pale air, and pale, lit by the low sun, against dark air
     // (dark smoke does not show against a dusk town).
-    stackSmoke = veil.material.color.getHSL(hsl).l < .4 ? [0x9c8e90, 0xe6d2c0] : [0x3a3438, 0xb4aca8];
+    // At the dusk places the stacks' smoke is pale and thick, lit by the low sun: dark smoke does not show there.
+    const dusk = veil.material.color.getHSL(hsl).l < .4;
+    stackSmoke = dusk ? [0xf2c8a2, 0xcab6bc] : [0x3a3438, 0xb4aca8];
+    stackSmokeAlpha = dusk ? .85 : .6;
     scene.fog.near = 620; scene.fog.far = 2300; scene.fog.color.set(look.haze);
     dirt.color.set(look.dirt);
     sun.color.set(look.sunColour); sun.intensity = 3;
@@ -394,11 +397,11 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     // The smoke leaves the stacks faster than he climbs, or it would be left behind his pack, out of sight.
     const giantUp = go.monsters[0].h + go.monsters[0].jump, rising = dt > 0 ? Math.max(0, Math.min(60, (giantUp - lastGiantUp) / dt)) : 0;
     lastGiantUp = giantUp;
-    if (giant && go.monsters[0].state === 'walk') for (let k = 0; k < ticks; k++) for (const [i, chance] of [[0, .5], [1, .26]]) {
+    if (giant && go.monsters[0].state === 'walk') for (let k = 0; k < ticks; k++) for (const [i, chance] of [[0, .6], [1, .5]]) {
       if (Math.random() >= chance) continue;
       giant.stackTop(i, stackTop);
       pools.smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: rising + 12 + Math.random() * 6, life: 1.1 + Math.random() * .8,
-        size: [i ? 2.4 : 3, (i ? 8 : 11) + Math.random() * 5], colour: stackSmoke, alpha: .6, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
+        size: [i ? 3 : 3.4, (i ? 11 : 13) + Math.random() * 5], colour: stackSmoke, alpha: stackSmokeAlpha, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
     }
     for (const monster of go.monsters) {
       if (monster.state !== 'walk') continue;
