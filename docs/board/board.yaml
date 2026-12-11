@@ -1187,7 +1187,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-IDLE-LAPTOP"
     needs: [WATCHER-WAKE-BOOKINGS]
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
@@ -1300,9 +1301,8 @@ tasks:
     cloud: "yes"
     lane: "RACE"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/WHEEL-COURSES"
-    waiting_on: "claude"
     needs: []
     locks: []
     details: "docs/board/cards/WHEEL-COURSES.md"
