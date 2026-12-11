@@ -64,6 +64,9 @@ for (const night of [1, 2, 3, 4, 5]) {
 }
 
 // ---- Giving way ---------------------------------------------------------------------------------------------------
+// test-arsenal-wave1-audio leaves `alarm` and `turn` out of its fingerprint of this table, so they are held here by name,
+// and a kind that neither suite knows cannot be added unseen.
+same(Object.keys(DUCKING), ['voice', 'blast', 'alarm', 'turn'], 'the giving-way table has the two earlier kinds and the story\'s two, and no other');
 same(DUCKING.alarm, {music: .25, ambience: .35}, 'an alarm lowers the music to a quarter and the air to about a third');
 same(DUCKING.turn, {music: .25, ambience: .5}, 'a turn lowers the music to a quarter and the air to a half');
 same(DUCKING.voice, {music: .32, ambience: .4}, 'crew voices give way as before');
