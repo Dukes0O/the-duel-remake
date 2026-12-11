@@ -52,3 +52,22 @@ export function readyNotMerged(branches, state, {now, director, hours = READY_HO
   }
   return found;
 }
+
+// WATCHER-IDLE-LAPTOP: the laptop holds no turn and the next booking is 20 minutes or more away. Reported to the Director once per gap (keyed by the
+// booking the gap ends at), with the free time, the next bookings in order, and which could move up: ones whose length fits before every closed window.
+// The Watcher moves nothing; the Director moves a booking with `laptop-turn.mjs approve <n> <HH:MM>`, and bookingWakes then follows the new time.
+export const IDLE_GAP_MINUTES = 20;
+export function idleGap(state, {now, director, sessions = {}}) {
+  if ((state.turns ?? []).length) return null;
+  const closed = (state.closed ?? []).find(window => window.from <= now && now < window.to);
+  if (closed) return null;
+  const next = (state.requests ?? []).filter(row => row.status === 'approved' && row.at + row.minutes * MIN > now).sort((a, b) => a.at - b.at);
+  if (!next.length || next[0].at - now < IDLE_GAP_MINUTES * MIN) return null;
+  const freeMinutes = Math.floor((next[0].at - now) / MIN);
+  const fits = row => !(state.closed ?? []).some(window => now < window.to && now + row.minutes * MIN > window.from);
+  const list = next.slice(0, 4).map(row => `booking ${row.n} (${row.who}, ${row.job}, ${clock(row.at)} for ${row.minutes} min${row.alone ? ', alone' : ''}${row.browser ? ', browser' : ''}` +
+    `${fits(row) && bookingSession(row, sessions) ? ', could move up' : ''})`);
+  return {to: director, key: `idle:${next[0].n}:${next[0].at}`,
+    text: `Alarm clock: the laptop holds no turn and is free for ${freeMinutes} minutes, until ${clock(next[0].at)}. Next in order: ${list.join('; ')}. ` +
+      'Move one earlier with: node tools/laptop-turn.mjs approve <n> <HH:MM> --director; its session is woken for the new time.'};
+}
