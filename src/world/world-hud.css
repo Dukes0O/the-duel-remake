@@ -84,6 +84,9 @@
 /* NIGHT-1-BRIDGE-LOOK: on Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch. */
 .in-race:not(.world-map-open) .race-callout.bridge-line{top:calc(90px + 30vw / 3.2 + 6px);width:auto;max-width:min(96vw,74rem);padding:5px 16px 6px;background:#191914e6;border-left:4px solid #e69a38;border-radius:4px}
 .in-race:not(.world-map-open) .race-callout.bridge-line>b{font-size:clamp(14px,1.4vw,18px);letter-spacing:0;white-space:nowrap;text-shadow:none}
+/* DAY-4-RIDERS-CALL-PLATE: the riders' call is pale gold on a dark plate (about 13 to 1), where it was 2 to 1 on the dusk sky and weaker on salt. */
+.in-race:not(.world-map-open) .race-callout.rider-call{width:auto;max-width:min(92vw,62rem);padding:8px 24px 10px;background:#191914f2;border:1px solid #e4d4b277;border-left:4px solid #e69a38;border-radius:4px;box-shadow:0 .5rem 1.5rem #000a}
+.in-race:not(.world-map-open) .race-callout.rider-call>b{font-size:clamp(18px,2vw,26px);letter-spacing:0;text-shadow:none;color:#ffe0aa;white-space:nowrap}
 
 .night-2-dace-marker {
   position: absolute;

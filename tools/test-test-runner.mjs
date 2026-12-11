@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readdirSync} from 'node:fs';
 import {EventEmitter} from 'node:events';
 import {join,relative,sep} from 'node:path';
-import {CORE_SUITE,PROJECT_ROOT,CAMPAIGN_SUITE,CAMPAIGN_SHARDS,INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS,LANE_GUARDS,SHARED_FILES,parseArguments,discoverSuites,selectSuites,selectPlan,localDependencies,suitesForChanges,wideSuitesForChanges,changedFiles,runSuitesConcurrent,main} from './run-tests.mjs';
+import {CORE_SUITE,PROJECT_ROOT,CAMPAIGN_SUITE,CAMPAIGN_SHARDS,INSTRUCTOR_SUITE,INSTRUCTOR_SHARDS,LANE_GUARDS,NIGHT_ONLY_SUITES,SHARED_FILES,parseArguments,discoverSuites,selectSuites,selectPlan,localDependencies,suitesForChanges,wideSuitesForChanges,changedFiles,runSuitesConcurrent,main} from './run-tests.mjs';
 
 let checks=0;const same=(actual,expected,label)=>{assert.deepEqual(actual,expected,label);checks++;},check=(value,label)=>{assert.ok(value,label);checks++;};
 const inventory=discoverSuites(),testFiles=readdirSync(join(PROJECT_ROOT,'tools')).filter(name=>/^test-.+\.mjs$/.test(name));
@@ -56,6 +56,22 @@ const fakeChild=(code,signal=null,cause=null)=>{
   return handle;
 };
 const taskFor=suite=>({suite,label:suite,args:[]});
+// LANE-TIER-LONG-SUITES: a suite past the lane limit is stopped by the runner and deferred, never a pass, even when the stop returns zero.
+{
+  const kills=[],silent=()=>{const handle=new EventEmitter();handle.stdout=new EventEmitter();handle.stderr=new EventEmitter();
+    handle.kill=()=>{kills.push(1);queueMicrotask(()=>handle.emit('close',0,null));};return handle;};
+  const tasks=[taskFor('tools/test-long.mjs'),{...taskFor('tools/test-named.mjs'),unlimited:true},taskFor('tools/test-quick.mjs')];
+  const outcome=await runSuitesConcurrent(tasks,{jobs:3,limitMs:20,now:()=>0,
+    spawnChild:(execPath,[file])=>file.endsWith('test-quick.mjs')?fakeChild(0):file.endsWith('test-named.mjs')?(()=>{const h=silent();setTimeout(()=>h.emit('close',0,null),120);return h;})():silent()});
+  same(kills.length,1,'only the suite past the limit was stopped');
+  same(outcome.deferredLong,['tools/test-long.mjs'],'the stopped suite is listed as deferred');
+  same(outcome.failures,[],'a deferred suite is not a failure');
+  same(outcome.passed,2,'a deferred suite is not counted as passed, a named one is never stopped');
+  same(outcome.exitCode,0,'a deferral does not fail the run');
+  check(outcome.results.find(row=>row.label==='tools/test-long.mjs').deferred===true,'the row says deferred');
+  for(const suite of ['tools/test-night-1-easy.mjs','tools/test-radio-home.mjs','tools/test-night-2.mjs','tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs'])
+    check(NIGHT_ONLY_SUITES.includes(suite),suite+' is left to the night by a lane pick');
+}
 {
   const calls=[],env={DUEL_SKIP_CAMPAIGNS:'1',RUNNER_TEST:'kept'},cwd=join(PROJECT_ROOT,'a project with spaces');let tick=0;
   const tasks=['src/test.js','tools/test-one.mjs','tools/test-two.mjs'].map(taskFor);
@@ -122,7 +138,9 @@ for(const filter of [null,'reverse','core','no-such-runner-suite']){
     // QA-TEST-AUDIT: slow suites with no real catch in 30 days.
     'tools/test-campaigns.mjs','tools/test-expansion-driving.mjs','tools/test-opponents.mjs',
     'tools/test-crossbow-aim.mjs','tools/test-circuit-layouts.mjs','tools/test-course-eligibility.mjs',
-    'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs'];
+    'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs',
+    // LANE-TIER-LONG-SUITES: long drives a lane pick reached.
+    'tools/test-night-1-easy.mjs','tools/test-radio-home.mjs','tools/test-night-2.mjs','tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs'];
   check(heavy.every(suite=>actual.includes(suite)),'every explicitly deferred heavy suite actually exists');
   const lane=selectPlan(actual,{tier:'lane',affected:actual});
   check(heavy.every(suite=>!lane.some(task=>task.suite===suite)),

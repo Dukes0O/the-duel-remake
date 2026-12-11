@@ -23,7 +23,7 @@
 // Nothing here reads another process's command line, so it works in a Codex lane: it counts the turns in the file only. A turn whose
 // owner's process has gone, or that is held past its stated minutes plus 15, is freed with a note.
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -58,7 +58,7 @@ const clock = at => {
 };
 
 // ---- the file --------------------------------------------------------------------------------------------------------------------
-const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], requests: [], next: 1});
+const fresh = () => ({standing: DEFAULT_STANDING_MIN, closed: [], turns: [], waiting: [], requests: [], next: 1});
 
 // Only a file that is not there is a new, empty schedule. A file that cannot be read or parsed (caught mid-change, or damaged) is read again,
 // then from the copy kept at the last write, and if that fails too the tool stops: an unreadable file must never be written over as empty.
@@ -67,7 +67,8 @@ export function readState(file = scheduleFile()) {
   let failure = null;
   for (let tries = 0; tries < 4; tries++) {
     try { return {...fresh(), ...attempt(file)}; } catch (cause) {
-      if (cause.code === 'ENOENT') return fresh();
+      // No file and no copy of one: a new schedule. No file but a copy: the file is mid-replacement (another tool is renaming it), so read again.
+      if (cause.code === 'ENOENT' && !existsSync(file + '.bak')) return fresh();
       failure = cause;
       const until = Date.now() + 50; while (Date.now() < until) { /* a short pause */ }
     }
@@ -126,6 +127,8 @@ export function sweep(state, {now, alive = processAlive}) {
     }
     return true;
   });
+  // A job waiting for a turn is listed so others can see the queue; one whose process is gone is dropped.
+  state.waiting = (state.waiting || []).filter(row => !row.pid || alive(row.pid));
   for (const request of state.requests) {
     if (request.status === 'approved' && now > request.at + BOOKING_GRACE_MIN * MIN) {
       request.status = 'lapsed'; notes.push(`booking ${request.n} (${request.who}, ${request.job}) lapsed: not taken within ${BOOKING_GRACE_MIN} minutes of ${clock(request.at)}`);
@@ -195,7 +198,11 @@ export async function takeTurn(who, {minutes = DEFAULT_STANDING_MIN, browser = f
       const state = readState(file);
       for (const note of sweep(state, {now: now(), alive})) log('laptop-turn: ' + note);
       const verdict = decideStart(state, {who, minutes, browser, alone, booking, exempt, now: now()});
-      if (!verdict.ok) { writeState(state, file); return verdict; }
+      state.waiting = (state.waiting || []).filter(row => row.who !== who);
+      if (!verdict.ok) {
+        if (!verdict.refuse) state.waiting.push({who, pid, since: started, minutes, browser: !!browser, alone: !!alone, why: verdict.why});
+        writeState(state, file); return verdict;
+      }
       state.turns = state.turns.filter(turn => turn.who !== who);
       const turn = {who, pid, since: now(), minutes: verdict.minutes, browser: !!verdict.browser, alone: !!verdict.alone, ...(exempt ? {exempt: true} : {})};
       state.turns.push(turn);
@@ -230,10 +237,11 @@ export async function gate(who, argv, options = {}) {
     else args.push(argv[index]);
   }
   const owner = name();
-  if (skip) return {args, turn: {}, who: owner, done: async () => {}};
+  if (skip) return {args, turn: {}, who: owner, done: async () => {}, renew: async () => {}};
   const turn = await takeTurn(owner, {...options, booking});
   if (turn.refused || turn.timedOut) throw Error(turn.why);
-  return {args, turn, who: owner, done: async () => { if (turn.turn) await release(owner, {file: options.file}); }};
+  return {args, turn, who: owner, done: async () => { if (turn.turn) await release(owner, {file: options.file}); },
+    renew: async () => { if (turn.turn) await renew(owner, {file: options.file}); }};
 }
 
 export async function request(who, job, stated, {alone = false, browser = false, after = null, before = null, file = scheduleFile(), now = () => Date.now()} = {}) {
@@ -245,6 +253,18 @@ export async function request(who, job, stated, {alone = false, browser = false,
     state.requests.push(row);
     writeState(state, file);
     return row;
+  }, {file});
+}
+
+// A tool that reports progress (a suite finished) calls this so its turn is not freed for age while it is still working: a turn is freed
+// only after its stated minutes plus the grace pass with no progress.
+export async function renew(who, {file = scheduleFile(), now = () => Date.now()} = {}) {
+  return withLock(async () => {
+    const state = readState(file), turn = state.turns.find(row => row.who === who);
+    if (!turn || turn.exempt) return false;
+    turn.since = now();
+    writeState(state, file);
+    return true;
   }, {file});
 }
 
@@ -281,6 +301,7 @@ export function describe(result) {
   const lines = result.notes.map(note => 'note: ' + note);
   if (!result.turns.length) lines.push('no turn held');
   for (const turn of result.turns) lines.push(`turn: ${turn.who}${turn.alone ? ' (alone)' : ''}${turn.browser ? ' (browser)' : ''}${turn.exempt ? ' (exempt)' : ''}, since ${clock(turn.since)} (${Math.round((result.now - turn.since) / MIN)} min of ${turn.minutes}), process ${turn.pid ?? 'none'}`);
+  for (const row of result.waiting || []) lines.push(`waiting: ${row.who}${row.browser ? ' (browser)' : ''}${row.alone ? ' (alone)' : ''}, ${row.minutes} min, since ${clock(row.since)}: ${row.why}`);
   const browser = result.turns.filter(turn => turn.browser).length;
   lines.push(`held: ${result.turns.length} of ${MAX_JOBS} (${browser} of ${MAX_BROWSER_JOBS} using a browser or the graphics card); standing approval ${result.standing} minutes`);
   const next = result.closed.filter(window => window.to > result.now).sort((a, b) => a.from - b.from);
