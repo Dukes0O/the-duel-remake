@@ -1050,7 +1050,7 @@ tasks:
     cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 11 December 2026, line Road storylines, on branch cloud/VEHICLE-LOAD-NO-HANG"
     needs: []
     locks: []
