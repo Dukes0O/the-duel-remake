@@ -1,0 +1,66 @@
+// WATCHER-WAKE-BOOKINGS and WATCHER-READY-NOT-MERGED (tools/watcher-checks.mjs), and the booking's session field in tools/laptop-turn.mjs.
+import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {director, request, readState, SEAT_LINES} from './laptop-turn.mjs';
+import {bookingSession, bookingWakes, lapsedBookings, readyNotMerged} from './watcher-checks.mjs';
+
+const MIN = 60000, now = Date.UTC(2026, 11, 11, 12, 0);
+const sessions = {'Play-tester': 'local_play', 'Tools and saves': 'local_tools', Integrator: 'local_integ'};
+const row = (n, who, minutesAway, extra = {}) => ({n, who, job: 'a job', minutes: 30, status: 'approved', at: now + minutesAway * MIN, ...extra});
+let checks = 0; const check = (ok, message) => { assert.ok(ok, message); checks++; };
+
+// The seat table and the session field, written by approve and assign.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'watcher-'));
+  const file = join(dir, 'schedule.json');
+  try {
+    const first = await request('claude-tools', 'a job', 30, {file, now: () => now});
+    await director('approve', [String(first.n), '23:00'], {file, flags: ['--director'], cwd: dir, now: () => now});
+    let saved = readState(file).requests[0];
+    check(saved.line === 'Tools and saves' && saved.session === undefined, 'approve writes the seat\'s line, and no session unless one is given');
+    await director('assign', ['play-tester', 'drive', '23:15', '45'], {file, flags: ['--director'], cwd: dir, now: () => now, session: 'local_given'});
+    saved = readState(file).requests[1];
+    check(saved.line === 'Play-tester' && saved.session === 'local_given', 'assign writes the line and the session it was given');
+    await director('assign', ['somebody-new', 'drive', '23:15', '45'], {file, flags: ['--director'], cwd: dir, now: () => now});
+    check(readState(file).requests[2].line === undefined, 'a seat the table does not know gets no line');
+  } finally { rmSync(dir, {recursive: true, force: true}); }
+  check(SEAT_LINES['claude-day3-burn'] === 'Clear-out' && SEAT_LINES.integrator === 'Integrator', 'the table names the seats');
+}
+
+// Who a booking wakes.
+check(bookingSession(row(1, 'play-tester', 10), sessions) === 'local_play', 'the seat table gives the session through lines.json');
+check(bookingSession(row(1, 'play-tester', 10, {session: 'local_x'}), sessions) === 'local_x', 'a session on the booking wins');
+check(bookingSession(row(1, 'nobody', 10), sessions) === null, 'an unknown seat has no session');
+
+// The 35 minutes.
+const state = extra => ({turns: [], waiting: [], requests: [], ...extra});
+check(bookingWakes(state({requests: [row(1, 'play-tester', 30)]}), {now, sessions}).length === 1, 'a booking 30 minutes away wakes its session');
+check(bookingWakes(state({requests: [row(1, 'play-tester', 36)]}), {now, sessions}).length === 0, 'one 36 minutes away does not');
+const one = bookingWakes(state({requests: [row(7, 'claude-tools', 5)]}), {now, sessions})[0];
+check(one.to === 'local_tools' && /booking 7 starts at/.test(one.text) && /wait claude-tools --booking 7/.test(one.text), 'the words name the booking and the exact command');
+check(one.key === bookingWakes(state({requests: [row(7, 'claude-tools', 5)]}), {now: now + MIN, sessions})[0].key, 'the key stays the same from one run to the next, so it goes once');
+check(bookingWakes(state({requests: [row(1, 'play-tester', 5)], turns: [{who: 'play-tester'}]}), {now, sessions}).length === 0, 'a seat that holds a turn is not woken');
+check(bookingWakes(state({requests: [row(1, 'play-tester', 5)], waiting: [{who: 'play-tester'}]}), {now, sessions}).length === 0, 'a seat already waiting is not woken');
+check(bookingWakes(state({requests: [row(1, 'play-tester', -10)]}), {now, sessions}).length === 1, 'a booking whose time has come and gone a little still wakes');
+check(bookingWakes(state({requests: [row(1, 'play-tester', -30)]}), {now, sessions}).length === 0, 'one past its grace does not');
+check(bookingWakes(state({requests: [row(1, 'play-tester', 5, {status: 'open'})]}), {now, sessions}).length === 0, 'an unapproved request is not a booking');
+check(bookingWakes(state({requests: [row(1, 'nobody', 5)]}), {now, sessions})[0].to === null, 'a seat with no session is reported with no one to wake');
+
+// A lapsed booking goes to the Director once, naming the seat and the session.
+const lapsed = lapsedBookings(state({requests: [row(22, 'claude-day3-burn', -90, {status: 'lapsed'}), row(23, 'play-tester', 5)]}), {sessions, director: 'local_dir'});
+check(lapsed.length === 1 && lapsed[0].to === 'local_dir' && /booking 22 \(claude-day3-burn/.test(lapsed[0].text), 'a lapsed booking is reported to the Director with its seat');
+
+// Ready and not merged.
+const tip = hours => ({branch: 'codex/X', card: 'X', sha: 'a'.repeat(40), status: 'ready to merge', tipAt: now - hours * 3600000, merged: false});
+const found = hours => readyNotMerged([tip(hours)], state(), {now, director: 'local_dir'});
+check(found(2.9).length === 0, 'a ready branch under 3 hours is not reported');
+check(found(3.1).length === 1 && /X on codex\/X/.test(found(3.1)[0].text) && /Nobody has booked it/.test(found(3.1)[0].text), 'past 3 hours it is reported, naming the card, branch and wait');
+check(found(5)[0].key === `ready-unmerged:codex/X:${'a'.repeat(40)}`, 'the key is the branch and the tip, so it goes once per tip');
+check(readyNotMerged([{...tip(5), merged: true}], state(), {now, director: 'd'}).length === 0, 'a merged branch is not reported');
+check(readyNotMerged([{...tip(5), status: 'building'}], state(), {now, director: 'd'}).length === 0, 'a branch not marked ready is not reported');
+const booked = readyNotMerged([tip(5)], state({requests: [row(9, 'integrator', 30, {job: 'Batch: X and Y'})]}), {now, director: 'd'});
+check(/is booked \(booking 9, integrator\)/.test(booked[0].text), 'a card a booking names is reported as booked, not as waiting');
+
+console.log(`watcher checks ok: ${checks} checks`);
