@@ -306,7 +306,8 @@ Kyle, 10 December 2026). The Director keeps the laptop's schedule (Kyle, 10
 December 2026): no session books the laptop for itself.
 
 **The command is `node tools/laptop-turn.mjs`** (LAPTOP-TURNS). It counts only the turns in its own file,
-`%LOCALAPPDATA%duel-laptopschedule.json`, so it works in a Codex lane too; the jobs a session starts without it are not seen.
+`C:\Users\kyleb\.duel-laptop\schedule.json` (the home folder: every shell sees the same one; the old place, `%LOCALAPPDATA%`, was
+a different file for the Claude app's own sessions, LAPTOP-TURNS-PATH), so it works in a Codex lane too; the jobs a session starts without it are not seen.
 
 - `wait <who> <minutes> [--browser]` before a heavy job and `release <who>` after. It grants a short ordinary turn (20 minutes or
   less, not alone; the Director sets the number) on the Director's standing approval, at once, when fewer than three turns are held
