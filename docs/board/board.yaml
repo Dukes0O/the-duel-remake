@@ -1266,6 +1266,19 @@ tasks:
     locks: []
     details: "docs/board/cards/F42-COLLISION-BOX.md"
 
+  - id: RADIO-RAID-MATCHES-DEFENCE
+    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "review"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Radio fight, on branch cloud/RADIO-RAID-MATCHES-DEFENCE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
@@ -1621,21 +1634,6 @@ tasks:
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: NIGHT-5-ROADS
-    title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    waiting_on: "claude"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-ROADS"
-    lane: "SIM"
-    size: "M"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-ROADS.md"
-
   - id: BOWL-SHOW-3-FINISH
     title: "Show Night's insane mode, last faults: a readable billboard in the burst's light, larger green bursts, broken smoke, the frame time with eight trucks"
     owner: "claude"
