@@ -116,6 +116,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LAPTOP-QUEUE.md"
 
+  - id: CLOUD-REGISTER
+    title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CLOUD-REGISTER.md"
+
   - id: BROWSER-HARNESS-START-HANG
     title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
     owner: "claude"
@@ -716,19 +728,6 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
-  - id: PEOPLE-REBUILD-LATER-NIGHTS
-    title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line People's motion, on branch lane/PEOPLE-REBUILD-LATER-NIGHTS"
-    needs: []
-    locks: ["story-people"]
-    flag: "story-choices"
-    details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
@@ -1431,6 +1430,20 @@ tasks:
     locks: [sound-bank]
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
+
+  - id: ARCADE-THE-DERRICK
+    title: "The arcade's fourth game: The Derrick, a climb up a broken oil derrick past rolled tyres, with the mechanics of the 1981 girder-climbing machine and screens of our own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "backlog"
+    claimed_by: "Soren (arcade lead), laptop session, after the arcade batch merges and the Preview play of the three games is done"
+    needs: []
+    locks: [arcade-the-derrick]
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-THE-DERRICK.md"
 
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
