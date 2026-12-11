@@ -87,6 +87,8 @@ export async function run(context) {
   if (later.tries !== 2) throw Error(`The model should be asked for twice (one try and one retry), not ${later.tries} times.`);
   const warned = context.warnings.filter(line => line.includes('Falcone Heritage') && line.includes('stand-in'));
   if (warned.length !== 1) throw Error(`The failure should be written to the console once, not ${warned.length} times: ${JSON.stringify(context.warnings)}`);
+  // The runner counts any console warning as a failure; this one is the point of the scenario and was just checked, so it leaves the report.
+  for (let at = context.warnings.length - 1; at >= 0; at--) if (context.warnings[at] === warned[0]) context.warnings.splice(at, 1);
   await context.screenshot('race-with-stand-in-rival');
   console.log(`Race ran with the Heritage model missing: clock ${first.clock.toFixed(1)} s to ${later.clock.toFixed(1)} s, ${later.tries} tries, stand-ins "${later.standIns}". Console: ${warned[0]}`);
 }
