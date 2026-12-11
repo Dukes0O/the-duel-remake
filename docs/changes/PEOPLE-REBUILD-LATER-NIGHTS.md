@@ -1,13 +1,11 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: building, part 6 (Clinker sitting): built and checked, merging integration; parts 1 to 5b (Clinker's boy,
-Bo, Miss Quill, Old Smoke, the line of families on Day 4 and on Night 5) are with the integrator.
+Status: ready. Every part of the card is built: Clinker's boy, Bo, Miss Quill, Old Smoke, the line of families on Day 4
+and on Night 5, and Clinker sitting on Night 5's bridge (part 6, handed back 10 December 2026).
 
-Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
-has passed all four. The line of families is built for Day 4 (part 5a; the look judge passed its bedding's round 2,
-and the bedding is done) and for Night 5's fence and hearth (part 5b, which waits for the look judge). Clinker sitting
-is being built. `PEOPLE-ASLEEP-POSE` is closed. Not built, and the Director's to decide: the queue's shuffle on
-Day 4.
+Where I am (10 December 2026, late): the look judge has passed Clinker's boy, Bo, Miss Quill, Old Smoke and the
+families' bedding. The line on Night 5's fence (part 5b) and Clinker sitting (part 6) wait for the look judge.
+`PEOPLE-ASLEEP-POSE` is closed. Not built, and the Director's to decide: the queue's shuffle on Day 4.
 
 ## Clinker's boy
 
@@ -301,6 +299,10 @@ Before integration was merged in:
 - Scenes passed: `story-night-5` (its bridge check still finds "Clinker's sack blanket" shown), `story-day-4`,
   `people-ground`. The camera stand (`people-stand`, clinker) passed.
 - Changed numbers in older checks: none. Every check in part 6 is new.
+
+With integration merged in at 7d513da9e: the same 46 suites passed, `npm run build` passed, and the scenes `story-night-5`,
+`story-day-4` and `people-ground` passed. In the merged game's arrival cut he still sits under the sacks with his face
+and right hand showing.
 
 ## Checks (the line of families, part 5b, on this lane)
 
