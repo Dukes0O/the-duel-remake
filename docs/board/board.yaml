@@ -1089,7 +1089,7 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
     needs: []
     locks: []
@@ -1205,6 +1205,30 @@ tasks:
     needs: [DAY-4-SCREENS]
     locks: []
     details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
+
+  - id: CAPTION-BACKING
+    title: "Captions read at under 2 to 1 over pale sky: a soft dark backing behind every caption"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAPTION-BACKING.md"
+
+  - id: RAID-START-PROMPT
+    title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RAID-AND-RACE-SIGNALS]
+    locks: []
+    details: "docs/board/cards/RAID-START-PROMPT.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
