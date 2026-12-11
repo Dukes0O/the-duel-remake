@@ -3,7 +3,7 @@
 // each on a Walker body or Wim's in a look of its own, with the bedding built in code: close by day from four sides,
 // then from the chapter's own cameras placed as they stand to the gate: the school talk's camera, the nearest the game
 // puts to them (6 to 8 m), cut at full size from a 1920 by 1200 window so their faces are as many pixels as the player
-// sees, and the queue's camera (13 to 20 m). Then the far level at 14 m.
+// sees. Between them, each load from 4 m, cut at full size about the load.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
@@ -21,7 +21,6 @@ const at = {x: home.x, y: home.y, z: home.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
 // Day 4's cameras as src/world/jobs/day-4.js places them from the gate: eye and look offsets and the view.
 const SCHOOL = {eye: [8.7, 2.7, 13], look: [1.1, 1.05, 7], fov: 48};
-const QUEUE = {eye: [13, 5, 26], look: [0, 1.6, 9], fov: 54};
 
 function prepare(at, open, night2, talkPose, height) {
   const app = window.__qaApp, s = app.duel.state;
@@ -134,6 +133,14 @@ function shot(spec) {
     feet.push(root.getWorldPosition(centre.clone()));
   }
   centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += .8;
+  if (spec.load) {
+    // About one load: the middle of that piece of bedding.
+    const pieces = [];
+    group.getObjectByName('story-person-' + spec.load[0]).traverse(n => { if (n.name === spec.load[0] + '-bedding') pieces.push(n); });
+    pieces[spec.load[1]].geometry.computeBoundingBox();
+    pieces[spec.load[1]].geometry.boundingBox.getCenter(centre);
+    pieces[spec.load[1]].localToWorld(centre);
+  }
   const g0 = q.gate;
   if (spec.eye) {
     camera.position.set(g0.x + spec.eye[0], g0.y + spec.eye[1], g0.z + spec.eye[2]);
@@ -214,11 +221,14 @@ export async function familiesStand(context) {
     const hand = (id, name) => { let p = null; group.getObjectByName('story-person-' + id).traverse(n => { if (!p && n.isBone && n.name.replace(/_\d+$/, '').replace(/\./g, '') === name) p = n.getWorldPosition(n.position.clone()); }); return p; };
     const man = hand('day-4-family-1', 'handL'), child = hand('day-4-family-4', 'handR');
     const r = v => v.toArray().map(x => +x.toFixed(3));
-    return {man: r(man), child: r(child), apart: +man.distanceTo(child).toFixed(3), childShoulder: r(hand('day-4-family-4', 'upper_armR')),
-      childLeft: r(hand('day-4-family-4', 'handL')), childRoot: r(group.getObjectByName('story-person-day-4-family-4').position)};
+    const rel = (id, name, from) => { const a = hand(id, name), b = hand(id, from); return r(a.sub(b)); };
+    return {man: r(man), child: r(child), apart: +man.distanceTo(child).toFixed(3),
+      oldWomanHandsFromNeck: [rel('day-4-family-3', 'handL', 'neck'), rel('day-4-family-3', 'handR', 'neck')],
+      manRightHandFromShoulder: rel('day-4-family-1', 'handR', 'upper_armR'),
+      womanHandsFromPelvis: [rel('day-4-family-2', 'handL', 'pelvis'), rel('day-4-family-2', 'handR', 'pelvis')]};
   });
   const report = {spot, hands, shots: {}};
-  await call(text, [process.env.PEOPLE_FAMILIES_ROUND ?? 'The line of families, round 1: four families of their own on Walker bodies and Wim\'s, with their bedding'], 10, 28, 22, '#fff', true);
+  await call(text, [process.env.PEOPLE_FAMILIES_ROUND ?? 'The line of families, round 2: their bedding redrawn (ticking, wool, check cloth and sooty iron)'], 10, 28, 22, '#fff', true);
   let y = 50;
   await call(text, ['Close by day, 4 m: front, three-quarter, side and back (the near level)'], 8, y + 16, 15);
   y += 26;
@@ -226,17 +236,17 @@ export async function familiesStand(context) {
   for (const [i, [words, angle]] of [['front', 0], ['three-quarter', .75], ['side', Math.PI / 2], ['back', Math.PI]].entries())
     report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, angle, distance: 4, rise: .5, fov: 40, window: [1200, 1200], scale: .6, label: words});
   y += H + 8;
+  await call(text, ['Each load from 4 m, cut at full size from a 1920 x 1200 window: the mattress roll, the blanket, the pan and the bundle'], 8, y + 16, 15);
+  y += 26;
+  for (const [i, [words, load, angle]] of [['the man\'s mattress roll', ['day-4-family-1', 0], .9], ['the old woman\'s blanket', ['day-4-family-3', 0], .5],
+    ['the woman\'s pan', ['day-4-family-2', 1], 1.1], ['the woman\'s bundle', ['day-4-family-2', 0], -1.0]].entries())
+    report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, load, angle, distance: 4, rise: .35, fov: 40, window: [1920, 1200], label: words});
+  y += H + 8;
   await call(text, ['From Day 4\'s school-talk camera, the nearest the game puts to them, cut at full size from a 1920 x 1200 window (their faces as the player sees them)'], 8, y + 16, 15);
   y += 26;
   await call(() => { window.familyStand.level = null; });
   report.shots.school = await call(shot, {...SCHOOL, x: 0, y, w: 2 * W, h: H, window: [1920, 1200], label: 'School-talk camera, full size'});
   report.shots.schoolWhole = await call(shot, {...SCHOOL, x: 2 * W, y, w: 2 * W, h: H, window: [1920, 1200], scale: .55, label: 'The same, the whole view'});
-  y += H + 8;
-  await call(text, ['From Day 4\'s queue camera, and the far level at 14 m'], 8, y + 16, 15);
-  y += 26;
-  report.shots.queue = await call(shot, {...QUEUE, x: 0, y, w: 2 * W, h: H, window: [1920, 1200], label: 'Queue camera, full size'});
-  await call(() => { window.familyStand.level = 'far'; });
-  report.shots.far = await call(shot, {x: 2 * W, y, w: 2 * W, h: H, angle: 2.7, distance: 14, rise: 1.2, fov: 40, window: [1920, 1200], scale: 1.4, label: 'Far level, 14 m'});
   y += H + 8;
   await call(() => { window.familyStand.level = null; });
   const jpg = await call(sheet);
