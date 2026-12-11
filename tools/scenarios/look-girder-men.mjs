@@ -319,6 +319,27 @@ function hidePanels() {
 
 // ---- The run ----
 
+// DIAG (temporary): how much two consecutive renders of one frame differ, run before any other measurement.
+function diagPairs() {
+  const {renderer, camera} = window.__render;
+  const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
+  const grab = () => { window.__render.renderFrame({presentationSeconds: 12.7}); const d = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
+  const grabs = [], times = [];
+  for (let k = 0; k < 5; k++) { const began = performance.now(); grabs.push(grab()); times.push(Math.round(performance.now() - began)); if (times[k] > 20000) break; }
+  const out = [];
+  for (let k = 1; k < grabs.length; k++) {
+    const a = grabs[k - 1], b = grabs[k]; let n = 0, box = null;
+    for (let i = 0, p = 0; i < a.length; i += 4, p++) {
+      if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) {
+        n++; const px = p % width, py = height - 1 - Math.floor(p / width);
+        box = box ? [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)] : [px, py, px, py];
+      }
+    }
+    out.push({n, box});
+  }
+  return {out, times, cam: [camera.position.x, camera.position.y, camera.position.z]};
+}
+
 const least = (seen, pixels, what) => {
   if (!seen.visible || seen.count - seen.noise < pixels)
     throw Error(`${what} changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${pixels} are needed; moving ${seen.moving}, strong ${seen.strong}, box ${JSON.stringify(seen.box)}, area ${JSON.stringify(seen.area)}`);
@@ -549,6 +570,7 @@ async function dayThree(context, snapshots) {
     const name = `day-3-driver-seat-${Math.round(share * 100)}`;
     await day3Shot(name, at(GIRDER_MEN.release + flight * share), async (frame, _hole, shot) => {
       if (!frame.sack || !frame.trail) throw Error(name + ': ' + JSON.stringify(frame));
+      if (name === 'day-3-driver-seat-25') throw Error('DIAG ' + name + ' ' + JSON.stringify(await call(context, diagPairs)));
       shot.seen = await call(context, seenPixels, ['Girder ash sack', 'Girder ash sack trail'], [frame.sack, ...frame.trail]);
       const now = await call(context, oldSack, 1.35, 0x9b9383);
       try { shot.before = await call(context, seenPixels, ['Girder ash sack'], [frame.sack]); } finally { await call(context, newSack, now); }
