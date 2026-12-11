@@ -91,7 +91,7 @@ export function day4QueuePeople(queue) {
     ...(queue.families ? [
       person('day-4-family-1', gate, 1.6, 11.2),
       person('day-4-family-4', gate, .97, 11.2),
-      person('day-4-family-2', gate, 3.05, 11.8),
+      person('day-4-family-2', gate, 3.2, 11.3),
       person('day-4-family-3', gate, 2.3, 12.7),
     ] : []),
   ];

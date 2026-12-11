@@ -196,6 +196,16 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
   from its own body at both levels, with that body's face pictures, its coat shade on coat points only, and its
   bedding bound to a joint.
 - `tools/scenarios/people-stand/families.mjs`: the camera stand for the sheet.
+
+## Checks (the line of families, on this lane, with integration merged at 1e8d30e48)
+
+- 28 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks` (with the new checks), `test-day-4`,
+  `test-day-3-screens`, `test-open-long-haul`, `test-open-state`, `test-story-people`, `test-people-whole`,
+  `test-people-motion`, `test-people-bodies`, `test-night-5`, `test-night-5-last`, `test-night-2`, `test-open-routines`,
+  `test-crew-motion`, `test-review-evidence`, `test-repo-hygiene` and their matches. `npm run build` passed.
+- Scenes passed: `story-day-4` (the families in the queue, each as itself), `story-night-5`, `people-ground`.
+- After the scene showed the woman standing on one of the queue's own bedrolls (`src/world/day-4-look.js`), she moved
+  half a metre to stand clear of it; `story-day-4`, `test-day-4` and `test-walker-looks` passed again.
 - `tools/scenarios/story-day-4.mjs`: one check changed. It counted Odessa's figure twice, because the child stood in
   her figure; it now asks for Odessa once and for each of the four families drawn as itself, which is stricter.
 - Look: `docs/board/looks/people-later-nights-families/round-1.jpg`, with its review note.
