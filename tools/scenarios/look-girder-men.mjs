@@ -462,7 +462,7 @@ async function dayThree(context, snapshots) {
   await waitStep('meet-bridge', 'lines');
   await advance('meet-bridge', 3);
   await waitStep('meet-bridge', 'options');
-  await context.evaluate(story('choose', 'Refuse, and fight Bess across.'));
+  await context.evaluate(story('choose', 'Refuse the toll, and fight to get Bess across the bridge.'));
   await context.waitFor(js(roadReady, 'road-bridge'), 'Bess at the fought bridge', 90000);
   await call(context, hidePanels);
   await context.evaluate("window.__qaApp.setGraphicsQuality('high')");

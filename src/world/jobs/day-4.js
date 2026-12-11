@@ -82,7 +82,7 @@ export function day4QueuePeople(queue) {
     person('auntie-solder', gate, -2.1, -2), person('cinder', gate, 2.1, -2),
     person('odessa', gate, -2.6, 4.7),
     ...(queue.dot ? [person('dot', gate, 1.8, 4.2)] : []),
-    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6, {figure: 'walker-6'}),
+    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6),
       // Bo looks at the player's car, in its place at the gate, and not at whoever speaks.
       person('bo', gate, .9, 7.2, {lookAt: NIGHT_2_SITES.car})] : []),
     ...(queue.families ? [

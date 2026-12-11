@@ -24,3 +24,9 @@ Not here: frame checks (they need the laptop alone and the frame-check setup) an
 ## Checks
 
 None of its own: it changes no code. A fault found becomes a card from the Director.
+
+## Added by the Director (10 December 2026)
+
+- **Day 3's box-in.** After SOLID-BY-DEFAULT merged (batch 43), the Integrator noted that near DAY-3-BRIDGE-FIGHT the
+  parked cars can box the car in while its gas drains. Drive it on Medium: can a player be boxed in with no way out, and
+  does anything tell him what to do? Report it plainly, with a picture.

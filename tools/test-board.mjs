@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { DONE, OPEN, OWNERS, ownerOf, parseBoard, workSplit,
+import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, parseBoard, parseCompleted, workSplit,
   BULLETIN_HEAD, addMessage, clockFromIdent, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
@@ -13,12 +13,32 @@ import { stampLine } from './new-line-cards.mjs';
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };
 const text = readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8');
-const cards = parseBoard(text);
+const completedText = readFileSync(new URL('../' + COMPLETED_FILE, import.meta.url), 'utf8');
+const cards = parseBoard(text, { completedText });
 const ids = cards.map(card => card.id);
 
 check(cards.length > 0, `the open board parses (${cards.length} cards)`);
 check(cards.every(card => OPEN.has(card.status)), 'finished cards leave the open board');
 check(cards.completed instanceof Set, 'removed completed prerequisites remain explicit');
+// BOARD-SLIM: the closed ids live in docs/board/completed.txt, one a line, not in a line of board.yaml.
+check(!/^completed:/m.test(text), 'board.yaml holds no completed line; the closed ids are in docs/board/completed.txt');
+{
+  const closed = parseCompleted(completedText);
+  check(closed.length > 0 && closed.length === new Set(closed).size, 'completed.txt lists each closed id once');
+  check(closed.every(id => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)), 'completed.txt holds one plain id a line');
+  check(closed.every(id => !ids.includes(id)), 'a closed id is not also an open card');
+  check(cards.completed.has(closed[0]) && cards.completed.size === closed.length, 'the parser reads the file into the settled set');
+  check(parseCompleted('# note\nA-1  # why\n\nB-2\r\n').join() === 'A-1,B-2', 'comments and blank lines are ignored');
+  check(parseBoard('completed: [X-1]\ntasks:\n', { completedText: 'Y-2\n' }).completed.size === 2, 'a completed line in the text and the file both count');
+}
+// The default view is one short line a card; --full keeps every title.
+{
+  const run = flags => spawnSync(process.execPath, [fileURLToPath(new URL('./board.mjs', import.meta.url)), '--no-fetch', ...flags], { encoding: 'utf8', windowsHide: true });
+  const short = run([]), full = run(['--full']);
+  check(short.status === 0 && full.status === 0, 'board.mjs runs in both views');
+  check(short.stdout.length < full.stdout.length, 'the default view is shorter than --full');
+  check(short.stdout.split('\n').every(line => line.length <= 160), 'no line of the default view runs past 160 characters');
+}
 const yaml = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import json,sys,yaml; print(json.dumps(yaml.safe_load(sys.stdin.read())))'], {input:text,encoding:'utf8',windowsHide:true});
 assert.equal(yaml.status, 0, 'the board loads as standard YAML: '+yaml.stderr);
 assert.equal(JSON.parse(yaml.stdout).tasks.length,cards.length);
@@ -235,12 +255,13 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform === 'win32') {
     for (const completed of [false, true]) {
       const boardPath = join(fixture, 'docs/board/board.yaml');
       const original = readFileSync(boardPath, 'utf8');
-      writeFileSync(boardPath, completed ? original.replace('completed: [', 'completed: [COLLISION-C7, ')
-        : original + '\n  - id: COLLISION-C7\n    status: backlog\n');
+      const donePath = join(fixture, COMPLETED_FILE), doneOriginal = readFileSync(donePath, 'utf8');
+      if (completed) writeFileSync(donePath, doneOriginal + 'COLLISION-C7\n');
+      else writeFileSync(boardPath, original + '\n  - id: COLLISION-C7\n    status: backlog\n');
       const colliding = snapshot();
       assert.throws(() => stampLine(['course', 'collision', 'Collision'], quiet), /already exists/);
       assert.deepEqual(snapshot(), colliding);
-      writeFileSync(boardPath, original);
+      writeFileSync(boardPath, original); writeFileSync(donePath, doneOriginal);
       checks++;
     }
     writeFileSync(join(fixture, 'docs/board/cards/ORPHAN-V7.md'), 'Keep this original.');

@@ -306,7 +306,8 @@ Kyle, 10 December 2026). The Director keeps the laptop's schedule (Kyle, 10
 December 2026): no session books the laptop for itself.
 
 **The command is `node tools/laptop-turn.mjs`** (LAPTOP-TURNS). It counts only the turns in its own file,
-`%LOCALAPPDATA%duel-laptopschedule.json`, so it works in a Codex lane too; the jobs a session starts without it are not seen.
+`C:\Users\kyleb\.duel-laptop\schedule.json` (the home folder: every shell sees the same one; the old place, `%LOCALAPPDATA%`, was
+a different file for the Claude app's own sessions, LAPTOP-TURNS-PATH), so it works in a Codex lane too; the jobs a session starts without it are not seen.
 
 - `wait <who> <minutes> [--browser]` before a heavy job and `release <who>` after. It grants a short ordinary turn (20 minutes or
   less, not alone; the Director sets the number) on the Director's standing approval, at once, when fewer than three turns are held
@@ -317,7 +318,10 @@ December 2026): no session books the laptop for itself.
   time and takes the booking, with its own length and `--alone`.
 - Every HH:MM is the laptop's own (Windows') clock, which on 10 December 2026 read an hour ahead of Node's: the tool asks Windows for its
   offset.
-- `status` shows who holds what, the next closed windows and the open requests. A turn whose process is gone, or held past its minutes
+- `status` shows who holds what, who is waiting and why (a job waiting for a turn is listed until it starts or its process ends), the next
+  closed windows and the open requests, and which schedule file it read. A lane tier longer than its stated minutes keeps its turn while it
+  makes progress: each suite that finishes renews it, and it is freed only after the stated minutes plus 15 with no suite finishing (a suite
+  is stopped by the runner after 15 minutes, LANE-TIER-LONG-SUITES). A turn whose process is gone, or held past its minutes
   plus 15, is freed with a note. The closed windows (Kyle's video calls, the night check, any hold) and the Director's commands
   (`close`, `open`, `approve`, `refuse`, `assign`, `standing`) are the Director's alone: they need `--director` and are refused from a
   lane folder (under the integration folder's `.lanes`, or on a
@@ -325,7 +329,9 @@ December 2026): no session books the laptop for itself.
 - The tools that start heavy work take a turn themselves: `run-tests.mjs` (a lane tier or a few suites is an ordinary turn; a full tier
   needs `--booking <n>`), `run-browser-scenarios.mjs` (a browser turn; `--timing-only` is alone, so it needs `--booking <n>`),
   `hand-drive.mjs start` (a sitting: `--booking <n>`, held until `stop`) and `full-check.mjs` (the night check takes its own window and is
-  never stopped). `--no-turn` skips it for a suite run inside a job that already holds a turn. `npm run build` has no wrapper: wait for
+  never stopped), and since LAPTOP-TURNS-GAPS `browser-harness.mjs` started directly, `fidelity-sheet.mjs` and `build-vesper.mjs` (the Blender
+  renders; each counts as using the graphics card). A Blender run started by hand with no script (`blender -b ...`) is not hooked: wait for
+  a turn yourself. `--no-turn` skips it for a suite run inside a job that already holds a turn. `npm run build` has no wrapper: wait for
   it yourself. A release's own checks set `LAPTOP_TURN_EXEMPT=1`.
 
 Frame timing still needs the laptop alone (rule 8). What a release needs is

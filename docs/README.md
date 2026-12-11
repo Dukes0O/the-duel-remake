@@ -2,7 +2,7 @@
 
 Start with [AGENTS.md](../AGENTS.md), then [SPEC.md](../SPEC.md) section 0.
 The spec settles game rules. [Next run](board/next-run.md) gives the current
-development plan. [Board](board/board.yaml) assigns files and records card state.
+development plan. [Board](board/board.yaml) assigns files and records card state; the ids of closed cards are in [board/completed.txt](board/completed.txt).
 [STATUS](board/STATUS.md) reports the last observed build, tests, lanes and
 sizes. A status snapshot applies only to its stated commit.
 
@@ -57,7 +57,7 @@ choose which one to read; they do not override the spec or current board.
 | Crew on foot | [Crew](CREW.md): signature gear, boarding and computer crews, settled for build |
 | Crashes and the Titan | [Crash physics](CRASH_PHYSICS.md), [Muddy Hollow](MUDDY_HOLLOW.md): the monster truck playground |
 | Career and vehicles | [Progression](PROGRESSION_V2.md), [unlocks](UNLOCK_VEHICLES.md), [classic vehicles](CLASSIC_VEHICLES.md), [drivers](DRIVERS.md), [earned cars and medal sheets](EARNED_CARS.md), [ghosts](GHOSTS.md) |
-| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md) |
+| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md), [the cue sheet](audio/cue-sheet.md) |
 
 ## Evidence and history
 

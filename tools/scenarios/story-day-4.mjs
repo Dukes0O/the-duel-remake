@@ -46,7 +46,7 @@ function jobField(kind, detail) {
       const cast = scene.getObjectByName('Wasteland story people');
       const bodies = cast?.children.filter(object => object.visible).map(object => object.name) ?? [];
       return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id => world.storyPeople.some(person => person.id === id)) &&
-        ['story-person-walker-6', 'story-person-bo'].every(name => bodies.includes(name)) &&
+        ['story-person-miss-quill', 'story-person-bo'].every(name => bodies.includes(name)) &&
         bodies.filter(name => name === 'story-person-odessa').length === 2 &&
         scene.getObjectByName("Dot's bakery van")?.visible === true &&
         scene.getObjectByName('Bedding by the families')?.visible === true;
@@ -160,7 +160,7 @@ async function commonAsks(context, pictures = false) {
     }), 'Dot’s carved van at the serving hatch', 90000);
     await context.screenshot('day-4-dot-options');
   }
-  await choose(context, 'dot', 'Not this week, Dot.');
+  await choose(context, 'dot', "I can't spare any embers this week, Dot.");
   await context.waitFor(stage('school', 'lines'), 'Miss Quill and Bo', 90000);
   if (pictures) {
     await advanceNight2Dialogue(context, 'school', 'lines', 2);
@@ -168,7 +168,7 @@ async function commonAsks(context, pictures = false) {
     await context.screenshot('day-4-miss-quill-and-bo');
   }
   await choose(context, 'school', "I can give you one. It's all I can spare.");
-  await choose(context, 'odessa', 'Keep Bess as she is.');
+  await choose(context, 'odessa', 'Bess will have to stay as she is.');
 }
 
 async function checkForgeWork(context, failures) {
@@ -222,6 +222,8 @@ async function checkForgeWork(context, failures) {
     }));
   }
 }
+
+export {start as startDay4};
 
 export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
