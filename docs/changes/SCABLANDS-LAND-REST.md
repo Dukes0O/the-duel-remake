@@ -36,6 +36,14 @@ detail. Sheet: `docs/board/looks/scablands-land-rest/round-3.jpg`.
 the home strip's refusal now looks for a road, a place or a site before a solid, so "Tin Town keeps its ground in
 words" still holds with the fence in the strip's way (`home-grow-rule.js`; whether a strip is refused is unchanged).
 
+**Checks, round 3**, on this branch with integration 3d50eebc7 merged in: `test-tin-town-size`, the Scablands suites,
+`test-walk-solids`, `test-job-solids`, `test-brand-rules`, `test-home-ground`, `test-browser-scenarios`,
+`test-review-evidence`, the repository hygiene suites, the four guards (world composition unchanged, 65 checks) and
+`npm run build` pass; `test-scenery-fence-bounce` fails 2 of 72 on this branch alone. With `codex/SHOVE-STALE-SWEEP`
+(23b0064b5) merged into a scratch copy of this branch (not pushed), `test-scenery-fence-bounce` passes all 72, and the
+four guards, `test-tin-town-size`, `test-walk-solids` and `test-job-solids` pass. The look scenario passes (15 pictures,
+no warnings). The frame check needs the laptop and is left for later.
+
 **Checks, round 2**, with integration bc442180e merged in: `test-tin-town-size` (eight tests, two new for the yards),
 the Scablands suites, `test-walk-solids`, `test-job-solids`, `test-brand-rules`, `test-home-ground`,
 `test-browser-scenarios`, `test-review-evidence`, the repository hygiene suites, the four guards (world composition
