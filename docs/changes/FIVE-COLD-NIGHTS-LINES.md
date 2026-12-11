@@ -1,8 +1,65 @@
-# FIVE-COLD-NIGHTS-LINES: the Director's two answers, with Day 4, Day 3 and Night 1 below
+# FIVE-COLD-NIGHTS-LINES: Night 5, with the earlier hand-overs below
 
-The card stays open after this merge: Night 5 follows. Keep the card's file. Night 1 was handed over at `d506a8400`,
-Day 3 at `15778f503` and Day 4 at `b98c13301`; their parts of this note are unchanged below, in case this merge carries
-them too.
+Night 5 is the last night of this card. Night 1 was handed over at `d506a8400`, Day 3 at `15778f503`, Day 4 at
+`b98c13301` and the Director's two answers at `12fb75faf`; their parts of this note are unchanged below, in case this
+merge carries them too. If an earlier merge has already taken them, only the Night 5 part is new.
+
+## Night 5
+
+**What changed.** Twenty-five lines: the twenty-one that the review lists for Night 5 with the old words beside the new
+(`docs/story/five-cold-nights-lines-review.md`, "Night 5: The Long Cold"), and the four helper lines of the last night,
+which the review lists under Day 4's raid and which play only on Night 5. No rule, cost or choice changed. Story
+switches are `dev`.
+
+**The new player lines, for the look judge** (where the line shows, then the words on screen):
+
+1. Under the ember count, this night only: "Tonight the Long Cold burns two embers."
+2. Chapter note at the hearth: "Go to the hearth. Tonight the Long Cold burns two embers."
+3. Goal on screen: "Go to the gate and see who rang the bell."
+4. Choice, Bo at the gate: "Here is an ember for the school, Bo."
+5. Choice, Bo at the gate: "I'm sorry, Bo, but I can't spare an ember tonight."
+6. Choice, at the hearth: "Call in the favour you are owed."
+7. Choice, the parley: "Listen to what Old Smoke has to say."
+8. Old Smoke, the rule of Day 4 remembered: "Your rule is fire for Tin Town. That's my rule too, only your furnace is smaller."
+9. Old Smoke: "Your rule is fire for work, so you sell your fire. I understand selling."
+10. Old Smoke: "Your rule is fire for anyone. I didn't think anybody really did that. I thought it was only something people said."
+11. Choice, where to stand: "I'll take the car and stop the furnace on the East Road."
+12. Choice, where to stand: "I'll stay on foot and hold the lamps in Tin Town."
+13. Choice, the bill: "Hand over every ember in the store."
+14. Choice, the bill: "Refuse to pay, and fight."
+15. Choice, his fire: "Take his fire home, and bank it in Tin Town's kiln."
+16. Choice, his fire: "Leave his fire burning, and leave it his."
+17. Choice, his fire: "Put his fire out."
+18. Cinder, the kept ember: "I kept one ember back, as I always do, so we still have one to carry."
+19. Captain Imre, radio: "This is the Deck Folk, reporting. The watch can see his furnace on the East Road, and it will be a minute before you can see it yourself."
+20. Cinder, radio: "Our friends have come through the tunnel, and they are behind the furnace now."
+21. Rell, radio: "Call in that favour whenever you need us, and we'll come in through the west side."
+22. Clinker's boy, the last night: "You asked me questions at the gate, and nobody at home ever asks me anything. So I fetched a brand and lit the pump lamp again."
+23. Dace, the last night: "I've got a brand, so I'll light this lamp again."
+24. Rell, the last night: "We came in through the west side, behind the raiders. That pays what we owe you."
+25. Auntie Solder, the last night: "That raider has just met six people with pans and poles. Look at him go!"
+
+**Changed assertions (rule 18).** `tools/test-night-5.mjs` finds Old Smoke's three rule memories by their first words; each
+now names the new first words of the same line, and the check is the same (the line is there with the mark and absent
+without it). `tools/scenarios/story-night-5.mjs` reads the count line and picks seven choices by their words; each now
+names the new words. Nothing is loosened.
+
+**Design pages.** `docs/story/five-cold-nights.md` quotes the new count line, Old Smoke's three memories and the three
+ends of his fire.
+
+**Left as it is.** `tools/test-hand-drive.mjs` uses "Hear Old Smoke out." as sample text for its screen reader. It checks
+the reader, not the game's words, so it is unchanged.
+
+**Checks.** On `834722881` (the lane with `integration/wasteland` at `678109077` merged in), the off-switch set of rule 23:
+`core`, `test-replays`, `test-combat-replays`, `test-world-composition`, the six `test-night-5` suites, `test-town-raid`,
+`test-town-raid-walking`, `test-day-4`, `test-day-3-screens`, `test-job-solids`, `test-hand-drive`, `test-hand-drive-walk`,
+`test-river-crossings-walking`, `test-story-talk`, `test-story-talk-input`, `test-story-chapters` and
+`test-story-replay-pick`: 22 passed, 0 failed. `npm run build` passed. The first run failed `test-night-5`: it found Old
+Smoke's three rule memories by their old first words. `test-field-battle` was not run: it is a night suite and it compares
+none of the changed lines. No browser scenario was run, so `tools/scenarios/story-night-5.mjs` is changed but not played:
+the look judge reads the lines on screen.
+
+**Removed.** Nothing: words were replaced in place.
 
 ## The Director's two answers (Night 1 and Day 3)
 
