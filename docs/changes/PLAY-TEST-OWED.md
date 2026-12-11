@@ -303,3 +303,12 @@ Driven by the real route: Day 4 gate, Dot, school, Odessa, then Cinder's outing 
 - Not judged: the pins' sound as the tower stands (the QA page showed "SOUND ON" but I cannot listen); the standing-tower picture after the three-second hold (the page paused between my calls and the picture is of the pause screen).
 
 **Correction (10 Dec, later):** the "JOB ON HOLD" pause I called a drive-tool fault here is the tool's own design: it pauses the game between calls and runs it inside a call, and `shot:<name>` takes a picture of whatever is up (the pause screen if paused). My pictures of the pause screen came from using `shot:` instead of `free:<ms>:<name>` or `hold:<keys>:<ms>:<name>`, and my own scripts fighting the tool's pause. No fix to `tools/hand-drive.mjs` is needed and the commit that tried one (63aff8fd6) was reverted.
+
+## 18. ASH-VEHICLES (10 Dec, booking 38, Medium, memory-only, built preview server, `ash-vehicles` on, night): partly driven
+
+Stand: `tools/hand-drive-night5-stand.mjs` (new, worked first time): Night 5's furnace stop with four parked Ash buggies, the player's car 12 m short of them. Not driven: PEOPLE-REBUILD-ASH-RIDERS' climb-out (the stand's buggies are scenery: the car's crossbow fired but their health stayed at 100, and I cannot fire the hand flamer), the private Wash run, NIGHTS-THINGS' sacks (not started: no time).
+
+- Reads well: from 15 m on the East Road the four open buggies show against the dark flat with Tin Town's lit gate behind; a seated driver shows in each, and each carries an orange firepot glow at the back that lights its own wheels and frame. Alongside (at about 70 km/h, buggies 8 to 15 m to the right) the buggy shape, the driver and the pot all read, and the buggies look like a family, not like the red player car.
+- Frame rate with all four in view at night, headed Chrome, default graphics: mean 17.6 ms (57 frames a second), 95th percentile 18.2 ms, worst 19.7 ms over 180 frames. No stall.
+- Fault: the player's car cannot get among the buggies; it stops dead (0 km/h) against the front buggy and cannot reverse out (the others box it in). Real Ash buggies will move, so this is only the stand's; but a parked buggy as a hard wall at 15 km/h with no push or bump reads as a wall.
+- Drive-tool correction: see section 17's correction.
