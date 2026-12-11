@@ -1,6 +1,7 @@
 # SOUND-CUE-SHEET: sound with a clear role
 
-Status: part 1 of seven, the arcade kit, is ready to merge. The card stays open for the parts after it.
+Status: part 1 of seven, the arcade kit, is ready to merge, and so are the fire's file and cue and the two recordings'
+catalog rows below. The card stays open for the parts after it.
 
 Built by Claude (laptop session, the Sound line, Fable at high effort), 10 December 2026, on `lane/SOUND-CUE-SHEET`,
 with `origin/integration/wasteland` merged in (last at f80b301df, which brought board and document changes
@@ -50,7 +51,7 @@ All on this branch, 10 December 2026, each heavy one on its own laptop turn.
   (385), and the build was made with them in place. After the last merge of integration: `test-board` (601),
   `test-repo-hygiene`, `test-arcade-sound-kit`, `test-arcade-games`.
 
-## After the hand-over of part 1 (same day, not yet handed over)
+## After the hand-over of part 1 (same day, handed over second)
 
 - **`SOUND-STORY-PEOPLE`: the two downloads,** on Kyle's word through the Director ("Yes, download it", then "Yes,
   both"). Freesound 486186, "R08-02-Outdoor Crowd", by craigsmith (0.3 MB), for the queue, and 455773, "footsteps
@@ -63,6 +64,13 @@ All on this branch, 10 December 2026, each heavy one on its own laptop turn.
   `src/sound-bank.js` behind `story-choices`, at the Bed seat. **Nothing plays it yet:** the lines that start and stop
   it at a fire come with the story's part 5. `tools/audio/build-heli.mjs` now exports its loop-joining function, and
   is otherwise unchanged.
+
+Checks for these, on this branch: the lane tier again for the sound-bank change, 163 of 164 suites passed with the four
+guards; the one failure was the same `test-deep-look` fault as above, which integration has since fixed. After the
+last merge of integration (32c543a0a): `test-deep-look` (5409), `test-sound-bank`, `test-audio` (887),
+`test-p4-audio`, `test-audio-sourcing` (56), `test-arcade-cabinet` (385), `test-arcade-games` (604),
+`test-arcade-sound-kit` (47), `test-board` (602) and `test-repo-hygiene` pass. No build and no browser scene was run
+again after part 1's: nothing a page loads has changed except one new sound file that no code plays yet.
 
 ## What is left
 
