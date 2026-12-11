@@ -328,7 +328,7 @@ function bend(points, random) {
 // ---- Drawing ---------------------------------------------------------------------------------------------------------------
 const LIFT = .05;
 // Trodden earth: the crust walked to dust, paler and smoother than the cracked mud round it, varied along its length (linear values).
-const EARTH = Object.freeze([[.16, .122, .085], [.135, .105, .075], [.185, .14, .096]]);
+const EARTH = Object.freeze([[.112, .088, .064], [.096, .077, .058], [.128, .099, .072]]);
 
 // Trodden earth in the shader. Where feet have worn it, the mud's crust is gone: the cracks under it are covered and the dust is
 // smooth, with a fine grain and a few small stones. The worn ground's edge is where the wear gives out, pushed in and out by
@@ -344,11 +344,11 @@ function wearTheGround(shader, centre) {
       return mix(mix(yardHash(i), yardHash(i + vec2(1.0, 0.0)), f.x), mix(yardHash(i + vec2(0.0, 1.0)), yardHash(i + vec2(1.0, 1.0)), f.x), f.y);
     }\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float yardWide = yardNoise(vYardAt * .45), yardStride = yardNoise(vYardAt * 1.4 + 17.0), yardStep = yardNoise(vYardAt * 4.3 + 41.0);
-      float yardOut = abs(vYardSide) + (yardStep - .5) * .16;
-      float yardReach = .5 + .32 * yardWide + .14 * (yardStride - .5);
-      float yardWorn = 1.0 - smoothstep(yardReach - .16, yardReach + .03, yardOut);
+      float yardOut = abs(vYardSide) + (yardStep - .5) * .26;
+      float yardReach = .52 + .26 * yardWide + .26 * (yardStride - .5);
+      float yardWorn = 1.0 - smoothstep(yardReach - .34, yardReach + .04, yardOut);
       // Islands of crust left standing near the edge, where the feet went round.
-      yardWorn *= 1.0 - .9 * smoothstep(.66, .8, yardStride * .75 + abs(vYardSide) * .45 + (yardStep - .5) * .2);
+      yardWorn *= 1.0 - .75 * smoothstep(.68, .86, yardStride * .75 + abs(vYardSide) * .45 + (yardStep - .5) * .2);
       diffuseColor.a *= yardWorn;
       // Smooth dust: a fine grain, much softer than the cracks it covers, and a scatter of small stones.
       float yardGrain = yardNoise(vYardAt * 11.0 + 5.0), yardStone = yardHash(floor(vYardAt * 7.0 + 3.0));
