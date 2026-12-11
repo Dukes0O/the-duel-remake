@@ -199,3 +199,20 @@ try {
 function scablandsFloorsAtHeight(x,z) {
   const floors=[]; const count=scablandsFloorsAt(x,z,floors);return floors[count-1];
 }
+
+// LOOK-IRON-LINE-DUSK: the Iron Line re-lays the Salt Road's loop piece with a geometry that has no index (three corners to a triangle).
+// A tyre on that piece asked the drawn feet about it and read `count` of a missing index, every frame. Both forms answer the same.
+{
+  const corners=[[0,1,0],[100,1,0],[0,1,100]];
+  const flat=new THREE.BufferGeometry(), indexed=new THREE.BufferGeometry();
+  for(const geometry of [flat,indexed]){
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(corners.flat(),3));
+    geometry.setAttribute('aRoad',new THREE.Float32BufferAttribute([0,0,0,10,0,20],2));
+  }
+  indexed.setIndex([0,1,2]);
+  const feetFor=geometry=>createScablandsDrawnFeet({near:{heightAtDrawn:()=>0},gorge:{heightAtDrawn:()=>null},riverField:{distanceAt:()=>1000},
+    roads:{pieces:[{centre:{x:20,z:20},mesh:{visible:true,geometry}}]}});
+  const withIndex=feetFor(indexed).standingAt(20,20), withoutIndex=feetFor(flat).standingAt(20,20);
+  assert.ok(Math.abs(withIndex-1)<1e-9,'a road piece with an index lifts the standing height to its ribbon');
+  assert.equal(withoutIndex,withIndex,'a road piece with no index gives the same answer instead of failing');
+}
