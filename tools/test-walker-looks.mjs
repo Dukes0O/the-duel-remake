@@ -199,8 +199,14 @@ for (const [id, file] of Object.entries(FAMILY_BODIES)) {
     // Bedding: the man, the woman and the old woman carry theirs; the child carries nothing.
     const bedding = [];
     view.group.traverse(node => { if (node.name === id + '-bedding') bedding.push(node); });
-    assert.equal(bedding.length, {'day-4-family-1': 3, 'day-4-family-2': 3, 'day-4-family-3': 1, 'day-4-family-4': 0}[id], name + ': its bedding');
+    assert.equal(bedding.length, {'day-4-family-1': 1, 'day-4-family-2': 2, 'day-4-family-3': 1, 'day-4-family-4': 0}[id], name + ': its bedding');
     for (const node of bedding) assert.ok(node.parent?.isBone, name + ': the bedding moves with a joint');
+    // Each piece is one shape with one drawn cloth picture, and the light reads its weave.
+    for (const node of bedding) {
+      assert.ok(node.material.map?.image?.data?.length > 0 && node.material.bumpMap, name + ': the bedding has a drawn cloth picture');
+      assert.ok(node.geometry.attributes.uv && node.geometry.attributes.color, name + ': the bedding is placed on its picture and shaded');
+      for (const v of node.geometry.attributes.position.array) assert.ok(Number.isFinite(v), name + ': a bedding point is not a number');
+    }
     view.dispose();
     families++;
   }
