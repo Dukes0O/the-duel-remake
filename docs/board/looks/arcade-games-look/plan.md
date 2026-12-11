@@ -446,5 +446,12 @@ Neither touches `rules.js`.
   nearer stack at dusk, and the list below.
 - Card ARCADE-GAMES-LOOK-2 built the rest on a branch of its own: the warm light in windows with people in them, the
   walkers' shadows, fires drawn as moving tongues of flame, a little light on the Giant's far leg and more smoke from
-  his stacks at dusk (`look-18.jpg` to `look-20.jpg`, for the look judge). One thing to judge there: the walkers'
-  shadows show only a little, for the reasons under "The last five items".
+  his stacks at dusk (`look-18.jpg` to `look-20.jpg`). The walkers' shadows show only a little, for the reasons
+  under "The last five items".
+- The look judge passed all five with no round 2 (c/look-verdicts a02952119: lamp light in windows 5, fires 4, the
+  Giant's far boot 5, the stacks' smoke at dusk 4, the runners' shadows 2). A lit window measured 165 against 80 for
+  its neighbour in Tin Town and 164 against 60 at Ratchet's Wall, and the person's outline stayed about as clear as
+  on dark glass. On the shadows the judge could not tell the after picture from the before at the play camera's size;
+  they do no harm, and the judge wants no more work on them. Not held: the nearer stack itself is still a dark pole.
+  Not judged from stills: the flames' movement. The look of Junk Giant is done; what is left is the frame check
+  with a window on a laptop alone.

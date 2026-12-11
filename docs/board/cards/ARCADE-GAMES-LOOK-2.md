@@ -14,4 +14,7 @@ smoke at dusk (b20de3a54). Sheets `look-18.jpg` to `look-20.jpg` are with the lo
 only a little: the street is seen nearly edge-on and the road is dark. The change note is
 `docs/changes/ARCADE-GAMES-LOOK-2.md`; the plan's section "The last five items" says how each was made.
 
-Still owed: the look judge's score, and `arcade-games` with a window on a laptop alone after the 11 December batch.
+**The look judge passed all five items with no round 2** (c/look-verdicts a02952119): lamp light in windows 5, fires 4,
+the Giant's far boot 5, the stacks' smoke at dusk 4, the runners' shadows 2 (no harm, and no more work wanted on them).
+
+Still owed: `arcade-games` with a window on a laptop alone after the 11 December batch.
