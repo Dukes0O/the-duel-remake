@@ -286,6 +286,7 @@ The hand-drive tool's page cannot capture the mouse on foot ("Mouse capture unav
 5. Skylark Downs, The Brow: "The Brow lifts a casual car only a hand's width (0.15 to 0.28 m). Say if you want it livelier: a 1.4 m crest gives about half a metre and keeps a child's pace on the ground."
 6. ASH-VEHICLES / PEOPLE-REBUILD-ASH-RIDERS: disable a buggy and watch both men climb out (each turns to his own door, stands up, steps down, walks clear before he runs). Needs the hand flamer.
 7. The private Wash run with `ash-vehicles` on: the driver at the window, and the climb-out after the car is disabled.
+8. Night 5's East Road: shoot a glowing door with the real mouse. The test proves only that it is in reach.
 
 Bookings 37 (Day 4, 22:15) and 38 (Ash vehicles, riders and sacks, 23:15) are set. The Night 5 stand script is `tools/hand-drive-night5-stand.mjs` in this lane, uncommitted until it has run once.
 
