@@ -203,3 +203,28 @@ Method: a save cannot be built from memory alone for the Night 1 job or a finish
 - Tin Town's gate: 19 of 20 lines stopped; the one that passed went through the gate opening.
 
 **What a walk cannot judge, and what is not covered.** A placement at a test spot proves the walker meets each drawn cell; it does not prove the piece stands where the Night 1 job or a finished Vane build puts it (a look, in the running job). The mission lookout has no walking cells of its own (it is a vantage, not a solid), so there was nothing to sweep. The Night 1 town door is a single flat cell and was not swept.
+
+## 11. CLAUDE-HAND-DRIVES, drive 1 of the second set: OPEN-T-ROAD (10 Dec)
+
+Driven in the real page with `tools/hand-drive.mjs` and my own key-by-key follower, Medium, memory-only saves, on the Long Haul at night 7 (Bus Ring to the bend to the axle stop), the rolling roadblock's gap at dusk, and the ash wagon's camp defence after dark (night 13). Pictures are in `.evidence` only while the drive ran; the lines below are what was seen.
+
+**What reads well from the seat**
+- The Bus Ring load: the cart and the laden loads, the orange ring, "There are 2 loads on the cart." and Tally's radio line about the pole all show.
+- Beside the cart on the Mall Road, two riders (labelled "The Road Rats, hunting you") ride out ahead on both sides, and Tally says "Some of Sump's lads have come out to ride along with us. Stay beside the cart, and they won't dare come any closer." Staying within 25 m, nothing came in for 90 seconds.
+- Hanging back (60 to 90 m) for about 15 seconds sent the riders in. Tally's lines came in order ("One of them is going for the cart! Get back beside it..." then "He's hooked ... off the cart. Stay close, or they'll be ... the rest."), the loads fell from 2 to 0 in about 20 seconds, and the riders drove off the road. The consequence is clear and fair, and the player had a warning.
+- Sump's rider at the bend: the talk reads cleanly, the two buttons say what each does, paying gives "Two loads are better than none."
+- Roadblock gap: the plan caption ("I'll stop the car between the wrecks before their lamps get here...") and the orange ring read. The trucks' lamps are seen as dots about 200 m out, so the gap is seen coming. Three trucks turn in together and jam against the wrecks, with "They've turned in together and jammed against the wrecks. I'll keep the car right here."
+
+**Faults, one line each, for the director to card**
+1. Hold the road (the axle stop, 60 s): an idle player on foot goes from 110 to 0 health in about 5 seconds from the moment the two Ash searchers reach him, with nothing in view first (no arrow, no light, no caption) and the first picture showing only the truck and the torch. The riders come in from the sides, off screen. A warning (caption, shout or a marker on the side they come from) is missing.
+2. The same stop shows no Tally on foot and no Sump's rider as a person: both speak from the vehicle, and the talk box covers the rider's car. Check whether Tally and the rider are meant to be drawn, and whether "Tally looks about fifty" and "Sump's rider no longer like Parrot" can be judged at all (not judged in this drive, nobody was in view).
+3. Rolling roadblock gap: the wreck heap in front of the car draws as flat, stacked brown slabs, not as cars. They are not recognisable as wrecks from the seat at dusk.
+4. Rolling roadblock gap: the player only waits about 28 seconds with the car stopped. Nothing can hurt the car, nothing can be done, and a finished watch shows "road-open-at-dusk". Fair, but it is a wait with no action; worth a look from design.
+5. Ash wagon camp defence (dark): three Ash Men reach the camp and an idle player drops from 110 to 26 in about 2 seconds and is knocked out within about 16 seconds of the start. They draw as dark boxy silhouettes with only a health bar floating over each; no lamp, no face, no sign of what hits. Judge by feel with a real mouse that this is a fair fight; I could not.
+6. The Hetty radio (Deck Folk, "Come to our red lamp if you can help...") plays three captions in a row over the opening of the camp defence, covering the view while the Ash Men close. A line from another thread over a fight reads as noise.
+7. My drive could not fire: the hand-flamer showed "Mouse capture unavailable. Move over the picture..." and fuel stayed at 4.0 s. The first drive's "two flame bursts did not fire" may have been the same tool limit (no pointer lock in the QA page driven by the tool), not the game. A drive on a real desktop with a real mouse is needed to judge fire and aim; keys alone cannot turn the view.
+8. The speaker tag on Sump's rider reads "SUMPS RIDER", with no apostrophe (the caption says "Sump's").
+
+**Not driven in this booking** (still owed): walking off from Tally's minute to hear her stop, call back and lose the load; the ash wagon escort leg itself (the tail from the crossing), so whether the haul and wagon legs feel alike is not judged; the roadblock's failure side (driving out of the gap); a real-mouse judgement of any fight.
+
+**Method note.** The tool cannot take the mouse, so on foot it could only stand and take hits. The follower script that holds W and S to stay beside the cart is in the scratchpad only (not committed); the committed tools are unchanged.
