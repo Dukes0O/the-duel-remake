@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {beam, createChunks, createPool, fireBall, paint, paneGlow, puff, scorch, seeded, softDot} from './look-fx.js';
 
-const MONSTER_Z = 10, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26;
+const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26;
 // A window's glass within its square of the building's face (towers.js): its middle, and the lit pane's size.
 const PANE = Object.freeze({x: 5, y: 5.4, wide: 6.6, high: 7});
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -410,6 +410,13 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
       lastX[monster.index] = monster.x;
       if (up < 1 && monster.on === null && moved) for (let k = 0; k < ticks; k++) if (Math.random() < .12)
         pools.smoke.spawn({x: monster.x + (Math.random() - .5) * 16, y: 1.5, z: MONSTER_Z + 6, vx: (Math.random() - .5) * 8, vy: 2 + Math.random() * 3, life: .9 + Math.random() * .6, size: [3, 11], colour: [0xc8b090, 0xc8b090], alpha: .34, turn: Math.random() * 6, power: 1.2});
+    }
+
+    // The people running in the street: a small soft shadow under each. The road is dark, so the part of it that shows
+    // best lies on the pavement's edge behind the runner, where the sun throws it.
+    for (const walker of go.walkers) {
+      pools.shade.now(walker.x, .24, WALKER_Z + 1, 11, 6, 0, 0x000000, .75, true, camera);
+      pools.shade.now(walker.x + 2, 1.14, 19.4, 13, 5, 0, 0x000000, .7, true, camera);
     }
 
     // The street's lamps: a glow at each, and a pool of light on the pavement under it.
