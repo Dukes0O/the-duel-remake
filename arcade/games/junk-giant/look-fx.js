@@ -1,8 +1,8 @@
-// ARCADE-GAMES-LOOK, the look plan's test scenes (docs/board/looks/arcade-games-look/plan.md): what both games' new
-// looks share. Pictures painted once on a canvas (a soft light, a tongue of fire, a puff of smoke, a tracer, a ring, a
-// scorch), and pools of flat or camera-facing sprites, one instanced mesh for each pool, so a screen full of shots and
-// blasts costs one draw call for each kind. A browser module: it needs Three.js and a document, and nothing of a game.
-// While the two games are locked this file lives in tools/; when a game's look is built it moves into that game.
+// Junk Giant's look (docs/board/cards/ARCADE-GAMES-LOOK.md; docs/board/looks/arcade-games-look/plan.md): the pieces its
+// effects are made of. Pictures painted once on a canvas (a soft light, a tongue of fire, a puff of smoke, a ring, a
+// scorch, a beam), and pools of flat or camera-facing sprites, one instanced mesh for each pool, so a street full of
+// fires and smoke costs one draw call for each kind. It needs Three.js and a document, and knows nothing of the rules.
+// Raider Run keeps a copy of its own (a game imports only from its own folder and the kit).
 import * as THREE from 'three';
 
 // A small seeded generator, so every picture is painted the same each time.

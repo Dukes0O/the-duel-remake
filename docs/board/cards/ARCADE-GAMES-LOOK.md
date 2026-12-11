@@ -33,6 +33,11 @@ was to merge with a round 2 for the raiders' shots. Round 2 (the shots drawn sol
 the wrecks' fire dimmed) is in `look-5.jpg` and `look-6.jpg`. The change
 note is `docs/changes/ARCADE-GAMES-LOOK.md`.
 
-**Junk Giant's look is not built.** Its game files are unchanged; its test pages are in `tools/arcade-look/`. It is
-built once the Director says its lock is free; the plan's last section gives the order of work. The card stays open
+**Junk Giant's sky, light and street are built as a game file, and the scene does not call it yet.** The Director
+chose dusk for Tin Town, a red sunset for Ratchet's Wall and stacks above the Giant's head (10 December), and asked
+for the sky, light and backdrop now, in files the roof blow does not touch. They are in
+`arcade/games/junk-giant/look.js` and `look-fx.js`; the test page lays them over the scene from outside. The lines
+in `scene.js` that call the look wait for the Director's answer, because the roof blow changes that file. The Giant's
+body, animation and stacks wait until the roof blow has merged; the plan's last section gives the order of work. The
+card stays open
 until then.

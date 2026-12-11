@@ -1,8 +1,9 @@
 // ARCADE-GAMES-LOOK: takes the before-and-after pictures (docs/board/looks/arcade-games-look/plan.md). Each picture is
 // a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the play camera,
 // twice. Raider Run's look is built: its "before" is the game's own files as they were at a commit (read from git and
-// served under /before/), its "after" the game in this folder. Junk Giant's look is still a plan: its "after" is the
-// plan's look laid over the game's scene from outside, and no Junk Giant file is changed. Usage:
+// served under /before/), its "after" the game in this folder. Junk Giant's sky, light and street are the game's own
+// look.js, which the scene does not call yet: its "after" lays that look, and the plan for the Giant's back, over the
+// game's scene from outside. Usage:
 //   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--before commit] [--set shots] [--no-turn]
 // `--set shots` takes the round of pictures the look judge asked for instead: the raiders' shots on each of the four
 // lands and a burning wreck, each with one shot (or the fire) cut out at full size beside it and measured.

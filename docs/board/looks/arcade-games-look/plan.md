@@ -8,8 +8,14 @@ were locked by other builders when the plan was made, so the plan's pictures cam
 file.
 
 **Raider Run's look is built in the game** (10 December 2026), on top of Codex's power-ups, loadout and two-player
-round. Its before-and-after sheets are `look-3.jpg` and `look-4.jpg`. Junk Giant's look is built once the Director
-says that game's lock is free; until then no Junk Giant file is changed.
+round. Its before-and-after sheets are `look-3.jpg` and `look-4.jpg`, and round 2 of its shots `look-5.jpg` and
+`look-6.jpg`.
+
+**Junk Giant's sky, light and street are built as a game file** (`arcade/games/junk-giant/look.js`, with
+`look-fx.js` beside it), on the Director's word of 10 December. The scene does not call it yet: the Arcade line still
+holds the game's lock for the roof blow, which changes `scene.js`, so the few lines that call the look wait for the
+Director's answer. Until then the test page lays the game's own `look.js` over the scene from outside, and no file
+the roof blow touches is changed. The Giant's back (boiler and stacks) stays a plan until the roof blow has merged.
 
 The play does not change: every rule, number, hit box, save and word on the screen stays as it is. The card changes
 only what the player sees.
@@ -42,8 +48,9 @@ node tools/arcade-look/trial.mjs giant
 Full-size pictures and the cost of each land in `.evidence/arcade-games-look/`, which git ignores.
 
 When a game's look is built, its code moves from `tools/arcade-look/` into that game's folder. Raider Run's is now in
-`arcade/games/raider-run/` (`look.js`, `ground.js`, `look-fx.js`). `tools/arcade-look/` keeps the picture
-runner, Raider Run's before-and-after page and Junk Giant's test pages.
+`arcade/games/raider-run/` (`look.js`, `ground.js`, `look-fx.js`). Junk Giant's sky, light and street are in
+`arcade/games/junk-giant/` (`look.js`, `look-fx.js`). `tools/arcade-look/` keeps the picture runner, the two
+games' before-and-after pages and the plan for the Giant's back (`giant-look.js`).
 
 ## Raider Run
 
@@ -230,6 +237,7 @@ Neither touches `rules.js`.
 ## For the look judge and the Director
 
 - Tin Town moves from a flat tan afternoon to dusk, and Ratchet's Wall to a red sunset. This is the largest change of
-  mood in the plan. If either place should keep daylight, say so before the build.
-- The Giant's stacks rise a little above his head. If his outline should stay as it is, the stacks come down to
-  shoulder height.
+  mood in the plan. **Decided by the Director, 10 December: yes to both**, so the monsters stand out from the sky.
+  The look judge's view agreed. Kyle has the sheets and may overrule.
+- The Giant's stacks rise a little above his head. **Decided by the Director, 10 December: the stacks stay above his
+  head**, because his back is what the player sees on every wall and it needs the outline. Kyle may overrule.

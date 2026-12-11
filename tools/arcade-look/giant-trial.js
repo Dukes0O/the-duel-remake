@@ -1,8 +1,9 @@
 // ARCADE-GAMES-LOOK: Junk Giant's test pictures for the look plan (tools/arcade-look/trial.mjs opens this page).
 // It makes the game's own scene (arcade/games/junk-giant/scene.js, unchanged), plays real goes with the game's scripted
-// players, and draws each chosen moment twice from the play camera: as the game draws it, and with the plan's look
-// (giant-look.js) laid over the scene from outside. The game's flat sky, road, pavement and road line are moved to a
-// layer the camera does not see while the new look is on; nothing in the game's files is touched.
+// players, and draws each chosen moment twice from the play camera: as the game draws it, and with the new look laid
+// over the scene from outside: the game's own look.js (sky, light and street), and the plan for the Giant's back
+// (giant-look.js). The game's flat sky, road, pavement and road line are moved to a layer the camera does not see
+// while the new look is on. The scene's own file is not touched: it does not call look.js yet.
 import * as R from '/arcade/games/junk-giant/rules.js';
 import {createScene} from '/arcade/games/junk-giant/scene.js';
 import {createHud} from '/arcade/games/junk-giant/hud.js';
