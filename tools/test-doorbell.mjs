@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {collect, readLines, ring, unread, wait, BOOKING_RING_MINUTES} from './doorbell.mjs';
+import {collect, questionIsNew, readLines, ring, unread, wait, BOOKING_RING_MINUTES} from './doorbell.mjs';
 
 const MIN = 60000, now = Date.UTC(2026, 11, 11, 12, 0);
 const sessions = {'Play-tester': 'local_play', 'Tools and saves': 'local_tools'};
@@ -36,6 +36,11 @@ try {
 
     const question = collect({now, questions: [{branch: 'codex/Q', file: 'docs/board/questions/Q.md', sha: '1234'}]});
     check(kinds(question) === 'question' && /git show origin\/codex\/Q:docs\/board\/questions\/Q\.md/.test(question[0].text), 'a question file rings with the command to read it');
+
+    check(questionIsNew({blob: 'b1', base: undefined, integration: undefined}), 'a question file the branch added is new');
+    check(questionIsNew({blob: 'b2', base: 'b1', integration: 'b1'}), 'a question file the branch changed is new');
+    check(!questionIsNew({blob: 'b1', base: 'b1', integration: undefined}), 'a question file the branch carries unchanged from the merge base, which integration has deleted, is stale');
+    check(!questionIsNew({blob: 'b1', base: 'b1', integration: 'b1'}) && !questionIsNew({blob: 'b2', base: null, integration: 'b2'}), 'an unchanged file, or one integration holds the same, is not new');
 
     const far = collect({now, schedule: {requests: [booking(1, 30)]}, sessions}), near = collect({now, schedule: {requests: [booking(2, BOOKING_RING_MINUTES)]}, sessions});
     check(!far.some(item => item.kind === 'booking') && kinds(near.filter(item => item.kind === 'booking')) === 'booking', 'a booking rings within 2 minutes of its start, not 30 minutes before');
@@ -85,6 +90,10 @@ try {
     const read = run('read');
     check(read.status === 0 && /^\[lane-ended\] The Codex lane CARD-Z/.test(read.stdout) && run('read').stdout === '', 'the read command prints the line once');
     check(run('wait', '--max', '0').status === 0 && readFileSync(join(dir, 'doorbell.jsonl'), 'utf8').split('\n').filter(Boolean).length === 1, 'wait --max 0 on an empty bell returns at once and writes nothing');
+    const again = run('ring', 'lane-ended', 'The Codex lane CARD-Z has ended (exit 0). Its last message is in a file.');
+    const lines = readFileSync(join(dir, 'doorbell.jsonl'), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+    check(lines.some(line => line.key === 'lane:CARD-Z:exit 0') && ring(collect({now, lanes: [{name: 'CARD-Z', last: 'exit 0'}]}), {dir}).length === 0 && again.stdout.includes('nothing to ring'),
+      'a lane exit rung by the run script and found by watch is one line');
     check(run().status === 2, 'no command prints the usage and exits 2');
   }
 } finally {
