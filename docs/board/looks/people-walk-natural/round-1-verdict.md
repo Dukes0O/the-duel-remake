@@ -24,7 +24,7 @@ against the pictures.
 
 ## The fault that holds it
 
-- **Walker 1 lunges as the stop begins.** At 200 ms after the first stops, Walker 1 (the woman with the bedroll on the
+- **Walker 1 lunges as the stop begins.** At 200 ms after the first stops, Walker 1 (the Walker with the bedroll on the
   left) stands in a deep, wide split, both knees bent and the body dropped, the front foot far ahead: much longer than
   any walking stride on the sheet. It reads as a fencer's lunge, not someone slowing to a halt. It shows at the stand's
   7.5 m camera without zooming. The note says the stop "finishes the step in the air" over the last 0.7 m; for this
