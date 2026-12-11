@@ -34,7 +34,16 @@ only what the player sees.
   game before the scene called the look (commit `cf69b92f3`). Right, the game on this branch. The last moment shows
   the bonus day's sky over day 1's buildings, because the scripted players do not reach day 4. Drawn with
   `node tools/arcade-look/trial.mjs giant --only 1,2,3,6,7,8`; moments 4 and 5 of that page lay the plan for the
-  Giant's back over the game, and are not part of what is built.
+  Giant's back over the game, and are not part of what is built. The look judge's verdict (c/look-verdicts cc108f93a):
+  merge, with a round 2 for the far smoke, which showed as a grid of dots.
+- `look-9.jpg` and `look-10.jpg`: round 2 of Junk Giant's skies. Left, round 1 (commit `1312733bd`); right, round 2.
+  Under each picture the far smoke is cut out at full size. The smoke is now painted small and dark on a sheet of its
+  own and laid over the sky enlarged and faint; painted straight onto the sky as many very faint blobs, the
+  browser's dithering of each blob had added up to the grid. Measured as the mean change from one pixel to the next,
+  round 1 to round 2: Tin Town 2.36 to 0.70 (the plain sky beside it 0.44), Ratchet's Wall 5.35 to 0.97 (0.27), the
+  bonus day 3.64 to 1.37 (0.57). The bonus day's sky is also now a gold evening under green-blue, because the judge
+  found its first colours close to Ratchet's red sunset. Drawn with
+  `node tools/arcade-look/trial.mjs giant --set smoke --before 1312733bd`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same

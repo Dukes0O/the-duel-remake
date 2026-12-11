@@ -17,7 +17,7 @@ const TAU = Math.PI * 2;
 // Each place's sky: its colours from the top down to the horizon, where its sun stands (across, up, both 0 to 1),
 // the colour of its clouds' lit undersides, and the far hills' colours in its air; then its light: the light from
 // behind (`key`), the sky's light and the ground's (`fill`, `floor`), the air (`haze`), the sun and the bare ground.
-// BONUS is the bonus round's sky, whatever the place.
+// BONUS is the bonus round's sky, whatever the place: a gold evening under green-blue, unlike any place's own.
 export const SKIES = {
   'TIN TOWN': {bands: ['#1a2a5c', '#4a4a86', '#b8607a', '#f09a5c', '#ffd896'], sun: [.75, .2], glow: '255,206,140', cloud: ['66,50,92', '255,158,98'], hills: [0x6a5470, 0x94605a],
     key: 0xffc890, fill: 0x9ab0e0, floor: 0x7a5a48, haze: 0xd8a090, sunColour: 0xffd09a, dirt: 0x7c6454},
@@ -27,8 +27,8 @@ export const SKIES = {
     key: 0xffa060, fill: 0x8a8ad0, floor: 0x6a4434, haze: 0xb8684e, sunColour: 0xffb478, dirt: 0x6c4838},
   'THE BONEYARD': {bands: ['#1e5a84', '#4a8ca8', '#94b8a8', '#d8d8a4', '#f6ecc0'], sun: [.62, .5], glow: '255,246,200', cloud: ['255,248,216', '122,148,142'], hills: [0x628078, 0x96926c],
     key: 0xfff4d0, fill: 0xa8d0d8, floor: 0x8a8060, haze: 0xd8d8b0, sunColour: 0xfff4d0, dirt: 0x948a68},
-  BONUS: {bands: ['#2a1640', '#6a2a58', '#c04a4c', '#f08a3a', '#ffd070'], sun: [.5, .14], glow: '255,190,110', cloud: ['70,36,70', '255,140,70'], hills: [0x5a3850, 0x8a4a40],
-    key: 0xffb070, fill: 0x9a80c0, floor: 0x7a4a38, haze: 0xe09060, sunColour: 0xffc080, dirt: 0x8a6040},
+  BONUS: {bands: ['#0c3440', '#2a6a70', '#9aa070', '#f0b04a', '#ffe48a'], sun: [.5, .14], glow: '255,214,120', cloud: ['28,60,70', '255,196,96'], hills: [0x4a6460, 0x8a7448],
+    key: 0xffd080, fill: 0x90c4c0, floor: 0x7a6038, haze: 0xe0b070, sunColour: 0xffd890, dirt: 0x8a7040},
 };
 const skyOf = (place, bonus) => bonus ? 'BONUS' : SKIES[place] ? place : 'TIN TOWN';
 
@@ -42,8 +42,13 @@ function blob(ctx, x, y, rx, ry, colour, alpha) {
 }
 // The sky fills the camera's view: the horizon lies this far down the picture.
 const HORIZON = .46;
-function skyPicture(doc, look, seed) {
-  return paint(doc, 2048, 1152, (ctx, w, h) => {
+// Where each sky's columns of far smoke stand, as shares of the picture: `x` across at the foot, `lean` how far the
+// top has leaned, `floor` the horizon down the picture (the picture runner cuts the smoke out there for the look judge).
+export const FAR_SMOKE = new Map();
+function skyPicture(doc, name, seed) {
+  const look = SKIES[name];
+  const smoke = [];
+  const picture = paint(doc, 2048, 1152, (ctx, w, h) => {
     const rand = seeded(seed), floor = h * HORIZON, g = ctx.createLinearGradient(0, 0, 0, floor);
     look.bands.forEach((colour, i) => g.addColorStop(Math.pow(i / (look.bands.length - 1), .8), colour));
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -71,12 +76,23 @@ function skyPicture(doc, look, seed) {
         }
       }
     }
-    // Far smoke from the town's stacks, leaning with the wind.
+    // Far smoke from the town's stacks, leaning with the wind. It is painted small and dark on a sheet of its own,
+    // then laid over the sky enlarged and faint. (Painted straight onto the sky as many very faint blobs, the
+    // browser's dithering of each blob added up to a grid of dots.)
+    const small = doc.createElement('canvas'), fine = 8;
+    small.width = w / fine; small.height = h / fine;
+    const far = small.getContext('2d');
     for (let i = 0; i < 3; i++) {
       const x = w * (.3 + rand() * .4), lean = 120 + rand() * 160;
-      for (let k = 0; k < 90; k++) { const u = k / 90, r = 8 + u * 60;
-        blob(ctx, x + u * u * lean + (rand() - .5) * r * .6, floor - u * floor * .5, r, r, '40,32,44', (look.sun[1] > .4 ? .02 : .05) * (1 - u)); }
+      smoke.push({x: x / w, lean: lean / w, floor: floor / h});
+      for (let k = 0; k < 40; k++) { const u = k / 40, r = 10 + u * 60;
+        blob(far, (x + u * u * lean + (rand() - .5) * r * .5) / fine, (floor - u * floor * .5) / fine, r / fine, r / fine, '40,32,44', .34 * (1 - u)); }
     }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = look.sun[1] > .4 ? .16 : .42;
+    ctx.drawImage(small, 0, 0, w, h);
+    ctx.restore();
     // A few birds.
     ctx.globalAlpha = .7; ctx.strokeStyle = '#1c1624'; ctx.lineWidth = 2;
     for (let i = 0; i < 7; i++) { const x = w * (.3 + rand() * .4), y = floor * (.3 + rand() * .4), s = 5 + rand() * 5;
@@ -87,6 +103,8 @@ function skyPicture(doc, look, seed) {
     haze.addColorStop(0, `rgba(${look.glow},0)`); haze.addColorStop(1, `rgba(${look.glow},.45)`);
     ctx.fillStyle = haze; ctx.fillRect(0, floor * .7, w, h);
   });
+  FAR_SMOKE.set(name, smoke);
+  return picture;
 }
 
 // The street: old asphalt, its patches, cracks, a worn double line, tyre marks and drain covers; it repeats every 256
@@ -149,7 +167,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   sky.frustumCulled = false;
   const SKY_FAR = 3000, ahead = new THREE.Vector3();
   const skies = new Map();
-  const skyFor = name => { if (!skies.has(name)) skies.set(name, skyPicture(doc, SKIES[name], name.length * 37)); return skies.get(name); };
+  const skyFor = name => { if (!skies.has(name)) skies.set(name, skyPicture(doc, name, name.length * 37)); return skies.get(name); };
 
   // ----- a light from behind and to the left, low: it rims every roof, shoulder and feather.
   const rim = add(new THREE.DirectionalLight(0xffc890, 0));

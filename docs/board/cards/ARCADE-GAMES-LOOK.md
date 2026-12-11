@@ -37,7 +37,8 @@ note is `docs/changes/ARCADE-GAMES-LOOK.md`.
 **Junk Giant's sky, light and street are built in the game.** The Director chose dusk for Tin Town, a red sunset for
 Ratchet's Wall and stacks above the Giant's head (10 December; Kyle saw the choices and said "those are fine"). The
 look is in `arcade/games/junk-giant/look.js` and `look-fx.js`, called from nine lines of `scene.js` that the roof
-blow does not change. Merge order, by the Director: the roof blow first, then this look. The Giant's body, animation
+blow does not change. The look judge said merge (c/look-verdicts cc108f93a) and asked a round 2 for the far smoke,
+which is drawn (`look-9.jpg`, `look-10.jpg`). Merge order, by the Director: the roof blow first, then this look. The Giant's body, animation
 and stacks wait until the roof blow has merged; the plan's last section gives the order of work. The card stays
 open
 until then.

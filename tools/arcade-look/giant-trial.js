@@ -11,6 +11,7 @@ import {createScene as createBefore} from '/before/arcade/games/junk-giant/scene
 import {createHud} from '/arcade/games/junk-giant/hud.js';
 import {createBot} from '/tools/junk-giant-bot.mjs';
 import {createGiantBack} from './giant-look.js';
+import {FAR_SMOKE} from '/arcade/games/junk-giant/look.js';
 
 const WIDTH = 1920, HEIGHT = 1080;
 const say = text => fetch('/log', {method: 'POST', body: String(text)});
@@ -103,15 +104,27 @@ const SHOTS = [
   // The scripted players do not reach day 4, the first bonus day: its sky is shown over day 1's buildings.
   ['The bonus day\'s sky and light (over day 1\'s buildings)', () => { const go = moment(11, go => go.phase === 'play' && go.seconds > 12 && walking(go) && holes(go) >= 3, {limit: 60 * 400}); go.plan = {...go.plan, bonus: true}; return go; }],
 ];
+// `--set smoke`: the round the look judge asked for. Three skies, and under each picture the far smoke cut out at full
+// size, with how much one pixel differs from the next in the smoke and in the plain sky beside it.
+const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
 const ONLY = String(window.LOOK_ONLY ?? '').split(',').filter(Boolean).map(Number);
-const chosen = SHOTS.filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const chosen = SHOTS.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : !SMOKE || [1, 7, 8].includes(i + 1));
+// The mean change from one pixel to the next across a square of the picture, over red, green and blue.
+function rough(ctx, cx, cy, half = 36) {
+  const size = half * 2, data = ctx.getImageData(Math.round(cx) - half, Math.round(cy) - half, size, size).data;
+  let sum = 0, count = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size - 1; x++) { const i = (y * size + x) * 4;
+    sum += Math.abs(data[i] - data[i + 4]) + Math.abs(data[i + 1] - data[i + 5]) + Math.abs(data[i + 2] - data[i + 6]); count += 3; }
+  return Math.round(sum / count * 100) / 100;
+}
 // Four moments to a sheet, so each sheet keeps a good quality within the 500 KB a kept sheet may be.
-const SCALE = .46, w = Math.round(WIDTH * SCALE), h = Math.round(HEIGHT * SCALE), bar = 30, gap = 8, ROWS = 4;
+const SCALE = .46, w = Math.round(WIDTH * SCALE), h = Math.round(HEIGHT * SCALE), bar = 30, gap = 8, ROWS = SMOKE ? 2 : 4;
+const rowHigh = h + bar + gap + (SMOKE ? CUT_HIGH + gap : 0);
 const sheets = [];
 for (let first = 0; first < chosen.length; first += ROWS) {
   const sheet = document.createElement('canvas');
   sheet.width = 2 * (w + gap) + gap;
-  sheet.height = Math.min(ROWS, chosen.length - first) * (h + bar + gap) + gap;
+  sheet.height = Math.min(ROWS, chosen.length - first) * rowHigh + gap;
   const ctx = sheet.getContext('2d');
   ctx.fillStyle = '#18141c'; ctx.fillRect(0, 0, sheet.width, sheet.height);
   sheets.push(sheet);
@@ -133,12 +146,15 @@ function snap(side, go) {
   return {data: full.toDataURL('image/jpeg', .9), calls: stats.calls, triangles: stats.triangles, ms: {middle: share(side.ms, .5), slow: share(side.ms, .95)}};
 }
 for (const [i, [name, make, options = {}]] of chosen.entries()) {
-  const n = SHOTS.findIndex(shot => shot[0] === name) + 1, y = gap + (i % ROWS) * (h + bar + gap), out = sheets[Math.floor(i / ROWS)].getContext('2d');
+  const n = SHOTS.findIndex(shot => shot[0] === name) + 1, y = gap + (i % ROWS) * rowHigh, out = sheets[Math.floor(i / ROWS)].getContext('2d');
   try {
     option = options;
     back.show(Boolean(options.faceWall));
     for (const side of Object.values(sides)) side.ms = [];
     const go = make(), giant = go.monsters[0], shot = {};
+    // The moment's sky is painted (by the "after" scene) before either picture is measured.
+    pending = {go, events: []};
+    sides.after.scene.frame(go, [], go.seconds, tick);
     for (const [key, x] of [['before', gap], ['after', gap + w + gap]]) {
       const scene = sides[key].scene;
       if (options.close) scene.closeUp({x: giant.x - giant.facing * 2, y: giant.h + giant.jump + 34, distance: 150, turn: giant.facing * -.25});
@@ -148,10 +164,22 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
       scene.frame(go, [], go.seconds, tick);
       shot[key] = snap(sides[key], go);
       out.drawImage(full, x, y + bar, w, h);
+      if (SMOKE) {
+        // The first column of far smoke (the same in every round), cut out at full size from its foot to its top.
+        const column = FAR_SMOKE.get(go.plan.bonus ? 'BONUS' : go.plan.place)[0], pen = full.getContext('2d');
+        const at = u => ({x: (column.x + u * u * column.lean) * WIDTH, y: column.floor * (1 - u * .5) * HEIGHT});
+        const middle = at(.5), high = at(.75);
+        const left = Math.max(0, Math.min(WIDTH - w, Math.round(middle.x - w / 2))), top = Math.round(column.floor * HEIGHT - CUT_HIGH + 16);
+        shot[key].smoke = {smoke: rough(pen, high.x, high.y), beside: rough(pen, high.x - 170, high.y)};
+        out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
+        out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
+        out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
+      }
       if (options.close) scene.closeUp(null);
     }
     frames.push({n, before: shot.before.data, after: shot.after.data});
-    costs.push({n, name, place: go.plan.place, day: go.day, before: {calls: shot.before.calls, triangles: shot.before.triangles, ms: shot.before.ms},
+    const smoke = SMOKE ? ['before', 'after'].map(key => `${key}: the smoke ${shot[key].smoke.smoke}, the sky beside it ${shot[key].smoke.beside}`).join('; ') : undefined;
+    costs.push({n, name, place: go.plan.place, day: go.day, measure: smoke && 'change from one pixel to the next, ' + smoke, before: {calls: shot.before.calls, triangles: shot.before.triangles, ms: shot.before.ms},
       after: {calls: shot.after.calls, triangles: shot.after.triangles, ms: shot.after.ms}});
     say(`drawn ${n} ${name}: the scene's own work each frame, before ${shot.before.ms.middle} ms (95 in 100 under ${shot.before.ms.slow}), after ${shot.after.ms.middle} ms (95 in 100 under ${shot.after.ms.slow})`);
   } catch (error) { failures.push(name + ': ' + (error.stack || error.message)); frames.push({n}); say('failed ' + name + ': ' + (error.stack || error.message)); }
