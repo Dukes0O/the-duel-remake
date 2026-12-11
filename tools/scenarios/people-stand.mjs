@@ -720,6 +720,7 @@ export async function run(context) {
   if (process.env.PEOPLE_STAND==='moss' && process.env.PEOPLE_STAND_TRIAL==='moss') return (await import('./people-stand/moss.mjs')).mossStand(context);
   if (process.env.PEOPLE_STAND==='clinkers-boy' && process.env.PEOPLE_STAND_TRIAL==='clinkers-boy') return (await import('./people-stand/clinkers-boy.mjs')).boyStand(context);
   if (process.env.PEOPLE_STAND==='bo' && process.env.PEOPLE_STAND_TRIAL==='bo') return (await import('./people-stand/bo.mjs')).boStand(context);
+  if (process.env.PEOPLE_STAND==='miss-quill' && process.env.PEOPLE_STAND_TRIAL==='miss-quill') return (await import('./people-stand/miss-quill.mjs')).quillStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers') return (await import('./people-stand/walkers.mjs')).walkersStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2');
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2-body-4') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2-body-4');
