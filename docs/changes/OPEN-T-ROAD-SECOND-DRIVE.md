@@ -47,9 +47,9 @@ at a2021c8ab).
 **Checks** on `93b825cc22`, which holds `integration/wasteland` at `ed7d335f64`. The lane tier (`--tier lane --since
 origin/integration/wasteland`) ran 99 suites, the four guards among them, and 98 passed. `test-full-check` fails on its
 Windows copy test, which needs `pwsh`, and this machine has none. It failed the same way on the first OPEN-T-ROAD.
-`npm run build` passes. Before that merge, on `136cb120f9` (integration at `1771807bbf`), the same lane passed too, and
-`test-browser-scenarios`, which failed there only because a scratch scenario of mine was in `tools/scenarios`, passes
-(36) run again without it. On that commit, of the five suites the lane leaves to the night, `test-night-2`,
+`npm run build` passes. Before that merge, on `136cb120f9` (integration at `1771807bbf`), the same lane failed only that
+`test-full-check` test and `test-browser-scenarios`. The second failed there only because a scratch scenario of mine was
+in `tools/scenarios`, and it passes (36) run again without it. On that commit, of the five suites the lane leaves to the night, `test-night-2`,
 `test-radio-home`, `test-radio-holdout-home` and `test-arena-shove` pass. `test-convoy-tanker-art` cannot run here,
 because it reads the art library from the laptop's own folder. `node tools/thread-crossings.mjs --check` finds no
 faults.
