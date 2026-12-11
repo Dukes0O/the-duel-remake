@@ -1144,32 +1144,6 @@ tasks:
     locks: []
     details: "docs/board/cards/WEST-STREET-STANDING.md"
 
-  - id: WATCHER-READY-NOT-MERGED
-    title: "The Watcher reports finished branches left unmerged for 3 hours"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-READY-NOT-MERGED"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-READY-NOT-MERGED.md"
-
-  - id: WATCHER-WAKE-BOOKINGS
-    title: "The Watcher wakes a booked session before its laptop time, so bookings stop lapsing"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-WAKE-BOOKINGS"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-WAKE-BOOKINGS.md"
-
   - id: RADIO-WANTS-SAVE-MENDS
     title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
     owner: "codex"
