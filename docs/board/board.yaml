@@ -1021,7 +1021,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
     needs: []
     locks: [arcade-raider-run]
@@ -1084,7 +1084,8 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
     needs: []
     locks: []
     details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
