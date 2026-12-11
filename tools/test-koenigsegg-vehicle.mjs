@@ -69,7 +69,9 @@ ok((heightAt(carbon, 0, -1.67) || 0) < .95, 'No broad horizontal wing');
 for (const other of [createUnlockedVehicle({ key: 'viper_proto', color: 0xe4e8e5 }), createClassicVehicle({ key: 'falcone_f42', color: 0xe4e8e5 })]) {
   const otherSkin = other.userData.damageMeshes.filter(item => item.mesh.material === other.userData.paint).map(item => item.mesh);
   let samples = 0, squared = 0, maximum = 0;
-  for (let z = -2.2; z < 2.3; z += .17) for (const x of [-.82, -.55, -.25, 0, .25, .55, .82]) {
+  // CAR-RECIPE, 11 December 2026: two more lines (x +-.70), so the F42, now drawn at the F40's 4.36 m, still meets the
+  // sample count; on seven lines it gave 79. The bars are unchanged.
+  for (let z = -2.2; z < 2.3; z += .17) for (const x of [-.82, -.70, -.55, -.25, 0, .25, .55, .70, .82]) {
     const a = heightAt(skins, x, z), b = heightAt(otherSkin, x, z); if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
     const delta = Math.abs(a - b); samples++; squared += delta * delta; maximum = Math.max(maximum, delta);
   }

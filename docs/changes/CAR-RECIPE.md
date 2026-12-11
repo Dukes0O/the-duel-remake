@@ -35,7 +35,11 @@ about 17 cm beyond the drawn bumper, so two cars touch before their bumpers meet
 Changed assertions, with reasons in the files: `tools/test-classic-vehicles.mjs` checked that the F42's rear "bridge"
 stood higher than the 959's hoop, which described the old car; it now checks that the F40's wing stands on fins with
 open air over the deck. `tools/test-armor-kit-fit.mjs` cast its rear ray at y .55, which now passes through the
-tail's open mesh band (.48 to .72); it casts at y .38, through solid body. None was loosened.
+tail's open mesh band (.48 to .72); it casts at y .38, through solid body. `tools/test-enzo-vehicle.mjs` (found on 11
+December by the Boss round's wider run, fixed in 2b1d3ad33) needs more than 80 points where the Enzo and the F42 both
+have a surface; the shorter F40 gave exactly 80, so it samples two more lines across the body, every bar unchanged.
+`tools/test-koenigsegg-vehicle.mjs` (found on 11 December by the 959 round) had the same count against the F42, 79,
+and samples the same two more lines, every bar unchanged. None was loosened.
 
 Checks, run from PowerShell on this branch with current `integration/wasteland` merged in, all passed: the four
 guards (core, test-replays, test-combat-replays, test-world-composition); test-car-whole and test-classic-vehicles;
