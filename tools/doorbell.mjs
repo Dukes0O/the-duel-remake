@@ -62,6 +62,10 @@ export function unread({dir = doorbellDir(), mark = false} = {}) {
   return fresh;
 }
 
+// A question file counts only when the branch added or changed it: its blob differs from the merge base's and from integration's. A file a branch still
+// carries unchanged from the merge base, which integration has since deleted or answered, is stale (lane/CAR-RECIPE rang four such on 11 December).
+export const questionIsNew = ({blob, base, integration}) => Boolean(blob) && blob !== base && blob !== integration;
+
 // What there is to ring about, from what `look` reports:
 //   schedule   the laptop-turn schedule              lanes      [{name, last}]   the last line of each Codex lane log ("exit N" = ended)
 //   pushes     [{branch, sha}]                       previousTips  {branch: sha}  the tips at the last look (empty on the first look: nothing is news)
@@ -134,8 +138,9 @@ export function lookNow({dir = doorbellDir(), now = Date.now(), sessions = known
       merged: tryGit('merge-base', '--is-ancestor', ref, INTEGRATION) !== null});
     if (first || !changed.includes(branch)) continue;
     for (const file of (tryGit('ls-tree', '-r', '--name-only', ref, 'docs/board/questions/') ?? '').split('\n').filter(Boolean)) {
-      const blob = tryGit('rev-parse', `${ref}:${file}`);
-      if (blob && blob !== tryGit('rev-parse', `${INTEGRATION}:${file}`) && !/answered/i.test((tryGit('show', `${ref}:${file}`) ?? '').split('\n')[0]))
+      const blob = tryGit('rev-parse', `${ref}:${file}`), base = tryGit('merge-base', ref, INTEGRATION);
+      if (questionIsNew({blob, base: base && tryGit('rev-parse', `${base}:${file}`), integration: tryGit('rev-parse', `${INTEGRATION}:${file}`)})
+        && !/answered/i.test((tryGit('show', `${ref}:${file}`) ?? '').split('\n')[0]))
         questions.push({branch, file, sha: blob});
     }
   }
@@ -154,7 +159,9 @@ async function cli(argv) {
   const [command, ...rest] = argv, flag = name => { const at = rest.indexOf(name); return at >= 0 ? rest[at + 1] : null; };
   if (command === 'ring') {
     const [kind, ...words] = rest, text = words.join(' ');
-    const line = ring([{kind, key: `${kind}:${Date.now()}:${text}`, text}])[0];
+    // A lane's exit has the key `watch` gives it, so a ring and a watch find write one line between them.
+    const ended = kind === 'lane-ended' && text.match(/lane (\S+) has ended \((exit -?\d+)\)/);
+    const line = ring([{kind, key: ended ? `lane:${ended[1]}:${ended[2]}` : `${kind}:${Date.now()}:${text}`, text}])[0];
     console.log(line ? 'rang: ' + line.text : 'nothing to ring'); return 0;
   }
   if (command === 'read') { for (const line of unread({mark: true})) console.log(`[${line.kind}] ${line.text}`); return 0; }
