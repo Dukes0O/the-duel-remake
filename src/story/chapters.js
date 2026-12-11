@@ -120,10 +120,10 @@ const DAY_4 = {
   resultCards: {unfinished: 'You left Day 4 unfinished.', showDawnPage: true},
   missionNote: {
     id: 'day-4', title: 'Day 4, Word gets round', duration: 'About 20 minutes.',
-    what: 'Hear the queue at Tin Town and decide who shares the fire.',
+    what: "Listen to the people queuing at Tin Town's gate, and decide who shares the fire.",
     text: 'People have heard about the smoke from Tin Town. Meet Auntie Solder at the gate.',
     asker: 'Auntie Solder', voice: "There's a queue of people at my gate.",
-    where: 'Tin Town’s gate.', worth: 'The rule you give Auntie Solder will carry past the gate.',
+    where: 'Tin Town’s gate.', worth: 'The rule you give Auntie Solder decides who gets fire from now on.',
     lead: 'People have queued outside Tin Town at first light.'
   },
 };
@@ -133,7 +133,7 @@ const NIGHT_5 = {
   firstScene: {name: 'Tin Town’s hearth', position: {x: 6027.25, z: 7.375}, mapMarker: true, enter: true},
   nextUp: 'Meet Cinder and Auntie Solder at the hearth for The Long Cold.',
   opening: 'hearth',
-  hearthLine: 'Go to the hearth. The Long Cold burns two.',
+  hearthLine: 'Go to the hearth. Tonight the Long Cold burns two embers.',
   buildJob: (seed, context) => context.night5FromProfile(seed, context.profile, context.ownerId),
   restartJob: (definition, context) => context.night5FromProfile(definition.seed, context.profile, context.ownerId),
   settle: (profile, chapter, {settleNight5, pay, ownerId}) => settleNight5(profile, chapter, {pay, ownerId}),

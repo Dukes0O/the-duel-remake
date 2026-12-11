@@ -78,6 +78,8 @@ before(async()=>{
   await writeFile(join(scratchDir,'harness.mjs'),harness);
   // The harness names its evidence folder with this helper (imported beside it).
   await writeFile(join(scratchDir,'evidence-date.mjs'),await readFile(join(root,'tools/evidence-date.mjs'),'utf8'));
+  // The harness takes a browser turn through this helper (imported beside it); this run inherits the turn of the job that started it.
+  await writeFile(join(scratchDir,'laptop-turn.mjs'),await readFile(join(root,'tools/laptop-turn.mjs'),'utf8'));
   await writeFile(join(scratchDir,'recorder-probe.js'),nativeRecorderEntry());
   await writeFile(join(scratchDir,'recorder-probe.html'),"<!doctype html><meta charset='utf-8'><link rel='icon' href='data:,'><script type='module' src='./recorder-probe.js'></script>");
   const plugin=new URL('./build-version-plugin.mjs',import.meta.url).href;
