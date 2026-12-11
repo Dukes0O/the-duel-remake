@@ -1,9 +1,11 @@
-// WATCHER-WAKE-BOOKINGS: what the Watcher (the scheduled task `duel-alarm-clock`, its script line-watch.mjs, outside this repository)
-// asks of the schedule. Plain functions that return what to tell and to whom; line-watch.mjs sends the words and remembers each key, so every message goes once. The Watcher builds and merges nothing.
+// WATCHER-WAKE-BOOKINGS and WATCHER-READY-NOT-MERGED: the two things the Watcher (the scheduled task `duel-alarm-clock`, its script
+// line-watch.mjs, outside this repository) asks of the schedule and of the branches. They are plain functions that return what to tell
+// and to whom; line-watch.mjs sends the words and remembers each key, so every message goes once. The Watcher builds and merges nothing.
 import {SEAT_LINES, BOOKING_GRACE_MIN} from './laptop-turn.mjs';
 
 const MIN = 60000;
 export const WAKE_MINUTES = 35;
+export const READY_HOURS = 3;
 const clock = at => { const d = new Date(at); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
 // The session that holds a booking: the id the Director gave (--session), else the one the Watcher's lines.json names for the seat's line.
@@ -33,4 +35,20 @@ export function lapsedBookings(state, {sessions, director}) {
   return (state.requests ?? []).filter(row => row.status === 'lapsed').map(row => ({
     to: director, key: `lapsed:${row.n}:${row.at}`,
     text: `Alarm clock: booking ${row.n} (${row.who}, ${row.job}) at ${clock(row.at)} lapsed unused. Its session: ${bookingSession(row, sessions) ?? 'not known'}.`}));
+}
+
+// A branch whose change note says "Status: ready to merge" and whose tip is not on integration after 3 hours goes once per tip to the Director.
+// `branches`: [{branch, card, sha, status, tipAt, merged}]; a card a laptop-turn booking names is reported as booked, not as waiting.
+export function readyNotMerged(branches, state, {now, director, hours = READY_HOURS}) {
+  const booked = id => (state.requests ?? []).find(row => ['open', 'approved'].includes(row.status) && row.job?.includes(id));
+  const found = [];
+  for (const row of branches) {
+    if (row.merged || !/^ready/i.test(row.status ?? '') || now - row.tipAt < hours * 3600000) continue;
+    const waited = Math.floor((now - row.tipAt) / 60000), hoursText = `${Math.floor(waited / 60)} h ${waited % 60} min`;
+    const booking = booked(row.card);
+    found.push({to: director, key: `ready-unmerged:${row.branch}:${row.sha}`, text: booking
+      ? `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) has waited ${hoursText} since it was handed back; it is booked (booking ${booking.n}, ${booking.who}).`
+      : `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) says Status: ready to merge and is not on integration after ${hoursText}. Nobody has booked it.`});
+  }
+  return found;
 }
