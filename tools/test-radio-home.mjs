@@ -467,8 +467,8 @@ if (!process.argv.includes('--no-measure')) {
   }));
   settings.forEach((setting, index) => { console.log(setting.mode + (setting.args.length ? ' (' + setting.args.join(', ') + ')' : '') + ': ' + results[index].line); ok(results[index].wins >= setting.low && results[index].wins <= setting.high, setting.say); });
   ok(results[0].wins > results[1].wins, 'the steady player does better with every keeper at post than on a bare ground at Easy and War party');
-  sizes.forEach(({difficulty, word}, n) => ok(results[4 + n * 2 + 1].wins >= results[4 + n * 2].wins,
-    `${word} ${difficulty}: the steady player does no worse with every keeper at post than on a bare ground (${results[4 + n * 2 + 1].wins} of 20 with, ${results[4 + n * 2].wins} without)`));
+  sizes.forEach(({difficulty, word}, n) => ok(results[4 + n * 2].wins >= results[4 + n * 2 + 1].wins,
+    `${word} ${difficulty}: the steady player does no worse with every keeper at post than on a bare ground (${results[4 + n * 2].wins} of 20 with, ${results[4 + n * 2 + 1].wins} without)`));
   const bare = measureHome('War party', 'easy', 20, {home: probe, keepers: true, alone: true}).wins;
   same(bare, 0, 'a bare ground left to itself wins none of twenty');
   same(measureHome('War party', 'easy', 12, {home: keeperHome(), keepers: true, alone: true}).wins,

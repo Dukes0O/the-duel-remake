@@ -86,21 +86,21 @@ The four guards (`--filter core`, `test-replays`, `test-combat-replays`, `test-w
 `test-home-sneaks-2`, `test-open-state`, `test-feature-flags`, `test-p4-audio`, `test-sound-bank`) and `npm run build` are
 listed below with their results.
 
-On this branch with `integration/wasteland` merged in:
+With the first merge of `integration/wasteland` (10 December), the figures below; the lane tier after the second is the last bullet.
 
 - `--filter core` 804 passed; `test-replays` 306 checks; `test-combat-replays` 12; `test-world-composition` 65.
 - `test-radio-holdout-home` 158 checks (its own measurement still 55 to 70, 33 to 47 and 13 to 27 on the probe, which has no
   defence points); `test-radio-holdout` 226; `test-home-ground` 7472; `test-home-sneaks-2`, `test-open-state`,
   `test-feature-flags`, `test-p4-audio` and `test-sound-bank` pass; `npm run build` passes.
-- `tools/test-radio-home.mjs`: 250 checks without the measurement pass. With it, the Easy at War party figures for the
-  steady player (67 with every keeper, 64 bare) pass, and the keepers-alone check fails at 23 of 100 against the card's
-  33. That is the one failing check (row 7). The eight other sizes pass on their first 20 seeds (keepers against bare:
-  Easy Raiding 20 and 20, Easy Hunting 15 and 13, Medium Raiding 16 and 11, Medium Hunting 13 and 7, Medium War party 10
-  and 8, Hard Raiding 9 and 4, Hard Hunting 8 and 5, Hard War party 7 and 7).
-- Lane tier (`--tier lane --changed`): 88 picked, 85 passed. The three failures are `test-radio-home` (the one check
-  above), `test-walk-solids` (cart rows, not this card) and `test-full-check` (needs `pwsh`, not here). The test took
-  49 minutes under four jobs at once, most of it the two keepers-alone measurements, which run to the raid's 1500 s
-  limit when the keepers lose.
+- `tools/test-radio-home.mjs`: 281 checks pass, with the measurement. Easy at War party, 100 seeds: 67 with every keeper
+  (band 55 to 75), 64 bare (55 to 70), 23 for the keepers alone with the fence braced (at least 20) and 22 with the fence
+  as the probe has it. The eight other sizes pass on their first 20 seeds, keepers against bare: Easy Raiding 20 and 20,
+  Easy Hunting 15 and 13, Medium Raiding 16 and 11, Medium Hunting 13 and 7, Medium War party 10 and 8, Hard Raiding 9 and
+  4, Hard Hunting 8 and 5, Hard War party 7 and 7.
+- Merged with `integration/wasteland` of 11 December (f20407e19). The lane tier (`--tier lane --changed`, which includes the
+  four guards): 85 picked, 84 passed; the one failure is `test-full-check`, which needs `pwsh`, not here. The tier leaves
+  `test-radio-home`, `test-radio-holdout-home` (158 checks) and `test-test-runner` to the night, so the first two were run
+  directly. `npm run build` passes.
 
 No save, money or pay changes: the table is read at a raid's start and its result is outing state, so this card needs no
 independent review.
