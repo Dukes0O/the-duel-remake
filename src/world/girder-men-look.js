@@ -336,6 +336,28 @@ function createSackTrail() {
   }, dispose() { shape.dispose(); for (const cloud of clouds) cloud.material.dispose(); }};
 }
 
+// The girder sack's body, drawn in code: a lathe with 40 segments round and 24 up (no facet shows at the driver's camera), fullest low down and
+// flat on the bottom so that it sags, a neck gathered in above, a flared mouth and a rope tie. The sack is 0.34 m across and 0.44 m tall before
+// `sackScale`. Smooth normals and matte cloth: its light falls off softly.
+function clothSackParts() {
+  const profile = [], low = -.22, top = .17, rows = 24;
+  for (let i = 0; i <= rows; i++) {
+    const v = i / rows, y = lerp(low, top, v);
+    // Radius: a flat base 0.12 m across at the bottom, the belly 0.17 m at about a third of the way up, then in to the neck.
+    const belly = Math.sin(Math.min(1, v / .38) * Math.PI / 2) ** .6, taper = v < .38 ? 1 : 1 - ((v - .38) / .62) ** 1.7;
+    profile.push(new THREE.Vector2(Math.max(.032, lerp(.12, .17, belly) * taper + (v > .9 ? .0 : 0)), y));
+  }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), new THREE.MeshStandardMaterial({color: M.sackCloth, roughness: 1, metalness: 0}));
+  body.scale.z = .82;
+  const mouth = new THREE.Mesh(new THREE.CylinderGeometry(.075, .035, .11, 28, 1, true), new THREE.MeshStandardMaterial({color: M.sackCloth, roughness: 1, metalness: 0, side: THREE.DoubleSide}));
+  mouth.position.y = top + .055; mouth.scale.z = .8; mouth.rotation.z = .08;
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(.042, .013, 10, 28), new THREE.MeshStandardMaterial({color: 0x5a4630, roughness: 1, metalness: 0}));
+  tie.position.y = top + .01; tie.rotation.x = Math.PI / 2;
+  const parts = [body, mouth, tie];
+  for (const part of parts) part.castShadow = true;
+  return parts;
+}
+
 export function createGirderMen(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Men on the girders'; group.visible = false;
@@ -348,8 +370,10 @@ export function createGirderMen(loadAsset) {
   const lampAsh = puffAsh.getHex();
   effects.group.name = 'Girder sack and its puff'; sack.name = 'Girder ash sack'; puff.name = 'Girder ash sack puff';
   sack.scale.setScalar(M.sackScale);
-  // This sack's cloth is its own (one lamp-effects set is made for the girders), so darkening it leaves the lamp fight's.
-  sack.traverse(node => { if (node.isMesh) { node.castShadow = true; node.material.color.setHex(M.sackCloth); } });
+  // LOOK-GIRDER-MEN-SACK round 5: the lamp fight's low-facet knot is taken off this sack (its effects set is the girders' own, so the lamp fight keeps
+  // its own) and a cloth sack is drawn in its place: a rounded body that sags, a gathered neck with a flared mouth and a rope tie.
+  for (const child of [...sack.children]) { sack.remove(child); child.traverse(node => { node.geometry?.dispose(); node.material?.dispose?.(); }); }
+  for (const part of clothSackParts()) sack.add(part);
   group.add(effects.group);
   const shadow = createSackShadow(), trail = createSackTrail();
   group.add(shadow.mesh, trail.group);

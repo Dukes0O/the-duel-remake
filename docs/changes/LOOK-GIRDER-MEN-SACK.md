@@ -50,3 +50,11 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
   and its darkness 0.75 (was 0.3 m and 0.62). Drawn shadow only.
 - `look-girder-men` passes with it. I looked at all three crops before sending: the whole sack shows below the mirror panel at 25, 50 and 75%, tan against the pale sky, with its trail.
 - `tools/test-day-3-looks.mjs` still pins the old arc; its limits are re-pinned after Argus passes a round (Director's approval, rule 18, old margins).
+
+## Round 5 (Kyle: the sack reads as a low-quality hexagon of flat triangles)
+
+- The lamp fight's low-facet knot is taken off the girder sack's own effects set (the lamp fight keeps its own) and a cloth sack is drawn in code in its place:
+  a lathe body of 40 segments round and 24 up (fullest a third of the way up, flat and sagging at the bottom, squashed to 0.82 deep), a gathered neck, a flared open mouth and a rope tie (`clothSackParts` in `src/world/girder-men-look.js`),
+  matte cloth in the same burlap tan, smooth shading. Arc, size (2.6 times), colour and trail unchanged.
+- Looked at zoomed in at the 25, 50 and 75% frames before sending (sheet `docs/board/looks/day-3-sack-mirror/round-5.jpg`, close-up `round-5-close.jpg`): a smooth rounded sack with a tied neck, no facet visible; below the mirror at all three.
+- `look-girder-men` passes once on it so far. Status: NOT ready to merge: waits for Kyle's judgement of this shape, and the lob limits in `tools/test-day-3-looks.mjs` wait for Kyle's word.
