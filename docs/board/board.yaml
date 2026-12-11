@@ -706,18 +706,6 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
-  - id: ARCADE-JUNK-GIANT-FACE-WALL
-    title: "Junk Giant faces the wall when he climbs: right fist in on the left edge, left fist on the right edge (Kyle)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: [ARCADE-JUNK-GIANT-CLIMB]
-    locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-FACE-WALL.md"
-
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
     title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
     owner: "claude-cloud"
@@ -726,22 +714,9 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [ARCADE-JUNK-GIANT-FACE-WALL]
-    locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
-
-  - id: ARCADE-JUNK-GIANT-CLIMB
-    title: "Junk Giant climbs only a building's edges and crosses at the roof, punches with the arm on the building's side, and the start screen teaches the keys"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-CLIMB"
     needs: []
     locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
+    details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
 
   - id: NIGHT-5-ROAD-STUCK
     title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
