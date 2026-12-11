@@ -562,6 +562,56 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   check(g.progress.stars >= 60 && g.progress.stars <= 400, `a clear of the first stage earns a good few stars (${g.progress.stars})`);
 }
 
+// RAIDER-RUN-PICKUPS-MISSED: drive the visible footprint through, across and beside the ground ring.
+{
+  const setup = index => {
+    const go = poweredGo(123);
+    R.enableTwoPlayer(go); startStage(go, 1, 0); go.phase = 'play'; go.script = [];
+    go.cars[1 - index].x = CAR.left;
+    const car = go.cars[index]; car.x = 240; car.y = 240;
+    return {go, car};
+  };
+  for (const index of [0, 1]) for (const axis of [.001, 1]) for (const sign of [-1, 1]) {
+    for (const path of ['through', 'across', 'beside']) {
+      const {go, car} = setup(index);
+      const horizontal = path !== 'through', offset = path === 'beside' ? 29.1 : 28.9;
+      // 14 points of car plus 15 of ring: visible edge contact beyond the old centre-only radius.
+      const travel = CAR.speed * axis * STEP_SECONDS * 80;
+      const pickup = {id: go.nextId++, kind: 'fan', x: 240, y: 240};
+      car.x = pickup.x + (horizontal ? -sign * travel / 2 : offset);
+      car.y = pickup.y + (horizontal ? -offset : -sign * travel / 2);
+      go.pickups.push(pickup);
+      const events = [];
+      for (let frame = 0; frame < 80; frame++) {
+        const input = horizontal ? {dx: sign * axis, dy: R.POWER.drift / CAR.speed} : {dy: sign * axis};
+        // Across/beside follow the drifting crate; through tests the relative vertical speed too.
+        const inputs = [{}, {}]; inputs[index] = input;
+        events.push(...stepGo(go, inputs));
+      }
+      const label = `player ${index + 1}, axis ${sign * axis}, ${path}`;
+      const takes = ofType(events, 'powerUp');
+      equal(takes.length, path === 'beside' ? 0 : 1, `${label}: every touch, no near miss`);
+      equal(car.power.fan, takes.length, `${label}: one level for the touching driver`);
+      equal(go.cars[1 - index].power.fan, 0, `${label}: the other driver gains nothing`);
+      equal(go.pickups.length, path === 'beside' ? 1 : 0, `${label}: crate removed only on contact`);
+      if (takes.length) {
+        equal(takes[0].player, index, `${label}: feedback names the collector`);
+        equal(cueFor(takes[0]), 'arcade.power-up', `${label}: audible collection`);
+      }
+    }
+  }
+  for (const index of [0, 1]) {
+    const {go, car} = setup(index), corner = 14 + R.POWER.radius / Math.sqrt(2);
+    const pickup = {id: go.nextId++, kind: 'power', x: 240, y: 240}; go.pickups.push(pickup);
+    car.x = pickup.x - corner - .75; car.y = pickup.y - corner + .75;
+    const inputs = [{}, {}]; inputs[index] = {dx: 1, dy: -1 + R.POWER.drift / CAR.speed};
+    const events = stepGo(go, inputs);
+    equal(ofType(events, 'powerUp').length, 1, `player ${index + 1}: corner tangent between step endpoints collects`);
+    check(car.powerFlash > 0 && go.popup.text === `PLAYER ${index + 1}: POWER LEVEL 1`, 'touch shows the existing flash and level popup');
+    equal(go.pickups.length, 0, 'swept contact removes the crate once');
+  }
+}
+
 // 19. In-go weapons: actual kills and steering pickups, never saved or shared between cars.
 {
   const poweredStage = (seed = 1, number = 1, progress = null) => {

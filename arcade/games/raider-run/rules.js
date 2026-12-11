@@ -58,6 +58,9 @@ export const POWER_KINDS = Object.freeze(['speed', 'fan', 'power', 'rocket']);
 export const POWER_NAMES = Object.freeze({speed: 'SPEED', fan: 'FAN', power: 'POWER', rocket: 'ROCKET'});
 export const POWER_COLOURS = Object.freeze({speed: '#3ad0ff', fan: '#7aff98', power: '#ff9a38', rocket: '#d49aff'});
 export const POWER = Object.freeze({levels: 3, drift: 18, radius: 15});
+// The rendered Rattler is scaled 1.7 at .3 metres per point. Include its roof/side gun fittings;
+// CAR.hit remains the deliberately forgiving damage box. The floating crate label is only a sign.
+const PICKUP_CAR = Object.freeze({halfWidth: 14, halfHeight: 14});
 export const powerDropEvery = stage => stage < 3 ? 4 : 3;
 const newPower = () => Object.fromEntries(POWER_KINDS.map(kind => [kind, 0]));
 export const SYSTEMS = Object.freeze({
@@ -600,6 +603,32 @@ function hurtCar(go, car, dmg, events) {
 
 const rectHit = (ax, ay, aw, ah, bx, by, bw, bh) => Math.abs(ax - bx) <= aw + bw && Math.abs(ay - by) <= ah + bh;
 
+// Sweep the ring relative to the car's ground box. Distance from a segment to a rectangle is zero
+// on intersection, otherwise its minimum is at a segment endpoint or a rectangle corner.
+function touchesPickup(before, car, pickup, previousY) {
+  const ax = pickup.x - before.x, ay = previousY - before.y;
+  const bx = pickup.x - car.x, by = pickup.y - car.y;
+  const dx = bx - ax, dy = by - ay;
+  const w = PICKUP_CAR.halfWidth, h = PICKUP_CAR.halfHeight;
+  let enter = 0, leave = 1;
+  for (const [start, delta, half] of [[ax, dx, w], [ay, dy, h]]) {
+    if (delta === 0) { if (Math.abs(start) > half) { enter = Infinity; break; } }
+    else {
+      const t0 = (-half - start) / delta, t1 = (half - start) / delta;
+      enter = Math.max(enter, Math.min(t0, t1)); leave = Math.min(leave, Math.max(t0, t1));
+    }
+  }
+  if (enter <= leave) return true;
+  const toBox = (x, y) => Math.max(0, Math.abs(x) - w) ** 2 + Math.max(0, Math.abs(y) - h) ** 2;
+  let distance2 = Math.min(toBox(ax, ay), toBox(bx, by));
+  const length2 = dx * dx + dy * dy;
+  for (const x of [-w, w]) for (const y of [-h, h]) {
+    const t = length2 ? clamp(((x - ax) * dx + (y - ay) * dy) / length2, 0, 1) : 0;
+    distance2 = Math.min(distance2, (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2);
+  }
+  return distance2 <= POWER.radius ** 2 + 1e-9;
+}
+
 function stepPlay(go, inputs, dt, events) {
   go.stageTime += dt;
   go.scroll += SCROLL * dt;
@@ -609,7 +638,11 @@ function stepPlay(go, inputs, dt, events) {
   // What comes in.
   while (go.next < go.script.length && go.script[go.next].t <= go.stageTime) spawn(go, go.script[go.next++], events);
   if (!go.boss && go.stageTime >= spec.seconds + 4) spawnBoss(go, events);
-  for (const car of go.cars) if (car.alive) stepCar(go, car, inputs[car.index], dt, events);
+  const carPaths = new Map();
+  for (const car of go.cars) if (car.alive) {
+    carPaths.set(car, {x: car.x, y: car.y});
+    stepCar(go, car, inputs[car.index], dt, events);
+  }
   // The cars' bullets.
   for (const bullet of go.bullets.slice()) {
     if (bullet.kind === 'rocket') {
@@ -723,10 +756,12 @@ function stepPlay(go, inputs, dt, events) {
   }
   // Weapon crates must be driven over. Unlike stars, the magnet never pulls them.
   for (const pickup of go.pickups.slice()) {
+    const previousY = pickup.y;
     pickup.y += POWER.drift * dt;
-    const car = carsAlive(go).filter(item => Math.hypot(item.vx, item.vy) > 0)
+    const car = carsAlive(go).filter(item => Math.hypot(item.vx, item.vy) > 0 &&
+      touchesPickup(carPaths.get(item), item, pickup, previousY))
       .reduce((best, item) => !best || Math.hypot(item.x - pickup.x, item.y - pickup.y) < Math.hypot(best.x - pickup.x, best.y - pickup.y) ? item : best, null);
-    if (car && Math.hypot(car.x - pickup.x, car.y - pickup.y) <= POWER.radius) {
+    if (car) {
       go.pickups.splice(go.pickups.indexOf(pickup), 1);
       const first = POWER_KINDS.indexOf(pickup.kind);
       const kind = Array.from({length: POWER_KINDS.length}, (_, i) => POWER_KINDS[(first + i) % POWER_KINDS.length])

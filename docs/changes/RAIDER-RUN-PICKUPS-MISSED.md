@@ -1,0 +1,11 @@
+Status: checks in progress
+- Built: car-footprint contact against each crate's ground ring, swept between step endpoints, for both moving drivers. Keeps nearest touching driver and exact-tie order.
+- Cause recorded first in af15d3522: centre-only radius ignored the drawn car; end-only sampling missed grazing contact.
+- Difference: retains idle/no-movement exclusion because existing assertions explicitly require it; decision and options are in the card's questions file. Boundary-stopped cars remain idle.
+- Regression proof: new suite assertions fail against af15d3522 rules (player 1 slow edge contact: 0 collections, expected 1); fixed rules pass Raider Run's 610 checks.
+- Assertions: 134 added; none changed or removed. Both drivers, both directions, slow/full steering, through/across/beside paths, corner tangency between endpoints, exactly one level, ownership, removal and feedback.
+- Checks pending: arcade contract/cabinet, four guards, board/hygiene and build; waiting for laptop turn. The Raider Run pass covers this implementation.
+- Claude checks owed: headed arcade-games; look at a crate taken by each driver, including edge and corner touches, flash/level popup/ring and sound; Raider Run look sheet via tools/raider-run-look.mjs.
+- New player text or speech: none. Reuses arcade.power-up / arcade.power-full and existing collection visuals and popup.
+- Save/money/pay scope: none. Only rules.js touchesPickup and stepPlay's in-go weapon-crate collection changed; no progress/keep, cabinet, career-save, price or reward changes.
+- Removed: centre-distance-only weapon-crate collection. No fingerprints re-recorded. No merge or push; independent code review belongs to the integrator.
