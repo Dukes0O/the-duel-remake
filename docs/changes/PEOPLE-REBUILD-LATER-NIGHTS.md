@@ -3,9 +3,9 @@
 Status: ready. Every part of the card is built: Clinker's boy, Bo, Miss Quill, Old Smoke, the line of families on Day 4
 and on Night 5, and Clinker sitting on Night 5's bridge (part 6, handed back 10 December 2026).
 
-Where I am (10 December 2026, late): the look judge has passed Clinker's boy, Bo, Miss Quill, Old Smoke and the
-families' bedding. The line on Night 5's fence (part 5b) merges, with a round 2 for its two pans, which is built and
-waits for the look judge. Clinker sitting (part 6) also waits for the look judge. `PEOPLE-ASLEEP-POSE` is closed.
+Where I am (11 December 2026): the look judge has passed Clinker's boy, Bo, Miss Quill, Old Smoke, the families'
+bedding and the line on Night 5's fence with its two pans (round 2). Clinker sitting (part 6) merges, with a round 2
+for the sacks' weave at night, which is built and waits for the look judge. `PEOPLE-ASLEEP-POSE` is closed.
 The queue's shuffle on Day 4 was dropped by the Director (see "The queue's shuffle").
 
 ## Clinker's boy
@@ -306,6 +306,29 @@ Checks (round 2 of the pans, on this lane with integration merged at 7d513da9e):
 run (the same set as Clinker sitting, below, including the four guards, `test-walker-looks`, `test-story-people`, every
 `test-night-5*` suite and `test-day-4`); `npm run build` passed; scenes `story-night-5`, `story-day-4` and
 `people-ground` passed; the watch stand passed. Changed numbers in older checks: none, and no check file changed.
+
+## Clinker sitting, round 2: the sacks' weave at night
+
+The look judge passed Clinker sitting to merge and asked for one small round 2: lit by the pot at night, the sacks'
+weave read as long hairs, so the cloth read as fur. The old picture drew its grain as soft smudges about 1.6 cm across,
+in colour and in the height the light reads, and the pot's low light drew each one out as a streak.
+
+- `src/world/sack-blanket.js`: the weave is a plain jute weave of crossing threads (`weaveAt`), 8 mm apart
+  (`SACK_BLANKET.pitch` .008), with dark gaps between threads, each thread a little paler or darker than the next and
+  about one in twenty a thick slub. The smudged grain is gone from the colour and the height. The picture is drawn at
+  768 dots (`size`, was 384); the sacks, seams and stains are still drawn at 384 (`base`) and the weave is laid over
+  them. The light reads the height less strongly: `relief` 1.1 (the material's bump was 2.4). Fourteen loose threads
+  lie out from the hem on the deck (`frays`: 14, 4 to 10 cm long, 6 mm wide at the cloth).
+- Making the picture takes about 0.45 s once when the scene opens, where it took about 0.3 s.
+- By day the weave changed too: it shows as crossing threads where it showed as soft grain. Colours, seams, stripes,
+  stains and holes are unchanged.
+- Look: `docs/board/looks/people-later-nights-clinker/round-2.jpg`, with its review note.
+
+Checks (the weave, on this lane with integration merged at 7d3d37f94): 46 suites passed, 0 failed (the same set as
+Clinker sitting, below; `test-review-evidence` failed once because the review note was not yet staged, and passed on
+the rerun with the ten suites the first run left out); `npm run build` passed; scenes `story-night-5`, `story-day-4`
+and `people-ground` passed. Changed numbers in older checks: none, and no check file changed. `test-story-people`
+still finds the blanket within its triangle limit with the loose threads added.
 
 ## The queue's shuffle
 
