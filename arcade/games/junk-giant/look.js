@@ -8,9 +8,11 @@
 // Lengths are the game's points (a quarter of a metre): x along the street, y up, z towards the camera.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {beam, createChunks, createPool, fireBall, paint, paneGlow, puff, scorch, seeded, softDot} from './look-fx.js';
+import {beam, createChunks, createPool, fireBall, paint, paneGlow, puff, scorch, seeded, softDot, tongue} from './look-fx.js';
 
 const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26;
+// A fire in a smashed window: its tongues of flame, their colour as each is born and as it dies.
+const FLAME = Object.freeze({tongues: 3, born: new THREE.Color(0xffe69a), dying: new THREE.Color(0xff5410)});
 // A window's glass within its square of the building's face (towers.js): its middle, and the lit pane's size.
 const PANE = Object.freeze({x: 5, y: 5.4, wide: 6.6, high: 7});
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -161,6 +163,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     lamp: createPool(scene, beam(doc), {most: 40, additive: true, order: 4}),
     smoke: createPool(scene, puff(doc), {most: 500, order: 6}),
     fire: createPool(scene, fireBall(doc), {most: 300, additive: true, order: 7}),
+    flame: createPool(scene, tongue(doc), {most: 320, additive: true, order: 7}),
     light: createPool(scene, dot, {most: 400, additive: true, order: 8}),
     half: createPool(scene, halfDot, {most: 4, additive: true, order: 8}),
     rooms: createPool(scene, paneGlow(doc), {most: 64, additive: true, order: 8}),
@@ -282,7 +285,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
 
   // The place's sky, light and air: a warmer, stronger sun and a cooler sky light, so lit sides and shaded sides part.
   let place = null, last = 0, owed = 0;
-  const stackTop = new THREE.Vector3();
+  const stackTop = new THREE.Vector3(), flameColour = new THREE.Color();
   function apply() {
     const look = SKIES[place];
     if (!look) return;
@@ -356,7 +359,15 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
         const row = Math.floor(i / tower.cols), col = i % tower.cols, x = tower.left + (col + .5) * square, y = (row + .5) * square;
         const flick = .75 + .25 * Math.sin(clock * 19 + i * 1.7) + .15 * Math.sin(clock * 31 + i);
         pools.soot.now(x, y + 11, .6, 9, 24, 0, 0xffffff, .5, false, camera);
-        pools.fire.now(x, y + 1 + flick, 1.6, 6.5 * flick, 8.5 * flick, Math.sin(clock * 7 + i) * .2, 0xffb040, .95, false, camera);
+        // The fire's bed in the window, and over it tongues of flame, each born at the sill, climbing as it thins and
+        // leans, and gone above the window's top as the next is born.
+        pools.fire.now(x, y - 1.2, 1.6, 7 * flick, 5.4 * flick, Math.sin(clock * 7 + i) * .2, 0xffb040, .9, false, camera);
+        for (let k = 0; k < FLAME.tongues; k++) {
+          const t = (clock * (1.5 + hash(i, k + 3) * .9) + hash(k, i * 7 + 1)) % 1, lean = Math.sin(clock * (4.6 + k * 1.9) + i * 2.1 + k * 2) * (.3 + 1.3 * t);
+          const high = (7 + 4.5 * hash(i + k, 5)) * (.5 + .7 * t), wide = 5.2 * (1 - .5 * t);
+          flameColour.copy(FLAME.born).lerp(FLAME.dying, t);
+          pools.flame.now(x + (k - 1) * 1.6 + lean, y - 3.4 + t * 3.2 + high * .4, 1.7 + k * .02, wide, high, -lean * .14, flameColour, .95 * Math.min(1, t / .12) * Math.pow(1 - t, .8), false, camera);
+        }
         pools.light.now(x, y, 2.4, 19, 19, 0, 0xff6a14, .34 * flick, false, camera);
         for (let k = 0; k < ticks; k++) if (Math.random() < .09) pools.smoke.spawn({x: x + (Math.random() - .5) * 3, y: y + 4, z: 2.5, vx: 2 + Math.random() * 3, vy: 9 + Math.random() * 6, life: 1.6 + Math.random(), size: [4, 12 + Math.random() * 6],
           colour: [0x141012, 0x4a4448], alpha: .5, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .15});

@@ -45,6 +45,17 @@ export const paneGlow = doc => paint(doc, 128, 128, (ctx, w) => {
   }
 });
 
+// A tongue of flame: wide and hot at its foot, bending to a thin tip at the top of the picture.
+export const tongue = doc => paint(doc, 128, 256, (ctx, w, h) => {
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 44; i++) {
+    const t = i / 43, y = h * (.88 - .8 * t), x = w / 2 + Math.sin(t * 3.4) * w * .1 * t, r = w * (.3 * Math.pow(1 - t, .8) + .035);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${.4 * (1 - t * .6)})`); g.addColorStop(.5, `rgba(255,255,255,${.16 * (1 - t * .6)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+});
+
 // A puff: a lumpy cloud built of many soft discs, lit from the upper left, for smoke and dust (tinted dark or pale).
 export const puff = (doc, seed = 7) => paint(doc, 256, 256, (ctx, w) => {
   const rand = seeded(seed);
