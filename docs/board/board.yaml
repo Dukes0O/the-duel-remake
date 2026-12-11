@@ -1217,6 +1217,18 @@ tasks:
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
 
+  - id: DAY-4-PILE-AND-PROMPTS
+    title: "Day 4: the truck noses into the bomber at the pile, and empty combat prompts show during the crane"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [DAY-4-SCREENS]
+    locks: []
+    details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
