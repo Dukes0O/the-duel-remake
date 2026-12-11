@@ -1,6 +1,10 @@
 # WEST-STREET-STANDING: West Street's market
 
-Status: not ready to merge (checks still running)
+Status: not ready to merge (the last checks on the merged tree are running)
+
+It merges after `cloud/SCABLANDS-LAND-REST` (2e5b291fd), which it is built on, and with Codex's fix for the shove fault
+(`codex/SHOVE-STALE-SWEEP`, 23b0064b5), which merges with that card. On this branch alone `test-scenery-fence-bounce`
+fails 2 of 72 rams, the same two as on `cloud/SCABLANDS-LAND-REST`; with 23b0064b5 merged in, all 72 pass.
 
 Built by the Scablands line (cloud), 11 December 2026, on `cloud/WEST-STREET-STANDING` from `cloud/SCABLANDS-LAND-REST` at
 2e5b291fd (it needs that card's West End and yards). The design is on the card ("The design"), settled before code and
@@ -33,6 +37,20 @@ from the yards' paths, 1.4 m from every other solid; level ground; a car along W
 driven at any of it is stopped by it; it is drawn where it is solid; nothing on the lines hangs below 2.1 m; the
 walking outlines hold it. The look scenario adds a view across the market from the street.
 
-**Checks** (to be filled in when the run ends).
+**Checks**, on this branch with integration 05333121f merged in. The four guards (`core`, `test-replays`,
+`test-combat-replays`, `test-world-composition`: world composition unchanged, 65 checks), `test-west-street` (new, five
+tests), `test-tin-town-size`, `test-scablands-size` and `npm run build` pass on the merged tree. Before that merge (the
+merge brought only board notes and laptop tools), on 36fb6ce44: every Scablands suite, `test-walk-solids`,
+`test-job-solids`, `test-brand-rules`, `test-brand-lamps`, `test-night-1`, `test-night-1-easy`, the four Night 2 suites,
+`test-night-walking`, `test-town-raid`, `test-town-raid-walking`, `test-open-runaway`, `test-day-3` and its looks, mesa and
+screens, `test-day-4`, `test-old-smoke`, `test-run-gas`, `test-run-gas-medium`, `test-gas-load-rules`,
+`test-open-market-day`, `test-open-routines`, `test-open-doors`, `test-open-dace-goes-looking`, `test-story-people`,
+`test-home-ground`, `test-town-vehicles`, `test-field-battle`, `test-ash-scout-bike`, `test-onfoot-figures`,
+`test-thread-crossings`, `test-browser-scenarios`, `test-review-evidence` and the repository hygiene suites pass.
+`test-scablands-size` failed once there (a stall's box was a hair off when Tin Town moves: 76.99999999999999 for 77);
+the box is now placed from the centre in one step and the suite passes. `test-scenery-fence-bounce` is as above. With
+`codex/SHOVE-STALE-SWEEP` merged into a scratch copy of this branch (not pushed), `test-scenery-fence-bounce` passes all
+72 and `test-west-street` passes. The look scenario passes (17 pictures, no warnings); look sheet
+`docs/board/looks/west-street-standing/round-1.jpg`. The frame check needs the laptop and is left for later.
 
 **Removed:** nothing.
