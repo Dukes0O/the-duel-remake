@@ -960,6 +960,18 @@ tasks:
     locks: [tools-saves]
     details: "docs/board/cards/LAPTOP-TURNS-PATH.md"
 
+  - id: VEHICLE-LOAD-NO-HANG
+    title: "A vehicle model that fails to load freezes the game behind PREPARING THE ROAD: retry, then a stand-in"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
