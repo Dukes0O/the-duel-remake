@@ -148,6 +148,9 @@ const pavementPicture = doc => paint(doc, 1024, 256, (ctx, w, h) => {
 // `hills` are the far hills' two materials and `dirt` the bare ground's, which take each place's colours.
 export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, renderer, hills, dirt}) {
   const dot = softDot(doc);
+  // The right half of the soft dot, for a glow that stops at a building's corner.
+  const halfDot = dot.clone();
+  halfDot.repeat.set(.5, 1); halfDot.offset.set(.5, 0); halfDot.needsUpdate = true;
   const pools = {
     shade: createPool(scene, dot, {most: 40, order: 2}),
     soot: createPool(scene, scorch(doc), {most: 120, order: 3}),
@@ -155,6 +158,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     smoke: createPool(scene, puff(doc), {most: 500, order: 6}),
     fire: createPool(scene, fireBall(doc), {most: 300, additive: true, order: 7}),
     light: createPool(scene, dot, {most: 400, additive: true, order: 8}),
+    half: createPool(scene, halfDot, {most: 4, additive: true, order: 8}),
   };
   const poolList = Object.values(pools);
   const chunks = createChunks(scene, {most: 120});
@@ -360,10 +364,18 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
       if (monster.state !== 'walk') continue;
       const up = monster.h + monster.jump, near = Math.max(0, 1 - up / 70);
       // The glow only where a building stands behind his chest: on a roof he stands against the sky, which needs none.
-      const chest = up + monsterHigh * .52;
+      // On a building's edge he hangs out past its corner, and the Giant's far leg stands round the corner, behind the
+      // building's face. So the glow there is in two parts that meet at the corner: half of it in front of the face,
+      // and the whole of it further back, where the building hides all but the part in the gap, behind his leg.
+      const chest = up + monsterHigh * .52, held = monster.on !== null && !monster.roof && monster.edge ? go.towers[monster.on] : null;
       if (go.towers.some(tower => (tower.state === 'standing' || tower.state === 'shaking') && chest < tower.rows * square
-        && monster.x > tower.left - 22 && monster.x < tower.left + tower.cols * square + 22))
-        pools.light.now(monster.x, chest, 4.5, 150, 150, 0, halo[0], halo[1], false, camera);
+        && monster.x > tower.left - 22 && monster.x < tower.left + tower.cols * square + 22)) {
+        if (held) {
+          const corner = monster.edge < 0 ? held.left : held.left + held.cols * square, inward = -monster.edge;
+          pools.half.now(corner + inward * 37.5, chest, 4.5, 75, 150, inward > 0 ? 0 : Math.PI, halo[0], halo[1], false, camera);
+          pools.light.now(corner, chest, -16, 150, 150, 0, halo[0], halo[1], false, camera);
+        } else pools.light.now(monster.x, chest, 4.5, 150, 150, 0, halo[0], halo[1], false, camera);
+      }
       if (near > 0) pools.shade.now(monster.x, 1.15, MONSTER_Z + 3, 44 * (1.2 - near * .2), 17, 0, 0x000000, .5 * near, true, camera);
       const moved = Math.abs(monster.x - (lastX[monster.index] ?? monster.x)) > .05;
       lastX[monster.index] = monster.x;

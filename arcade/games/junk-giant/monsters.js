@@ -108,14 +108,18 @@ export const punchingArm = (facing, wall) => (facing > 0) === !wall ? 1 : 0;
 export const WALL_GAP = 9;
 // The climb's holds (ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend; Kyle: on a wall both hands and both feet touch the
 // building). He hugs the building's corner, facing it: his far hand grips the front of the corner post, above his
-// shoulder, his near hand the face further in, and both boots stand on the face, toes in. From behind, both hands show
-// beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
+// shoulder, his near hand the face further in, and his near boot stands on the face, toes in. From behind, both hands
+// show beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
 // lets go and takes a hold a stride higher, a hand with the opposite foot. `x` is how far along the face from the corner,
 // `top` the highest a hold is from his feet. The fist's middle sits `fistOut` points off the face, so the fist rests on
 // it; the corner post stands `postFront` points proud of the face. Every hold is within his reach all the way through.
+// ARCADE-GAMES-LOOK, the spread (the look judge: from behind, his near arm and both legs crowded together in front of
+// the barrel): his far boot stands round the corner on the building's side wall, `round` points back from the face, so
+// that leg hangs down under him apart from the near leg, which steps out along the face; and his near hand grips higher,
+// clear of his near knee.
 export const CLIMB_HOLDS = Object.freeze({stride: 12, holding: .75, lean: .1, headOut: .4, fistOut: 4, postFront: .9,
-  hand: {inner: {x: 10, top: 50, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
-  foot: {inner: {x: 11, top: 21, phase: .5}, outer: {x: 3, top: 22, phase: 0}}});
+  hand: {inner: {x: 13, top: 56, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
+  foot: {inner: {x: 13, top: 23, phase: .5}, outer: {round: 6, top: 19, phase: 0}}});
 // How high a hold is now, from his feet, `climbed` points up the wall: held still, then moved up a stride.
 export const holdHeight = (climbed, {top, phase}) => {
   const {stride, holding} = CLIMB_HOLDS, p = ((climbed / stride + phase) % 1 + 1) % 1;
@@ -275,7 +279,7 @@ export function createGiant(assets) {
   // Turn an offset along the street and out of the building into the giant's own space (he is turned by `yaw`).
   const own = (out, x, y, z, yaw) => out.set(x * Math.cos(yaw) - z * Math.sin(yaw), y, x * Math.sin(yaw) + z * Math.cos(yaw));
   const hold = new THREE.Vector3(), face = new THREE.Vector3(), pole = new THREE.Vector3(), turnBack = new THREE.Quaternion();
-  const toeIn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  const toeIn = new THREE.Quaternion(), toe = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   // The boot's sole block, in the ankle's space: how far forward its middle is, and its half size.
   const BOOT = {z: 1.6, half: [3.8, .7, 5.2]};
   // Put his hands and feet on their holds. `corner` is the building's corner from him in the world (x along the street,
@@ -285,7 +289,6 @@ export function createGiant(assets) {
     const {fistOut, postFront, hand, foot} = CLIMB_HOLDS;
     const inner = punchingArm(f, true), outer = 1 - inner;
     own(face, 0, 0, 1, yaw);
-    toeIn.setFromAxisAngle(UP, Math.atan2(-face.x, -face.z));
     root.updateMatrixWorld(true);
     const handAt = (i, along, proud, h) => {
       // A hand holding someone to his mouth (his left) keeps them there.
@@ -299,9 +302,12 @@ export function createGiant(assets) {
     handAt(outer, hand.outer.x, postFront, hand.outer);
     if (monster.jump > 0 || monster.leaping) return;
     for (const [i, h] of [[inner, foot.inner], [outer, foot.outer]]) {
-      // The boot points straight in at the face, its toe on it (the hips, and so the boot's frame, are not turned).
+      // The boot points straight in at its wall, its toe on it (the hips, and so the boot's frame, are not turned): the
+      // face, or for a hold round the corner the building's side wall, behind the corner post.
       const leg = legs[i];
-      own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]);
+      if (h.round) { own(hold, corner.x - f * (BOOT.z + BOOT.half[2]), holdHeight(climbed, h), corner.z - h.round, yaw); own(toe, f, 0, 0, yaw); }
+      else { own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]); toe.copy(face).negate(); }
+      toeIn.setFromAxisAngle(UP, Math.atan2(toe.x, toe.z));
       pole.set(leg.hip.position.x * 2.2, 22, 16);
       leg.knee.rotation.set(reach(leg.hip, 10.6, 9.6, 1, hold, pole), 0, 0);
       leg.ankle.quaternion.copy(turnBack.copy(leg.hip.quaternion).multiply(leg.knee.quaternion).invert()).multiply(toeIn);

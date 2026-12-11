@@ -100,6 +100,30 @@ const SHOTS = [
   // The scripted players do not reach day 4, the first bonus day: its sky is shown over day 1's buildings.
   ['The bonus day\'s sky and light (over day 1\'s buildings)', () => { const go = moment(11, go => go.phase === 'play' && go.seconds > 12 && walking(go) && holes(go) >= 3, {limit: 60 * 400}); go.plan = {...go.plan, bonus: true}; return go; }],
 ];
+// `--set climb`: the Giant on a building's edge from behind, for the look judge's note that his near arm and both legs
+// crowded together. Staged goes, as tools/junk-giant-look.mjs stages them: the Giant alone on day 1, driven by set
+// inputs through the real rules, to an edge of a building, up to a row, and on up for a moment more.
+const fistRow = giant => Math.floor((giant.h + giant.jump + R.MONSTER.fistY) / R.SQUARE);
+function staged(building, side, row, seconds) {
+  const go = R.newGo(11), giant = go.monsters[0];
+  go.phaseSeconds = 0; R.stepGo(go, [none, none]);
+  go.timers.heli = go.timers.truck = 1e9;
+  const hold = R.holdsOf(go.towers[building])[side < 0 ? 0 : 1];
+  const step = input => { giant.health = R.HEALTH.max; go.shots.length = 0; frame(go, R.stepGo(go, [{...none, ...input}, none]), true); };
+  const until = (input, test) => { for (let i = 0; i < 60 * 30 && !test(); i++) step(input); if (!test()) throw new Error('the staged go never came to its moment'); };
+  giant.x = hold.x + side * 30;
+  until({move: -side}, () => side < 0 ? giant.x >= hold.x - 2 : giant.x <= hold.x + 2);
+  for (let i = 0; i < 3; i++) step({climb: 1});
+  until({climb: 1}, () => fistRow(giant) >= row);
+  for (let i = 0; i < Math.round(seconds / R.STEP_SECONDS); i++) step({climb: 1});
+  return go;
+}
+const CLIMB_SHOTS = [
+  ['The first building\'s left edge, climbing', () => staged(0, -1, 6, .1)],
+  ['The first building\'s right edge, climbing', () => staged(0, 1, 6, .1)],
+  ['The same edge, a moment later, other limbs moving', () => staged(0, 1, 6, .45)],
+  ['The last building\'s left edge, where the camera sees its side wall', () => staged(2, -1, 7, .2)],
+];
 // `--set smoke`: the round the look judge asked for. Three skies, and under each picture the far smoke cut out at full
 // size, with how much one pixel differs from the next in the smoke and in the plain sky beside it.
 const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
@@ -108,9 +132,9 @@ const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
 // again without the monsters, and the pixels that differ are the monster (the "after" scene's glow in the air behind
 // a monster is put out for that pair of pictures, so the glow is not counted as the monster). `apart` is how far the monster's mean colour is from the mean
 // colour of what surrounds it; `edge` is the mean change in colour across the monster's outline (both out of 441).
-const WALLS = window.LOOK_SET === 'walls', CUT = SMOKE || WALLS;
+const WALLS = window.LOOK_SET === 'walls', CLIMB = window.LOOK_SET === 'climb', CUT = SMOKE || WALLS || CLIMB, LIST = CLIMB ? CLIMB_SHOTS : SHOTS;
 const ONLY = String(window.LOOK_ONLY ?? '').split(',').filter(Boolean).map(Number);
-const chosen = SHOTS.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : SMOKE ? [1, 7, 8].includes(i + 1) : WALLS ? [1, 2, 4, 5, 6, 7, 8].includes(i + 1) : true);
+const chosen = LIST.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : SMOKE ? [1, 7, 8].includes(i + 1) : WALLS ? [1, 2, 4, 5, 6, 7, 8].includes(i + 1) : true);
 const plain = document.createElement('canvas');
 plain.width = WIDTH; plain.height = HEIGHT;
 // The scene's picture as it was just drawn, without the game's words.
@@ -194,7 +218,7 @@ function snap(side, go) {
   return {data: full.toDataURL('image/jpeg', .9), calls: stats.calls, triangles: stats.triangles, ms: {middle: share(side.ms, .5), slow: share(side.ms, .95)}, whole: {middle: share(side.whole, .5), slow: share(side.whole, .95)}};
 }
 for (const [i, [name, make, options = {}]] of chosen.entries()) {
-  const n = SHOTS.findIndex(shot => shot[0] === name) + 1, y = gap + (i % ROWS) * rowHigh, out = sheets[Math.floor(i / ROWS)].getContext('2d');
+  const n = LIST.findIndex(shot => shot[0] === name) + 1, y = gap + (i % ROWS) * rowHigh, out = sheets[Math.floor(i / ROWS)].getContext('2d');
   try {
     for (const side of Object.values(sides)) { side.ms = []; side.whole = []; }
     const go = make(), giant = go.monsters[0], shot = {};
@@ -240,6 +264,13 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
           box = masks[0].box;
         }
         const left = Math.max(0, Math.min(WIDTH - w, box.cx - Math.round(w / 2))), top = Math.max(0, Math.min(HEIGHT - CUT_HIGH, box.cy - CUT_HIGH / 2));
+        out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
+        out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
+        out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
+      }
+      if (CLIMB) {
+        // The Giant, cut out at full size.
+        const box = boxOf(giant), left = Math.max(0, Math.min(WIDTH - w, box.cx - Math.round(w / 2))), top = Math.max(0, Math.min(HEIGHT - CUT_HIGH, box.cy - CUT_HIGH / 2));
         out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
         out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
         out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
