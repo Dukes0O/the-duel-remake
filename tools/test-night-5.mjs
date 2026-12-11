@@ -337,6 +337,15 @@ const aidMarks = [
   assert.equal(town.tower.keeper, 'rell');
   assert.equal(town.actor.plated, true);
   assert.ok(town.storyPeople.some(row => row.id === 'dace'));
+  // PEOPLE-REBUILD-LATER-NIGHTS: the fence's six are Tin Town's cook and porter and the line of families, who stand a
+  // watch there. With no help from the families, none of the line is in the town.
+  assert.equal(town.lastNight.familyFence.length, 6);
+  assert.deepEqual(town.storyPeople.filter(row => row.watch).map(row => row.id + ' ' + row.watch),
+    ['day-4-family-1 fence', 'day-4-family-2 fence', 'day-4-family-4 fence', 'day-4-family-3 fence']);
+  assert.equal(createStoryPeople(town.storyPeople).filter(person => person.watch === 'fence').length, 4);
+  const unhelped = night5TownBattle(decideLastNight(lost, 'stand-on-road'));
+  assert.deepEqual(unhelped.lastNight.familyFence, []);
+  assert.ok(!unhelped.storyPeople.some(row => row.id.startsWith('day-4-family-')));
   const called = decideLastNight(helped, 'call-great-favour');
   assert.equal(called.lastNight.favourUsed, true);
   assert.ok(!called.ledger.obligations.some(row => row.id === oblige.id));

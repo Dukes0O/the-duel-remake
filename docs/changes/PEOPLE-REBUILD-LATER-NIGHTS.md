@@ -1,12 +1,13 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 5a round 2 (the line of families: their bedding redrawn); parts 1 to 5a (Clinker's boy,
-Bo, Miss Quill, Old Smoke, the families in Day 4's queue) are with the integrator. The card stays open.
+Status: ready to merge, part 5b (the line of families on Night 5's fence and at the hearth); parts 1 to 5a (Clinker's
+boy, Bo, Miss Quill, Old Smoke, the families in Day 4's queue and their bedding's round 2) are with the integrator.
+The card stays open.
 
 Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
 has passed all four. The line of families is built for Day 4 (part 5a); the look judge passed round 1 to merge and
-asked for the bedding again, and round 2 waits for the look judge. Night 5's fence (part 5b) comes next, then Clinker
-sitting. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
+asked for the bedding again, and round 2 waits for the look judge. Night 5's fence and hearth (part 5b) are built and
+wait for the look judge. Clinker sitting comes next. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
 half-built.
 
 ## Clinker's boy
@@ -225,7 +226,50 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
   queue camera and far level, which round 1 passed.
 - Look: `docs/board/looks/people-later-nights-families/round-2.jpg`, with its review note.
 
+## The line of families, part 5b: Night 5's fence and hearth
+
+- `src/world/jobs/night-5-last.js`: the fence's six (`families`) are Tin Town's cook and porter and the four families
+  of Day 4's queue, in the same six places (`town-raid-rule.js` still asks for six, and nothing in it changed). Four
+  Walkers stood in for the families before. The four are told they stand a watch (`watch: 'fence'`).
+- The hearth, when the town is held (`hearthFour`): when the line stood the fence, the line stands behind the others,
+  its pole and pans lowered (`watch: 'ease'`), in the order man, child, old woman, woman, so the ending's camera sees
+  the old woman over the child's head. When the line did not stand the fence, the cook, the porter and two Walkers
+  stand there as before.
+- `src/world/jobs/story-people.js`: a placement's `watch` ('fence' or 'ease') is kept on the person.
+- `src/world/family-bedding.js`: `setFamilyLoad` (it replaces `addFamilyBedding`) gives a family member the day's
+  bedding or the watch's thing: the man a pole (`watchPole`, with a wood picture drawn in code), the woman her pan
+  alone, the child a small pan, the old woman her blanket. `placeFamilyPole` keeps the pole upright on the ground in
+  his right hand after each pose.
+- `src/world/story-people-view.js`: `FAMILY_WATCH_POSES` and `FAMILY_EASE_POSES`.
+- The shared-road ending's three Walkers who walk with Clinker are Walkers and stay as they are.
+- New checks, with no older assertion changed: `tools/test-walker-looks.mjs` (on watch each has one drawn thing of at
+  most 1,500 triangles, the figure stays within 8,000, the pole stands on the ground within reach of his right hand),
+  `tools/test-night-5.mjs` (the fence's six, the four on watch, and none of the line when the families do not help),
+  `tools/test-night-5-last.mjs` (who stands behind the others at the hearth, both ways).
+- `tools/scenarios/people-stand/families.mjs`: `PEOPLE_FAMILIES_WATCH=1` photographs the watch, the hearth's camera
+  and the group walking.
+- Look: `docs/board/looks/people-later-nights-families-watch/round-1.jpg`, with its review note.
+- Not built: the queue's shuffle on Day 4. Nothing in the game moves the line today. The line walks as a group on the
+  stand with every load in place. The Director decides whether Day 4's queue should step forward.
+
+## Checks (the line of families, part 5b, on this lane)
+
+- 34 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks`, `test-night-5`, `test-night-5-last`
+  (each with the new checks), `test-town-raid`, `test-town-raid-walking`, `test-story-people`, `test-people-whole`,
+  `test-people-motion`, `test-people-bodies`, `test-day-4`, `test-day-3-screens`, `test-night-2`, `test-open-long-haul`,
+  `test-open-state`, `test-open-routines`, `test-crew-motion`, `test-art-sourcing`, `test-feature-flags`,
+  `test-preview-launcher`, `test-course-kit`, `test-review-evidence`, `test-repo-hygiene` and their matches.
+  `npm run build` passed.
+- Scenes passed: `story-day-4`, `story-night-5`, `people-ground`. The camera stand (`people-stand`, families, with
+  `PEOPLE_FAMILIES_WATCH=1`) passed.
+- Changed numbers in older checks: none. Every check in part 5b is new.
+
 ## Checks (the families' bedding, round 2, on this lane)
+
+- Changed numbers in an older check (`tools/test-walker-looks.mjs`, the families' bedding pieces, added in part 5a):
+  the man 3 to 1, the woman 3 to 2, the old woman 1 to 1, the child 0 to 0, because each load became one shape. My
+  hand-back said no older assertion had changed, which was wrong. Rule 18 review (the Director, 10 December 2026):
+  accepted, "since the pieces were merged into single shapes".
 
 - 29 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks`, `test-story-people`,
   `test-people-whole`, `test-people-motion`, `test-people-bodies`, `test-day-4`, `test-day-3-screens`,

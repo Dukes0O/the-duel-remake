@@ -9,7 +9,7 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
-import {addFamilyBedding} from './family-bedding.js';
+import {placeFamilyPole, setFamilyLoad} from './family-bedding.js';
 import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
@@ -831,8 +831,21 @@ const FAMILY_POSES = Object.freeze({
   'day-4-family-4': Object.freeze({L: [0, 0, .06, -.1, 0], R: [-.1, 0, .9, -.2, 0]}),
 });
 
-function poseFamily({joints}, id) {
-  const pose = FAMILY_POSES[id];
+// On watch on Night 5 (`watch`: 'fence' on the fence, 'ease' afterwards at the hearth): the man's right hand out on his
+// pole, the old woman as she is by day, and the child's arms down, the small pan in the right hand. On the fence the
+// woman holds her pan upright before her right shoulder; at ease it hangs from her hand as it does by day.
+const FAMILY_WATCH_POSES = Object.freeze({
+  'day-4-family-1': Object.freeze({L: [.04, 0, .1, -.12, 0], R: [-.5, 0, -.2, -1.2, 0]}),
+  'day-4-family-2': Object.freeze({L: [.04, 0, .12, -.12, 0], R: [-.75, 0, .2, -2, .5]}),
+  'day-4-family-3': FAMILY_POSES['day-4-family-3'],
+  'day-4-family-4': Object.freeze({L: [0, 0, .2, -.1, 0], R: [0, 0, -.2, -.1, 0]}),
+});
+const FAMILY_EASE_POSES = Object.freeze({...FAMILY_WATCH_POSES, 'day-4-family-2': FAMILY_POSES['day-4-family-2']});
+
+// The load is the one the figure was given when it was made (setFamilyLoad binds a load to the body at rest).
+function poseFamily(figure, id, watch) {
+  const {joints} = figure;
+  const pose = (figure.familyLoad?.kind !== 'watch' ? FAMILY_POSES : watch === 'ease' ? FAMILY_EASE_POSES : FAMILY_WATCH_POSES)[id];
   for (const side of ['L', 'R']) {
     const [pitch, yaw, roll, forearm, twist] = pose[side];
     poseBone(joints['upper_arm' + side], pitch, yaw, roll);
@@ -928,7 +941,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
       (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide, 0,
       -sign * ((sign < 0 ? .34 : .25) * lyingSleep + (STOOL_SLEEP.forearmIn + STOOL_SLEEP.slightForearmIn * slight) * stoolSleep));
   }
-  if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') poseFamily(figure, person.id);
+  if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') {
+    poseFamily(figure, person.id, person.watch);
+    placeFamilyPole(figure);
+  }
   if (wave || person.action === 'wave') {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
@@ -1676,7 +1692,7 @@ export function createStoryPeopleView(loadAsset) {
         figure.look = look;
       }
       addCarriedThings(figure, person.id, open);
-      if (Object.hasOwn(FAMILY_POSES, person.id)) addFamilyBedding(figure, person.id);
+      if (Object.hasOwn(FAMILY_POSES, person.id)) setFamilyLoad(figure, person.id, !!person.watch);
       // Rell's rake, Dace's lantern and Moss's tools go with their rebuilt bodies, not with a borrower's old drawing.
       const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
       if (figureId === 'rell' && rebuilt) addSaltRake(figure);
