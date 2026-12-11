@@ -790,7 +790,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
     needs: []
     locks: []
@@ -1081,19 +1081,6 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
-  - id: DIALOGUE-PASS-2
-    title: "Second whole-sentence dialogue pass: the Iron Mule, Under the Wall, Home Ground's smaller files, the later storylines"
-    owner: "claude"
-    model: "fable"
-    cloud: "no"
-    lane: "STORY"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/DIALOGUE-PASS-2"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DIALOGUE-PASS-2.md"
-
   - id: RAID-AND-RACE-SIGNALS
     title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
     owner: "claude-cloud"
@@ -1119,6 +1106,43 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
+
+  - id: DIALOGUE-PASS-3
+    title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-T-ROAD-SECOND-DRIVE]
+    locks: []
+    details: "docs/board/cards/DIALOGUE-PASS-3.md"
+
+  - id: ARCADE-GAMES-LOOK-2
+    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
+
+  - id: WEST-STREET-STANDING
+    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [SCABLANDS-LAND-REST]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-STANDING.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
