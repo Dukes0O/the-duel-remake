@@ -254,3 +254,24 @@ Loaded the Salt Mile at the Parrot offer, set the clock to three minutes into du
 **So no player-facing hang from this.** A real build serves the file. Retry both drives with the preview server (`npm run qa:build`, then `vite preview --config tools/vite-qa.config.js --port 5199`) or the ash-vehicles flag.
 
 **One small fault line, for a card:** when a vehicle model fails to load, the game never retries and never shows an error; the "PREPARING THE ROAD" veil stays for good (`prepareVehicle` is called without `retry`, and a failed licensed model stays failed). Worth a retry or a plain message.
+
+## 15. CLAUDE-HAND-DRIVES, retry on the built preview server (10 Dec): HOME-SNEAKS and OPEN-T-SALT-MILE
+
+Served with `npm run qa:build` and `vite preview` on my own port. The "PREPARING THE ROAD" veil cleared in about 3 seconds, which confirms section 14: the hang was my dev server. Driven with `tools/hand-drive.mjs` (real W and arrow keys) and my own state reader, Medium, memory-only saves.
+
+**HOME-SNEAKS (Home Ground raid at dusk, greenhouse, tin panels and tower built, fighter standing in the yard)**
+- Reads well: the Rat is a person with arms up on the tin as he climbs the fence, and he is seen against the sky at about 20 m from the yard. He climbs, goes to the pots, then walks back out ("return"); nobody stopping him changes nothing, the raid runs about 85 seconds.
+- Faults, for the director to card:
+  1. Nothing tells the player the raid has begun: no caption, no sound cue (the harness is muted, so sound is not judged) and no marker. For the first 30 seconds the yard is empty, and the sneak only appears if the player happens to face east along the fence. I stood still with the view facing north and saw nothing for the whole raid.
+  2. The first view after setting the clock showed a bare yard ("Press B to build here") with the greenhouse and fence out of sight behind me, because the fighter starts outside the fence. Not a fault in play, but a drive set-up note: face east (yaw 1.7) from the yard's west edge.
+- Not judged: the latch case (arms at the latch), the turned-back-by-lamplight case, the felled sneak with the sack taken back, staying at the fence versus guarding the greenhouse (my tool cannot fire or aim, section 11 fault 7).
+
+**OPEN-T-SALT-MILE (dusk, Lug's tin, Parrot's deal, the race)**
+- Reads well: the salt flat at dusk is a strong picture; Lug in his hat beside the blue tin, Lug's car on the grid beside mine, the "3, 2, 1" count, Lug's car pulling ahead and "Lug is 4 lengths ahead." as the one line on screen. Parrot's offer ("I'll pay you twenty-four if you let him win by a length") and the two buttons ("I'll race Lug for the pot" and "I'll let him have it by a length") read clearly. The race ended with "Lug: I've got the stake this time. Come back another dusk and see if you can take mine."
+- Faults, for the director to card:
+  3. The count stays on screen and the car is held at 0 km/h for several seconds before the start; with W held from the first second the car still waits. Fine, but a "GO" is not shown: the line goes straight from "1" to "Lug is N lengths ahead", so the player cannot tell the instant the car is free.
+  4. I never saw the finish: the car passed the end of the mile at 238 km/h with no gate, banner or slowing; the result arrived only as Lug's caption after the end. A finish marker seen from the road would help.
+  5. A car that sits at 0 km/h on the grid for 25 seconds ends the race as "left" and moves the thread to "rematch" without any caption I could read before it changed.
+- Not driven: the board by day, the dusk stake, taking Parrot's deal in the race, and the parked cars at the Mall Road toll and the night mail. The race to win was driven once and lost by a wide margin (a wrong steering sign cost speed; the car's speed fell to 48 km/h while I held the up arrow after a turn, which I did not investigate).
+
+**ASH-VEHICLES with PEOPLE-REBUILD-ASH-RIDERS:** not driven. Its scenario stands on the Night 5 furnace-stop harness (`tools/nights-things-stand.mjs`), which I did not rebuild in the minutes left.
