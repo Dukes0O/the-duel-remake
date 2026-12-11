@@ -1243,6 +1243,18 @@ tasks:
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-DOORBELL.md"
 
+  - id: LOOK-WASH-SAND-SCENE
+    title: "look-wash-sand waits for the retired Story Wall: reach the Wash's sand by a path the game still has"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
