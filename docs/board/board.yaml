@@ -1205,6 +1205,18 @@ tasks:
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
 
+  - id: WATCHER-IDLE-LAPTOP
+    title: "The Watcher tells the Director when the laptop is free before the next booking, so bookings can move up"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [WATCHER-WAKE-BOOKINGS]
+    locks: [tools-saves]
+    details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
