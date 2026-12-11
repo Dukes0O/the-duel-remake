@@ -60,6 +60,11 @@ only what the player sees.
   the branch as the pack was pushed (commit `a0a746864`); right, the branch now. These are staged goes, as the roof
   blow's sheet was: the Giant alone on day 1, driven through the real rules to an edge and up it. Drawn with
   `node tools/arcade-look/trial.mjs giant --set climb --before a0a746864`.
+- `look-17.jpg`: round 2 of the bonus day's air, after the look judge's verdict on `look-11` to `look-14`
+  (c/look-verdicts a92d1723e: merge, with a round 2 for the bonus day, whose air took the gold out of the town).
+  Picture 8 again, and picture 4 for the stacks' smoke. Left, the branch with the roof blow merged and no air
+  (`f6c814a57`), as in `look-14.jpg`; right, the branch now. Drawn with
+  `node tools/arcade-look/trial.mjs giant --set walls --only 4,8 --before f6c814a57`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
@@ -208,7 +213,8 @@ thickens with distance, so the far hills go pale.
 better than before). Three things, each place with its own colours:
 
 - A sheet of air stands just behind the buildings in play and tints the ground, the town and the hills beyond it:
-  darker and cooler at the dusk places, paler by day. The buildings in play and the monsters on them stay in the
+  darker and cooler at the dusk places, paler by day, and a pale warm gold on the bonus day (round 2: a dark
+  green-blue air there had turned the gold town grey olive). The buildings in play and the monsters on them stay in the
   full light. The sky is drawn after this sheet, so the air never dulls the sky.
 - The light from behind comes from the side where the place's painted sun stands, low, and catches the sun-side edges
   of roofs, walls and monsters.
@@ -287,6 +293,22 @@ the Giant apart 143.9 and edge 125.3, Big Henny apart 123.0 and edge 114.2. A fi
 building's face beside the monster; that cost the monsters a good part of what they had gained (Tin Town's Giant fell
 to 67.7), so it was not kept.
 
+**The bonus day, round 2** (`look-17.jpg`). The look judge measured the town at the left of picture 8: its mean
+colour went from gold (180, 138, 82) to grey olive (112, 112, 84) under the first air, and the spread between each
+pixel's strongest and weakest colour fell from 97 to 30. The picture page now takes the same measure (the far town
+at the left of the picture, drawn without the monsters). With the pale gold air: the town with no air 168, 130, 76,
+spread 92; the town now 190, 151, 91, spread 99. The monsters stand further forward than under the dark air: the
+Giant apart 114.3 to 174.7 and edge 77.0 to 127.1, Big Henny apart 106.2 to 151.7 and edge 83.1 to 107.8. The glow
+behind the monsters is softer there, because a strong glow on pale air made a bright patch. For comparison, Tin
+Town's dusk air takes its town from 164, 117, 96 (spread 68) to 118, 91, 104 (spread 32), which is the dusk the
+Director chose.
+
+**The stacks' smoke.** The look judge noted that climbing in Tin Town the nearer stack had little smoke and read as a
+black pole. The cause was not the colour alone: he climbs at 48 points a second and the smoke rose at 12 to 18, so it
+was left behind his pack, out of sight. The smoke now leaves the stacks faster than he climbs, there is a little more
+of it, and at the dusk places it is pale, lit by the low sun, because dark smoke does not show against a dusk town.
+In picture 4 of `look-17.jpg` it shows as a thin pale wisp at the top of the nearer stack; it is still thin there.
+
 One thing found while building it: the game draws nothing below the ground (so a falling building sinks out of
 sight), and that includes the sky's sheet. The sky must stand nearer than the ground's far edge, or the line where the
 sky is cut off shows as a dark bar at the horizon.
@@ -337,6 +359,13 @@ window: Hold the Wall 59.7 frames a second; Junk Giant 59.9, its own work under 
 2.6 seconds; Raider Run 60, its own work under 4 ms, ready in 1.5 seconds. The glow's second part is one more draw
 call; the spread itself costs nothing.
 
+After the bonus day's round 2 and the smoke (`de4cc53d6`, the same scratch copy, deleted), it passed again without a
+window while the Integrator's booked jobs were running: Hold the Wall 57.4 frames a second; Junk Giant 59.8, its own
+work under 6 ms in 95 of 100 frames, ready in 3.4 seconds; Raider Run 60, its own work under 5.5 ms, ready in 2.4
+seconds. All three games measured slower than an hour before, the two this round did not touch included, so the
+laptop's load is the likelier cause; side by side in one page the scene's own work was the same before and after
+(2.2 and 2.2 ms climbing, 4.1 and 4.2 ms on the bonus day).
+
 ## The order of work once a lock is free
 
 Raider Run is done through step 4, and step 5 is with the look judge and the Integrator. For each game, when the
@@ -371,5 +400,8 @@ Neither touches `rules.js`.
   together on the right edge) and asked for his limbs spread, all four still on the wall. That is built
   (`look-15.jpg`, `look-16.jpg`, for the look judge). One thing to judge there: his far boot now stands on the
   building's side wall, round the corner, where the roof blow's sheet had both boots on the face.
+- The look judge passed the pack and the monsters' light (c/look-verdicts a92d1723e: pack 5, stacks 4, monsters
+  against the town 4, Ratchet's smoke 5, bonus day's mood 3) and asked a round 2 for the bonus day's air, not held.
+  That is drawn (`look-17.jpg`, for the look judge), with more smoke from the stacks while he climbs.
 - Still not built, from "Not in the pictures yet": the warm light in windows with people in them, the walkers'
   shadows, and fires drawn as moving tongues of flame.

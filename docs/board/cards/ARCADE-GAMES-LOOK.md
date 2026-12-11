@@ -53,5 +53,9 @@ wall, his near boot steps out along the face and his near hand grips higher; all
 suite holds the spread. Sheets `look-15.jpg` and `look-16.jpg` are with the look judge. The guards, the arcade suites,
 the build and the real scene (without a window, on a scratch copy with the scene mend) pass.
 
+**The look judge passed the pack and the monsters' light** (c/look-verdicts a92d1723e) and asked a round 2 for the bonus
+day's air, not held. That round is built (`de4cc53d6`): the bonus day's air is a pale warm gold, so the town keeps its
+gold, and the stacks smoke as he climbs. Sheet `look-17.jpg` is with the look judge.
+
 Everything merges in the arcade batch of 11 December. The card stays open until that merge and the look judge's score
-on the pack's sheets and the spread's.
+on the spread's sheets and the bonus day's round 2.
