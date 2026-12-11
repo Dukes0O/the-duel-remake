@@ -600,6 +600,56 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
       }
     }
   }
+  // Part 2: an active car collects without movement, even when held at a boundary.
+  for (const index of [0, 1]) for (const mode of ['still', 'left', 'right', 'top', 'bottom']) {
+    const {go, car} = setup(index);
+    const input = {};
+    if (mode === 'left') { car.x = CAR.left; input.dx = -1; }
+    if (mode === 'right') { car.x = CAR.right; input.dx = 1; }
+    if (mode === 'top') { car.y = CAR.top; input.dy = -1; }
+    if (mode === 'bottom') { car.y = CAR.bottom; input.dy = 1; }
+    go.cars[1 - index].x = car.x < 240 ? CAR.right : CAR.left;
+    const before = {x: car.x, y: car.y};
+    // The drifting ring first reaches the body's top during this step.
+    go.pickups.push({id: go.nextId++, kind: 'fan', x: car.x, y: car.y - 29.15});
+    const inputs = [{}, {}]; inputs[index] = input;
+    const takes = ofType(stepGo(go, inputs), 'powerUp');
+    equal(takes.map(e => e.player), [index], `player ${index + 1} ${mode}: touching crate collects`);
+    equal([car.x, car.y], [before.x, before.y], `${mode}: car did not move`);
+    equal([car.power.fan, go.pickups.length], [1, 0], `${mode}: one level and crate removed`);
+    check(car.powerFlash > 0 && go.popup.text === `PLAYER ${index + 1}: FAN LEVEL 1` && cueFor(takes[0]) === 'arcade.power-up', `${mode}: visible and audible feedback`);
+  }
+  {
+    const {go} = setup(0); go.seconds = 150 - STEP_SECONDS / 2;
+    const events = stepGo(go);
+    check(go.over && ofType(events, 'gameOver').length === 1 && ofType(events, 'keep').length === 1, 'never-controlled go ends with its normal final snapshot and cue');
+    equal(stepGo(go), [], 'an unattended ending emits nothing afterward');
+  }
+  for (const index of [0, 1]) for (const action of ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride']) {
+    const {go} = setup(index), inputs = [{}, {}]; inputs[index] = {[action]: 1};
+    stepGo(go, inputs); go.seconds = 151;
+    stepGo(go);
+    check(!go.over && !go.unattended, `player ${index + 1} ${action}: a controlled go can stop without an idle timeout`);
+  }
+  for (const first of [0, 1]) {
+    const {go} = setup(first);
+    // Both touch during this step. The later car ends nearer the crate.
+    go.cars[first].x = 240; go.cars[first].y = 269.1;
+    go.cars[1 - first].x = 269.75; go.cars[1 - first].y = 240;
+    go.pickups.push({id: go.nextId++, kind: 'power', x: 240, y: 240});
+    const inputs = [{}, {}]; inputs[1 - first] = {dx: -1};
+    equal(ofType(stepGo(go, inputs), 'powerUp').map(e => e.player), [first], `player ${first + 1}: earlier touch beats nearer final centre`);
+  }
+  for (const index of [0, 1]) {
+    const {go, car} = setup(index); car.alive = false;
+    go.pickups.push({id: go.nextId++, kind: 'fan', x: car.x, y: car.y});
+    equal(ofType(stepGo(go), 'powerUp').length, 0, `wrecked player ${index + 1} cannot collect`);
+  }
+  {
+    const go = poweredGo(123); startStage(go, 1, 0); go.phase = 'play'; go.script = [];
+    go.pickups.push({id: go.nextId++, kind: 'fan', x: 132 * R.ACROSS, y: CAR.startY});
+    equal(ofType(stepGo(go), 'powerUp').length, 0, 'an unjoined second driver cannot collect');
+  }
   for (const index of [0, 1]) {
     const {go, car} = setup(index), corner = 14 + R.POWER.radius / Math.sqrt(2);
     const pickup = {id: go.nextId++, kind: 'power', x: 240, y: 240}; go.pickups.push(pickup);
@@ -647,7 +697,7 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const escape = poweredStage(); enemy(escape, 'truck', 40, FIELD.height + 19, {carrier: true}); steps(escape, 5);
   equal(escape.powerDrops, 0, 'an escaped carrier drops nothing');
   const go = poweredStage(), car = go.cars[0], progressBefore = JSON.stringify(go.progress);
-  go.pickups.push({id: go.nextId++, kind: 'speed', x: car.x, y: car.y});
+  go.pickups.push({id: go.nextId++, kind: 'speed', x: car.x + 29.01, y: car.y});
   stepGo(go); equal(car.power.speed, 0, 'an idle car cannot collect a drifting crate');
   const take = stepGo(go, [{dx: 1}, {}]);
   check(car.power.speed === 1 && ofType(take, 'powerUp').length === 1 && !go.pickups.length, 'steering over collects exactly one level');
@@ -687,6 +737,7 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const capped = poweredStage(); capped.cars[0].power.speed = 3;
   collect(capped, 'speed'); equal(capped.cars[0].power.fan, 1, 'a capped crate improves the next unfinished weapon');
   stepGo(go, [{}, {join: true}]); const second = go.cars[1];
+  second.x = car.x + 100; // Ownership fixture: only the second car touches its crate.
   equal(second.power, {speed: 0, fan: 0, power: 0, rocket: 0}, 'a late second player starts with zero in-go levels');
   collect(go, 'fan', 1);
   equal([car.power.fan, second.power.fan], [3, 1], 'each player keeps only their own pickup');
@@ -710,10 +761,10 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   equal(shared.cars.map(c => c.power.power), [1, 0], 'a simultaneous exact tie awards a single crate to the first car');
   shared.pickups.push({id: shared.nextId++, kind: 'rocket', x: shared.cars[0].x, y: shared.cars[0].y});
   stepGo(shared, [{}, {dx: 1}]);
-  equal(shared.cars.map(c => c.power.rocket), [0, 1], 'an idle car cannot block a moving second car collecting');
+  equal(shared.cars.map(c => c.power.rocket), [1, 0], 'the first car to touch takes the crate, including an idle car');
   const idle = poweredGo(1);
   for (let i = 0; i < 60 * 180 && !idle.over; i++) stepGo(idle);
-  check(idle.over && idle.seconds < 180 && idle.cars[0].powerHistory.length === 0, 'the enabled game left alone still ends inside three minutes');
+  check(idle.over && idle.seconds < 180, 'the enabled game left alone still ends inside three minutes');
   const repeatRun = () => {
     const run = poweredGo(987), drops = []; startStage(run, 1, 0);
     for (let i = 0; i < 60 * 180 && !run.over && run.phase !== 'clear'; i++) {
@@ -927,7 +978,8 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const replay = () => {
     const go = poweredGo(2026, null, {twoPlayer: true}); steps(go, 60);
     stepGo(go, [{ride: true}]);
-    for (let tick = 0; tick < 60 * 180 && !go.over; tick++) {
+    // Idle crate contact can carry this controlled pair into another stage. Keep driving to the natural end.
+    for (let tick = 0; tick < 60 * 400 && !go.over; tick++) {
       const keys = tick < 600 ? new Set([tick % 240 < 120 ? 'ArrowLeft' : 'ArrowRight', tick % 300 < 150 ? 'GamepadRight' : 'GamepadLeft']) : new Set();
       stepGo(go, inputsFor(go, keys, new Set()));
     }

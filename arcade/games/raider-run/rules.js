@@ -263,7 +263,7 @@ function newCar(go, index) {
 export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = true, twoPlayer = false} = {}) {
   const go = {
     seed: seed >>> 0, rng: makeRng(seed), powerUps, loadouts, seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
-    phase: 'wait', phaseSeconds: WAIT_SECONDS, progress: cleanProgress(progress), applied: progress != null,
+    phase: 'wait', phaseSeconds: WAIT_SECONDS, unattended: true, progress: cleanProgress(progress), applied: progress != null,
     boost: {thick: false, bang: false}, stage: 1, difficulty: 0, stageTime: 0, scroll: 0, garage: null, cars: [], enemies: [], bullets: [],
     shots: [], stars: [], cards: [], pickups: [], powerDrops: 0, people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
     twoPlayer: false, secondBoost: {thick: false, bang: false}, starFractions: [0, 0], earnedStars: [0, 0], collected: [0, 0],
@@ -603,30 +603,34 @@ function hurtCar(go, car, dmg, events) {
 
 const rectHit = (ax, ay, aw, ah, bx, by, bw, bh) => Math.abs(ax - bx) <= aw + bw && Math.abs(ay - by) <= ah + bh;
 
-// Sweep the ring relative to the car's ground box. Distance from a segment to a rectangle is zero
-// on intersection, otherwise its minimum is at a segment endpoint or a rectangle corner.
-function touchesPickup(before, car, pickup, previousY) {
+// Sweep the ring relative to the visible car box. Its rounded contact area is the union
+// of two side rectangles and four corner circles. Return the first touch (0..1), or Infinity.
+function pickupContact(before, car, pickup, previousY) {
   const ax = pickup.x - before.x, ay = previousY - before.y;
-  const bx = pickup.x - car.x, by = pickup.y - car.y;
-  const dx = bx - ax, dy = by - ay;
-  const w = PICKUP_CAR.halfWidth, h = PICKUP_CAR.halfHeight;
-  let enter = 0, leave = 1;
-  for (const [start, delta, half] of [[ax, dx, w], [ay, dy, h]]) {
-    if (delta === 0) { if (Math.abs(start) > half) { enter = Infinity; break; } }
-    else {
-      const t0 = (-half - start) / delta, t1 = (half - start) / delta;
-      enter = Math.max(enter, Math.min(t0, t1)); leave = Math.min(leave, Math.max(t0, t1));
+  const dx = before.x - car.x, dy = pickup.y - previousY + before.y - car.y;
+  const w = PICKUP_CAR.halfWidth, h = PICKUP_CAR.halfHeight, r = POWER.radius;
+  if (Math.max(0, Math.abs(ax) - w) ** 2 + Math.max(0, Math.abs(ay) - h) ** 2 <= r * r + 1e-9) return 0;
+  let first = Infinity;
+  for (const [width, height] of [[w + r, h], [w, h + r]]) {
+    let enter = 0, leave = 1;
+    for (const [start, delta, half] of [[ax, dx, width], [ay, dy, height]]) {
+      if (delta === 0) { if (Math.abs(start) > half) { enter = Infinity; break; } }
+      else {
+        const t0 = (-half - start) / delta, t1 = (half - start) / delta;
+        enter = Math.max(enter, Math.min(t0, t1)); leave = Math.min(leave, Math.max(t0, t1));
+      }
     }
+    if (enter <= leave) first = Math.min(first, enter);
   }
-  if (enter <= leave) return true;
-  const toBox = (x, y) => Math.max(0, Math.abs(x) - w) ** 2 + Math.max(0, Math.abs(y) - h) ** 2;
-  let distance2 = Math.min(toBox(ax, ay), toBox(bx, by));
   const length2 = dx * dx + dy * dy;
-  for (const x of [-w, w]) for (const y of [-h, h]) {
-    const t = length2 ? clamp(((x - ax) * dx + (y - ay) * dy) / length2, 0, 1) : 0;
-    distance2 = Math.min(distance2, (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2);
+  if (length2) for (const x of [-w, w]) for (const y of [-h, h]) {
+    const ox = ax - x, oy = ay - y, dot = ox * dx + oy * dy;
+    const discriminant = dot * dot - length2 * (ox * ox + oy * oy - r * r);
+    if (discriminant < -length2 * 1e-9) continue;
+    const t = (-dot - Math.sqrt(Math.max(0, discriminant))) / length2;
+    if (t >= 0 && t <= 1) first = Math.min(first, t);
   }
-  return distance2 <= POWER.radius ** 2 + 1e-9;
+  return first;
 }
 
 function stepPlay(go, inputs, dt, events) {
@@ -754,13 +758,17 @@ function stepPlay(go, inputs, dt, events) {
       events.push({type: 'card', player: car.index, kind: card.kind, done: p.cards[card.kind] % CARD_PIECES === 0});
     } else if (card.y > FIELD.height + 6) go.cards.splice(go.cards.indexOf(card), 1);
   }
-  // Weapon crates must be driven over. Unlike stars, the magnet never pulls them.
+  // Weapon crates collect on body contact, even still; the magnet never pulls them.
   for (const pickup of go.pickups.slice()) {
     const previousY = pickup.y;
     pickup.y += POWER.drift * dt;
-    const car = carsAlive(go).filter(item => Math.hypot(item.vx, item.vy) > 0 &&
-      touchesPickup(carPaths.get(item), item, pickup, previousY))
-      .reduce((best, item) => !best || Math.hypot(item.x - pickup.x, item.y - pickup.y) < Math.hypot(best.x - pickup.x, best.y - pickup.y) ? item : best, null);
+    let car = null, firstTouch = Infinity;
+    for (const item of carsAlive(go)) {
+      const touch = pickupContact(carPaths.get(item), item, pickup, previousY);
+      if (touch < firstTouch || (car && touch === firstTouch && item.index < car.index)) {
+        car = item; firstTouch = touch;
+      }
+    }
     if (car) {
       go.pickups.splice(go.pickups.indexOf(pickup), 1);
       const first = POWER_KINDS.indexOf(pickup.kind);
@@ -830,6 +838,15 @@ export function stepGo(go, inputs = [], dt = STEP_SECONDS) {
   const events = [];
   if (go.over) return events;
   go.seconds += dt;
+  // A never-controlled cabinet go must end even if drifting crates help it clear a stage.
+  // Once either driver acts, stopping on a crate never starts a timeout.
+  if (inputs.some(input => input && ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride'].some(key => input[key]))) go.unattended = false;
+  if (go.powerUps && go.unattended && go.seconds >= 150) {
+    go.over = true; go.phase = 'over';
+    keep(go, events, true);
+    events.push({type: 'gameOver'});
+    return events;
+  }
   if (inputs[1]?.join && !go.wantSecond) {
     if (inputs[1].independent) {
       enableTwoPlayer(go);

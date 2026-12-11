@@ -42,3 +42,13 @@ The rules suite adds 134 assertions across both drivers, both directions, slow/f
 beside paths and between-step corner contact. It checks one award, the driver, crate removal and feedback.
 Part 2 adds still/edge and first-contact checks. The Director approved changing only the idle-blocking assertion
 and dropping the idle run's no-power clause if needed. Claude owns the headed `arcade-games` scene and pickup look/sound check.
+
+## Part 2: unattended-go finding and pick
+
+Idle crates let seed 1 clear stage 1 and end at 240.18 seconds, failing the unchanged three-minute contract.
+Pick recorded in 4776e1e6f: a never-controlled powered go ends at 150 seconds with the existing gameOver cue
+and final progress snapshot. Any driver control disables this limit for the whole go; steering onto a crate
+and stopping has no timeout. No drop rate, combat number, save format, money or pay changes.
+The old ownership fixture now separates the cars; the old no-contact fixture starts just outside the ring.
+The two-player replay keeps its end-of-go assertion and allows 400 seconds to reach its natural end after
+idle collection helps it clear another stage. Only the two assertions approved by the Director change.

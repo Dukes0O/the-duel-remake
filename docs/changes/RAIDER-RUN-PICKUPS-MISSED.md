@@ -1,12 +1,13 @@
-Status: ready to merge
-- Built: car-footprint contact against each crate's ground ring, swept between step endpoints, for both moving drivers. Keeps nearest touching driver and exact-tie order.
-- Cause recorded first in af15d3522: centre-only radius ignored the drawn car; end-only sampling missed grazing contact.
-- Difference: retains idle/no-movement exclusion because existing assertions explicitly require it; decision and options are in the card's questions file. Boundary-stopped cars remain idle.
-- Regression proof: new suite assertions fail against af15d3522 rules (player 1 slow edge contact: 0 collections, expected 1); fixed rules pass Raider Run's 610 checks.
-- Assertions: 134 added; none changed or removed. Both drivers, both directions, slow/full steering, through/across/beside paths, corner tangency between endpoints, exactly one level, ownership, removal and feedback.
-- Checks on 521d726a8 code: Raider Run 610 PASS; arcade games 619 PASS; cabinet 391 PASS; core 804 PASS; replays 306 PASS; combat replays 12 PASS; world composition 65 PASS; board 572 PASS; repo hygiene PASS. Eight-suite batch: 8 passed, 0 failed/not run.
-- Build on 521d726a8: npm.cmd run build -- --outDir .qa-dist/pickups-build PASS (normal dynamic-import/chunk-size and plugin-timing warnings). Output sent to Recycle Bin; both laptop turns released.
-- Claude checks owed: headed arcade-games; look at a crate taken by each driver, including edge and corner touches, flash/level popup/ring and sound; Raider Run look sheet via tools/raider-run-look.mjs.
-- New player text or speech: none. Reuses arcade.power-up / arcade.power-full and existing collection visuals and popup.
-- Save/money/pay scope: none. Only rules.js touchesPickup and stepPlay's in-go weapon-crate collection changed; no progress/keep, cabinet, career-save, price or reward changes.
-- Removed: centre-distance-only weapon-crate collection. No fingerprints re-recorded. No merge or push; independent code review belongs to the integrator.
+Status: checks running
+- Part 1 stays (71c1979b4). Part 2: still/edge cars collect on the same swept footprint; earliest touch wins, player 1 exact ties; wrecked/unjoined cars excluded.
+- Director answer recorded in aec06d12f; POWER-UPS wording updated and original question answered.
+- New finding/pick (4776e1e6f): idle pickups let seed 1 clear stage 1 and last 240.18s. A never-controlled powered go now ends at 150s; any driver action disables this limit for the whole go. Uses existing final keep and gameOver.
+- Regression: all 10 still/edge collection cases (both players, still and four boundaries) fail on 71c1979b4 rules; part 2 adds first-contact, out-of-go and unattended-limit coverage.
+- Changed assertion 713: rocket ownership [0,1] becomes [1,0], first contact includes idle cars (Director's advance rule 18 approval).
+- Changed assertion 716: drops only powerHistory.length === 0; keeps over && seconds < 180 and its message (Director's advance approval).
+- Other assertions unchanged. Fixtures: no-contact crate starts 29.01 points away; ownership cars separated; controlled-pair replay allows 400s to reach its natural end after idle pickups extend it. No fingerprints re-recorded.
+- Local Raider Run check: 677 PASS; earlier batch guards/contract/cabinet passed; final required batch and build pending.
+- Claude owes headed arcade-games; both drivers taking crates still/at edges/corners, flash/level popup/ring and sound; look sheet via tools/raider-run-look.mjs. Browser/pictures cannot run in this sandbox.
+- New player text/speech: none. Existing arcade.power-up / arcade.power-full and gameOver feedback reused.
+- Save/money/pay: no format, storage, price or reward changes. Review rules.js pickupContact, stepPlay collection and stepGo's unattended end (calls existing keep with unchanged progress); no cabinet/career code changed.
+- Removed: moving-only/nearest-at-end crate award and answered question file. No merge or push. Independent code/termination review belongs to the integrator.
