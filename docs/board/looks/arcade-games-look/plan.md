@@ -53,6 +53,13 @@ only what the player sees.
   the monster highest on a building is cut out at full size (under picture 5, the middle of the close view). The
   measures are under "How far the monsters stand out" below. Drawn with
   `node tools/arcade-look/trial.mjs giant --set walls --before f6c814a57`.
+- `look-15.jpg` and `look-16.jpg`: the Giant's limbs spread on a wall, for the look judge's note on the roof blow's
+  sheet that on the right edge "the near arm and both legs crowd together in front of the barrel". Four moments from
+  behind at the play camera, each with the Giant cut out at full size: a building's left edge, its right edge, the same
+  edge a moment later with other limbs moving, and the left edge of a building whose side wall the camera sees. Left,
+  the branch as the pack was pushed (commit `a0a746864`); right, the branch now. These are staged goes, as the roof
+  blow's sheet was: the Giant alone on day 1, driven through the real rules to an edge and up it. Drawn with
+  `node tools/arcade-look/trial.mjs giant --set climb --before a0a746864`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
@@ -206,7 +213,9 @@ better than before). Three things, each place with its own colours:
 - The light from behind comes from the side where the place's painted sun stands, low, and catches the sun-side edges
   of roofs, walls and monsters.
 - A soft warm glow sits in the air behind a monster's chest wherever a building stands behind him. On a roof he
-  stands against the sky and has none.
+  stands against the sky and has none. On a building's edge the glow is in two parts that meet at the building's
+  corner: half of it in front of the face, and the rest further back in the gap, behind the Giant's far leg (which
+  stands round the corner). As one sheet in front of the face it paled that leg.
 
 **The street.** Old asphalt with a worn double line, patches, cracks, tyre marks and drain covers; paving slabs under
 the buildings; a kerb on the near side with low junk along it (drums, tyres, crates, a hydrant), kept lower than a car.
@@ -223,6 +232,16 @@ head and smoke (Kyle, 10 December, on the stacks above his head: "those are fine
 shows only from behind him. The player sees the pack whenever he climbs, because on a wall he faces the wall. In
 `look-12.jpg`, picture 4 shows him at the play camera and picture 5 the same close up. The pack is picture only; his
 hit box does not change.
+
+**The Giant on a wall, spread** (`look-15.jpg`, `look-16.jpg`). He hugs the building's corner with a limb on each side
+of it. His far hand grips the front of the corner post and his far boot stands round the corner on the building's
+side wall, so that leg hangs down under him. His near boot steps out along the face and his near hand grips the face
+higher than before, above his shoulder. From behind the player now sees an arm up, a leg out and a leg down, each
+apart from the others, beside the pack. All four hands and feet touch the building at every pose up the wall, and each
+hold stays put while it is held (the roof blow's measure, unchanged). The pose is the same on both edges, in a mirror.
+Seen straight on from behind, over every pose up the wall: his two boots were 8.0 points apart across the picture and
+are now at least 18.2 (a boot is 7.6 wide); his near fist was 16.0 points above his near knee and is now at least 23.2.
+The suite holds both (`test-arcade-junk-giant`, section 19).
 
 **Everything else that moves.** A soft shadow under each monster and dust at its feet when it walks. Headlamps that
 throw a beam along the road, and red lamps behind. The helicopter's searchlight finds the nearer monster. Shots glow.
@@ -260,6 +279,13 @@ Two rows do not rise. On a roof at Ratchet's Wall the Giant stands against the s
 alone, and the back light now lights him in the sunset's own orange, so his colour is a little nearer the sky's; his
 outline is unchanged. In the dust of a falling building Big Henny's outline measures a little lower. The same moment
 measured a few points differently from run to run, because sparks, smoke and dust fall differently each time.
+
+Measured again on four of the moments after the spread and the glow's two parts (before is still `f6c814a57`): Tin
+Town, Big Henny apart 103.7 and edge 97.8, the Giant apart 78.5 and edge 75.6; the Giant climbing, apart 91.4 and
+edge 89.2; the Dead Mall, the Giant apart 187.4 and edge 157.9, Big Henny apart 151.4 and edge 181.5; the bonus day,
+the Giant apart 143.9 and edge 125.3, Big Henny apart 123.0 and edge 114.2. A first try moved the whole glow onto the
+building's face beside the monster; that cost the monsters a good part of what they had gained (Tin Town's Giant fell
+to 67.7), so it was not kept.
 
 One thing found while building it: the game draws nothing below the ground (so a falling building sinks out of
 sight), and that includes the sky's sheet. The sky must stand nearer than the ground's far edge, or the line where the
@@ -306,6 +332,11 @@ load from other sessions' jobs: Hold the Wall at 53 frames a second in one (this
 it) and Junk Giant at 49.1 in the other. The side-by-side timing above says the pack and the light add about 0.2 ms
 to a frame of 5.5 ms, which cannot account for that; the run with a window on a laptop alone is still owed.
 
+After the spread (`b9299465a`, again with the scene mend in a scratch copy, deleted), the same check passed without a
+window: Hold the Wall 59.7 frames a second; Junk Giant 59.9, its own work under 3.3 ms in 95 of 100 frames, ready in
+2.6 seconds; Raider Run 60, its own work under 4 ms, ready in 1.5 seconds. The glow's second part is one more draw
+call; the spread itself costs nothing.
+
 ## The order of work once a lock is free
 
 Raider Run is done through step 4, and step 5 is with the look judge and the Integrator. For each game, when the
@@ -336,5 +367,9 @@ Neither touches `rules.js`.
   the roof blow (`e4fe529d3`) is merged into this branch, the pack is built, and the monsters are set apart from
   the town (`look-11.jpg` to `look-14.jpg`, for the look judge). Everything merges together in the arcade batch
   of 11 December, the roof blow first.
+- The Director then passed on the look judge's note from the roof blow's sheet (the near arm and both legs crowd
+  together on the right edge) and asked for his limbs spread, all four still on the wall. That is built
+  (`look-15.jpg`, `look-16.jpg`, for the look judge). One thing to judge there: his far boot now stands on the
+  building's side wall, round the corner, where the roof blow's sheet had both boots on the face.
 - Still not built, from "Not in the pictures yet": the warm light in windows with people in them, the walkers'
   shadows, and fires drawn as moving tongues of flame.

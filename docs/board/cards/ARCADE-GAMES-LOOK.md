@@ -45,5 +45,13 @@ passed. The roof blow (`e4fe529d3`) is merged into this branch. The Giant carrie
 smoking stacks above his head; cooler, darker air behind the buildings in play, a back light from the sun's side and a
 glow behind each monster set the monsters apart from the town. Sheets `look-11.jpg` to `look-14.jpg` are with the
 look judge. The guards, the arcade suites and the build pass; the real scene passed without a window on a scratch copy
-with the scene mend. Everything merges in the arcade batch of 11 December. The card stays open until that merge
-and the look judge's score on the pack's sheets.
+with the scene mend.
+
+**The Giant's limbs are spread on a wall** (`b9299465a`), on the Director's word after the look judge's note that his
+near arm and both legs crowded together on the right edge. His far boot stands round the corner on the building's side
+wall, his near boot steps out along the face and his near hand grips higher; all four still touch the building, and the
+suite holds the spread. Sheets `look-15.jpg` and `look-16.jpg` are with the look judge. The guards, the arcade suites,
+the build and the real scene (without a window, on a scratch copy with the scene mend) pass.
+
+Everything merges in the arcade batch of 11 December. The card stays open until that merge and the look judge's score
+on the pack's sheets and the spread's.
