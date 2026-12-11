@@ -1065,11 +1065,17 @@ roof at that point), with smooth curves between them, real wheel wells cut by th
 - Regions are tried in order and the first that claims a face keeps it: list slots before the panel they cut. The
   F40's engine cover was listed before its louvres in the first try, and the cover drew as one plain pane.
 - Keep a section's widths from growing again once they start to narrow toward an end. The F40's nose widened by 1 to
-  3 cm after narrowing ahead of the front wheels, and the skin folded at the lamp corners. The F40's front wings
-  still ripple ahead of the arch after round 1, where the old smooth body did not: the next round looks there first.
-- Over a wheel, keep the sill corner (`wS`) within 1 to 2 cm of the widest point. Every section point below the arch's
-  top is folded up onto the arch's edge, and a sill tucked 4 cm in laid a narrow shelf there that lit as white
-  flecks along the Boss 429's arch tops. Tuck the sill between the wheels and at the ends instead.
+  3 cm after narrowing ahead of the front wheels, and the skin folded at the lamp corners.
+- Over a wheel, keep the sill corner (`wS`) within 1 to 2 cm of the widest point, and put the widest point (`yM`) at
+  the arch's top. Every section point below the arch's top is folded up onto the arch's edge: a sill tucked 4 cm in
+  laid a narrow shelf there that lit as white flecks along the Boss 429's arch tops, and the F40's side, widest at
+  .40 m and leaning in above, laid a 5 to 7 cm shelf that rippled its front wings' shine. Measure the shelf section
+  by section (the outermost folded point against the first point above the arch) before taking a picture. Tuck the
+  sill between the wheels and at the ends instead.
+- The lofter's curve between stations is smooth in slope but bends at each station, and on a large glossy panel the
+  bends show as a ripple in its shine. Rays cast down the F40's bonnet in lines found 1.5 to 2 degree bends at every
+  station and none between. Where a panel must read flat and crisp, set its stations from one smooth curve for each
+  value, sampled every 5 cm, rather than by hand.
 - A body that reads as soft is mended with hard lines: the Boss 429 scored 70% with soft fender tops and roof edges,
   and 72% once the beltline and the top edge were creases (sharpness 1 and .9) with the waist rising over the rear
   wheel. Square ends need the sides' widths kept nearly to the nose and tail; narrowing them over the last 15 cm drew

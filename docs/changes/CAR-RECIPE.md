@@ -1,6 +1,34 @@
+# CAR-RECIPE, Falcone F42 round 2 and McLaren F1 round 4: the faults Argus named on passing them
+
+Status: ready for Argus's score, then to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the
+Boss 429 round (below). Argus passed F42 round 1 (77%) and F1 round 3 (80%) in verdict 986293224 and named a small next
+round for each; this is that round, both cars on one sheet
+(`art-library/ferrari-f40/sheets/f42-round-2-and-f1-round-4-pictures.jpg`).
+
+- **The F42** (`src/falcone-f42-vehicle.js`): the front wings' ripple came from 1.5 to 2 degree bends at every
+  hand-set station and from a 5 to 7 cm shelf the arch fold laid along each arch; the front stations are now one smooth
+  curve sampled every 5 cm, the side is widest at the arch's top over both wheels (shelf about 1 cm), and the soft
+  shoulder crease over the front wings is gone. The nose has an upright crisp front over a flat underside, the wing
+  stands on broad swept fins, and the lamp covers are raised panels. `docs/board/looks/falcone-f42/round-2-review.md`.
+- **The McLaren F1** (`src/mclaren-f1-vehicle.js`): the scoop's floor turns in under its crease toward the intake and
+  darkens going in; a hard shoulder line runs over each haunch, the haunches are slimmer and the tail's top corners
+  tight; the headlamp pods are 17% wider and sunk under a steep lip. `docs/board/looks/car-recipe/round-4-review.md`.
+- **Their armour kits** were rebuilt on the new bodies by `tools/blender/armor-kits.py`; the kit-fit suite passes and
+  Gunn's turret mount on the F42 is unchanged (1.389 m). `tools/test-warlord-gunn-art.mjs` and `tools/test-sal-art.mjs`
+  pin the F42's kit, and their pins name the rebuilt one, with a comment saying why.
+- **`docs/ART_LINE.md`** says what the ripple was and how to measure it: the widest point at the arch's top, the shelf
+  measured section by section, and stations from one smooth curve where a glossy panel must read flat.
+
+The race is unchanged: neither car's collision box, mass or stats moved, and no physics file changed.
+
+Changed assertions: none. The F1's suite probes its lamps at x .52 and .65; the wider pods' lamps are placed so both
+points still fall on a lens, and each lens keeps the size the suite allows.
+
+Checks: recorded in the next commit, run on this branch with current `integration/wasteland` merged in.
+
 # CAR-RECIPE, '69 Boss 429 round 1: the Banshee Muscle rebuilt to follow the 1969 Mustang Boss 429
 
-Status: ready to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 round (below), which
+Status: ready for Argus's verdict, then to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 round (below), which
 was itself ready to merge at 908ff3b99.
 
 - **The car** (`src/banshee-muscle-vehicle.js`, new) is drawn whole on the recipe in `src/car-body.js`, at the Boss

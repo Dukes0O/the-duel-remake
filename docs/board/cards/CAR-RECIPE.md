@@ -31,8 +31,8 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
-| done, rounds 1 to 3 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2, 80% after round 3 (creases added to the recipe); the five faults left, swollen surfaces first, are in `docs/board/looks/car-recipe/round-3-review.md` |
-| done, round 1 | Falcone F42 (the default starter) | Ferrari F40 | 41% to 77% as seen, at the F40's factory sizes; the five faults left, rippled front wings first, are in `docs/board/looks/falcone-f42/round-1-review.md` |
+| done, rounds 1 to 4 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2, 80% after round 3 (creases added to the recipe), passed by Argus; round 4 (scoop shading, shoulder line and tail, wider sunk lamps) waits for Argus's score, `docs/board/looks/car-recipe/round-4-review.md` |
+| done, rounds 1 and 2 | Falcone F42 (the default starter) | Ferrari F40 | 41% to 77% as seen in round 1, at the F40's factory sizes, passed by Argus; round 2 (the front wings' ripple, the nose, the fins, the lamp covers) waits for Argus's score, `docs/board/looks/falcone-f42/round-2-review.md` |
 | done, round 1 | Banshee Muscle, now the '69 Boss 429 | 1969 Ford Mustang Boss 429 | 25% to 74% as seen, at the Boss 429's factory sizes; the five faults left, the rounded nose first, are in `docs/board/looks/banshee-muscle/round-1-review.md` |
 | 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
 | 4 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |

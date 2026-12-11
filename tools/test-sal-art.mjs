@@ -22,9 +22,9 @@ test.after(() => console.log(`Sawtooth Sal art: ${checks} acceptance checks exec
 const unchangedKitHashes = Object.freeze({
   'aurora_gt.glb': '886106e2bd67489db8fb6f490e38c9a2c38a2336adadfe3c9696181567895a8d',
   'dusthawk_rally.glb': '42fe917574a3fdcd902dd5f509fe929ac8da0c5542420608dccd98c2a601f151',
-  // CAR-RECIPE rebuilt the F42 as the F40 on 8 December 2026 and rebuilt its kit to the new body; Sal's art still
-  // leaves it alone.
-  'falcone_f42.glb': 'de4c201ebabab81f9c6b9bd748a1158d449cff419e8248f2ec76c3ee3807b051',
+  // CAR-RECIPE rebuilt the F42 as the F40 on 8 December 2026 and rebuilt its kit to the new body (again for its round-2
+  // body on 11 December); Sal's art still leaves it alone.
+  'falcone_f42.glb': 'd997bcb13c8f6035faf7345b91f6eccf9dc28eeac1966877d806f4cb04453002',
   'falcone_heritage.glb': '32b7f792d85ab2cbcd1d21d3a5b058ddfef13eeb37d8bb1a6b8a3b71739cdbde',
   'koenigsegg_jesko.glb': '9562bcf5b44e82be3c82ef07845ad12fe49666adc3d591abe3d2f3e184ff3ff7',
   'stuttgart_959s.glb': 'e224c1dda1f720cdf022ce9ee50f636eeaef49af26a43e88b821da45dca3ddcf',

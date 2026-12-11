@@ -20,12 +20,13 @@ const AXLES = Object.freeze([FRONT.z, REAR.z]);
 // The arches stand 3.4 cm over the front tyres and 4.25 cm over the rear ones, as in the side photograph.
 const WHEELS = [{ z: FRONT.z, arch: .355, archY: .3215 }, { z: REAR.z, arch: .40, archY: .3575 }];
 // The hard lines the skin passes through, read off the photographs: the sill's lower edge all along the car; the
-// waist, which runs from the tail along the haunch and the door and fades out over the front wing; and the edge where
-// each haunch's top turns down into the tail.
+// waist, which runs from the tail along the haunch and the door and fades out over the front wing; and the shoulder
+// (the belt), the line under the side windows that runs from the door back over each haunch and round its top into
+// the tail (round 4: the haunches read swollen at the chase camera with no shoulder line).
 const CREASES = {
   sill: () => 1,
   waist: z => 1 - THREE.MathUtils.smoothstep(z, .45, 1.05),
-  belt: z => .7 * (1 - THREE.MathUtils.smoothstep(z, -1.75, -1.25)),
+  belt: z => .8 * (1 - THREE.MathUtils.smoothstep(z, .25, .70)),
 };
 const TAIL = -2.14;
 // The flat tail panel stands 2.5 cm inside the car's length; its lamps, grille and tips fill the rest.
@@ -34,13 +35,16 @@ const TAIL_SKIN = TAIL + .025;
 // Stations [z, base, wS, yS, wM, yM, wB, yB, wT, yT, yC], tail to nose. The top line, the underside, the window line
 // and the roof follow the traced side photograph; the widths follow the front and rear photographs. The widest point
 // runs at .60 to .74 m from nose to tail: the flat flank and its waist crease.
+// Round 4: the haunches are slimmer over their widest point, their shoulder nearer it, and the tail's corners squarer:
+// over the tail the deck's edge stands out near the shoulder, so seen from behind the top corners are tight, not a
+// 16 cm chamfer.
 const STATIONS = [
-  [TAIL_SKIN, .30, .80, .33, .845, .52, .83, .70, .67, .80, .82],
-  [-2.075, .28, .835, .31, .875, .57, .855, .75, .69, .845, .87],
-  [-1.98, .25, .845, .28, .89, .63, .855, .80, .69, .89, .92],
-  [-1.80, .22, .86, .27, .90, .70, .865, .85, .71, .925, .96],
-  [-1.568, .17, .87, .23, .91, .74, .87, .875, .72, .945, .99],
-  [-1.30, .145, .87, .21, .905, .70, .86, .88, .70, .955, 1.01],
+  [TAIL_SKIN, .30, .82, .33, .865, .52, .85, .72, .77, .79, .82],
+  [-2.075, .28, .845, .31, .885, .57, .87, .76, .78, .835, .87],
+  [-1.98, .25, .85, .28, .893, .63, .872, .80, .765, .885, .92],
+  [-1.80, .22, .86, .27, .897, .70, .876, .85, .74, .925, .96],
+  [-1.568, .17, .87, .23, .90, .74, .878, .875, .725, .945, .99],
+  [-1.30, .145, .87, .21, .897, .70, .868, .88, .70, .955, 1.01],
   [-1.00, .135, .865, .20, .895, .65, .82, .89, .64, .985, 1.04],
   [-.75, .133, .86, .20, .89, .62, .79, .86, .58, 1.02, 1.07],
   [-.40, .133, .86, .20, .885, .60, .78, .82, .535, 1.06, 1.10],
@@ -84,9 +88,11 @@ const REAR_GLASS = [[-.46, .38], [-.60, .40], [-1.22, .30], [-1.26, 0], [-1.22, 
 // The headlamp pods sunk into the fronts of the wings, seen from ahead as [x, y] on the car's left: rounded
 // teardrops, their round ends outboard and high, pointing in toward the bonnet; the two lamps in each, as [x, y]. The
 // side photograph puts the pod's glass at .50 to .65 m high, from 1.62 to 1.85 m ahead of the middle.
+// Round 4: 17% wider than round 3, toward the bonnet, as the front photograph shows them.
+const POD_OUTER = .763, POD_WIDER = 1.17;
 const LAMP_POD = [[.33, .50], [.46, .49], [.60, .495], [.69, .51], [.745, .545], [.763, .585], [.748, .625], [.70, .652],
-  [.62, .658], [.49, .615], [.40, .56]];
-const HEADLAMPS = [[.52, .555], [.65, .58]];
+  [.62, .658], [.49, .615], [.40, .56]].map(([x, y]) => [POD_OUTER - (POD_OUTER - x) * POD_WIDER, y]);
+const HEADLAMPS = [[.50, .552], [.645, .578]];
 // The bonnet's raised lid between the pods, in plan as [z, x], with the vent slot at its foot.
 const LID = [[1.37, .27], [1.37, -.27], [1.84, -.22], [1.93, -.12], [1.95, 0], [1.93, .12], [1.84, .22]];
 // The rounded oval mouth low in the nose, a round lamp in each end, as [x, y].
@@ -121,7 +127,10 @@ const INTAKE_BLADES = [[[.30, .474], [.30, .486], [.56, .506], [.56, .494]], [[.
 // and nearly parallel to the door, under the crease, where a step down from the skin gives the crease its shadow;
 // it curves out to meet the skin at the foot. Along the car it is a few millimetres deep behind the door's middle
 // (where the rear shut line crosses it in one clean line, as in the photographs) and deepens over the door's front half.
-const scoopDepth = (z, v) => (.005 + .057 * THREE.MathUtils.smoothstep(z, -.75, SCOOP_FRONT) ** 2) * (1 - (1 - v) ** 2);
+// Round 4: toward the intake the floor's upper part turns further in under the crease, so it faces away from the light
+// and darkens going in, as the channel does in the photograph (it was lit as one flat plane).
+const scoopDepth = (z, v) => (.005 + .057 * THREE.MathUtils.smoothstep(z, -.75, SCOOP_FRONT) ** 2) * (1 - (1 - v) ** 2)
+  + .07 * THREE.MathUtils.smoothstep(z, -.25, SCOOP_FRONT) * v ** 3;
 // The floor's own top and foot: the hole's crease lines with their corners rounded (a fold in the floor's rows showed
 // as a hard facet), kept just above the top edge and just below the foot, so the hole's rim always lies over floor.
 const ROUND = .03;
@@ -258,7 +267,8 @@ function skinMaterial({ y, column, maxColumn, cap }) {
 function pressIn(p, column) {
   if (column < SIDE_START) return 0;
   const ax = Math.abs(p.x);
-  if (p.z > 1.55 && inside(ax, p.y, LAMP_POD)) return .016 * THREE.MathUtils.clamp(edgeDistance(ax, p.y, LAMP_POD) / .03, 0, 1);
+  // Sunk 2.6 cm under a steep lip of the wing (round 4: a shallow ramp showed as a pale rim round each pod).
+  if (p.z > 1.55 && inside(ax, p.y, LAMP_POD)) return .026 * THREE.MathUtils.clamp(edgeDistance(ax, p.y, LAMP_POD) / .012, 0, 1);
   return 0;
 }
 

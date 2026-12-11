@@ -19,9 +19,10 @@ const FRONT = Object.freeze({ z: 1.131, track: .797, tyre: [.245, .40, 17] });
 const REAR = Object.freeze({ z: -1.319, track: .803, tyre: [.335, .35, 17] });
 // The arches stand about 2.5 cm over the front tyres and 3.5 cm over the rear ones.
 const WHEELS = [{ z: FRONT.z, arch: .355, archY: .30 }, { z: REAR.z, arch: .38, archY: .32 }];
-// The hard lines: the sill all along; the shoulder (the belt) along the doors and the rear haunches, softer over the
-// front wings; the roof's edge and the engine cover's edges.
-const CREASES = { sill: () => 1, belt: z => .75 - .4 * THREE.MathUtils.smoothstep(z, .6, 1.2), top: () => .5 };
+// The hard lines: the sill all along; the shoulder (the belt) along the doors and the rear haunches, gone over the
+// front wings, whose crisp flat panels in the pictures have no shoulder line (a soft crease there rippled their
+// reflections); the roof's edge and the engine cover's edges.
+const CREASES = { sill: () => 1, belt: z => .75 * (1 - THREE.MathUtils.smoothstep(z, .70, .95)), top: () => .5 };
 const TAIL_SKIN = TAIL + .02;
 
 // Stations [z, base, wS, yS, wM, yM, wB, yB, wT, yT, yC], tail to nose. The top line and the window line follow the
@@ -31,33 +32,53 @@ const STATIONS = [
   [TAIL_SKIN, .18, .93, .20, .965, .45, .93, .80, .80, .83, .82],
   [-2.05, .17, .95, .19, .975, .48, .94, .82, .80, .85, .84],
   [-1.90, .16, .96, .17, .982, .52, .945, .83, .78, .845, .87],
-  [-1.72, .14, .965, .15, .985, .55, .94, .83, .74, .84, .90],
-  [-1.55, .12, .965, .14, .985, .58, .93, .82, .71, .845, .925],
-  [FRONT.z - 2.45, .11, .96, .13, .985, .60, .92, .81, .69, .865, .965],
-  [-1.10, .10, .95, .12, .975, .58, .90, .80, .67, .95, 1.015],
-  [-.85, .10, .94, .11, .965, .52, .88, .78, .64, 1.04, 1.06],
+  [-1.72, .14, .965, .15, .985, .60, .94, .83, .74, .84, .90],
+  [-1.55, .12, .965, .14, .985, .66, .93, .82, .71, .845, .925],
+  [FRONT.z - 2.45, .11, .96, .13, .985, .68, .92, .81, .69, .865, .965],
+  [-1.10, .10, .95, .12, .975, .64, .90, .80, .67, .95, 1.015],
+  [-.85, .10, .94, .11, .965, .55, .88, .78, .64, 1.04, 1.06],
   [-.60, .10, .935, .11, .955, .47, .86, .76, .60, 1.05, 1.095],
   [-.30, .10, .93, .11, .95, .45, .85, .74, .58, 1.07, 1.124],
   [0, .10, .93, .11, .95, .44, .85, .73, .58, 1.065, 1.118],
   [.20, .10, .93, .11, .95, .44, .855, .73, .60, 1.04, 1.095],
   [.40, .10, .93, .11, .95, .44, .86, .73, .68, .95, .99],
   [.60, .10, .93, .11, .95, .43, .87, .74, .76, .83, .89],
-  [.80, .10, .935, .11, .945, .42, .885, .74, .825, .78, .80],
-  [.95, .10, .94, .11, .95, .41, .89, .725, .825, .762, .768],
-  [FRONT.z, .10, .94, .11, .95, .40, .89, .705, .82, .743, .752],
-  [1.30, .10, .935, .10, .945, .39, .88, .67, .805, .705, .718],
-  [1.45, .095, .93, .10, .94, .38, .87, .62, .78, .655, .67],
-  [1.60, .085, .92, .09, .93, .37, .855, .57, .76, .605, .62],
-  [1.75, .08, .91, .085, .922, .36, .848, .52, .735, .55, .555],
+  // From .80 to 1.90 the front wings and lid are one smooth cubic for each value, sampled every 5 cm: the lofter's
+  // curve bends at every station, and stations set by hand here gave the wings' shine a ripple at each one.
+  // Over each wheel the side is widest at the arch's top, so it meets the arch upright: widest at .40 m and leaning in
+  // above, it left a 5 to 7 cm shelf along the arch edge (docs/ART_LINE.md), which rippled the wings' shine.
+  [.80, .100, .935, .110, .945, .460, .885, .740, .825, .780, .800],
+  [.85, .101, .938, .111, .948, .520, .888, .739, .828, .777, .794],
+  [.90, .102, .939, .111, .949, .570, .891, .736, .830, .773, .787],
+  [.95, .103, .941, .111, .951, .600, .892, .732, .830, .768, .781],
+  [1.00, .103, .941, .111, .951, .625, .893, .726, .829, .761, .773],
+  [1.05, .103, .942, .110, .951, .645, .892, .719, .827, .754, .766],
+  [1.10, .102, .941, .109, .951, .655, .891, .711, .824, .746, .757],
+  [1.15, .102, .940, .108, .950, .655, .889, .701, .820, .737, .748],
+  [1.20, .101, .939, .106, .949, .650, .887, .691, .815, .726, .738],
+  [1.25, .100, .938, .105, .947, .635, .884, .679, .810, .715, .727],
+  [1.30, .099, .936, .103, .946, .610, .880, .666, .804, .702, .716],
+  [1.35, .097, .934, .101, .944, .590, .877, .653, .797, .689, .703],
+  [1.40, .096, .931, .099, .941, .565, .873, .638, .790, .674, .690],
+  [1.45, .094, .929, .097, .939, .535, .869, .623, .783, .659, .675],
+  [1.50, .092, .926, .095, .936, .500, .865, .607, .775, .642, .659],
+  [1.55, .090, .923, .093, .934, .465, .861, .590, .768, .625, .642],
+  [1.60, .088, .921, .091, .931, .435, .857, .573, .760, .607, .623],
+  [1.65, .086, .918, .089, .928, .410, .854, .555, .753, .587, .603],
+  [1.70, .084, .915, .087, .926, .390, .851, .537, .747, .567, .582],
+  [1.75, .082, .912, .085, .923, .372, .848, .518, .740, .545, .559],
+  [1.80, .079, .910, .083, .921, .358, .846, .499, .734, .523, .534],
+  [1.85, .077, .907, .082, .919, .348, .844, .480, .729, .499, .508],
   // The nose, as the side picture shows it: the lid's front edge, an upright face for the lamps, then the bumper's
-  // flat top and its blunt front.
+  // level top, its flat underside and its upright front, a crisp edge (round 2: it had drooped into a rounded lip).
   [1.90, .075, .905, .08, .917, .34, .843, .46, .725, .475, .48],
   [1.985, .075, .902, .08, .914, .33, .840, .44, .722, .455, .46],
   [2.01, .075, .900, .08, .912, .33, .838, .40, .720, .41, .415],
   [2.035, .075, .898, .08, .910, .32, .835, .35, .715, .355, .36],
-  [2.10, .08, .89, .085, .90, .30, .825, .345, .70, .352, .355],
-  [2.15, .09, .87, .09, .885, .28, .82, .33, .66, .338, .34],
-  [NOSE, .10, .80, .11, .82, .24, .74, .30, .58, .31, .315],
+  [2.10, .075, .89, .08, .90, .30, .835, .345, .70, .352, .355],
+  [2.15, .075, .885, .08, .895, .29, .83, .34, .68, .348, .352],
+  [2.17, .075, .875, .08, .885, .28, .82, .335, .66, .344, .348],
+  [NOSE, .078, .85, .083, .86, .27, .79, .33, .62, .34, .343],
 ];
 const C = k => SIDE_START + k * 5;
 const SIDES = [1, -1];
@@ -99,7 +120,9 @@ const COVER_SLOTS = Array.from({ length: 5 }, (_, i) => {
 });
 // The front: the lid's shut line, the closed lamp covers on the wings' fronts, the two ducts in the lid.
 const LID = [[.90, .62], [.90, -.62], [2.02, -.66], [2.02, .66]];
-const LAMP_COVER = [[1.72, .52], [1.72, .79], [1.95, .78], [1.95, .52]];
+// Two raised panels on each wing's top, the lamp cover behind the lamps and the panel behind it (round 2: they were
+// drawn outlines).
+const LAMP_COVERS = [[[1.80, .50], [1.80, .80], [1.97, .79], [1.97, .51]], [[1.53, .48], [1.53, .78], [1.76, .79], [1.76, .49]]];
 const DUCT = [[1.56, .25], [1.36, .325], [1.36, .175]];
 // On the nose's sloping face, as [x, y]: the lamp clusters (clear inside, amber outside); in the bumper below the strip,
 // the wide grille and an opening each side; on the tail, the black mesh band and the bumper's reflectors.
@@ -121,7 +144,7 @@ const REGIONS = [
     ...VENTS.map(outline => region({ name: 'grille', outline, project: zy, applies: onSide(s) })),
     region({ name: null, outline: UPPER_INTAKE, project: zy, applies: onSide(s) }),
     region({ name: null, outline: LOWER_INTAKE, project: zy, applies: onSide(s) }),
-    region({ name: 'paint', outline: mirrorX(LAMP_COVER, s), project: zx, applies: onTop, frame: .005 }),
+    ...LAMP_COVERS.map(outline => region({ name: 'paint', outline: mirrorX(outline, s), project: zx, applies: onTop, frame: .006 })),
     region({ name: 'grille', outline: mirrorX(DUCT, s), project: zx, applies: onTop }),
     region({ name: 'lamp', outline: LAMP.map(([x, y]) => [x * s, y]), project: xy, applies: f => onNoseFace(f) && f.x * s > 0, frame: .01 }),
     region({ name: 'indicator', outline: AMBER.map(([x, y]) => [x * s, y]), project: xy, applies: f => onNoseFace(f) && f.x * s > 0, frame: .01 }),
@@ -190,6 +213,10 @@ export function createFalconeF42Vehicle({ key = 'falcone_f42', color = 0xc81d11,
   }
   wing(b, m);
   tail(vehicle, b, m, indicator);
+  // The bumper's black lip under its flat underside.
+  b.box(m.carbon, [1.66, .014, .24], [0, .07, NOSE - .13], [0, 0, 0], .005);
+  const skins = [...groups.values()].map(geometry => new THREE.Mesh(geometry));
+  for (const s of SIDES) for (const outline of LAMP_COVERS) raisedPanel(b, m.paint, skins, mirrorX(outline, s));
   for (const [axle, front] of [[FRONT, true], [REAR, false]]) for (const side of SIDES) {
     const { spin, caliper, radius } = roadWheel(m, { tyre: axle.tyre, side, spokes: 5, rimMaterial: silver });
     const pivot = new THREE.Group();
@@ -231,17 +258,66 @@ function pockets(b, grille, groups) {
   add(pocket({ outline: EXHAUST_BOX, place: (x, y, z) => [x, y, z], surface: () => TAIL_SKIN, depth: .06, inward: 1, steps: 2 }));
 }
 
-// The wing: a plank right across the tail on two fins that rise out of the rear haunches, as in the side and rear
-// pictures.
+// The wing: a plank right across the tail on two broad swept fins that grow out of the rear haunches, as in the side
+// and rear pictures: each fin's outer face carries on the body's side, and it thins from 14 cm at its foot to 6 at its
+// top (round 2: they were thin flat plates).
+const FIN = [[-1.62, .78], [-1.95, 1.09], [-2.175, 1.095], [-2.175, .78]];
 function wing(b, m) {
+  const foot = FIN[0][1], top = FIN[1][1];
   for (const side of SIDES) {
-    const fin = new THREE.Shape([[-1.70, .80], [-1.93, 1.10], [-2.165, 1.105], [-2.165, .80]].map(([z, y]) => new THREE.Vector2(z, y)));
-    const geometry = new THREE.ExtrudeGeometry(fin, { depth: .05, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 2, steps: 1 });
-    geometry.rotateY(-Math.PI / 2).translate(side * .84 + .025, 0, 0);
+    const shape = new THREE.Shape(FIN.map(([z, y]) => new THREE.Vector2(z, y)));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, steps: 1 });
+    // The shape lies in (z, y) with its depth along x, from 0 (inner face) to 1 (outer face).
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const z = p.getX(i), y = p.getY(i), outer = p.getZ(i) > .5, t = (y - foot) / (top - foot);
+      p.setXYZ(i, side * (outer ? THREE.MathUtils.lerp(.93, .905, t) : THREE.MathUtils.lerp(.79, .845, t)), y, z);
+    }
+    if (side > 0) flipFaces(geometry);
+    geometry.computeVertexNormals();
     b.add(geometry, m.paint); geometry.dispose();
   }
-  b.box(m.paint, [1.78, .032, .27], [0, 1.104, -2.035], [-.035, 0, 0], .012);
-  b.box(m.paint, [1.78, .03, .012], [0, 1.124, -2.166], [0, 0, 0], .004);
+  b.box(m.paint, [1.80, .032, .27], [0, 1.104, -2.035], [-.035, 0, 0], .012);
+  b.box(m.paint, [1.80, .03, .012], [0, 1.124, -2.166], [0, 0, 0], .004);
+}
+
+// Reverses each triangle of an unindexed geometry, after a mapping that mirrored it.
+function flipFaces(geometry) {
+  for (const attribute of Object.values(geometry.attributes)) {
+    const a = attribute.array, n = attribute.itemSize;
+    for (let i = 0; i < a.length; i += 3 * n) for (let k = 0; k < n; k++) {
+      const x = a[i + n + k]; a[i + n + k] = a[i + 2 * n + k]; a[i + 2 * n + k] = x;
+    }
+  }
+}
+
+// A raised panel over the skin inside an outline in plan ([z, x]): its top follows the surface 1.2 cm above it, its
+// edges drop into it.
+function raisedPanel(b, material, skins, outline, lift = .012, inset = .008) {
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+  const zs = outline.map(([z]) => z), z0 = Math.min(...zs) + inset, z1 = Math.max(...zs) - inset;
+  const edge = (z, k) => { // the outline's x on its edge k (0 inner, 1 outer) at z
+    const [a, b] = k ? [outline[1], outline[2]] : [outline[0], outline[3]];
+    return THREE.MathUtils.lerp(a[1], b[1], (z - a[0]) / (b[0] - a[0])) + (k ? -inset : inset) * Math.sign(a[1]);
+  };
+  const N = 6, M = 4, top = [], bottom = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    const z = THREE.MathUtils.lerp(z0, z1, i / N), x = THREE.MathUtils.lerp(edge(z, 0), edge(z, 1), j / M);
+    ray.set(new THREE.Vector3(x, 3, z), down);
+    const y = ray.intersectObjects(skins, false)[0]?.point.y ?? .6;
+    top.push([x, y + lift, z]); bottom.push([x, y - .006, z]);
+  }
+  const positions = [...top, ...bottom].flat(), index = [], at = (i, j) => i * (M + 1) + j, under = (M + 1) * (N + 1);
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) index.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
+  const rim = [...Array.from({ length: N }, (_, i) => [at(i, 0), at(i + 1, 0)]), ...Array.from({ length: M }, (_, j) => [at(N, j), at(N, j + 1)]),
+    ...Array.from({ length: N }, (_, i) => [at(N - i, M), at(N - i - 1, M)]), ...Array.from({ length: M }, (_, j) => [at(0, M - j), at(0, M - j - 1)])];
+  for (const [a, c] of rim) index.push(a, a + under, c, c, a + under, c + under);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  // The panels on the car's right are mirrored, so their triangles turn the other way.
+  if (outline[0][1] < 0) for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]];
+  geometry.setIndex(index); geometry.computeVertexNormals();
+  b.add(geometry, material); geometry.dispose();
 }
 
 // The tail: four round lamps standing back in the mesh band (red inside, amber outside), a plate on the band, the
