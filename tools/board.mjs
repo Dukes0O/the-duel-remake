@@ -39,6 +39,19 @@ const list = value => value.trim().replace(/^\[|\]$/g, '').split(',').map(scalar
 export const COMPLETED_FILE = 'docs/board/completed.txt';
 export const parseCompleted = text => String(text || '').split(/\r?\n/).map(line => line.replace(/#.*$/, '').trim()).filter(Boolean);
 
+// BOARD-ORPHAN-CHECK: every card file in docs/board/cards names a card that is open on the board, or closed in completed.txt; a closed card's file is
+// gone. Returns one sentence a fault, naming the card and which kind (a close commit that rewrote board.yaml once dropped a neighbour's entry).
+export function orphanCards(fileIds, openIds, closedIds) {
+  const open = new Set(openIds), closed = new Set(closedIds), faults = [];
+  for (const id of fileIds) {
+    if (open.has(id)) continue;
+    faults.push(closed.has(id)
+      ? `${id}: the card is closed (docs/board/completed.txt) but its file docs/board/cards/${id}.md is still there; delete the file.`
+      : `${id}: docs/board/cards/${id}.md has no entry on the board and is not in docs/board/completed.txt; a close commit may have dropped its entry, or it was never added.`);
+  }
+  return faults;
+}
+
 // The real board: board.yaml and completed.txt of a checkout (the one this tool is in unless a root is given).
 export function loadBoard(base = fileURLToPath(new URL('..', import.meta.url))) {
   const file = name => new URL(name, pathToFileURL(base.replace(/[\\/]*$/, '/')));
