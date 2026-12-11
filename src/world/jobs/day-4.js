@@ -85,11 +85,14 @@ export function day4QueuePeople(queue) {
     ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6),
       // Bo looks at the player's car, in its place at the gate, and not at whoever speaks.
       person('bo', gate, .9, 7.2, {lookAt: NIGHT_2_SITES.car})] : []),
+    // The line of families (PEOPLE-REBUILD-LATER-NIGHTS) stands as one group at the queue's end, each on a body of
+    // its own with its bedding: the man with his mattress, the child at his left hand, the woman with her bundle and
+    // pan, and the old woman in her blanket behind them.
     ...(queue.families ? [
-      person('day-4-family-1', gate, 1.2, 10, {figure: 'moss'}),
-      person('day-4-family-2', gate, 2.5, 12.2, {figure: 'dot'}),
-      person('day-4-family-3', gate, 1.8, 15.2, {figure: 'cinder'}),
-      person('day-4-family-4', gate, 3.2, 17.5, {figure: 'odessa'}),
+      person('day-4-family-1', gate, 1.6, 11.2),
+      person('day-4-family-4', gate, .97, 11.2),
+      person('day-4-family-2', gate, 3.2, 11.3),
+      person('day-4-family-3', gate, 2.3, 12.7),
     ] : []),
   ];
 }

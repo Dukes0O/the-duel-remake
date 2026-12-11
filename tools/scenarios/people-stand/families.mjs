@@ -1,0 +1,248 @@
+// The line of families on the camera stand (PEOPLE-REBUILD-LATER-NIGHTS): PEOPLE_STAND=families
+// PEOPLE_STAND_TRIAL=families. The four families as Day 4's queue stands them (day4QueuePeople, src/world/jobs/day-4.js),
+// each on a Walker body or Wim's in a look of its own, with the bedding built in code: close by day from four sides,
+// then from the chapter's own cameras placed as they stand to the gate: the school talk's camera, the nearest the game
+// puts to them (6 to 8 m), cut at full size from a 1920 by 1200 window so their faces are as many pixels as the player
+// sees, and the queue's camera (13 to 20 m). Then the far level at 14 m.
+import {readFile, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
+import {createNight2} from '../../../src/world/jobs/night-2.js';
+import {NIGHT_2_SITES} from '../../../src/world/jobs/night-2-sites.js';
+import {day4QueuePeople} from '../../../src/world/jobs/day-4.js';
+import {createStoryPeople} from '../../../src/world/jobs/story-people.js';
+import {newWorld} from '../../../src/world/open/open-record.js';
+import {beginOpenLand} from '../../../src/world/open/open-land.js';
+import {pageFunctions as yard} from '../../yard-page.mjs';
+
+const W = 528, H = 520;
+const home = NIGHT_1_SITES.home.position;
+const at = {x: home.x, y: home.y, z: home.z - 6};
+const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
+// Day 4's cameras as src/world/jobs/day-4.js places them from the gate: eye and look offsets and the view.
+const SCHOOL = {eye: [8.7, 2.7, 13], look: [1.1, 1.05, 7], fov: 48};
+const QUEUE = {eye: [13, 5, 26], look: [0, 1.6, 9], fov: 54};
+
+function prepare(at, open, night2, talkPose, height) {
+  const app = window.__qaApp, s = app.duel.state;
+  if (!window.name.startsWith('__duel_qa_tab_v2:') || !Object.getOwnPropertyDescriptor(window, 'localStorage')?.value)
+    throw Error('Memory-only tab required');
+  app.stop();
+  const w = s.arena.worldJob;
+  app.setFootCamera('first-person');
+  Object.assign(s, {onFoot: true, paused: false});
+  Object.assign(s.fighter, at, {groundY: at.y, yaw: 0, pitch: -.13});
+  w.job.stepState = {};
+  w.night1 = null; w.night2 = null; w.open = open;
+  const canvas = document.createElement('canvas');
+  canvas.width = 4 * 528; canvas.height = height;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#171b20'; g.fillRect(0, 0, canvas.width, canvas.height);
+  window.familyTalkPose = new Function('return ' + talkPose)();
+  window.familyStand = {at, w, s, app, api: window.__render, canvas};
+}
+
+// Open ground near the home site where the surface the game draws, found by a ray, lies where the game puts a
+// person's soles (as on the other stands).
+function clearGround(home) {
+  const q = window.familyStand, {Raycaster, Vector3} = window.P4KitsQa, scene = q.api.scene;
+  const land = scene.getObjectByName('The Scablands').userData, course = q.app.duel.course;
+  const people = scene.getObjectByName('Wasteland story people');
+  const ray = new Raycaster();
+  ray.camera = q.api.camera;
+  const meshes = [];
+  scene.traverseVisible(n => {
+    if (n.isMesh && !n.isSkinnedMesh && !/sky/i.test(n.name) && n.geometry?.attributes.position) meshes.push(n);
+  });
+  people?.traverse(n => { const i = meshes.indexOf(n); if (i >= 0) meshes.splice(i, 1); });
+  const surface = (x, z) => {
+    ray.set(new Vector3(x, land.drawnGroundHeightAt(x, z) + 4, z), new Vector3(0, -1, 0));
+    ray.far = 8;
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit ? hit.point.y : null;
+  };
+  let best = null;
+  for (const r of [6, 9, 12, 16, 20, 26]) for (let k = 0; k < 16; k++) {
+    const x = home.x + r * Math.sin(k * Math.PI / 8), z = home.z + r * Math.cos(k * Math.PI / 8);
+    const ok = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].every(([dx, dz]) => {
+      const seen = surface(x + dx, z + dz), drawn = land.drawnGroundHeightAt(x + dx, z + dz);
+      return seen !== null && Math.abs(seen - drawn) < .006;
+    });
+    const d = Math.hypot(x - home.x, z - (home.z - 6));
+    if (ok && (!best || d < best.d)) best = {x, z, d};
+  }
+  if (!best) throw Error('No open ground near the home site');
+  const n = course.nearest(best.x, best.z);
+  const spot = {x: best.x, y: course.groundAt(n.s, n.lateral).y, z: best.z};
+  Object.assign(q.at, spot);
+  Object.assign(q.s.fighter, spot, {groundY: spot.y});
+  return spot;
+}
+
+function setPeople(people, ids) {
+  const q = window.familyStand, f = q.s.fighter;
+  q.ids = ids;
+  q.w.storyPeople = people;
+  q.w.storySpeaker = null;
+  Object.assign(f, {x: q.at.x + 40, z: q.at.z - 40, speed: 0, locomotion: 'idle'});
+}
+
+function loaded() {
+  const q = window.familyStand, api = q.api;
+  api.renderFrame();
+  const group = api.scene.getObjectByName('Wasteland story people');
+  if (group?.userData.loadError) throw Error(group.userData.loadError);
+  return q.ids.every(id => !!group?.getObjectByName('story-person-' + id)?.visible);
+}
+
+// The game counts at most a twentieth of a second for each frame, so the sleeper is given real frames that far apart
+// to sit and fall asleep.
+async function settle(frames) {
+  const q = window.familyStand;
+  q.s.stageTimeSec = 12;
+  let last = 0;
+  for (let i = 0; i < frames; i++) {
+    while (performance.now() - last < 52) await new Promise(resolve => setTimeout(resolve, 8));
+    last = performance.now();
+    q.api.renderFrame();
+  }
+}
+
+function text(lines, x, y, size = 14, colour = '#fff', bold = false) {
+  const g = window.familyStand.canvas.getContext('2d');
+  g.font = (bold ? 'bold ' : '') + size + 'px sans-serif'; g.fillStyle = colour;
+  lines.forEach((line, i) => g.fillText(line, x, y + i * (size + 6)));
+}
+
+function label(words, x, y) {
+  const g = window.familyStand.canvas.getContext('2d');
+  g.font = '13px sans-serif'; g.fillStyle = '#15191d';
+  const width = g.measureText(words).width + 8;
+  g.fillRect(x, y, width, 18); g.fillStyle = '#fff'; g.fillText(words, x + 4, y + 14);
+}
+
+// Draws the scene from a camera at `eye` looking at `look` (both from the stand's gate point) with view `fov` in a
+// `window` of pixels, and cuts the picture at full size (or `scale`d) about the group's middle into one place on the sheet.
+function shot(spec) {
+  const q = window.familyStand, {api} = q, {camera, scene, renderer} = api;
+  api.renderFrame();
+  const group = scene.getObjectByName('Wasteland story people');
+  const centre = new camera.position.constructor(), feet = [];
+  for (const id of q.ids) {
+    const root = group.getObjectByName('story-person-' + id);
+    root.traverse(n => { if (n.isSkinnedMesh) n.visible = q.level ? n.name.includes('-far') === (q.level === 'far') : n.visible; });
+    feet.push(root.getWorldPosition(centre.clone()));
+  }
+  centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += .8;
+  const g0 = q.gate;
+  if (spec.eye) {
+    camera.position.set(g0.x + spec.eye[0], g0.y + spec.eye[1], g0.z + spec.eye[2]);
+    camera.lookAt(g0.x + spec.look[0], g0.y + spec.look[1], g0.z + spec.look[2]);
+  } else {
+    camera.position.set(centre.x + Math.sin(spec.angle) * spec.distance, centre.y + spec.rise, centre.z + Math.cos(spec.angle) * spec.distance);
+    camera.lookAt(centre.x, centre.y, centre.z);
+  }
+  const view = renderer.domElement, ratio = renderer.getPixelRatio(), wide = view.width / ratio, tall = view.height / ratio;
+  const aspect = camera.aspect, fov = camera.fov, target = renderer.getRenderTarget();
+  const cars = [];
+  scene.traverse(n => { if (n.userData?.vehicleKey && n.visible) cars.push(n); });
+  let out = null;
+  try {
+    for (const car of cars) car.visible = false;
+    renderer.setRenderTarget(null);
+    renderer.setPixelRatio(1);
+    renderer.setSize(spec.window[0], spec.window[1], false);
+    camera.aspect = spec.window[0] / spec.window[1]; camera.fov = spec.fov;
+    camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    renderer.clear(); renderer.render(scene, camera);
+    const s = centre.clone().project(camera), cx = (s.x + 1) / 2 * spec.window[0], cy = (1 - s.y) / 2 * spec.window[1];
+    const k = spec.scale ?? 1, cw = spec.w / k, ch = spec.h / k;
+    const g = q.canvas.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(spec.x, spec.y, spec.w, spec.h);
+    // Kept inside the window, so the cut never runs off its edge.
+    const left = Math.min(Math.max(0, cx - cw / 2), spec.window[0] - cw), top = Math.min(Math.max(0, cy - ch / 2), spec.window[1] - ch);
+    g.drawImage(view, Math.round(left), Math.round(top), cw, ch, spec.x, spec.y, spec.w, spec.h);
+    out = {metres: feet.map(f => +camera.position.distanceTo(f).toFixed(1))};
+  } finally {
+    for (const car of cars) car.visible = true;
+    renderer.setSize(wide, tall, false); renderer.setPixelRatio(ratio);
+    camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix();
+    renderer.setRenderTarget(target);
+  }
+  window.familyLabel(spec.label + (out ? ' (' + Math.min(...out.metres) + ' to ' + Math.max(...out.metres) + ' m)' : ''), spec.x, spec.y);
+  return out;
+}
+
+function sheet() {
+  const c = window.familyStand.canvas;
+  for (const quality of [.86, .78, .68, .58, .48, .42, .36, .3]) {
+    const data = c.toDataURL('image/jpeg', quality).split(',')[1];
+    if (data.length * .75 < 500000) return data;
+  }
+  throw Error('The families\' sheet exceeds 500 KB');
+}
+
+export async function familiesStand(context) {
+  const call = (fn, ...args) => context.evaluate(script(fn, ...args));
+  await context.command('Emulation.setDeviceMetricsOverride', {width: 800, height: 540, deviceScaleFactor: 1, mobile: false});
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards&harness=story-people&p4-kits-native=1');
+  await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu', 90000);
+  await call(yard.prepare);
+  await context.waitFor(script(yard.yard), 'yard', 60000);
+  const job = night1Job(29);
+  const start = job.steps.find(s => s.id === 'walk-hearth');
+  Object.assign(start, {carStart: {x: at.x + 12, z: at.z - 10, heading: 0}, footStart: {...at, heading: 0}});
+  job.steps = [start, ...job.steps.filter(s => s !== start)];
+  await call(job => { if (!window.__qaApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job})) throw Error('World job did not start'); }, job);
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'on foot in the Scablands', 120000);
+  const height = 50 + 3 * (26 + H + 8) + 10;
+  await call(prepare, at, beginOpenLand({open: {world: newWorld({seed: 29})}}), createNight2({seed: 29}), '() => null', height);
+  await context.evaluate('window.familyLabel = ' + label.toString());
+  const spot = await call(clearGround, {x: home.x, z: home.z});
+  // The queue's families as Day 4 stands them, moved so its gate point is the stand's open ground less 11.8 m.
+  const gate = NIGHT_2_SITES.gateOutside.position;
+  const rows = day4QueuePeople({families: true}).filter(p => p.id.startsWith('day-4-family-'));
+  const here = {x: spot.x, y: spot.y, z: spot.z - 11.8};
+  const people = createStoryPeople(rows.map(p => ({...p, position: {x: here.x + p.position.x - gate.x, y: spot.y, z: here.z + p.position.z - gate.z}})));
+  await call((ids, g) => { window.familyStand.gate = g; }, null, here);
+  await call(setPeople, people, rows.map(p => p.id));
+  await context.waitFor(script(loaded), 'the families', 30000);
+  await call(settle, 60);
+  // How far the child's right hand is from the man's left, which it holds.
+  const hands = await call(() => {
+    const group = window.familyStand.api.scene.getObjectByName('Wasteland story people');
+    const hand = (id, name) => { let p = null; group.getObjectByName('story-person-' + id).traverse(n => { if (!p && n.isBone && n.name.replace(/_\d+$/, '').replace(/\./g, '') === name) p = n.getWorldPosition(n.position.clone()); }); return p; };
+    const man = hand('day-4-family-1', 'handL'), child = hand('day-4-family-4', 'handR');
+    const r = v => v.toArray().map(x => +x.toFixed(3));
+    return {man: r(man), child: r(child), apart: +man.distanceTo(child).toFixed(3), childShoulder: r(hand('day-4-family-4', 'upper_armR')),
+      childLeft: r(hand('day-4-family-4', 'handL')), childRoot: r(group.getObjectByName('story-person-day-4-family-4').position)};
+  });
+  const report = {spot, hands, shots: {}};
+  await call(text, [process.env.PEOPLE_FAMILIES_ROUND ?? 'The line of families, round 1: four families of their own on Walker bodies and Wim\'s, with their bedding'], 10, 28, 22, '#fff', true);
+  let y = 50;
+  await call(text, ['Close by day, 4 m: front, three-quarter, side and back (the near level)'], 8, y + 16, 15);
+  y += 26;
+  await call(() => { window.familyStand.level = 'near'; });
+  for (const [i, [words, angle]] of [['front', 0], ['three-quarter', .75], ['side', Math.PI / 2], ['back', Math.PI]].entries())
+    report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, angle, distance: 4, rise: .5, fov: 40, window: [1200, 1200], scale: .6, label: words});
+  y += H + 8;
+  await call(text, ['From Day 4\'s school-talk camera, the nearest the game puts to them, cut at full size from a 1920 x 1200 window (their faces as the player sees them)'], 8, y + 16, 15);
+  y += 26;
+  await call(() => { window.familyStand.level = null; });
+  report.shots.school = await call(shot, {...SCHOOL, x: 0, y, w: 2 * W, h: H, window: [1920, 1200], label: 'School-talk camera, full size'});
+  report.shots.schoolWhole = await call(shot, {...SCHOOL, x: 2 * W, y, w: 2 * W, h: H, window: [1920, 1200], scale: .55, label: 'The same, the whole view'});
+  y += H + 8;
+  await call(text, ['From Day 4\'s queue camera, and the far level at 14 m'], 8, y + 16, 15);
+  y += 26;
+  report.shots.queue = await call(shot, {...QUEUE, x: 0, y, w: 2 * W, h: H, window: [1920, 1200], label: 'Queue camera, full size'});
+  await call(() => { window.familyStand.level = 'far'; });
+  report.shots.far = await call(shot, {x: 2 * W, y, w: 2 * W, h: H, angle: 2.7, distance: 14, rise: 1.2, fov: 40, window: [1920, 1200], scale: 1.4, label: 'Far level, 14 m'});
+  y += H + 8;
+  await call(() => { window.familyStand.level = null; });
+  const jpg = await call(sheet);
+  const path = join(context.outputDir, 'families.jpg');
+  await writeFile(path, Buffer.from(jpg, 'base64'));
+  context.screenshots.push(path);
+  await writeFile(join(context.outputDir, 'families-measures.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log('families: ' + JSON.stringify(report));
+}

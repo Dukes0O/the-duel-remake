@@ -181,8 +181,8 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];
   if (pot.lumps < priorPot.lumps) {
-    const cause = ash.loss > 0 ? 'Ash knocked a lump out of the pot.'
-      : bogged ? 'The bog took a lump from the pot.'
+    const cause = ash.loss > 0 ? 'Falling ash put out a lump in the pot.'
+      : bogged ? 'A lump went grey while the car was stuck in the soft sand.'
         : view.night1SheetHit ? 'The door knocked a lump out of the pot.'
           : view.night1RiderHit ? 'A rider knocked a lump out of the pot.'
             : view.night1ScavengerGrabs?.length ? 'A scavenger shook a lump out of the pot.'

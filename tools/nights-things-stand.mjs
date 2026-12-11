@@ -40,7 +40,7 @@ export function hisFireStep({open = true, quenched = false, stop = furnaceStop()
     ...(open && {furnaceOpen: true}), ...(quenched && {furnaceQuenched: true}),
     camera: cut(raise(eye, 1.65), raise(turn(position, heading, -.2, -3.8), 1.55), 57),
     sceneLight: {...raise(smoke, 1.3), intensity: 33},
-    chapterStage: {positions: seated ? [{id: 'old-smoke', position: smoke, yaw: heading + Math.PI, figure: 'clinker-folk', action: 'sit',
+    chapterStage: {positions: seated ? [{id: 'old-smoke', position: smoke, yaw: heading + Math.PI, action: 'sit',
       seat: 'furnace-step'}] : [], footStart: null, carStart: null, resetActors: true}};
 }
 

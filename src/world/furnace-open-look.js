@@ -23,9 +23,11 @@ export const FURNACE_OPEN = Object.freeze({
   swing: 2.2,
   footplate: Object.freeze({y: 1.06, depth: .62, half: 1.98}),
   // The step down to the road on the furnace's right. Its lower tread is the seat the chapter puts Old Smoke on
-  // (src/world/jobs/night-5-last.js, `hisFire`: 1.1 m to the right of the middle and 5.65 m behind it); a sitting figure's hip
-  // stands 0.66 m over the road there, so the tread's top is at 0.53.
-  step: Object.freeze({from: -1.82, to: -.38, treads: Object.freeze([{top: .53, z: -5.55, deep: .46}, {top: .8, z: -5.02, deep: .34}])}),
+  // (src/world/jobs/night-5-last.js, `hisFire`: 1.1 m to the right of the middle and 5.65 m behind it). The game sits a
+  // person with level thighs and feet on the road, so the hip lands at knee height: on his own body (PEOPLE-REBUILD-
+  // LATER-NIGHTS) Old Smoke's hip stands 0.55 m over the road there, and the tread's top is at 0.45, a chair's height,
+  // so he sits on it rather than in it. (At 0.53 it suited the clinker folk's longer legs.)
+  step: Object.freeze({from: -1.82, to: -.38, treads: Object.freeze([{top: .45, z: -5.55, deep: .46}, {top: .8, z: -5.02, deep: .34}])}),
   seat: Object.freeze({side: -1.1, back: -5.65}),
   light: Object.freeze({colour: 0xff7a2e, intensity: 70, distance: 30, decay: 1.4}),
   glowMetres: 17,
