@@ -5,7 +5,7 @@ notes in `round-2-review.md`. Round 1, the blow, passed (`round-1-verdict.md`).
 
 Built by Claude (cloud), 10 December 2026, on `cloud/ARCADE-JUNK-GIANT-ROOF-BLOW`. It is built on
 `cloud/ARCADE-JUNK-GIANT-FACE-WALL` at 26a56f888, which is built on `cloud/ARCADE-JUNK-GIANT-CLIMB`. Both merge first
-(with the Raider Run batch), and integration 19a5fce6e is merged in. Merging this branch brings them with it if they have not merged yet.
+(with the Raider Run batch), and integration 678109077 is merged in. Merging this branch brings them with it if they have not merged yet.
 
 Kyle chose the turn from the facing example: on a wall the giant faces it (ARCADE-JUNK-GIANT-FACE-WALL). The Director
 asked for the roof blow drawn with that facing, and round 1 is redrawn on top of it. On a roof he keeps the street's
@@ -70,7 +70,7 @@ run here.
 
 ## Checks
 
-On the branch with integration 19a5fce6e merged in, the following pass: `test-arcade-junk-giant` (261, from 216:
+On the branch with integration 19a5fce6e merged in (and 678109077, which adds only a board card), the following pass: `test-arcade-junk-giant` (261, from 216:
 section 18 is FACE-WALL's checks of which fist goes in on each edge). Round 2 adds 17 checks in section 19: in 82 poses
 up each edge, climbing and mid-punch, every fist and boot not punching is within half a point of the building and none
 is inside it; a held hold does not move as he climbs; a hand moves with the opposite foot; a hold retaken is a stride
