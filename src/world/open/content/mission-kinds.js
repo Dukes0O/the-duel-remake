@@ -7,7 +7,7 @@ import {ROAD_REQUEST} from '../encounter-rule.js';
 import {distance} from '../site-rule.js';
 import {onFootWithinReach} from '../foot-reach.js';
 import {sees} from '../../scablands-ways.js';
-import {createFootFight, stepFootFight} from '../../jobs/foot-fight-rule.js';
+import {createFootFight, FOOT_FIGHT_RULE, stepFootFight} from '../../jobs/foot-fight-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {nameOf} from '../register.js';
 import {rescueByCar} from './rescue-by-car.js';
@@ -339,41 +339,75 @@ const search = {
   },
 };
 
+// OPEN-T-ROAD-SECOND-DRIVE: a defence can send its men one at a time. `rule.setOutSeconds` gives, for each entry in
+// order, how long after the fight begins that man sets out. Until then he stands at his entry with the lamp at his belt,
+// where the player can see him, and he sets out early if he is hurt or the player comes within SET_OUT_NEAR metres. The
+// mission's line with `moment: 'begin'` is said as the fight begins, and as each man sets out the line for where he is
+// from the way the player faces (`moment: 'coming-ahead'`, 'coming-left', 'coming-right' or 'coming-behind'). With no
+// `setOutSeconds` every man sets out at once and nothing more is said, as before.
+// A man within 30 degrees of where the player faces is coming straight at the player, and one more than 135 degrees
+// round is behind. Any other man is on the player's left or right.
+const SET_OUT_NEAR = 10, AHEAD_DEGREES = 30, BEHIND_DEGREES = 135;
+export function comingFrom(fighter, man) {
+  const position = fighter?.position ?? fighter, yaw = fighter?.yaw ?? 0, there = man?.position ?? man;
+  const dx = there.x - position.x, dz = there.z - position.z;
+  const ahead = dx * Math.sin(yaw) + dz * Math.cos(yaw), right = -dx * Math.cos(yaw) + dz * Math.sin(yaw);
+  const degrees = Math.abs(Math.atan2(right, ahead)) * 180 / Math.PI;
+  if (degrees <= AHEAD_DEGREES) return 'ahead';
+  if (degrees >= BEHIND_DEGREES) return 'behind';
+  return right > 0 ? 'right' : 'left';
+}
 const defend = {
   prepare({by, rule = {}}, place) {
     const at = place(rule.at), entries = (rule.entries ?? []).slice(0, rule.count).map(place);
+    const times = rule.setOutSeconds;
     if (by !== 'foot' || !at || !Number.isInteger(rule.count) || rule.count < rule.drivenOutEndsIt ||
         !(rule.drivenOutEndsIt > 0) || !rule.weapons?.length || entries.length !== rule.count ||
-        entries.some(entry => !entry)) return null;
+        entries.some(entry => !entry) ||
+        times && (times.length !== rule.count || !times.every(time => Number.isFinite(time) && time >= 0))) return null;
     return {at, entries};
   },
   begin(mission, route, view) {
     const entries = route.entries.map(entry => atGround(view, entry));
     const homes = Object.fromEntries(entries.map((entry, index) => [mission.id + '/' + index, entry]));
     const fight = createFootFight(Object.keys(homes).map(id => ({id, kind: 'ash-searcher'})));
-    return {state: {route, homes, fight, driven: [], elapsed: 0},
-      requests: [{type: 'missionDefence', id: mission.id, entries, weapons: mission.rule.weapons}]};
+    const requests = [{type: 'missionDefence', id: mission.id, entries, weapons: mission.rule.weapons}];
+    if (mission.rule.setOutSeconds) missionMoment(mission, 'begin', requests, []);
+    return {state: {route, homes, fight, driven: [], elapsed: 0, setOut: []}, requests};
   },
   step(mission, state, view, dt) {
     const {rule} = mission;
     const elapsed = state.elapsed + dt;
     const fighter = view.onFoot ? view.fighter : null;
     const ashMen = (view.actors ?? []).filter(actor => Object.hasOwn(state.homes, actor.id) && !state.driven.includes(actor.id));
-    const orders = Object.fromEntries(ashMen.map(actor => [actor.id, fighter?.position]));
+    const ids = Object.keys(state.homes), times = rule.setOutSeconds;
+    const sayRequests = [], sayEvents = [];
+    const setOut = [...(state.setOut ?? [])];
+    for (const actor of ashMen) {
+      if (setOut.includes(actor.id)) continue;
+      const man = state.fight.men[actor.id];
+      const due = !times || elapsed + 1e-9 >= times[ids.indexOf(actor.id)] ||
+        man && man.health < FOOT_FIGHT_RULE.kinds[man.kind].health ||
+        !!fighter && distance(fighter.position, actor.position ?? actor) <= SET_OUT_NEAR;
+      if (!due) continue;
+      setOut.push(actor.id);
+      if (times && fighter) missionMoment(mission, 'coming-' + comingFrom(fighter, actor), sayRequests, sayEvents);
+    }
+    const orders = Object.fromEntries(ashMen.filter(actor => setOut.includes(actor.id)).map(actor => [actor.id, fighter?.position]));
     const brandSeconds = rule.weapons.includes('brand') && view.brandSwingHot !== false ? view.brandSeconds ?? Infinity : 0;
     const fight = stepFootFight(state.fight, {...view, fighter, ashMen, brandSeconds,
       handFlamerHits: rule.weapons.includes('hand-flamer') ? view.handFlamerHits : []}, orders, dt);
     const driven = fight.events.filter(event => event.type === 'footEnemyDown');
     const drivenIds = [...state.driven, ...driven.map(event => event.id)];
     const knockout = fight.events.some(event => event.type === 'footKnockout');
-    const requests = [...fight.requests, ...driven.map(event =>
+    const requests = [...sayRequests, ...fight.requests, ...driven.map(event =>
       ({type: 'retreatMissionFighter', id: event.id, to: state.homes[event.id]}))];
     if (knockout || fight.health !== fighter?.health)
       requests.push({type: 'footFightHealth', health: knockout ? 0 : fight.health, knockout});
     const lost = !view.onFoot || knockout || fighter?.knockedDown || elapsed >= mission.minutes * 60;
     const won = !lost && drivenIds.length >= rule.drivenOutEndsIt;
-    return {state: {...state, elapsed, fight: fight.state, driven: drivenIds, won}, requests,
-      events: fight.events, outcome: lost ? 'lost' : won ? 'won' : null};
+    return {state: {...state, elapsed, fight: fight.state, driven: drivenIds, won, setOut}, requests,
+      events: [...sayEvents, ...fight.events], outcome: lost ? 'lost' : won ? 'won' : null};
   },
   end(mission, state) {
     const retreatTo = state.won ? state.route.at : undefined;

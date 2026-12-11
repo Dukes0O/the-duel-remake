@@ -60,12 +60,15 @@ const COUNTS = {
   // that failed, and Rell's two later lines for going home first and for the learned back road.
   // LONG-HAUL-ESCORT-STAKES (8 December 2026) adds 21 lines: Tally's radio on the escort legs (the Rats first seen, a
   // cart left alone, a load hooked) and the two scenes at the bend after the lads took one load or both.
-  'long-haul': {lines: 47, thoughts: 11, questions: 0, choices: 10},
+  // OPEN-T-ROAD-SECOND-DRIVE (11 December 2026) adds Tally's five warnings at the axle stop: the two leaving their buggies,
+  // and one for each side a man comes from.
+  'long-haul': {lines: 52, thoughts: 11, questions: 0, choices: 10},
   // ROADBLOCK-PLAN-AND-GAP (7 December 2026) adds the thought that says how to hold the gap, and the one when the trucks jam.
   'rolling-roadblock': {lines: 18, thoughts: 12, questions: 0, choices: 7},
   // ASH-WAGON-FIXES (7 December 2026) adds the player's line after the wagon is turned back, and Rell's line asking the
-  // player to wait for dark.
-  'ash-wagon': {lines: 24, thoughts: 10, questions: 0, choices: 7},
+  // player to wait for dark. OPEN-T-ROAD-SECOND-DRIVE (11 December 2026) adds Rell's five warnings in the stand: the man
+  // on the road coming first, and one for each side a man comes from.
+  'ash-wagon': {lines: 29, thoughts: 10, questions: 0, choices: 7},
   // OPEN-WRITE-5 adds three second-shelf storylines. SALT-MILE-AND-TOLL (8 December 2026) adds Lug's welcome back for a
   // rematch.
   'salt-mile': {lines: 20, thoughts: 9, questions: 0, choices: 6},

@@ -53,7 +53,7 @@ import {LIGHTS_ID, lightsStory, lightsPlace, lightsRoad, lightsGo, lightsMission
 import daceStory from '../../../story/threads/content/dace-goes-looking.js';
 import {DACE_ID, DACE_PLACES} from '../content/dace-goes-looking-places.js';
 import {daceCanCast, daceSignIsOut, daceStep} from '../content/dace-goes-looking-rule.js';
-import {FRIEND_STORIES, friendStory, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
+import {FRIEND_STORIES, friendStory, friendsQuiet, friendsPlace, friendsExtraSigns} from '../content/friends-threads.js';
 import {ROADBLOCK_ID, roadblockGapSolids} from '../content/rolling-roadblock-places.js';
 import {friendsStep} from '../content/friends-thread-rule.js';
 
@@ -72,10 +72,12 @@ const trackId = (thread, record) => `thread:${thread.id}/${record.beat}`;
 function withPlaces(context) {
   const {world, view = {}} = context;
   const position = id => view.sitePositions?.[id]?.position ?? view.sitePositions?.[id] ?? sitePosition(id, world.open.landSeed);
-  return {...context, contextCall: thread => thread.id === RADIO_ID ? {
+  // A radio call waits while the player is near another storyline's fight (OPEN-T-ROAD-SECOND-DRIVE).
+  const quietCall = (thread, call) => call && friendsQuiet(world, view, thread.id) ? {...call, held: true} : call;
+  return {...context, contextCall: thread => quietCall(thread, thread.id === RADIO_ID ? {
     range: thread.notes.sign.onRoadWithin,
     anywhere: world.open.found.includes('radio-hill') && ['Friendly', 'Sworn'].includes(world.ledger.words['radio-hill']),
-  } : friendStory(thread.id)?.call, placeAt: (place, cast) => {
+  } : friendStory(thread.id)?.call), placeAt: (place, cast) => {
       const friends = friendsPlace(place, world);
       if (friends) return friends;
       const find = findsPlace(place, view, position);
