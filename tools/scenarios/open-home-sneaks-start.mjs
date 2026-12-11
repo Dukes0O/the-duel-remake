@@ -101,6 +101,12 @@ export async function run(context) {
   await context.waitFor(source(words => document.querySelector('#callout-text')?.textContent === words,
     `Rats are on the road from the ${side}, so get up the tower!`), 'the raid called in words', 30000);
   if (!start.markers.includes('world-job-marker')) throw Error('The riders\' side is not marked');
+  // RAID-START-PROMPT: the raid's call wins; the greenhouse's teaching prompt beside this stand steps aside for the raid.
+  const prompt = await context.evaluate(source(() => {
+    const line = document.querySelector('.world-hud-home');
+    return line && !line.hidden ? line.textContent : '';
+  }));
+  if (prompt) throw Error('A prompt stays beside the raid\'s call: ' + prompt);
   // The compass is north-up: its arrow turns clockwise from north by the bearing to the riders' way in.
   const compass = await context.evaluate(source(entry => {
     const {fighter} = window.__qaApp.duel.state;

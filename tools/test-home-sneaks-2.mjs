@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import {controlKey} from '../src/control-text.js';
 import {App} from '../src/app.js';
 import {newWorld} from '../src/world/open/open-record.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
-import {homePart} from '../src/world/open/parts/home.js';
+import {homePart, raidPromptKept, RAID_OWN_SECONDS} from '../src/world/open/parts/home.js';
 import {newHome, greenhousePots, groundPoint, readableHome} from '../src/world/open/home-rule.js';
-import {HOME_CROPS, HOME_CUES, HOME_RAID, HOME_SNEAK} from '../src/world/open/content/home-ground.js';
+import {HOME_CROPS, HOME_CUES, HOME_RAID, HOME_SNEAK, HOME_WORDS, HOME_CONTROL_WORDS} from '../src/world/open/content/home-ground.js';
 import {HOME_SIDES} from '../src/world/open/content/home-bounds.js';
 import {worldHudModel} from '../src/world/world-hud.js';
 import {startHomeRaid, stepHomeRaid, finishHomeRaid} from '../src/world/open/home-raid-rule.js';
@@ -173,6 +174,49 @@ test('the raid is called by its side, marked where the riders come in, and the s
   let raid = startHomeRaid(home, seed, false), record = home;
   for (let n = 0; n < 80 && !raid.sneaks.length; n++) ({home: record, raid} = stepHomeRaid(record, raid, {...view, partOfDay: 'dusk'}, .1, seed));
   assert.ok(Math.abs(raid.seconds - 8) < .11, 'the sneak drops at 8 s: ' + raid.seconds);
+});
+
+
+// RAID-START-PROMPT: while a raid is live its call wins the screen. Teaching prompts step aside, the raid's own prompts and
+// the player's own building stay, and the teaching prompt comes back on the first step after the raid if it still applies.
+test('a live raid clears teaching prompts and keeps its own; they come back after the raid', () => {
+  const empty = {...home, pots: greenhousePots(glass)};
+  const stand = (a, b, yaw) => ({...view, partOfDay: 'day', fighter: {position: {...groundPoint(a, b), y: 0}, yaw, health: 100}});
+  const prompts = (here, record = empty) => {
+    let open = outing(record, null);
+    const quiet = stepOpenLand(open, here, .1, [homePart]).open;
+    const before = quiet.parts.home.prompt;
+    quiet.parts.home.raid = startHomeRaid(record, seed, false);
+    const raided = stepOpenLand(quiet, here, .1, [homePart]);
+    const during = raided.open.parts.home.prompt;
+    const after = stepOpenLand({...raided.open, parts: {...raided.open.parts, home: {...raided.open.parts.home, raid: null}}},
+      here, .1, [homePart]).open.parts.home;
+    return {before, during, after: after.prompt, control: raided.open.parts.home.controlPrompt};
+  };
+  const glassSide = prompts(stand(11.6, 11.7, 0));
+  assert.equal(glassSide.before, HOME_WORDS.glassReady);
+  assert.equal(glassSide.during, '', 'the greenhouse teaching prompt steps aside for the raid');
+  assert.equal(glassSide.control, null, 'its control-key text steps aside with it');
+  assert.equal(glassSide.after, HOME_WORDS.glassReady, 'it comes back after the raid, since it still applies');
+  const pot = prompts(stand(10.5, 9, 0));
+  assert.match(pot.before, /^Press .+ to plant fire peppers\.$/);
+  assert.equal(pot.during, '');
+  assert.equal(pot.after, pot.before);
+  const ladder = prompts(stand(13, 12.5, 0));
+  assert.equal(ladder.before, HOME_WORDS.towerUp);
+  assert.equal(ladder.during, HOME_WORDS.towerUp, "the tower's prompt serves the raid and stays");
+  // The rest of the raid's own prompts, and the player's own building, the view from above and naming, in the form Home
+  // Ground holds its prompts before their control keys become text.
+  for (const words of [HOME_CONTROL_WORDS.towerClimbing, HOME_CONTROL_WORDS.towerDown, HOME_CONTROL_WORDS.spinachUse, HOME_CONTROL_WORDS.fenceCarry])
+    assert(raidPromptKept(words, {}), words);
+  assert(raidPromptKept(`Press ${controlKey('play', 'interact')} to return the sack of food to the store.`, {}));
+  assert(!raidPromptKept(HOME_CONTROL_WORDS.glassReady, {}));
+  assert(raidPromptKept(HOME_CONTROL_WORDS.glassReady, {above: true}) && raidPromptKept(HOME_CONTROL_WORDS.glassReady, {naming: true}));
+  assert(raidPromptKept('Greenhouse: ' + HOME_CONTROL_WORDS.glassReady, {building: true, idle: 0}), 'a build key just touched');
+  assert(raidPromptKept(HOME_CONTROL_WORDS.hammering ?? 'x', {building: true, idle: 5, hammer: {seconds: .2}}), 'hammering');
+  assert(raidPromptKept('x', {building: true, idle: 5}, {belt: true}), 'the belt held');
+  assert(!raidPromptKept('Greenhouse: ' + HOME_CONTROL_WORDS.glassReady, {building: true, idle: RAID_OWN_SECONDS + .1}),
+    'build mode left on, idle, is not his own action');
 });
 
 if (failures.length) throw new AggregateError(failures, failures.map(e => e.message).join('\n'));

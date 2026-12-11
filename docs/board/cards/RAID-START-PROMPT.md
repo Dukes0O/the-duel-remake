@@ -21,8 +21,10 @@ The order prompts take while a raid is live (it has begun and has no outcome yet
 1. The raid's call, the caption naming the side, as RAID-AND-RACE-SIGNALS made it.
 2. The prompts that serve the raid and nothing else: the tower ("Press ... to climb", climbing, coming down), the sack
    of food to carry back to the store, and the power that throws bikes and buggies (with the fence bundle he carries).
-3. The prompts for what the player has chosen to do himself in that moment: building with the belt on, the view from
-   above, and naming. He asked for these, so they are answers, not leftover teaching.
+3. The prompts for what the player has chosen to do himself in that moment: the view from above, naming, and building
+   while he hammers, holds the belt, or has touched a build key in the last 2 seconds. He asked for these, so they are
+   answers, not leftover teaching. Build mode stays on for 10 seconds after the last build key, so a build-mode line
+   left over from before the raid steps aside once those 2 seconds have passed.
 4. Every other prompt steps aside: the line is empty while the raid is live.
 
 After the raid has its outcome the line is worked out as before on the next step, so a teaching prompt that still
