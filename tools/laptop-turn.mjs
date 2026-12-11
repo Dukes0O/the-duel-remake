@@ -127,7 +127,18 @@ export function writeState(state, file) {
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
   try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
-  renameSync(temporary, file);
+  renameWithRetry(temporary, file);
+}
+
+// On Windows a rename onto a file that another process has open for reading fails with EPERM or EBUSY for a moment (a waiter polling the
+// schedule killed `wait claude-tools --booking 62` that way on 11 December 2026). Try again for about a second before giving up.
+export function renameWithRetry(from, to, {rename = renameSync, tries = 40, pauseMs = 25} = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try { return rename(from, to); } catch (cause) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(cause.code) || attempt >= tries) throw cause;
+      const until = Date.now() + pauseMs; while (Date.now() < until) { /* a short pause */ }
+    }
+  }
 }
 
 // A lock folder: making it either works or fails, so only one process changes the file at a time. One left behind by a crash is taken

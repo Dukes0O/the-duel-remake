@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+import {renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -215,6 +215,14 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
+  // A rename onto a file another process is reading fails for a moment on Windows; it is tried again, and a real fault still stops.
+  {
+    let calls = 0; const busy = code => () => { calls++; if (calls <= 3) throw Object.assign(Error(code), {code}); return 'moved'; };
+    assert.equal(renameWithRetry('a', 'b', {rename: busy('EPERM'), pauseMs: 1}), 'moved'); assert.equal(calls, 4, 'EPERM three times, then it goes through');
+    calls = 0; assert.equal(renameWithRetry('a', 'b', {rename: busy('EBUSY'), pauseMs: 1}), 'moved');
+    assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('stuck'), {code: 'EPERM'}); }, tries: 5, pauseMs: 1}), /stuck/, 'a rename that never goes through still throws');
+    assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('gone'), {code: 'ENOENT'}); }, pauseMs: 1}), /gone/, 'another error is not retried');
+  }
   // Two started bookings must not wait on each other: bookings 59 and 60 (both browser) with one browser place left, as on 11 December 2026.
   {
     const when = 1000 * 60 * 60 * 10, booked = (n, who) => ({n, who, job: 'j', minutes: 45, status: 'approved', at: when - 8 * 60000, browser: true});

@@ -1304,6 +1304,19 @@ tasks:
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
 
+  - id: CAR-METHOD-TRIAL
+    title: "Real cars stall at a low score: build the Boss 429's front three-quarter by the loft and by carving from photographs, judged blind"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line CAR-RECIPE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-METHOD-TRIAL.md"
+
   - id: WHEEL-COURSES
     title: "One or two new courses made for the wheel, with long fast corners and hard braking points, by 25 December"
     owner: "claude-cloud"
