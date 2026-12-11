@@ -160,7 +160,7 @@ async function commonAsks(context, pictures = false) {
     }), 'Dot’s carved van at the serving hatch', 90000);
     await context.screenshot('day-4-dot-options');
   }
-  await choose(context, 'dot', 'Not this week, Dot.');
+  await choose(context, 'dot', "I can't spare any embers this week, Dot.");
   await context.waitFor(stage('school', 'lines'), 'Miss Quill and Bo', 90000);
   if (pictures) {
     await advanceNight2Dialogue(context, 'school', 'lines', 2);
@@ -168,7 +168,7 @@ async function commonAsks(context, pictures = false) {
     await context.screenshot('day-4-miss-quill-and-bo');
   }
   await choose(context, 'school', "I can give you one. It's all I can spare.");
-  await choose(context, 'odessa', 'Keep Bess as she is.');
+  await choose(context, 'odessa', 'Bess will have to stay as she is.');
 }
 
 async function checkForgeWork(context, failures) {

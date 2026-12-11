@@ -249,8 +249,8 @@ export async function run(context) {
     });
   }
   for (const [label, words] of [
-    ['carried-held', 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'],
-    ['carried-dark', 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'],
+    ['carried-held', 'Lie still. Our people carried you in from the gate. The lamp is still burning, because you knocked down the man who came to smother it before you fell.'],
+    ['carried-dark', "Lie still. Our people carried you in from the gate. Nobody was left to guard the lamp, so the Ash Men put it out, and we'll light it again tomorrow."],
   ]) {
     await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
     await call(seconds => {

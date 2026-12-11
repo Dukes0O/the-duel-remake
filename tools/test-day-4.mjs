@@ -495,10 +495,10 @@ function payRaid({app, job, step, tick, speak, choose}, beforeFinish = () => {})
   assert.match(job().job.stepState.screen.line.words, /queue of people/);
   speak();
   assert.equal(step().id, 'dot');
-  choose('Not this week');
+  choose("I can't spare any embers");
   choose("I'm sorry, Miss Quill");
   speak();
-  choose('Keep Bess');
+  choose('Bess will have to stay');
   choose('Keep the wood');
   choose('Stay in Tin Town');
   tick(4);
@@ -522,7 +522,8 @@ function payRaid({app, job, step, tick, speak, choose}, beforeFinish = () => {})
   assert.equal(job().job.stepState.phase, 'offer');
   tap();
   beforeFinish();
-  tick(22);
+  // 26 seconds, not 22: the closing line about the two families is longer now, so its caption stays up longer.
+  tick(26);
 }
 
 // DAY-4-SHIPS: through the App, take the embers to the ships, put the car at the road's end, and walk the arrival.
@@ -535,10 +536,10 @@ async function shipsArrival(difficulty) {
     assert.equal(step().id, 'gate');
     tick();
     speak();
-    choose('Not this week');
+    choose("I can't spare any embers");
     choose("I'm sorry, Miss Quill");
     speak();
-    choose('Keep Bess');
+    choose('Bess will have to stay');
     choose('Keep the wood');
     choose('Take the embers to the ships');
     tick();
@@ -591,10 +592,10 @@ test('boxed in on the ships road, handing the pot down also brings the car home 
     app.duel.state.cpuDifficulty = 'medium';
     tick();
     speak();
-    choose('Not this week');
+    choose("I can't spare any embers");
     choose("I'm sorry, Miss Quill");
     speak();
-    choose('Keep Bess');
+    choose('Bess will have to stay');
     choose('Keep the wood');
     choose('Take the embers to the ships');
     tick();
@@ -920,7 +921,7 @@ async function ridgeStop({seconds = 45} = {}) {
     const {app, job, step, tick, speak, choose} = rig;
     app.duel.state.cpuDifficulty = 'medium';
     tick(); speak();
-    choose('Not this week'); choose("I'm sorry, Miss Quill"); speak(); choose('Keep Bess'); choose('Keep the wood'); choose('Take the embers to the ships');
+    choose("I can't spare any embers"); choose("I'm sorry, Miss Quill"); speak(); choose('Bess will have to stay'); choose('Keep the wood'); choose('Take the embers to the ships');
     tick();
     assert.equal(step().id, 'ships-drive');
     const calls = [], callout = app.duel._storyCallout.bind(app.duel);
