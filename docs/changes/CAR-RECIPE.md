@@ -1,7 +1,63 @@
+# CAR-RECIPE, '69 Boss 429 round 1: the Banshee Muscle rebuilt to follow the 1969 Mustang Boss 429
+
+Status: ready to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the F42 round (below), which
+was itself ready to merge at 908ff3b99.
+
+- **The car** (`src/banshee-muscle-vehicle.js`, new) is drawn whole on the recipe in `src/car-body.js`, at the Boss
+  429's published sizes: 4.76 by 1.811 m, 1.29 m to the roof, a 2.743 m wheelbase, tracks of 1.486 m and F60-15
+  tyres. `createUnlockedVehicle` builds it for `banshee_muscle`, and `UNLOCK_VEHICLE_DIMENSIONS` takes its sizes; the
+  old blower coupe, with its livery patches and seam lines, is removed from `src/unlock-vehicles.js`.
+  The measuring check (`tools/test-car-whole.mjs`) lists the car, and it measures whole.
+- **The name.** As the card says, the menu calls the car "'69 Boss 429" (`src/config.js`, with the line "Big-block
+  fastback" in place of "Supercharged torque coupe"). Its id stays `banshee_muscle`, so a player who bought it still
+  owns it and Jules Reyes's bonus still applies. No maker's name, badge or emblem is drawn or written.
+- **The reference** is Codex's five generated pictures in the art library's `ford-mustang-boss-429-1969/generated`,
+  not photographs; the side view stands 4.5 per cent too tall, so no size was scaled from a picture. The scorer was
+  told both.
+- **The armour kit** (`public/assets/models/wasteland/kits/banshee_muscle.glb`) was rebuilt on the new body:
+  `tools/blender/armor-kits.py` takes the Boss 429's sizes, and the kit-fit suite passes. Sal's saws still hang from
+  it. The lofted body is denser than the old one, so the kit's shell is thinned a little more for this car
+  (`CAR_RULES`, shell ratio .32 against the usual .36): the kit is 10,094 triangles, and with Gunn's shared turret
+  stays under the 12,000 ceiling `tools/test-warlord-gunn-art.mjs` checks; at .36 it was 89 over. The new kit's turret mount tops out at 1.523 m, 18 cm lower, so the Banshee's entry in
+  `tools/blender/gunn-turret.json` moves down to match; Gunn drives the 959, whose entry is unchanged.
+  `tools/test-warlord-gunn-art.mjs` pins the kits its own card left alone; its Banshee pin names the rebuilt kit, with
+  a comment saying why. The kit file is 1.1 MB, like the F1's and the F42's rebuilt kits.
+- **The export** (`tools/export-unlock-vehicles.mjs`) checks the lamps, pipe and plate are seen from the chase camera;
+  its Banshee targets move to the new lamps, pipe and plate.
+
+The same reviewer as the F1's and the F42's, shown only the generated pictures and the game's pictures, scored the car
+25% before and 74% after as the player sees it (first try 70%, mended 72%). The first try's soft edges were the one
+thing worse than the old car; the shipped car is worse than the old one nowhere but the nose's corners. Sheet
+`docs/board/looks/banshee-muscle/round-1.jpg`; scores and the five faults left in `round-1-review.md` beside it.
+
+**The race is unchanged.** The Banshee keeps its footprint in `src/config.js`, 2.26 by 5.10 m, about 22 cm wider
+each side and 17 cm longer at each end than the drawn car; its power, weight, grip and price are unchanged. Changing
+the box would change every replay, so it belongs to card F42-COLLISION-BOX, which the director has asked to cover the
+Banshee too.
+
+Changed assertions, with reasons in the files: `tools/test-warlord-format.mjs` and the `warlord-format` scenario
+looked for "BANSHEE MUSCLE" in Sawtooth Sal's introduction, which names her car from `src/config.js`; they look for
+"69 BOSS 429" ('69 BOSS 429 in the scenario, which reads the page's text; the unit test reads the screen's markup, where
+the apostrophe is escaped). `tools/test-warlord-gunn-art.mjs` pins the rebuilt Banshee kit. None was loosened.
+
+Checks, run from PowerShell on this branch (current `integration/wasteland` merged in at fd3cb1a96), all passed: the
+four guards (core, test-replays, test-combat-replays, test-world-composition); test-car-whole and test-classic-vehicles;
+every vehicle suite (assets, grounding, sockets, paint, crush graphics, projection, knock integration and the rest),
+npc-vehicle-damage, wasteland-vehicles, ghost-vehicle, paint-finish-look, earned-cars; every armour-kit suite,
+combat-armor, armored-vehicle-impact, sal-art, side-saws, every warlord suite; the suites that drive the Banshee in a
+race or an event (arena, campaigns, drift, drift-trial, bowl, heli cable, jobs and mode, launch, light-path, police
+knock, progression, race settings, Scablands ground, size and solid, story hooks, tyre slip and others: 115 in the
+first run); test-enzo-vehicle and test-mclaren-f1-vehicle; review-evidence, board, repo-hygiene, storage-budget,
+feature-flags, browser-scenarios; and `npm run build`. The first run's test-board failure came from another suite
+removing a scratch folder while test-board read the tree, and it passed on its own in the second run. The browser
+scenarios that show the Banshee (warlord-format, sal-art, armor-kit-visuals) are recorded in the next commit. Not run:
+test-blender-output, left for the night check; the Banshee's kit was rebuilt by the same script with no error.
+
 # CAR-RECIPE, Falcone F42 round 1: the default starter rebuilt to follow the Ferrari F40
 
-Status: ready to merge. Current `integration/wasteland` merged in again on 11 December 2026 (fd3cb1a96); the four
-guards and the vehicle, armour-kit, Sal, Gunn and McLaren F1 suites ran again on the result, 38 suites, all passed.
+Status of the F42 round: ready to merge. Current `integration/wasteland` merged in again on 11 December 2026
+(fd3cb1a96); the four guards and the vehicle, armour-kit, Sal, Gunn and McLaren F1 suites ran again on the result, 38
+suites, all passed.
 
 Built by Claude, 8 December 2026, on `lane/CAR-RECIPE`, the first car after the McLaren F1 in the director's order
 (Falcone F42, then the '69 Boss 429, then the 959).

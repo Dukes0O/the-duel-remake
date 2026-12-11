@@ -27,7 +27,8 @@ const OLD_KITS = {
   falcone_heritage: '32b7f792d85ab2cbcd1d21d3a5b058ddfef13eeb37d8bb1a6b8a3b71739cdbde',
   aurora_gt: '886106e2bd67489db8fb6f490e38c9a2c38a2336adadfe3c9696181567895a8d',
   dusthawk_rally: '42fe917574a3fdcd902dd5f509fe929ac8da0c5542420608dccd98c2a601f151',
-  banshee_muscle: '327fc9b841ca99387a3dbf2d6a66ffcebc6e47da80066ca918bc90f11fc129d3',
+  // CAR-RECIPE rebuilt the Banshee's kit to its new Boss 429 body on 11 December 2026.
+  banshee_muscle: 'c59e389dd5a439e3c3879b54bba735215b4bd37b772824f70ac89ae7ad385343',
   viper_proto: '4c500d2d11902933cbf98b2f5bdfb6195ff8a3c546a8c7e7e9705390652eef18',
   titan_monster: '5257273ed5929853f379bdf1da2ff385cbc5d7af03ab36bf5048dc63eda21433',
   koenigsegg_jesko: '9562bcf5b44e82be3c82ef07845ad12fe49666adc3d591abe3d2f3e184ff3ff7',

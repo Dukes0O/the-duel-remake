@@ -33,7 +33,7 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 | --- | --- | --- | --- |
 | done, rounds 1 to 3 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2, 80% after round 3 (creases added to the recipe); the five faults left, swollen surfaces first, are in `docs/board/looks/car-recipe/round-3-review.md` |
 | done, round 1 | Falcone F42 (the default starter) | Ferrari F40 | 41% to 77% as seen, at the F40's factory sizes; the five faults left, rippled front wings first, are in `docs/board/looks/falcone-f42/round-1-review.md` |
-| 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Codex's pictures in the art library |
+| done, round 1 | Banshee Muscle, now the '69 Boss 429 | 1969 Ford Mustang Boss 429 | 25% to 74% as seen, at the Boss 429's factory sizes; the five faults left, the rounded nose first, are in `docs/board/looks/banshee-muscle/round-1-review.md` |
 | 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
 | 4 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
 | 5 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |

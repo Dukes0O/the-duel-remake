@@ -1067,6 +1067,20 @@ roof at that point), with smooth curves between them, real wheel wells cut by th
 - Keep a section's widths from growing again once they start to narrow toward an end. The F40's nose widened by 1 to
   3 cm after narrowing ahead of the front wheels, and the skin folded at the lamp corners. The F40's front wings
   still ripple ahead of the arch after round 1, where the old smooth body did not: the next round looks there first.
+- Over a wheel, keep the sill corner (`wS`) within 1 to 2 cm of the widest point. Every section point below the arch's
+  top is folded up onto the arch's edge, and a sill tucked 4 cm in laid a narrow shelf there that lit as white
+  flecks along the Boss 429's arch tops. Tuck the sill between the wheels and at the ends instead.
+- A body that reads as soft is mended with hard lines: the Boss 429 scored 70% with soft fender tops and roof edges,
+  and 72% once the beltline and the top edge were creases (sharpness 1 and .9) with the waist rising over the rear
+  wheel. Square ends need the sides' widths kept nearly to the nose and tail; narrowing them over the last 15 cm drew
+  rounded corners that the scorer named first.
+- An end cap's `column` is -1. A `classify` that drops the underside by column (`column < SIDE_START`) drops the caps
+  too, unless it tests `face.cap` first. The Boss 429's bonnet scoop lost its front face that way, and its front edge
+  showed as a thin dark line across the bonnet.
+- A part swept along a path (a bumper) keeps its section on one side of the path for its whole length. Choose that
+  side once, at the path's middle, and reverse the faces' order when the section is mirrored, or the faces point
+  inward and the renderer draws the inside: the Boss 429's rear bumper first drew as a hollow silver box. A ray from
+  outside must hit the bumper's outer face first.
 - Place small parts from the skin, not from numbers: the F1's headlamps are found by a ray from ahead and set on the
   surface they hit, at its angle.
 - `roadWheel` builds a wheel from the real tyre size (section, aspect, rim): the rim fills the tyre to its bead, and a
