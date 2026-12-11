@@ -75,5 +75,5 @@ export function passengerLine(person, progress) {
   const who = learnerSubject(person);
   if (progress < .33) return `${who} is riding beside you and watching.`;
   if (progress < .67) return `${who} is watching how you take the road.`;
-  return `${who} is watching. ${person.id === 'dace' ? 'He has' : 'They have'} most of it.`;
+  return `${who} is watching, and has learned most of the road by now.`;
 }
