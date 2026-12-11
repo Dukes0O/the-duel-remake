@@ -30,14 +30,14 @@ their banks, the light, the shots, the blasts and wrecks, the crates and pickups
 and `look-fx.js` in `arcade/games/raider-run/`, called from `scene.js`; `rules.js` is not touched. The
 before-and-after sheets from the play camera are `look-3.jpg` and `look-4.jpg`, for the look judge, whose verdict
 was to merge with a round 2 for the raiders' shots. Round 2 (the shots drawn solid, a crimson ball in a black ring;
-the wrecks' fire dimmed) is in `look-5.jpg` and `look-6.jpg`. The change
+the wrecks' fire dimmed) is in `look-5.jpg` and `look-6.jpg`, and the look judge passed it (c/look-verdicts
+29bdbdf0f): Raider Run's look is done. The change
 note is `docs/changes/ARCADE-GAMES-LOOK.md`.
 
-**Junk Giant's sky, light and street are built as a game file, and the scene does not call it yet.** The Director
-chose dusk for Tin Town, a red sunset for Ratchet's Wall and stacks above the Giant's head (10 December), and asked
-for the sky, light and backdrop now, in files the roof blow does not touch. They are in
-`arcade/games/junk-giant/look.js` and `look-fx.js`; the test page lays them over the scene from outside. The lines
-in `scene.js` that call the look wait for the Director's answer, because the roof blow changes that file. The Giant's
-body, animation and stacks wait until the roof blow has merged; the plan's last section gives the order of work. The
-card stays open
+**Junk Giant's sky, light and street are built in the game.** The Director chose dusk for Tin Town, a red sunset for
+Ratchet's Wall and stacks above the Giant's head (10 December; Kyle saw the choices and said "those are fine"). The
+look is in `arcade/games/junk-giant/look.js` and `look-fx.js`, called from nine lines of `scene.js` that the roof
+blow does not change. Merge order, by the Director: the roof blow first, then this look. The Giant's body, animation
+and stacks wait until the roof blow has merged; the plan's last section gives the order of work. The card stays
+open
 until then.

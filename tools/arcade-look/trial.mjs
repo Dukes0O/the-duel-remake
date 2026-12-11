@@ -1,16 +1,15 @@
 // ARCADE-GAMES-LOOK: takes the before-and-after pictures (docs/board/looks/arcade-games-look/plan.md). Each picture is
 // a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the play camera,
 // twice. Raider Run's look is built: its "before" is the game's own files as they were at a commit (read from git and
-// served under /before/), its "after" the game in this folder. Junk Giant's sky, light and street are the game's own
-// look.js, which the scene does not call yet: its "after" lays that look, and the plan for the Giant's back, over the
-// game's scene from outside. Usage:
+// served under /before/), its "after" the game in this folder. Junk Giant's is drawn the same way; two of its pictures
+// also lay the plan for the Giant's back, which is not built yet, over the "after" scene from outside. Usage:
 //   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--before commit] [--set shots] [--no-turn]
 // `--set shots` takes the round of pictures the look judge asked for instead: the raiders' shots on each of the four
 // lands and a burning wreck, each with one shot (or the fire) cut out at full size beside it and measured.
 //   node tools/arcade-look/trial.mjs giant
 // It serves this folder on a private port (The Duel's models and textures from public/assets, as the game's server
 // serves them), opens the laptop's Chrome without a window, and writes the sheet (before on the left, after on the
-// right; Raider Run's in two files of five moments), each picture at full size, and what each cost to draw, under
+// right; five moments to a file for Raider Run, four for Junk Giant), each picture at full size, and what each cost to draw, under
 // .evidence/arcade-games-look/<game>/. It reads and writes no save and makes no outside request. It is a browser job:
 // it takes a laptop turn (rule 7).
 import {spawn, execFileSync} from 'node:child_process';
@@ -27,8 +26,9 @@ if (!['raider', 'giant'].includes(game)) { console.error('Usage: node tools/arca
 const option = name => { const at = argv.indexOf(name); return at >= 0 ? argv[at + 1] : null; };
 const out = resolve(option('--out') ?? join(root, '.evidence/arcade-games-look', game));
 const only = option('--only') ?? '', set = option('--set') ?? 'look';
-// Raider Run before its look: Codex's two-player round, which the look was built on.
-const before = option('--before') ?? 'aeeb06318';
+// Each game before its look. Raider Run: Codex's two-player round, which the look was built on. Junk Giant: the last
+// commit of this branch in which its scene did not call the look.
+const before = option('--before') ?? {raider: 'aeeb06318', giant: 'cf69b92f3'}[game];
 const old = new Map();
 function asItWas(path) {
   if (!old.has(path)) {
@@ -101,16 +101,14 @@ try {
   const done = await Promise.race([finished, timer]);
   mkdirSync(out, {recursive: true});
   const jpeg = data => Buffer.from(data.split(',')[1], 'base64');
-  // Junk Giant's page sends one sheet; Raider Run's sends two, five moments each.
-  const sheets = done.sheets ?? [{data: done.sheet, quality: done.quality}];
+  const sheets = done.sheets;
   sheets.forEach((sheet, i) => writeFileSync(join(out, sheets.length > 1 ? `sheet-${i + 1}.jpg` : 'sheet.jpg'), jpeg(sheet.data)));
   for (const frame of done.frames) for (const side of ['before', 'after']) if (frame[side]) writeFileSync(join(out, `${frame.n}-${side}.jpg`), jpeg(frame[side]));
   writeFileSync(join(out, 'costs.json'), JSON.stringify(done.costs, null, 2) + '\n');
   for (const cost of done.costs) if (cost.measure) console.log(`  ${cost.n} ${cost.name}: ${cost.measure}`);
   console.log(`Sheets in ${out}: ${sheets.map(sheet => Math.round(jpeg(sheet.data).length / 1024) + ' KB at quality ' + sheet.quality.toFixed(2)).join(', ')}; drawn by ${done.drawnBy}`);
   if (done.ready) console.log(`  ready in: before ${done.ready.before} ms, after ${done.ready.after} ms`);
-  for (const cost of done.costs) if (cost.after.ms) console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles, ${cost.before.ms.middle} ms a frame (95 in 100 under ${cost.before.ms.slow}); after ${cost.after.calls}, ${cost.after.triangles}, ${cost.after.ms.middle} ms (95 in 100 under ${cost.after.ms.slow})`);
-  else console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles; after ${cost.after.calls}, ${cost.after.triangles}; the look's own work ${cost.lookMs} ms a frame`);
+  for (const cost of done.costs) console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles, ${cost.before.ms.middle} ms a frame (95 in 100 under ${cost.before.ms.slow}); after ${cost.after.calls}, ${cost.after.triangles}, ${cost.after.ms.middle} ms (95 in 100 under ${cost.after.ms.slow})`);
   for (const failure of done.failures) console.error('  missing: ' + failure);
   if (done.failures.length) code = 1;
 } catch (cause) { console.error('trial: ' + cause.message); code = 1; }

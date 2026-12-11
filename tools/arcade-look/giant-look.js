@@ -1,17 +1,16 @@
-// ARCADE-GAMES-LOOK, Junk Giant's test pictures (docs/board/looks/arcade-games-look/plan.md). The sky, the light and
-// the street are the game's own look (arcade/games/junk-giant/look.js), laid over the game's scene from outside until
-// the scene calls it itself. What is still only a plan is here: the Giant's back, which the player sees whenever he
-// climbs (Kyle's choice: on a wall he faces the wall): a boiler with a firebox, a valve and two smoking stacks. It is
-// built in the game once the Arcade line's work on his body has merged. Lengths are the game's points.
+// ARCADE-GAMES-LOOK, the plan for the Junk Giant's back (docs/board/looks/arcade-games-look/plan.md), which the player
+// sees whenever he climbs (Kyle's choice: on a wall he faces the wall): a boiler with a firebox, a valve and two
+// smoking stacks that rise above his head (the Director's choice, which Kyle called fine on 10 December 2026). It is
+// not in the game yet: the picture page (giant-trial.js) lays it over the game's scene from outside for the two
+// pictures that show it. It is built in the game once the Arcade line's work on his body has merged.
 import * as THREE from 'three';
-import {createLook} from '/arcade/games/junk-giant/look.js';
-import {softDot} from '/arcade/games/junk-giant/look-fx.js';
+import {createPool, puff, softDot} from '/arcade/games/junk-giant/look-fx.js';
 
 const TAU = Math.PI * 2;
 
-export function createGiantLook({doc, metal = {}, ...rest}) {
-  const look = createLook({doc, ...rest});
+export function createGiantBack({scene, doc, metal = {}}) {
   const iron = new THREE.MeshStandardMaterial({color: 0x2a2624, roughness: .7, metalness: .5});
+  const smoke = createPool(scene, puff(doc), {most: 80, order: 6});
   let pack = null, last = 0;
   const stackTop = new THREE.Vector3();
   // `chest` is the Giant's chest joint: the barrel stands on it from 0 to 18 points up, 10 points round, its front at +z.
@@ -45,23 +44,23 @@ export function createGiantLook({doc, metal = {}, ...rest}) {
     pack = {group, glow};
   }
   return {
-    ...look,
-    frame(go, events, clock, camera, {chest = null, faceWall = false} = {}) {
+    frame(go, clock, camera, {chest = null, faceWall = false} = {}) {
       const dt = Math.max(0, Math.min(.1, clock - last));
       last = clock;
       if (chest && !pack) buildPack(chest);
       const giant = go.monsters[0];
-      if (pack && giant.state === 'walk') {
+      smoke.begin();
+      if (pack && pack.group.visible && giant.state === 'walk') {
         pack.group.updateWorldMatrix(true, false);
         stackTop.set(4.2, 36.5, -13.5).applyMatrix4(pack.group.matrixWorld);
-        if (Math.random() < 12 * dt) look.pools.smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: 12 + Math.random() * 6, life: 1.2 + Math.random() * .8, size: [3, 11 + Math.random() * 5],
+        if (Math.random() < 12 * dt) smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: 12 + Math.random() * 6, life: 1.2 + Math.random() * .8, size: [3, 11 + Math.random() * 5],
           colour: [0x2a2428, 0x6a6468], alpha: .55, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
         pack.glow.visible = giant.on !== null && giant.h > 0 && faceWall;
         pack.glow.material.opacity = .5 + .12 * Math.sin(clock * 13);
       }
-      look.frame(go, events, clock, camera);
+      smoke.update(dt, camera, 0);
     },
-    show(on) { look.show(on); if (pack) pack.group.visible = on; },
-    reset() { look.reset(); last = 0; },
+    show(on) { if (pack) pack.group.visible = on; smoke.mesh.visible = on; },
+    reset() { smoke.clear(); last = 0; },
   };
 }

@@ -14,6 +14,7 @@ import {createEffects} from './effects.js';
 import {GIANT_TURN, createGiant, createHenny} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
+import {createLook} from './look.js';
 
 const METRE = 4;
 const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
@@ -144,6 +145,10 @@ export function createScene(win, doc) {
   for (let i = 0; i < 60; i++) line.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(-600 + i * 26, .1, 50));
   line.receiveShadow = true;
   scene.add(road, kerb, line);
+  // ARCADE-GAMES-LOOK: the scenery (look.js) draws a painted sky, the street and each place's light. It hides the flat
+  // sky, road, kerb and road line above and draws its own in their place.
+  const scenery = createLook({scene, doc, field: FIELD, square: SQUARE, monsterHigh: MONSTER.height, sun, hemi, renderer,
+    hills: [mesas.children[0].material, mesas.children.at(-1).material], dirt: groundMaterial, hide: [sky, road, kerb, line]});
 
   // The flying bits are made once the Town materials have come (prepare), so wall chunks wear them.
   let effects = null;
@@ -227,6 +232,7 @@ export function createScene(win, doc) {
     groundMaterial.color.set(look.ground);
     for (const [name, group] of world.backdrops) group.visible = name === place;
     showBackdrop(place);
+    scenery.setPlace(place, bonus);
   }
 
   // Each place's scenery behind the buildings, from The Duel's own models: a row of Tin Town's homes, a skyline of its
@@ -405,6 +411,8 @@ export function createScene(win, doc) {
     // first, so the shaders compiled here are the ones play uses, and none is compiled twice.
     renderer.render(new THREE.Scene(), camera);
     if (opening) showDay(opening);
+    // The look's lamp posts and wires for the opening day stand in the scene while it compiles.
+    if (opening) scenery.frame(opening, [], 0, camera);
     const warm = new THREE.Group();
     for (const name of [...new Set(CAR_MODELS), 'truck']) { const object = assets.part(name); if (object) warm.add(object); }
     const heli = heliObject();
@@ -696,6 +704,7 @@ export function createScene(win, doc) {
     for (const id of seenShots) if (!current.has(id)) seenShots.delete(id);
     world.shots.instanceMatrix.needsUpdate = true;
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
+    scenery.frame(go, events, clock, camera);
 
     effects.update(clock);
     // A paused go draws nothing new: its shadows are not made again while it stands still.

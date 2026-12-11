@@ -125,7 +125,7 @@ const pavementPicture = doc => paint(doc, 1024, 256, (ctx, w, h) => {
 }, {repeat: true});
 
 // `hills` are the far hills' two materials and `dirt` the bare ground's, which take each place's colours. `hide` is
-// what of the game's own picture this look draws instead (its flat sky, road, kerb and road line).
+// what of the scene's own picture this look draws instead (its flat sky, road, kerb and road line).
 export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, renderer, hills, dirt, hide = []}) {
   const dot = softDot(doc);
   const pools = {
@@ -138,8 +138,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   };
   const poolList = Object.values(pools);
   const chunks = createChunks(scene, {most: 120});
-  const mine = [chunks.mesh, ...poolList.map(pool => pool.mesh)];
-  const add = object => { scene.add(object); mine.push(object); return object; };
+  const add = object => { scene.add(object); return object; };
   for (const object of hide) object.visible = false;
 
   // ----- the sky, on a sheet of its own far behind, as wide as the camera sees. A place's sky is painted the first
@@ -202,7 +201,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   const wire = new THREE.LineBasicMaterial({color: 0x141214});
   let posts = null, postsFor = null, lamps = [];
   function buildPosts(towers) {
-    if (posts) { scene.remove(posts); mine.splice(mine.indexOf(posts), 1); for (const item of posts.children) item.geometry.dispose(); }
+    if (posts) { scene.remove(posts); for (const item of posts.children) item.geometry.dispose(); }
     posts = new THREE.Group();
     lamps = [];
     const spots = [towers[0].left - 16];
@@ -234,10 +233,10 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
 
 
   // The place's sky, light and air: a warmer, stronger sun and a cooler sky light, so lit sides and shaded sides part.
-  let place = null, shown = true, last = 0, owed = 0;
+  let place = null, last = 0, owed = 0;
   function apply() {
     const look = SKIES[place];
-    if (!look || !shown) return;
+    if (!look) return;
     if (skyMaterial.map !== skyFor(place)) { skyMaterial.map = skyFor(place); skyMaterial.needsUpdate = true; }
     rim.color.set(look.key); rim.intensity = 2.4;
     scene.fog.near = 620; scene.fog.far = 2300; scene.fog.color.set(look.haze);
@@ -247,6 +246,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     renderer.toneMappingExposure = 1;
     hills[0].color.set(look.hills[0]); hills[1].color.set(look.hills[1]);
   }
+  // The scene calls this when a day opens, after it has set its own light for the place.
   function setPlace(name, bonus) { place = skyOf(name, bonus); apply(); }
 
   const lastX = [];
@@ -263,10 +263,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   function frame(go, events, clock, camera) {
     const dt = Math.max(0, Math.min(.1, clock - last));
     last = clock;
-    // The game sets its own light when a day opens; this look's is put back over it (a handful of colours).
-    const name = skyOf(go.plan.place, go.plan.bonus);
-    if (name !== place) place = name;
-    apply();
+    if (skyOf(go.plan.place, go.plan.bonus) !== place) setPlace(go.plan.place, go.plan.bonus);
     const tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * SKY_FAR;
     sky.position.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), SKY_FAR);
     sky.quaternion.copy(camera.quaternion);
@@ -346,12 +343,8 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   }
 
   return {
-    setPlace, frame, pools,
-    // Paints the first place's sky before a go opens.
-    prepare(name = 'TIN TOWN') { skyFor(skyOf(name, false)); },
+    setPlace, frame,
     reset() { for (const pool of poolList) pool.clear(); chunks.clear(); last = 0; },
     stats: () => ({sprites: Object.fromEntries(Object.entries(pools).map(([key, pool]) => [key, pool.mesh.count]))}),
-    // The picture runner's "before": everything this look draws is hidden, and the game's own light is left alone.
-    show(on) { shown = on; for (const object of mine) object.visible = on; if (!on) rim.intensity = 0; else apply(); },
   };
 }
