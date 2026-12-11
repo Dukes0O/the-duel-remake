@@ -16,8 +16,9 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
 picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
-the sheet's heading. Every Duel session's title starts with its name, then its role in brackets, such as "Juno (director)" or "Wren (tools and
-saves)" (Kyle, 11 December 2026); a contractor line gets a name too, listed below. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
+the sheet's heading. A staff session's title is its seat name, then its role in brackets, such as "Juno (director)" (Kyle, 11 December
+2026). A contractor has no seat name: its title is its role, then its current work, such as "Sound: story sound, then
+the cue sheet". A seat name is never a name used in the game. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
 messaging other staff.
 
 **Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
@@ -29,10 +30,7 @@ changes no checkout. The director sweeps these posts into the roster, the sheet 
 
 ## Contractors
 
-Every other session is a contractor: one card, or one line of cards that `docs/board/next-run.md` names. Lines named on
-11 December 2026: Wren (tools and saves), Mara (people's motion), Piers (play-tester), Rook (sound), Lark (dialogue),
-Ferris (first-cut play), Moss (clear-out), Cato (car kit), Corin (car recipe, finishing), Vance (insane mode) and Tilly
-(arcade looks). A new line gets a short first name not used in the game, given by the director when it starts. Its card is its
+Every other session is a contractor: one card, or one line of cards that `docs/board/next-run.md` names. Its card is its
 job description. A contractor hands each card back on its own branch and ends when its cards are done, and the session
 keeper then archives it. Codex's lines are contractors too.
 
