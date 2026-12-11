@@ -321,7 +321,7 @@ function hidePanels() {
 
 const least = (seen, pixels, what) => {
   if (!seen.visible || seen.count - seen.noise < pixels)
-    throw Error(`${what} changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${pixels} are needed`);
+    throw Error(`${what} changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${pixels} are needed; moving ${seen.moving}, strong ${seen.strong}, box ${JSON.stringify(seen.box)}, area ${JSON.stringify(seen.area)}`);
 };
 
 function bridgeSpecimen(elapsed) {
