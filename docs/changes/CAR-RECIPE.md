@@ -50,7 +50,8 @@ knock, progression, race settings, Scablands ground, size and solid, story hooks
 first run); test-enzo-vehicle and test-mclaren-f1-vehicle; review-evidence, board, repo-hygiene, storage-budget,
 feature-flags, browser-scenarios; and `npm run build`. The first run's test-board failure came from another suite
 removing a scratch folder while test-board read the tree, and it passed on its own in the second run. The browser
-scenarios that show the Banshee (warlord-format, sal-art, armor-kit-visuals) are recorded in the next commit. Not run:
+scenarios that show the Banshee (warlord-format, sal-art, armor-kit-visuals) passed on 11 December, run on a clean
+checkout of this round's commit. Not run:
 test-blender-output, left for the night check; the Banshee's kit was rebuilt by the same script with no error.
 
 # CAR-RECIPE, Falcone F42 round 1: the default starter rebuilt to follow the Ferrari F40
