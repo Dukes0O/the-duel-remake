@@ -46,7 +46,7 @@ export const GIRDER_MEN = Object.freeze({
   // Day 3: the sack is lobbed. It climbs `lob` metres over the point where it leaves his hand and falls under gravity
   // from there onto her tank, so its flight lasts as long as that climb and fall take (about 2 s from the top chord);
   // a man up to 4 m behind Bess's own place still counts as ahead of her.
-  lob: 2, gravity: 9.8, aheadSlack: 4,
+  lob: .5, gravity: 9.8, aheadSlack: 4,
   // On Night 1 the burst lasts as long as the lamp fight's puff. The girder sack is larger than the lamp fight's, about a
   // feed sack (0.62 m across, 0.8 m tall), since it carries enough ash to smother a hole in a tank; it hangs `holdDrop`
   // below his hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky,
@@ -64,7 +64,7 @@ export const GIRDER_MEN = Object.freeze({
   tank: Object.freeze({crown: 3, shoulder: 2, halfWidth: 1.32, from: -3.65, to: 1.45, middle: -1.7}),
   // The drawn shadow: its half width and darkness when the sack is at its lowest (0.3 m, 0.62) and 5 m or more above
   // what it is over (1.4 m, 0.14).
-  shadow: Object.freeze({small: .45, wide: 1.4, dark: .62, faint: .14, drop: 5}),
+  shadow: Object.freeze({small: 1.2, wide: 1.4, dark: .75, faint: .14, drop: 5}),
 });
 const M = GIRDER_MEN;
 
