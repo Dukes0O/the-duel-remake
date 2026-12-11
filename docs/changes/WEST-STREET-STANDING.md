@@ -15,11 +15,22 @@ five kerb posts 11 m north of the street's line with rope strung between them (w
 two), three stalls facing the street (four posts, a closed back of sheet, a plank counter with goods on it, a tin
 awning), a wagon with a wheel off and its corner on a block, a hand cart with its shafts down, and three groups of
 barrels. `src/world/tin-town-street.js` holds the plan and the solids (no drawing, so the rules load no Three.js);
-`src/world/tin-town-street-look.js` draws it with the Stacks' own kit and wear, in three meshes and about 3,300 triangles.
+`src/world/tin-town-street-look.js` draws it with the Stacks' own kit and wear, in three meshes (about 3,300 triangles in round 1).
 Everything standing is solid and above a wheel's height, in `SCABLANDS_SOLIDS` (16 rows, `tin-town-west-street-*`).
 The washing and the ropes hang no lower than 2.1 m and are walked under, as the Stacks' washing is. Tin Town's walking
 outlines are cut again with the market in them (4,087 boxes; every old cell kept). The scene shows the market with the
 town's other near detail.
+
+**Round 2 of the look** (the verdict on round 1, `docs/board/looks/west-street-standing/round-1-verdict.md` on
+`c/look-verdicts`). The stalls are built of odd boards in the shacks' weathered tones, with a few gaps, soot at the
+foot and sheet patches. Two have rusted tin awnings in two sagging sheets; the middle one has a canvas awning torn at
+the front. The goods are big enough to read from the street: crates, tins, a pick and a shovel at the first stall;
+cloth stacks, bolts and a torn blanket at the second; sacks, jars and a pot at the third. The washing is cloth that
+sags between pegs (shirts, sheets, sacks and trousers, a third of them torn). The posts are now 3.1 m and the lines
+2.98 m up, so nothing hangs below 2.1 m. The market is about 7,600 triangles in the same three meshes. The walking
+outlines are cut again (4,112 boxes); every cell the town had before this card is kept. The look scenario adds West
+Street from its west end looking east, and the stalls at full size by day. The plan, the solids and the suite are
+unchanged, apart from the height of the posts and lines.
 
 **What the card asked that is not built, and why.** The card asks for things along both sides of West Street. The south
 side has no room: West Street is the furnace's road and the gas runs' road, and job 4's safe road comes in through the

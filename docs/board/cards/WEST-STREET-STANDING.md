@@ -32,10 +32,10 @@ and -25, kept 4 m clear), and the West Yard's way passes west of the West Row.
 
 | Thing | Where | Size | Solid |
 | --- | --- | --- | --- |
-| Kerb posts, five | 11 m north of the street's line, at -55.1, -51.2, -46.4, -41.2 and -33.8 | 0.22 m timber or pipe, 2.8 m | a round post each |
-| Lines between them, four spans | from post to post, 2.6 m up, sagging 0.35 m | rope, with washing on some spans and rag strips on others | walk-through, like the Stacks' washing: nothing hangs below 2.1 m |
+| Kerb posts, five | 11 m north of the street's line, at -55.1, -51.2, -46.4, -41.2 and -33.8 | 0.22 m timber or pipe, 3.1 m | a round post each |
+| Lines between them, four spans | from post to post, 2.98 m up, sagging 0.28 m | rope, with washing on some spans and rag strips on others | walk-through, like the Stacks' washing: nothing hangs below 2.1 m |
 | Three stalls | fronts 13.6 m north of the line, at -53.6, -48.8 and -44 | 3.2 by 2 m, a plank counter on four posts, a sloping tin awning 2.6 m up at the front, goods on the counter | a box each, awning included |
-| A wagon | (-50, -21), behind the stalls, along the street | 4 by 1.9 m, a plank bed on four wheels, one wheel off and the corner on a block | a box |
+| A wagon | (-50, -21), behind the stalls, along the street | 4 by 2.1 m, a plank bed on four wheels, one wheel off and the corner on a block | a box |
 | A hand cart | (-36.8, -13) | 2.4 by 1.2 m, two wheels, its shafts down on the ground | a box |
 | Barrels, three groups of two or three | (-53.8, -18) behind the first stall, (-48.2, -17.8) behind the second, (-40.3, -15.9) by the third | 0.95 m tall, so above a wheel | a round post round each group |
 
@@ -56,3 +56,16 @@ the town's solids), Night 2, the town raid, the runaway, the exile, Day 4's outi
 
 **Look:** the West Street on-foot view from SCABLANDS-LAND-REST (the walking camera, looking west along the street with
 the West Row on the right), before and after, by day and at dusk, and one view across the market from the street.
+
+**Round 2 of the look** (verdict `docs/board/looks/west-street-standing/round-1-verdict.md`). The stalls were even,
+clean planks under flat brown awnings beside rusted, patched shacks, so they read as new booths. Now each stall's
+boards are odd widths and heights in the shacks' weathered tones, a few missing, with soot up the foot and sheet
+patches nailed over gaps; the first and third stalls have two sheets of rusted tin sagging between the posts, and the
+middle one a canvas sheet that bellies down and is torn into strips at the front. The goods are big enough to read
+from the street: at the first stall crates (one open), a pyramid of tins and a pick and shovel leaning on the front;
+at the second folded cloth in stacks, two bolts and a torn blanket over the counter; at the third sacks, jars and a
+black pot, with a soot smear on the back wall. The washing hangs as cloth that sags between pegs: shirts with sleeves,
+sheets, sacks and trousers, about a third of them torn, with rag strips on the other spans. To keep it all above
+2.1 m the posts are 3.1 m and the lines 2.98 m up. A new view stands at the west end of West Street looking east,
+with the market on the left and its lines running along the street, and one more shows the stalls at full size by
+day.
