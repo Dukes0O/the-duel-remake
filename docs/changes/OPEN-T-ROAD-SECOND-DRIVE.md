@@ -1,5 +1,7 @@
 # OPEN-T-ROAD-SECOND-DRIVE
 
+Status: ready to merge. All six mends are built and checked, open as pull request 226 into `integration/wasteland`.
+
 Built by a Claude cloud session on `cloud/OPEN-T-ROAD-SECOND-DRIVE`, 11 December 2026, behind `story-choices`, from the
 play-tester's second drive of the road storylines (`docs/changes/PLAY-TEST-OWED.md` section 11 on `lane/PLAY-TEST-OWED`
 at a2021c8ab).
