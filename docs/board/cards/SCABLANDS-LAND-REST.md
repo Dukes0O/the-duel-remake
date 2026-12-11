@@ -170,3 +170,19 @@ West End shack beside an old Stacks shack by day.
 **Checks.** `tools/test-tin-town-size.mjs` adds the paths (they follow the tables above and stay inside the fence) and
 the scrap (its height, the clearances above against the files, none of it in the cars' solids, all of it in the walking
 outlines); Tin Town's walking outlines are cut again; and the round 1 checks.
+
+## How the trodden paths are drawn: round 3 (line Scablands, 11 December 2026)
+
+The round 2 verdict (2fc0b8658 on `c/look-verdicts`): from close by the lane between two blocks reads as a straight pale
+band with soft, even edges, and the mud's cracks run on under it. Round 3 changes only how the paths are drawn, not
+where they go, so the plan, the clearances and the suite's checks are unchanged:
+
+- Each side of a path swells and narrows on its own along its length (a fifth either way, over a few strides), and the
+  line the feet take wanders off the path's own line and back by up to a sixth of its width. Ends still taper.
+- The worn ground's edge is worked out in the earth's shader, from how far across the path a point lies and noise at
+  three sizes (a couple of metres, a stride, a footstep), so it breaks into scuffs and leaves patches of crust at the
+  sides, finer than the ribbon's triangles. No more triangles are drawn.
+- Inside, the dust covers the mud almost wholly (up to 95%), so the cracks are gone, with a fine grain and a few small
+  stones instead. The earth is a little darker than round 2's, nearer the mud's own colour.
+
+Pictures: the full-size cut and West Street by day, before (round 2) and after.

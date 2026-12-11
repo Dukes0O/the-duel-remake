@@ -1,8 +1,11 @@
 # SCABLANDS-LAND-REST: Tin Town at a town's size
 
-Status: **not ready to merge**. One older suite fails on this branch: `test-scenery-fence-bounce`, 2 of 72 rams. The
-cause is not in this card's code: a car under an arena shove sweeps its contacts from a stale pose, tens of metres long,
-and the new west fence now stands on such a sweep's path. It is card SHOVE-STALE-SWEEP, which holds this merge.
+Status: ready to merge
+
+It merges together with Codex's fix for the shove fault (`codex/SHOVE-STALE-SWEEP`, 23b0064b5), as the Director set. On
+this branch alone `test-scenery-fence-bounce` still fails 2 of 72 rams: a car under an arena shove swept its contacts
+from a stale pose, and the new west fence stands on such a sweep's path. That fault is Codex's card, not mended here.
+With 23b0064b5 merged in, all 72 pass (checks below).
 
 Built by the Scablands line (cloud), 11 December 2026, on `cloud/SCABLANDS-LAND-REST` from `integration/wasteland`.
 The design is on the card ("Tin Town at a town's size: the design"), settled before code and corrected while building.
@@ -22,6 +25,12 @@ outlines are cut again with the scrap in them (3967 boxes; every old cell kept).
 `tinTownDoors` and `shackKit`, and each drawn shack records its door; the shacks' drawing is byte for byte the same. The
 look scenario adds three views from the player's walking camera (West Street, the west gap, and the full-size cut the
 judge asked for). Sheet: `docs/board/looks/scablands-land-rest/round-2.jpg`.
+
+**Round 3: how the trodden paths are drawn** (the round 2 verdict, 2fc0b8658 on `c/look-verdicts`). Only the drawing
+changes, not where the paths go: each side of a path swells and narrows along it and its line wanders, the worn
+ground's edge is worked out in the earth's shader so it breaks into scuffs and patches of crust, and inside it the dust
+covers the cracks with a fine grain and a few small stones. No more triangles. The card's "round 3" section has the
+detail. Sheet: `docs/board/looks/scablands-land-rest/round-3.jpg`.
 
 **Changed assertion.** `test-scablands-size`'s 88 m ring check names the west fence apart (88 to 92 m). Not a test:
 the home strip's refusal now looks for a road, a place or a site before a solid, so "Tin Town keeps its ground in
