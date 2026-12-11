@@ -366,16 +366,27 @@ function tunnelParty(side) {
     chapterStage: stage(cast)};
 }
 
-function beginFight(chapter, job, where) {
+function beginFight(chapter, job, where, from = null) {
   const row = where === 'road' ? night5RoadBattle(chapter) : night5TownBattle(chapter);
   put(job, row);
+  let first = row.id;
   if (where === 'road' && chapter.lastNight.aid.tunnel) {
     const passage = tunnelParty(chapter.lastNight.aid.tunnel);
     put(job, passage);
-    go(job, passage.id);
+    first = passage.id;
     const hostile = chapter.lastNight.aid.tunnel === 'ash-men';
     cue(job, 'last-tunnel-party', hostile ? 'world.ashmen.horn' : 'night.whistle', mesaExit);
-  } else go(job, row.id);
+  }
+  // NIGHT-5-FURNACE-WORDS: the second front begins with Moss saying where the player is now and why, over a cut to the place.
+  if (from === 'road' && where === 'town') {
+    put(job, talk('last-gate', scenes.toTown, row.id, {sceneLight: lamp(hearth), chapterStage: stage([cinder(), auntie()], byHearth())}));
+    first = 'last-gate';
+  } else if (from === 'town' && where === 'road') {
+    const bess = at(row.actor.start), eye = near(row.carStart, 0, 0);
+    put(job, talk('last-to-road', scenes.toRoad, first, {camera: cut(raise(eye, 2.4), raise(bess, 1.4), 55), chapterStage: stage([], null, row.carStart)}));
+    first = 'last-to-road';
+  }
+  go(job, first);
 }
 
 function showSurround(job, road, stopped) {
@@ -452,7 +463,7 @@ export function advanceLastNight(chapter, worldJob, before, job) {
       chapter = finishLastNightFight(chapter, where, result ?? {hearthSmothered: true});
     }
     const other = where === 'road' ? 'town' : 'road';
-    if (!chapter.lastNight.fights[other]) beginFight(chapter, job, other);
+    if (!chapter.lastNight.fights[other]) beginFight(chapter, job, other, where);
     else if (chapter.lastNight.fights.road.stopped) {
       put(job, talk('his-fire', scenes.fire, 'last-summary', hisFire(chapter.lastNight.fights.road)));
       go(job, 'his-fire');

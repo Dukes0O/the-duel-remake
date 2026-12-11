@@ -76,8 +76,14 @@ check(/is booked \(booking 9, integrator\)/.test(booked[0].text), 'a card a book
   check(gap({requests: [row(5, 'play-tester', 45)], turns: [{who: 'integrator'}]}) === null, 'a held turn means no gap');
   check(gap({requests: []}) === null, 'no booking, nothing to report');
   check(gap({requests: [row(5, 'play-tester', 45)], closed: [{from: now - MIN, to: now + 30 * MIN}]}) === null, 'a closed window now means no gap');
-  const closedLater = gap({requests: [row(5, 'play-tester', 60, {minutes: 30})], closed: [{from: now + 10 * MIN, to: now + 20 * MIN}]});
-  check(!/could move up/.test(closedLater.text), 'a booking that would run into a closed window does not move up');
+  check(gap({requests: [row(5, 'play-tester', 60, {minutes: 30})], closed: [{from: now + 10 * MIN, to: now + 20 * MIN}]}) === null,
+    'a closed window 10 minutes away ends the gap there: nothing is reported (11 December, "free for 50 minutes" six minutes before a call)');
+  const beforeCall = gap({requests: [row(5, 'play-tester', 70, {minutes: 20}), row(6, 'claude-tools', 80, {minutes: 45})], closed: [{from: now + 40 * MIN, to: now + 60 * MIN}]});
+  check(/free for 40 minutes, until \d\d:\d\d \(a closed window starts then\)/.test(beforeCall.text) && /booking 5 \(play-tester[^)]*could move up\)/.test(beforeCall.text) &&
+    !/booking 6 \(claude-tools[^)]*could move up/.test(beforeCall.text), 'a gap ends at the next closed window, and only a booking short enough for it could move up');
+  check(gap({requests: [row(5, 'play-tester', 70, {minutes: 45})], closed: [{from: now + 30 * MIN, to: now + 50 * MIN}]}) === null,
+    'a gap shorter than every booking that could move up is not reported');
+  check(gap({requests: [row(7, 'nobody', 90, {minutes: 10})]}) === null, 'no booking with a session to wake, nothing is reported');
   // A moved booking's wake follows its new time: moved to 20 minutes away, it now wakes; at 60 it did not.
   check(bookingWakes(state({requests: [row(5, 'play-tester', 60)]}), {now, sessions}).length === 0 &&
     bookingWakes(state({requests: [row(5, 'play-tester', 20)]}), {now, sessions})[0].key === `wake:5:${now + 20 * MIN}`, 'a moved booking\'s wake-up follows its new time');

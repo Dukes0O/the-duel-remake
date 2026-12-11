@@ -2,10 +2,10 @@
 // Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
 // process command lines), so there is no process list to make up.
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
+import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, utimesSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+import {removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -215,6 +215,49 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
+  // A rename onto a file another process is reading fails for a moment on Windows; it is tried again, and a real fault still stops.
+  {
+    let calls = 0; const busy = code => () => { calls++; if (calls <= 3) throw Object.assign(Error(code), {code}); return 'moved'; };
+    assert.equal(renameWithRetry('a', 'b', {rename: busy('EPERM'), pauseMs: 1}), 'moved'); assert.equal(calls, 4, 'EPERM three times, then it goes through');
+    calls = 0; assert.equal(renameWithRetry('a', 'b', {rename: busy('EBUSY'), pauseMs: 1}), 'moved');
+    assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('stuck'), {code: 'EPERM'}); }, tries: 5, pauseMs: 1}), /stuck/, 'a rename that never goes through still throws');
+    assert.throws(() => renameWithRetry('a', 'b', {rename: () => { throw Object.assign(Error('gone'), {code: 'ENOENT'}); }, pauseMs: 1}), /gone/, 'another error is not retried');
+  }
+  // Stale `schedule.json.<pid>.tmp` files (left when a write was stopped, 11 December) are swept on the next write; a fresh one and other files stay.
+  {
+    const folder = mkdtempSync(join(tmpdir(), 'tmpsweep-')), schedule = join(folder, 'schedule.json'), at = Date.now();
+    try {
+      for (const name of ['schedule.json.111.tmp', 'schedule.json.222.tmp', 'schedule.json.keep', 'other.111.tmp', 'schedule.json.abc.tmp']) writeFileSync(join(folder, name), 'x');
+      utimesSync(join(folder, 'schedule.json.111.tmp'), new Date(at - 20 * 60000), new Date(at - 20 * 60000));
+      assert.deepEqual(removeStaleTemporaries(schedule, {now: at}), ['schedule.json.111.tmp'], 'only the old temporary of this schedule goes');
+      assert.deepEqual(readdirSync(folder).sort(), ['other.111.tmp', 'schedule.json.222.tmp', 'schedule.json.abc.tmp', 'schedule.json.keep']);
+      // A write whose rename never goes through removes its own temporary, then throws.
+      assert.throws(() => writeState({...readState(schedule), next: 5}, schedule, {rename: () => { throw Object.assign(Error('held open'), {code: 'EPERM'}); }, tries: 2, pauseMs: 1}), /held open/);
+      assert.ok(!readdirSync(folder).some(name => name === `schedule.json.${process.pid}.tmp`), 'a write whose rename never goes through removes its own temporary');
+      writeState({...readState(schedule), next: 5}, schedule);
+      assert.ok(!readdirSync(folder).some(name => name === `schedule.json.${process.pid}.tmp`), 'a good write leaves no temporary of its own');
+    } finally { rmSync(folder, {recursive: true, force: true}); }
+  }
+  // Two started bookings must not wait on each other: bookings 59 and 60 (both browser) with one browser place left, as on 11 December 2026.
+  {
+    const when = 1000 * 60 * 60 * 10, booked = (n, who) => ({n, who, job: 'j', minutes: 45, status: 'approved', at: when - 8 * 60000, browser: true});
+    const stuck = {standing: 20, closed: [], turns: [{who: 'peoples-motion', since: when - 17 * 60000, minutes: 20, browser: true}],
+      requests: [booked(59, 'integrator'), booked(60, 'claude-day3-burn')]};
+    const first = decideStart(stuck, {who: 'integrator', booking: 59, now: when}), second = decideStart(stuck, {who: 'claude-day3-burn', booking: 60, now: when});
+    assert.equal(first.ok, true, 'the booking that ranks first is granted: ' + first.why);
+    assert.equal(second.ok, false); assert.match(second.why, /2 jobs already use a browser/, 'the other waits for the browser place, not for a booking that waits for it');
+    const taken = {...stuck, turns: [...stuck.turns, {who: 'integrator', since: when, minutes: 45, browser: true}], requests: [{...stuck.requests[0], status: 'taken'}, stuck.requests[1]]};
+    assert.equal(decideStart(taken, {who: 'claude-day3-burn', booking: 60, now: when}).ok, false, 'with the first one running, the second still waits for a free browser place');
+    const freed = {...taken, turns: [taken.turns[1]]};
+    assert.equal(decideStart(freed, {who: 'claude-day3-burn', booking: 60, now: when}).ok, true, 'and is granted when the other turn ends');
+    // A job with no booking still waits behind both started bookings (it counts them all).
+    const plain = decideStart({...stuck, turns: []}, {who: 'run-tests-1', minutes: 20, now: when});
+    assert.equal(plain.ok, true, 'two started bookings and no turn leave a third place to a plain job');
+    const full = decideStart({...stuck, requests: [...stuck.requests, booked(61, 'third')]}, {who: 'run-tests-2', minutes: 20, now: when});
+    assert.equal(full.ok, false); assert.match(full.why, /4 heavy jobs are held \(the limit is 3\)/);
+    // Equal times rank by number, so the later number never goes first.
+    assert.equal(decideStart({...stuck, requests: [booked(60, 'claude-day3-burn'), booked(59, 'integrator')]}, {who: 'claude-day3-burn', booking: 60, now: when}).ok, false);
+  }
   // LAPTOP-TURNS-GAPS: a job waiting for a turn shows in status and leaves it when it starts; renew keeps a turn that is making progress.
 {
   reset();

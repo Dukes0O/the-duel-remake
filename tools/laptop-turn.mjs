@@ -26,7 +26,7 @@
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export const MAX_JOBS = 3;
@@ -117,7 +117,7 @@ export function readState(file = scheduleFile()) {
   throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
-export function writeState(state, file) {
+export function writeState(state, file, renaming = {}) {
   mkdirSync(dirname(file), {recursive: true});
   // Booking numbers only grow, so a state that numbers lower than the file it would replace is a fresh schedule written over a used one.
   try {
@@ -127,7 +127,32 @@ export function writeState(state, file) {
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
   try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
-  renameSync(temporary, file);
+  try { renameWithRetry(temporary, file, renaming); } catch (cause) { try { rmSync(temporary, {force: true}); } catch { /* left for the sweep below */ } throw cause; }
+  removeStaleTemporaries(file);
+}
+
+// A write that was stopped (its process ended mid-rename) leaves `<file>.<pid>.tmp` behind; any such file over 10 minutes old is gone with the next write.
+export function removeStaleTemporaries(file, {now = Date.now(), maxAgeMs = 10 * 60000} = {}) {
+  const removed = [], base = basename(file) + '.';
+  try {
+    for (const name of readdirSync(dirname(file))) {
+      if (!name.startsWith(base) || !/^\d+\.tmp$/.test(name.slice(base.length))) continue;
+      const path = join(dirname(file), name);
+      try { if (now - statSync(path).mtimeMs > maxAgeMs) { rmSync(path, {force: true}); removed.push(name); } } catch { /* in use or already gone */ }
+    }
+  } catch { /* the folder cannot be read: nothing to sweep */ }
+  return removed;
+}
+
+// On Windows a rename onto a file that another process has open for reading fails with EPERM or EBUSY for a moment (a waiter polling the
+// schedule killed `wait claude-tools --booking 62` that way on 11 December 2026). Try again for about a second before giving up.
+export function renameWithRetry(from, to, {rename = renameSync, tries = 40, pauseMs = 25} = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try { return rename(from, to); } catch (cause) {
+      if (!['EPERM', 'EBUSY', 'EACCES'].includes(cause.code) || attempt >= tries) throw cause;
+      const until = Date.now() + pauseMs; while (Date.now() < until) { /* a short pause */ }
+    }
+  }
 }
 
 // A lock folder: making it either works or fails, so only one process changes the file at a time. One left behind by a crash is taken
@@ -219,7 +244,11 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
       if (other.alone && overlaps(now, end, other.at, other.at + other.minutes * MIN)) return {ok: false, why: `${other.who}'s booking ${other.n} (alone) at ${clock(other.at)}`};
     }
   }
-  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now);
+  // A booking whose time has come keeps its place for its own seat. Two such bookings used to wait on each other for ever (11 December 2026,
+  // bookings 59 and 60 at 09:00, one browser place left: each counted the other and neither was granted). A booking holder counts only the
+  // started bookings that rank ahead of its own (earlier time, then lower number); a job with no booking counts them all.
+  const mine = request ?? null, ahead = row => !mine || row.at < mine.at || (row.at === mine.at && row.n < mine.n);
+  const inForce = state.requests.filter(row => row.status === 'approved' && row.who !== who && row.n !== booking && row.at <= now && ahead(row));
   if (inForce.some(row => row.alone)) return {ok: false, why: `${inForce.find(row => row.alone).who} has the laptop booked alone`};
   const holding = others.length + inForce.length;
   if (alone ? holding > 0 : holding >= MAX_JOBS) return {ok: false, why: alone ? `${holding} heavy job${holding === 1 ? '' : 's'} still held; alone needs none` : `${holding} heavy jobs are held (the limit is ${MAX_JOBS})`};
