@@ -1,12 +1,12 @@
 // WATCHER-WAKE-BOOKINGS and WATCHER-READY-NOT-MERGED: the two things the Watcher (the scheduled task `duel-alarm-clock`, its script
 // line-watch.mjs, outside this repository) asks of the schedule and of the branches. They are plain functions that return what to tell
 // and to whom; line-watch.mjs sends the words and remembers each key, so every message goes once. The Watcher builds and merges nothing.
-import {SEAT_LINES, BOOKING_GRACE_MIN} from './laptop-turn.mjs';
+import {SEAT_LINES, BOOKING_GRACE_MIN, clock} from './laptop-turn.mjs';
 
 const MIN = 60000;
 export const WAKE_MINUTES = 35;
 export const READY_HOURS = 3;
-const clock = at => { const d = new Date(at); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+// Every time shown is the laptop's own (Windows') clock, as laptop-turn shows it: Node's own zone read an hour behind Windows on 11 December 2026.
 
 // The session that holds a booking: the id the Director gave (--session), else the one the Watcher's lines.json names for the seat's line.
 // `sessions` maps a line name to a session id (lines.json, plus the Integrator and the Director that the script adds).

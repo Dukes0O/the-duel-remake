@@ -87,7 +87,7 @@ export function utcOffsetMinutes(at = Date.now()) {
   }
   return offsetMinutes;
 }
-const clock = at => {
+export const clock = at => {
   const local = new Date(at + utcOffsetMinutes(at) * 60000);
   return String(local.getUTCHours()).padStart(2, '0') + ':' + String(local.getUTCMinutes()).padStart(2, '0');
 };
