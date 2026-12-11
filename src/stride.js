@@ -5,7 +5,8 @@
 //
 // A walking stride is drawn from the leg: each foot is on the ground for `stance` of a cycle, from `reach` radians of
 // leg ahead of the hip to `reach` behind it (the walk PEOPLE-REBUILD-NIGHT-2 set), kept within 0.67 to 0.93 of the
-// height (GAIT.walkStride in tools/people-limits.mjs) for a body with unusually short or long legs.
+// height (GAIT.walkStride in tools/people-limits.mjs) for a body with unusually short or long legs. `share` is the
+// person's own share of that stride (PEOPLE-WALK-NATURAL), taken before the limits so a stride never leaves them.
 // A running stride is drawn from the leg and the speed as animals of every size run (Alexander's stride rule: `stride`
 // legs times the speed's Froude number to the power `power`), within 0.95 to 2 of the height (GAIT.runStride); a
 // running foot is on the ground while the body covers `contact` of the leg over it.
@@ -14,8 +15,8 @@ const WALK_REACH = .46;
 const RUN = Object.freeze({stride: 2.5, power: .3, contact: .85});
 const GRAVITY = 9.81;
 
-export function walkStride(leg, height) {
-  return Math.min(.93 * height, Math.max(.67 * height, 2 * Math.sin(WALK_REACH) / WALK_STANCE * leg));
+export function walkStride(leg, height, share = 1) {
+  return Math.min(.93 * height, Math.max(.67 * height, 2 * Math.sin(WALK_REACH) / WALK_STANCE * leg * share));
 }
 
 export function runStride(leg, height, speed) {
