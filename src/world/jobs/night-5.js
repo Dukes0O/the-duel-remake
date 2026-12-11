@@ -280,7 +280,7 @@ export function night5Job(seed, {world, snapshot = null}) {
     steps: [
       talk('hearth', NIGHT_5_HEARTH, 'bell', {sceneLight: hearthLight, chapterStage: stage(atHearth(), poseAtHearth)}),
       talk('bell', {...NIGHT_5_BELL, lines: NIGHT_5_BELL.lines.map((line, index) => index ? line : {...line, cue: 'town.gate.bell'})}, 'walk-to-gate', {sceneLight: hearthLight}),
-      reach('walk-to-gate', gateMeeting, 'Meet the boy at the gate.', 'gate', {sceneLight: gateLight, chapterStage: stage(bothBoys)}),
+      reach('walk-to-gate', gateMeeting, 'Go to the gate and see who rang the bell.', 'gate', {sceneLight: gateLight, chapterStage: stage(bothBoys)}),
       talk('gate', night5Gate(state), 'walk-hearth', {camera: gateCut, sceneLight: gateLight}),
       talk('bo', night5Bo(state.ledger.stocks.embers), 'walk-hearth', {camera: gateCut, sceneLight: gateLight}),
       action('boy-runs', 'still', 'walk-hearth', {seconds: 4.5, camera: gateCut, sceneLight: gateLight,

@@ -19451,6 +19451,99 @@
         ]
       },
       "runtime": []
+    },
+    {
+      "source": "freesound",
+      "key": "455773",
+      "cue": "story.walkers.arrive",
+      "title": "footsteps medium crowd ext gravel park good detail.flac",
+      "author": "kyles",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/kyles/sounds/455773/",
+      "download": "https://cdn.freesound.org/previews/455/455773_612689-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 170.333,
+      "file": "freesound/455773-footsteps-medium-crowd-ext-gravel-park-good-detail-flac.ogg",
+      "sha256": "7c0ad8bbeb386cba1258a75ee2b8b25cd839ae9b80986818b71a4356afb87008",
+      "bytes": 4283637,
+      "fetched": "2026-12-10"
+    },
+    {
+      "source": "freesound",
+      "key": "868895",
+      "title": "Fireplace_Outside_Fire_3",
+      "author": "SMKoski02",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/SMKoski02/sounds/868895/",
+      "download": "https://cdn.freesound.org/previews/868/868895_9892794-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 33.352,
+      "file": "freesound/868895-fireplace-outside-fire-3.ogg",
+      "sha256": "9dbe2c0fc6c49572a52fe0fc1859a4f445993156ad95aff97765808b0214100b",
+      "bytes": 845013,
+      "fetched": "2026-10-14",
+      "cue": "story.fire.hearth",
+      "processing": {
+        "script": "tools/audio/build-story.mjs",
+        "id": "story.fire.hearth",
+        "source": "868895",
+        "start": 16.2,
+        "duration": 7.4,
+        "loop": true,
+        "overlap": 0.4,
+        "highpass": 70,
+        "lowpass": 5200,
+        "loudness": -26,
+        "quality": 3,
+        "lands": -30,
+        "loopOverlapSec": 0.4,
+        "fadeInSec": 0,
+        "fadeOutSec": 0,
+        "normalization": "FFmpeg loudnorm, TP -3, LRA 11; limiter .70 without auto-level",
+        "codec": "Vorbis q3"
+      },
+      "runtime": {
+        "file": "public/assets/audio/story/fire-hearth.ogg",
+        "sha256": "93c1de0dc740faeba446ca15f2dfb421f1e7412bc94d340025f19f3b477bf6ad",
+        "bytes": 65852,
+        "sampleRate": 48000,
+        "channels": 1,
+        "duration": 6.993333333333333,
+        "integratedLufs": -30.2,
+        "truePeakDbtp": -3.49,
+        "loopSeam": {
+          "available": true,
+          "pass": true,
+          "channels": [
+            {
+              "jump": 0.001476664561778307,
+              "slopeRms": 0.0077032828625953,
+              "limit": 0.0308131314503812,
+              "pass": true
+            }
+          ],
+          "note": "Boundary step compared with four times ordinary adjacent-sample RMS; inspect flagged loops by ear."
+        }
+      }
+    },
+    {
+      "source": "freesound",
+      "key": "486186",
+      "cue": "story.queue",
+      "title": "R08-02-Outdoor Crowd.wav",
+      "author": "craigsmith",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://freesound.org/people/craigsmith/sounds/486186/",
+      "download": "https://cdn.freesound.org/previews/486/486186_2524442-hq.ogg",
+      "quality": "preview-hq-ogg",
+      "duration": 31.139,
+      "file": "freesound/486186-r08-02-outdoor-crowd-wav.ogg",
+      "sha256": "d5a8017b833ce62b162c3cb6dd9ccad404f1278b880bb0593a7f7aaf971f4123",
+      "bytes": 331335,
+      "fetched": "2026-12-10"
     }
   ]
 }
