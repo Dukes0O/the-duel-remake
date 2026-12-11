@@ -69,6 +69,7 @@ import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
 import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, recoverNight5Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
+import {flatbedGearsFromMarks, workVehicleDefinition} from './vehicles/work-vehicles.js'; // FLATBED-SPEED-AND-GEARS
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
 import {emberBattleOpen, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
@@ -2132,6 +2133,10 @@ export class App {
       options.job = {...job, peopleHarmAtStart: open?.peopleHarm ?? null, tinTownExileAtStart: open?.tinTownExile ?? null,
         peopleHarmNight: savedLedger(profile)?.night ?? 1};
     }
+    // FLATBED-SPEED-AND-GEARS: the gears Odessa has fitted to Tin Town's flatbed, from the save's ledger marks. A box of the
+    // flatbed's own five adds nothing to the job.
+    const flatbedGears = mode === 'world-job' ? flatbedGearsFromMarks(savedLedger(profile)?.marks) : 0;
+    if (flatbedGears > workVehicleDefinition('flatbed').gearbox.gears) options.job = {...options.job, flatbedGears};
     // WATER-HOOKS: ordinary starts can carry a Water Road assignment.
     let waterLine = null;
     if (restartOwner) {

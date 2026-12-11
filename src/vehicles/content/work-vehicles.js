@@ -41,8 +41,12 @@ export const WORK_VEHICLES = Object.freeze([
     emptyMassKg:9_000, engineKw:150, topSpeedKmh:88, wheelbaseM:4.61, halfWidthM:1.26, halfLengthM:3.7, heightM:2.89,
     maxLoadKg:0, tank:Object.freeze({capacityL:3_000, startL:3_000, pumpLpm:1_000}), bell:true,
     tools:{cannon:Object.freeze({kind:'cannon', modelNode:'fire-truck:cannon'})}, work:['spray']}),
+  // FLATBED-SPEED-AND-GEARS (docs/board/cards/FLATBED-SPEED-AND-GEARS.md): Tin Town's flatbed is no longer governed like its
+  // sisters. It starts with 5 gears and 110 km/h, and Odessa can fit one more gear at a time up to 9, each adding 10 km/h on top
+  // of the box (150 km/h with 9: comic on purpose). First gear stays at 24 km/h; the gears between are spaced by one ratio.
   row({id:'flatbed', name:'Flatbed', model:{file:'trucks-1.glb', node:'supply-truck', hide:Object.freeze(['supply-truck:load'])},
-    emptyMassKg:6_500, engineKw:130, topSpeedKmh:80, wheelbaseM:4.1, halfWidthM:1.35, halfLengthM:3.25, heightM:2.28,
+    emptyMassKg:6_500, engineKw:130, topSpeedKmh:110, wheelbaseM:4.1, halfWidthM:1.35, halfLengthM:3.25, heightM:2.28,
+    gearbox:Object.freeze({firstKmh:24, gears:5, mostGears:9, perGearKmh:10}),
     maxLoadKg:9_000, tools:{bed:Object.freeze({kind:'bed', lengthM:3.6, widthM:2.3})}, work:['load', 'unload']}),
   row({id:'supply-truck', name:'Supply truck', model:{file:'trucks-1.glb', node:'supply-truck'},
     emptyMassKg:6_500, engineKw:130, topSpeedKmh:80, wheelbaseM:4.1, halfWidthM:1.35, halfLengthM:3.25, heightM:2.28,

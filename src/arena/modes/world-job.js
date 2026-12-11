@@ -74,7 +74,7 @@ import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/
 import {crewPerks} from '../../crew.js';
 import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, showFootGear, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
-import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../vehicles/work-vehicles.js';
+import {BELL_CUE, fillWorkVehicleTank, fitWorkVehicleGears, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../vehicles/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
 import {BUILDINGS} from '../../world/open/content/buildings.js';
 import {buildingWalls} from '../../world/open/building-rule.js';
@@ -505,7 +505,9 @@ export function initializeWorldJob(duel, definition) {
   // TOWN-VEHICLES: a job may name a work vehicle; it is driven instead of the garage car while the town's switch is on.
   const homeVehicle = definition.id === 'open-roam' && ['flatbed', 'drill', 'excavator'].includes(definition.vehicle) &&
     duel.featureFlags?.enabled?.('home-ground') === true;
-  worldJob.vehicle = startWorkVehicle(definition.vehicle, {homeGround:homeVehicle, enabled: ['drill', 'excavator'].includes(definition.vehicle) ? homeVehicle :
+  // FLATBED-SPEED-AND-GEARS: the flatbed's box as the save has it (src/app.js), and as Odessa changes it during the drive.
+  worldJob.flatbedGears = definition.flatbedGears;
+  worldJob.vehicle = startWorkVehicle(definition.vehicle, {homeGround:homeVehicle, gears:worldJob.flatbedGears, enabled: ['drill', 'excavator'].includes(definition.vehicle) ? homeVehicle :
     duel.featureFlags?.enabled?.('wasteland-town') === true || homeVehicle});
   // SHIPS-DECKS: a car lent for this run (src/world/jobs/job-vehicle.js) is said as the job starts, and is never saved.
   if (definition.vehicleLent?.lineId) sayLine(duel, worldJob, definition.vehicleLent.lineId);
@@ -2097,6 +2099,12 @@ function applyRequests(duel, worldJob, requests) {
       worldJob.fieldPatched = false;
       continue;
     }
+    // FLATBED-SPEED-AND-GEARS: Odessa has fitted the flatbed's next gear; the truck drives with it from now on.
+    if (worldJob.serviceSheds && request.type === 'flatbedGears') {
+      worldJob.flatbedGears = request.gears;
+      if (worldJob.vehicle?.id === 'flatbed') worldJob.vehicle = fitWorkVehicleGears(worldJob.vehicle, request.gears);
+      continue;
+    }
     if (worldJob.serviceSheds && request.type === 'wash') {
       const washed = applyEffects(worldJob.open.world, {id: 'car/wash', effects: [{type: 'dirt', to: 0}]});
       worldJob.open = {...worldJob.open, world: washed.world};
@@ -2543,9 +2551,10 @@ function playNight1Danger(duel, event) {
 
 function playChapterCues(duel, events, position) {
   for (const event of events) {
-    if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped'].includes(event.type))
-      duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
+    if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped', 'day4GirdersTied']
+      .includes(event.type)) duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
     if (event.type === 'day4GirderDropped' && event.text) duel._storyCallout(event.text, 5, true);
+    if (event.type === 'day4GirdersTied' && event.text) duel._storyCallout(event.text, 3);
   }
 }
 
@@ -2565,7 +2574,7 @@ function stageChapterStep(duel, worldJob) {
   if (!stage) return;
   const {state} = duel;
   if (Object.hasOwn(stage, 'vehicle'))
-    worldJob.vehicle = startWorkVehicle(stage.vehicle, {enabled: stage.vehicle !== null});
+    worldJob.vehicle = startWorkVehicle(stage.vehicle, {enabled: stage.vehicle !== null, gears: worldJob.flatbedGears});
   if (stage.resetActors) {
     worldJob.actors = [];
     worldJob.follow = null;
@@ -2859,7 +2868,7 @@ function takeCampFlatbed(duel, job, view) {
   if (!feet || Math.hypot(feet.x - bed.x, feet.z - bed.z) > 3.6) return;
   job.tinTownExileLoan = job.tinTownExileLoanTaken = true;
   job.tinTownExileOwnArmour = duel.state.armor;
-  job.vehicle = startWorkVehicle('flatbed', {enabled: true});
+  job.vehicle = startWorkVehicle('flatbed', {enabled: true, gears: job.flatbedGears});
   placeThreadCar(duel, bed, duel.state.maxArmor);
   duel._storyCallout("Tin Town's flatbed is ready for the amends.", 4, true);
 }
@@ -3326,6 +3335,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     ashMen: currentStep?.brand ? actors.filter(actor =>
       worldJob.actors.some(source => source.brandAsh && source.id === actor.id)) : [],
     speedKmh: kmh, hitKmh, severeHit, safeKmh: ground.safeKmh, groundRegion: ground.id, roughness: ground.roughness,
+    // FLATBED-SPEED-AND-GEARS: an untied girder slides off on a hard landing or a hard corner. The corner's push is the
+    // game's own sideways pull (speed times turn rate, in g), which runs higher than a real truck's.
+    ...(currentStep?.kind === 'day-4-girders' ? {landedDrop, cornerG: state.onFoot ? 0 :
+      Math.abs((state.speedMph ?? 0) * .44704 * (state.yawVelocity ?? 0)) / 9.81} : {}),
     night1RiderHit, night1EastRiderHit, night1RoadRunning: state.status === 'racing' && !state.paused,
     ...(douseHeading !== undefined ? {heading: douseHeading} : {}),
     fighter: state.fighter ? {...state.fighter, position: point} : null,
@@ -3413,7 +3426,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         wallTownOwnDoor: worldJob.definition.open.wallTownOwnDoor,
         wallTownTunnelTrade: worldJob.definition.open.wallTownTunnelTrade,
         wallTownPumpkinPassed: worldJob.definition.open.wallTownPumpkinPassed} : {}),
-      car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt},
+      car: {armour: state.armor, maxArmour: state.maxArmor, dirt: worldJob.open.world.open.car.dirt,
+        workVehicle: worldJob.vehicle?.id ?? null},
       fieldPatched: worldJob.fieldPatched,
       people: worldJob.storyPeople, playerName: worldJob.definition.open.playerName, marketSiteState: worldJob.open.parts.sites,
       partOfDay: worldJob.definition.open.partOfDay ?? 'day',

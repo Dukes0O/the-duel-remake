@@ -6,6 +6,7 @@
 import {DRIVE, steeringYawAuthority, homeFlatbedYawAuthority} from '../config.js';
 import {defineMachine} from '../machines/content/machines.js';
 import {WORK_VEHICLES} from './content/work-vehicles.js';
+import {SCABLANDS_LAYOUT} from '../world/scablands.js';
 
 const KMH_TO_MPH = 1 / 1.609344;
 const WATER_KG_PER_LITRE = 1;
@@ -56,16 +57,53 @@ export function workVehicleTurnRadiusM(definition) {
  * Weight is real: a heavier truck pulls away more slowly, tops out a little lower, stops in a longer distance
  * and corners on less grip. The numbers stay where a child can still drive it.
  */
-export function workVehicleCar(definition, massKg, homeGround = false) {
+/**
+ * FLATBED-SPEED-AND-GEARS: how many gears a vehicle's box has, from the ledger marks Odessa's fitting leaves
+ * (`flatbed-gear-6` to `flatbed-gear-9`). A vehicle without a gearbox row keeps its five, and a mark beyond the box's most
+ * is never counted, so an unknown mark cannot make a box no one fitted.
+ */
+export const FLATBED_GEAR_MARK = gear => `flatbed-gear-${gear}`;
+export function flatbedGearsFromMarks(marks) {
+  const box = workVehicleDefinition('flatbed').gearbox;
+  let gears = box.gears;
+  while (gears < box.mostGears && Array.isArray(marks) && marks.includes(FLATBED_GEAR_MARK(gears + 1))) gears++;
+  return gears;
+}
+// The top speed whose Scablands floor speed is `landMph`: the floor's rule turned round (src/arena/venues.js), and the speed
+// itself where the floor does not reach.
+function floorTopFor(landMph) {
+  const {floorSpeedMph, floorSpeedReferenceMph, floorSpeedExponent} = SCABLANDS_LAYOUT;
+  return Math.max(landMph, floorSpeedReferenceMph * (landMph / floorSpeedMph) ** (1 / floorSpeedExponent));
+}
+const gearsOf = (definition, gears) => definition.gearbox
+  ? clamp(Number.isSafeInteger(gears) ? gears : definition.gearbox.gears, definition.gearbox.gears, definition.gearbox.mostGears) : 5;
+/** The top of the box in km/h, empty: the row's top speed, and each gear fitted beyond the box's own adds its share. */
+export function workVehicleTopKmh(definition, gears) {
+  const box = definition.gearbox;
+  return box ? definition.topSpeedKmh + (gearsOf(definition, gears) - box.gears) * box.perGearKmh : definition.topSpeedKmh;
+}
+
+export function workVehicleCar(definition, massKg, homeGround = false, gears) {
   const empty = definition.emptyMassKg, full = workVehicleFullMassKg(definition);
   const loadShare = full > empty ? clamp((massKg - empty) / (full - empty), 0, 1) : 0;
-  const topSpeed = definition.topSpeedKmh * KMH_TO_MPH * (1 - 0.12 * loadShare);
+  const landTop = workVehicleTopKmh(definition, gears) * KMH_TO_MPH * (1 - 0.12 * loadShare);
+  const box = definition.gearbox, count = gearsOf(definition, gears);
+  // The Scablands floor holds a fast car a little under its own top speed (src/arena/venues.js arenaFloorSpeed). A gearbox
+  // row's speeds are what the truck does on that land, where every flatbed drive is, so its top speed is the one the floor
+  // turns into them; its top gear still ends at the land's speed. The other trucks are below the floor's reach.
+  const topSpeed = box ? floorTopFor(landTop) : landTop;
+  // A gearbox row spaces its gears by one ratio from first gear to the top, so each gear's top is the same share of the
+  // next one's (above the automatic box's 0.57, below which it would shift up and straight back down). The other trucks
+  // keep their five evenly spread gears.
+  const ratio = box ? (box.firstKmh * KMH_TO_MPH * (1 - 0.12 * loadShare) / landTop) ** (1 / (count - 1)) : null;
+  const gearTops = box ? Array.from({length:count}, (_, index) => landTop * ratio ** (count - 1 - index))
+    : [0.22, 0.4, 0.6, 0.8, 1].map(share => share * topSpeed);
   const pullMps2 = DRIVELINE_SHARE * definition.engineKw * 1000 / (massKg * PULL_SPEED_MPS);
   return Object.freeze({
     name:definition.name, workVehicle:definition.id, kind:'work-truck', gearbox:'manual',
     topSpeed, accel:pullMps2 / DRIVE.mphToWorld / (DRIVE.arenaAccelScale * GEAR_PULL_SHARE),
     grip:0.62 * (1 - 0.1 * loadShare), braking:Math.max(0.2, 0.3 * Math.sqrt(empty / massKg)),
-    gears:Object.freeze([0.22, 0.4, 0.6, 0.8, 1].map(share => share * topSpeed)),
+    gears:Object.freeze(gearTops),
     offRoadGrip:0.7, offRoadSpeed:topSpeed * 0.7, offRoadScrub:0.3, roughnessScale:1, boostCapacity:1,
     mass:massKg, collision:Object.freeze({halfWidth:definition.halfWidthM, halfLength:definition.halfLengthM}),
     height:definition.heightM,
@@ -77,7 +115,7 @@ export function workVehicleCar(definition, massKg, homeGround = false) {
 
 function prepared(vehicle) {
   const definition = workVehicleDefinition(vehicle.id), massKg = workVehicleMassKg(vehicle);
-  const car = workVehicleCar(definition, massKg, vehicle.homeGround === true);
+  const car = workVehicleCar(definition, massKg, vehicle.homeGround === true, vehicle.gears);
   return {...vehicle, massKg, car,
     body:Object.freeze({halfWidth:car.collision.halfWidth, halfLength:car.collision.halfLength, mass:massKg, height:car.height})};
 }
@@ -86,14 +124,22 @@ function prepared(vehicle) {
  * The running vehicle a job starts with, or null when the job names none (the garage car is driven) or the
  * town's switch is off. `spec` is an id, or {id, loadKg, tankL} to start part full.
  */
-export function startWorkVehicle(spec, {enabled = false, homeGround = false} = {}) {
+export function startWorkVehicle(spec, {enabled = false, homeGround = false, gears} = {}) {
   const id = typeof spec === 'string' ? spec : spec?.id;
   if (!enabled || !isWorkVehicle(id)) return null;
   const definition = workVehicleDefinition(id);
   const loadKg = clamp(finite(spec?.loadKg) ? spec.loadKg : definition.startLoadKg ?? 0, 0, definition.maxLoadKg);
   const tankL = definition.tank ? clamp(finite(spec?.tankL) ? spec.tankL : definition.tank.startL, 0, definition.tank.capacityL) : 0;
   return prepared({id, loadKg, tankL, steering:null, bell:definition.bell ? {rings:0} : null,
+    ...(definition.gearbox ? {gears:gearsOf(definition, gears)} : {}),
     ...(homeGround && id === 'flatbed' ? {homeGround:true} : {})});
+}
+
+/** FLATBED-SPEED-AND-GEARS: the box after Odessa fits a gear, for the rest of the drive. The load and the tank stay. */
+export function fitWorkVehicleGears(vehicle, gears) {
+  const definition = workVehicleDefinition(vehicle.id);
+  if (!definition.gearbox) return vehicle;
+  return prepared({...vehicle, gears:gearsOf(definition, gears)});
 }
 
 /** Put kilograms on the bed or the hook. What will not fit is refused with a sentence. */

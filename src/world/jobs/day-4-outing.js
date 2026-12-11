@@ -193,8 +193,25 @@ function routeIndex(path, index, player) {
   return next === path.length - 1 && closeEnough(player, path[next]) ? path.length : next;
 }
 
+// FLATBED-SPEED-AND-GEARS: a loose load. The girders go on untied. Once the last one is on, standing still for
+// `tieSeconds` more ties them down (the driver's straps; there is no button to learn, and Interact held in the cab would
+// step out). Untied, a girder slides off when the truck lands from a drop of more than `landingDropM` metres, or holds a
+// corner harder than `cornerG` for `cornerSeconds` above `cornerFromKmh`. The corner's pull is the game's own (speed times
+// turn rate): full steering lock makes about 1.9 at 40 km/h and 3.5 at 75 km/h, so Medium's 2.6 is a full-lock bend taken
+// above about 55 km/h, and Easy's 3.0 above about 65. One girder at a time: `slideGapSeconds` apart at least, and one in
+// any one corner. A slid girder lies where it fell and loads again like a knocked one: it is never a restart.
+export const LOOSE_GIRDERS = Object.freeze({tieSeconds: 3, landingDropM: 1, cornerFromKmh: 40, cornerSeconds: .6,
+  cornerG: Object.freeze({easy: 3, medium: 2.6, hard: 2.2}), slideGapSeconds: 2});
+export const GIRDERS_TIED_TEXT = 'The girders are tied down. A hard corner or a jump will not slide them off now.';
+export const GIRDER_CORNER_TEXT = 'The girders were not tied down, and that corner slid one off. Stop beside it to load it again.';
+export const GIRDER_LANDING_TEXT = 'The girders were not tied down, and that landing bounced one off. Stop beside it to load it again.';
+
 export function day4HaulLine(step, state) {
-  if (state.loaded === GIRDER_COUNT) return 'Take all four girders to the forge. Drive slowly over rough ground.';
+  if (state.loaded > 0 && !state.tied && state.tieTime > 0)
+    return 'Hold still for a moment longer while you tie the girders down.';
+  if (state.loaded === GIRDER_COUNT) return state.tied
+    ? 'Take all four girders to the forge. Drive slowly over rough ground.'
+    : 'Take the girders to the forge. They are not tied down, so take the corners gently and do not jump.';
   if (state.dropped?.length) return state.backAtForge
     ? 'Go back for the missing girders, or use Interact here to leave them on the road.'
     : 'A girder fell off. Go back and stop beside it to load it again.';
@@ -210,18 +227,32 @@ export function stepDay4Girders(step, state, view, dt) {
   const stopped = !view.onFoot && kmh < HAUL_RULE.stillKmh;
   const atPile = stopped && closeEnough(here, step.pile);
   const backAtForge = stopped && closeEnough(here, step.drop);
-  let {loaded = 0, dropped = [], picked = 0, rattle = 0, time = 0, index = 0} = state;
+  let {loaded = 0, dropped = [], picked = 0, rattle = 0, time = 0, index = 0, tied = false, tieTime = 0, cornerTime = 0,
+    cornerSlid = false, sinceSlide = LOOSE_GIRDERS.slideGapSeconds} = state;
   const events = [];
+  const drop = text => {
+    loaded--;
+    dropped = [...dropped, locate('girder-' + (state.drops ?? 0), 'Dropped girder', here, 8)];
+    events.push({type: 'day4GirderDropped', cue: 'vehicle.crush', text});
+  };
   const recover = dropped.findIndex(place => closeEnough(here, place));
   const loading = atPile && picked < GIRDER_COUNT || stopped && recover >= 0;
   time = loading ? time + dt : 0;
   if (loading && time >= HAUL_RULE.liftSeconds) {
     time = 0;
     loaded++;
+    tied = false;
     if (atPile && picked < GIRDER_COUNT) picked++;
     else dropped = dropped.filter((_, i) => i !== recover);
     events.push({type: 'day4GirderLoaded', cue: 'world.bellows.load'});
   }
+  tieTime = stopped && !loading && loaded > 0 && !tied ? tieTime + dt : 0;
+  if (tieTime >= LOOSE_GIRDERS.tieSeconds) {
+    tied = true;
+    tieTime = 0;
+    events.push({type: 'day4GirdersTied', cue: 'world.bellows.load', text: GIRDERS_TIED_TEXT});
+  }
+  sinceSlide += dt;
   if (!stopped && loaded > 0 && here) {
     const kg = loaded * GIRDER_KG;
     // DAY-4-ARRIVAL-AND-GATE: a drive at the ground's own safe speed shakes nothing loose. Rattle gathers only from the speed above it,
@@ -230,13 +261,27 @@ export function stepDay4Girders(step, state, view, dt) {
     if (over > 0) rattle += haulRattle({roughness: view.roughness, kmh, loadKg: kg, dt, difficulty: view.difficulty}) * (over / kmh) ** 2;
     const knocked = view.severeHit || haulKnockKg(kg, view.hitKmh, view.difficulty) > 0;
     if (knocked || rattle >= HAUL_RULE.rattleLimit) {
-      loaded--;
       rattle = 0;
-      dropped = [...dropped, locate('girder-' + (state.drops ?? 0), 'Dropped girder', here, 8)];
-      events.push({type: 'day4GirderDropped', cue: 'vehicle.crush', text: knocked ? GIRDER_KNOCKED_TEXT : GIRDER_SHAKEN_TEXT});
+      drop(knocked ? GIRDER_KNOCKED_TEXT : GIRDER_SHAKEN_TEXT);
+      sinceSlide = 0;
+    }
+  }
+  const pull = LOOSE_GIRDERS.cornerG[view.difficulty] ?? LOOSE_GIRDERS.cornerG.medium;
+  const cornering = !stopped && kmh >= LOOSE_GIRDERS.cornerFromKmh && (view.cornerG ?? 0) > pull;
+  cornerTime = cornering ? cornerTime + dt : 0;
+  if (!cornering) cornerSlid = false;
+  if (!stopped && loaded > 0 && here && !tied && !events.length && sinceSlide >= LOOSE_GIRDERS.slideGapSeconds) {
+    if ((view.landedDrop ?? 0) > LOOSE_GIRDERS.landingDropM) {
+      drop(GIRDER_LANDING_TEXT);
+      sinceSlide = 0;
+    } else if (cornerTime >= LOOSE_GIRDERS.cornerSeconds && !cornerSlid) {
+      drop(GIRDER_CORNER_TEXT);
+      sinceSlide = 0;
+      cornerSlid = true;
     }
   }
   const next = {...state, loaded, dropped, picked, rattle, time, atPile, backAtForge, loadKg: loaded * GIRDER_KG,
+    tied, tieTime, cornerTime, cornerSlid, sinceSlide,
     outingSeconds: (state.outingSeconds ?? 0) + dt,
     shedKg: dropped.length * GIRDER_KG, drops: (state.drops ?? 0) + Number(events.some(event => event.type === 'day4GirderDropped'))};
   if (backAtForge && picked === GIRDER_COUNT && loaded === GIRDER_COUNT) {

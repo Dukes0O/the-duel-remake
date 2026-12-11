@@ -17,6 +17,14 @@ const words = {
     patch: "I can see you've been at this with a wrench. It's a fair patch, and it will hold for a while, but a wrench out on the road only ever does about half the job.",
     idle: "Mind the sparks. If you're only here to watch me work, then stand over by the door.",
     dark: "The forge is cold and so am I. Whatever it is, bring it to me in the morning.",
+    // FLATBED-SPEED-AND-GEARS: one more gear for Tin Town's flatbed.
+    'gear-Sworn': "That flatbed could use another gear. For you the {gear} gear is {price} scrap, and I'll grease the rest of the box while I'm in there.",
+    'gear-Friendly': "I can put a {gear} gear in the flatbed's box for {price} scrap. She'll go faster than any truck has a right to.",
+    'gear-Strangers': "I can fit a {gear} gear to that flatbed. It will cost you {price} scrap, and I'd like to see the scrap before I open the box.",
+    'gear-Wary': "I'll fit a {gear} gear for {price} scrap. That's more than I'd charge a friend, and I think you know why.",
+    'gear-yes': "Yes, please fit the gear.",
+    'gear-short': "You're {short} scrap short, and I don't fit half a gear. Come back when you have it, and I'll keep the bay free.",
+    'gear-done': "That's the {gear} gear in. Take her out on the road, run her up through every gear, and listen to her sing.",
   },
   moss: {
     Sworn: "I'll wash it for {price} scrap, and I'll do it properly, the way I do Bess. I don't say that to everybody.",
@@ -44,5 +52,5 @@ export const FORGE_TALK = Object.freeze(Object.fromEntries(Object.entries(words)
 })));
 
 export function forgeLine(person, key, values = {}) {
-  return {speaker: person, words: words[person][key].replace(/\{(price|short)\}/g, (_, name) => values[name])};
+  return {speaker: person, words: words[person][key].replace(/\{(price|short|gear)\}/g, (_, name) => values[name])};
 }

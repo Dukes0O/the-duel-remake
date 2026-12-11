@@ -5,6 +5,8 @@ import {forgeLine, WIM_CLEAN} from '../content/talk-forge.js';
 import {buildingWalls, inBay, pointInBuilding, roomAt} from '../building-rule.js';
 import {dirtAfter} from '../dirt-rule.js';
 import {doService, servicePrice} from '../service-rule.js';
+import {GEAR_SERVICE, GEAR_WORDS, nextFlatbedGear} from '../flatbed-gear-rule.js';
+import {FLATBED_GEAR_MARK} from '../../../vehicles/work-vehicles.js';
 import {isHeld} from '../holds.js';
 import {isTrue} from '../facts.js';
 import {wordOf} from '../open-record.js';
@@ -41,6 +43,7 @@ function serviceStatus(row, service, world, view, word) {
   if (service.needs && !isTrue(service.needs, world)) return word === 'Cold' ? 'Cold' : 'idle';
   if (service.id === 'wash') return world.open.car.dirt ? null : 'clean';
   if (!inBay(row, view.carPosition)) return 'bay';
+  if (service.id === 'gears') return nextFlatbedGear(world, view) ? null : 'clean';
   return view.car?.armour < view.car?.maxArmour ? null : 'clean';
 }
 
@@ -51,7 +54,9 @@ function speakTo(state, row, service, world, view, requests) {
     requests.push(bubble(who, [forgeLine(who, status)]));
     return;
   }
-  const price = servicePrice(service.id, word, view.car);
+  // FLATBED-SPEED-AND-GEARS: with the flatbed in her bay and room in its box, Odessa offers its next gear.
+  const gear = service.id === 'gears' ? nextFlatbedGear(world, view) : null;
+  const price = servicePrice(service.id, word, gear ? {...view.car, nextGear: gear} : view.car);
   const prefix = row.id + '/' + service.id + '/';
   // Include prior purchases if another job already used the same id that night.
   let count = (state.orders?.[prefix] ?? 0) + 1;
@@ -62,10 +67,10 @@ function speakTo(state, row, service, world, view, requests) {
   const lines = [];
   if (service.id === 'repair' && view.fieldPatched) lines.push(forgeLine(who, 'patch'));
   if (service.id === 'wash' && state.ash) lines.push(forgeLine(who, 'ash'));
-  lines.push(forgeLine(who, word, {price}));
-  state.offer = {id, price, who, service: service.id, house: row.id};
+  lines.push(forgeLine(who, gear ? 'gear-' + word : word, {price, gear: GEAR_WORDS[gear]}));
+  state.offer = {id, price, who, service: service.id, house: row.id, ...(gear ? {gear} : {})};
   requests.push(bubble(who, lines, ['yes', 'no'].map(answer => ({
-    id: id + '/' + answer, words: forgeLine(who, answer).words,
+    id: id + '/' + answer, words: forgeLine(who, gear && answer === 'yes' ? 'gear-yes' : answer).words,
   }))));
 }
 
@@ -79,13 +84,13 @@ function answer(state, world, view, holds, choices, requests) {
   }
   state.offer = null;
   const row = BUILDINGS.find(row => row.id === offer.house);
-  const service = row.services.find(s => s.id === offer.service);
+  const service = offer.service === GEAR_SERVICE.id ? GEAR_SERVICE : row.services.find(s => s.id === offer.service);
   let reply = choice.id.endsWith('/no') ? 'decline' : serviceStatus(row, service, world, view, wordOf(world, row.place));
   if (!reply && isHeld(holds, 'services')) reply = 'idle';
   if (reply) requests.push(bubble(offer.who, [forgeLine(offer.who, reply)]));
   else {
     const sale = doService(offer, world);
-    if (sale.short) requests.push(bubble(offer.who, [forgeLine(offer.who, 'short', {...offer, short: sale.short})]));
+    if (sale.short) requests.push(bubble(offer.who, [forgeLine(offer.who, offer.gear ? 'gear-short' : 'short', {...offer, short: sale.short})]));
     else {
       state.payment = {...offer, armour: view.car.maxArmour - view.car.armour};
       choices.push(sale.choice);
@@ -101,10 +106,17 @@ function deliver(state, changes, choices, requests) {
   if (receipt.owed) {
     const taken = receipt.before - receipt.after;
     if (taken) choices.push({id: offer.id + '/refund', effects: [{type: 'scrap', by: taken}]});
-    requests.push(bubble(offer.who, [forgeLine(offer.who, 'short', {...offer, short: receipt.owed})]));
+    requests.push(bubble(offer.who, [forgeLine(offer.who, offer.gear ? 'gear-short' : 'short', {...offer, short: receipt.owed})]));
     return;
   }
   requests.push(cue('open.scrap.paid'));
+  if (offer.gear) {
+    // The gear is marked only once the scrap is paid in full, so a refund can never leave a gear fitted for nothing.
+    choices.push({id: offer.id + '/fitted', effects: [{type: 'mark', id: FLATBED_GEAR_MARK(offer.gear)}]});
+    requests.push(cue('repair.start'), {type: 'flatbedGears', gears: offer.gear}, cue('repair.complete'),
+      bubble(offer.who, [forgeLine(offer.who, 'gear-done', {gear: GEAR_WORDS[offer.gear]})]));
+    return;
+  }
   if (offer.service === 'wash') {
     requests.push({type: 'wash'});
     state.ash = false;
@@ -155,13 +167,18 @@ export const buildingsPart = {
         choices.push({id: find.id, effects: [...(find.gives ?? []), {type: 'mark', id: 'found/' + find.id}]});
         return {state, choices, requests};
       }
-      const service = row.services.find(service => serviceReach(row, view, feet, service));
+      const reached = row.services.find(service => serviceReach(row, view, feet, service));
+      // FLATBED-SPEED-AND-GEARS: Odessa speaks about the flatbed's gears while it stands in her bay with room in its box.
+      // A dented flatbed is mended first; she offers the gear the next time she is spoken to.
+      const dented = view.car?.armour < view.car?.maxArmour;
+      const service = reached?.by === GEAR_SERVICE.by && !dented && inBay(row, view.carPosition) && nextFlatbedGear(world, view)
+        ? GEAR_SERVICE : reached;
       if (service && !isHeld(holds, 'services')) {
         const person = service.by;
         if (view.weaponDrawn && wordOf(world, row.place) !== 'Sworn') armedTradeRefusal('tin-town', person, requests);
         else {
           if (!world.ledger.encounters[person]) choices.push({id: row.id + '/meet', effects: [
-            {type: 'met', person, text: `You met ${STORY_PEOPLE[person]} at ${service.id === 'repair' ? 'the forge' : 'the wash'} in Tin Town.`},
+            {type: 'met', person, text: `You met ${STORY_PEOPLE[person]} at ${service.by === 'odessa' ? 'the forge' : 'the wash'} in Tin Town.`},
           ]});
           speakTo(state, row, service, world, view, requests);
         }

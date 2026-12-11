@@ -77,14 +77,19 @@ for scrap. RADIO-FORGE-UPGRADES (sand tyres and springs, for goodwill) is not bu
 **The load.**
 - A load already slows the truck: it pulls away more slowly, stops longer and tops out up to 12% lower when full.
   That stays.
-- New: a load that is not tied down can slide off. On Day 4's girders, the one story haul, the bed starts untied.
-  Standing still at the pile once the four girders are on, the player can hold Interact for 3 seconds to tie them
-  down (Hollis's straps, cue `world.bellows.load`); the screen line says so. That is the choice: 3 seconds now, or a
-  risk on every corner and jump.
-- Untied, a girder slides off when the truck lands from a jump after more than half a second in the air, or takes a
-  corner hard enough to push the bed sideways at more than a third of a g. One girder at a time, with at least two
-  seconds between, so a bad corner never empties the bed at once. A tied load never slides; a crash still throws a
-  girder off as it does now.
+- New: a load that is not tied down can slide off. On Day 4's girders, the one story haul, each girder goes on
+  untied. Once the last one is on, standing still for 3 more seconds ties them down (the driver's straps, cue
+  `world.bellows.load`), and the screen says "The girders are tied down." While the truck waits, the line says "Hold
+  still for a moment longer while you tie the girders down." That is the choice: 3 seconds now, or a risk on every
+  corner and jump. (Revised while building: the design first said to hold Interact, but Interact held in the cab
+  steps the driver out after 0.4 s, so the tie is the wait itself. There is no new button for a child to learn.)
+- Untied, a girder slides off when the truck lands from a drop of more than 1 m (about half a second in the air), or
+  holds a hard corner for 0.6 s above 40 km/h. A hard corner is measured by the game's own sideways pull (speed times
+  turn rate), which runs well above a real truck's: full lock makes about 1.9 at 40 km/h and 3.5 at 75 km/h. The
+  limit is 3.0 on Easy, 2.6 on Medium and 2.2 on Hard, so on Medium only a full-lock bend above about 55 km/h slides
+  a girder. One girder at a time: at least two seconds between, and one in any one corner, so a bad corner never
+  empties the bed. A tied load never slides; a hard knock or rough ground still throws a girder off as it does now.
+  A girder put back on after a slide goes on loose, and 3 seconds' standing ties the load again.
 - Losing a load is fair and never a restart: a slid girder lies where it fell, on the marker, and stopping beside it
   for 3 seconds puts it back on, exactly as a knocked-off girder does today. The screen says what happened in a plain
   sentence ("The girders were not tied down, and that corner slid one off. Stop beside it to load it again."). The
