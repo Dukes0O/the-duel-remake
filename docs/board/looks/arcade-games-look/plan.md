@@ -402,6 +402,15 @@ Neither touches `rules.js`.
   building's side wall, round the corner, where the roof blow's sheet had both boots on the face.
 - The look judge passed the pack and the monsters' light (c/look-verdicts a92d1723e: pack 5, stacks 4, monsters
   against the town 4, Ratchet's smoke 5, bonus day's mood 3) and asked a round 2 for the bonus day's air, not held.
-  That is drawn (`look-17.jpg`, for the look judge), with more smoke from the stacks while he climbs.
+  That is drawn (`look-17.jpg`), with more smoke from the stacks while he climbs.
+- The look judge passed the Giant's spread limbs (c/look-verdicts ba8accb7f: outline from behind 5, up from 4; the
+  same on both edges 5; hands and feet on the building 4; the pack with the pose 5). The far boot on the side wall
+  passes Kyle's rule. Not held: on an edge whose side wall the camera cannot see, the far leg is nearly black and
+  could pass for a hanging leg at a quick look; a little light on that boot would settle it.
+- The look judge passed the bonus day's round 2 (c/look-verdicts 395a4c07f: the bonus day's mood 5, up from 3; the
+  monsters on the bonus day 5; the stacks' smoke 4). Not held: in Tin Town the nearer stack still reads partly as a
+  black pole while he climbs. Tin Town's dusk air stays as it is.
+- Nothing is open with the look judge now. Left for later cards: a little light on the far boot, more smoke on the
+  nearer stack at dusk, and the list below.
 - Still not built, from "Not in the pictures yet": the warm light in windows with people in them, the walkers'
   shadows, and fires drawn as moving tongues of flame.

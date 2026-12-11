@@ -57,5 +57,9 @@ the build and the real scene (without a window, on a scratch copy with the scene
 day's air, not held. That round is built (`de4cc53d6`): the bonus day's air is a pale warm gold, so the town keeps its
 gold, and the stacks smoke as he climbs. Sheet `look-17.jpg` is with the look judge.
 
-Everything merges in the arcade batch of 11 December. The card stays open until that merge and the look judge's score
-on the spread's sheets and the bonus day's round 2.
+**The look judge passed the spread limbs and the bonus day's round 2** (c/look-verdicts ba8accb7f and 395a4c07f), so
+every sheet of this card has passed. Not held, for later cards: a little light on the Giant's far boot, which is
+nearly black on an edge whose side wall the camera cannot see, and more smoke on the nearer stack while he climbs at
+dusk.
+
+Everything merges in the arcade batch of 11 December. The card stays open until that merge.
