@@ -208,6 +208,8 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
   half a metre to stand clear of it; `story-day-4`, `test-day-4` and `test-walker-looks` passed again.
 - `tools/scenarios/story-day-4.mjs`: one check changed. It counted Odessa's figure twice, because the child stood in
   her figure; it now asks for Odessa once and for each of the four families drawn as itself, which is stricter.
+  Rule 18 review (the Director, 10 December 2026): "story-day-4 now asks for Odessa once and for each family drawn as
+  itself, instead of counting Odessa twice. That's accepted. It is stricter, and it matches what the player sees."
 - Look: `docs/board/looks/people-later-nights-families/round-1.jpg`, with its review note.
 
 ## Checks (Old Smoke, on this lane)

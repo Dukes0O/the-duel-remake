@@ -20,6 +20,7 @@ const SLEEPERS = [
   {id: 'old-smoke', words: 'Old Smoke, a heavy man, 1.83 m, asleep on a stool (as Night 5 puts him by the shared fire)'},
   {id: 'dace', words: 'Dace, a slight young man, 1.58 m, asleep on a stool'},
   {id: 'wim', words: 'Wim, a child, 1.16 m, asleep on a stool'},
+  {id: 'dunk', figure: 'road-rat-lookout', words: 'Dunk, asleep on the stool the game sets inside his chair at the Nest (townSleepSeat)'},
 ];
 const T = {w: 528, h: 520};
 const home = NIGHT_1_SITES.home.position;
@@ -179,8 +180,12 @@ function measure() {
   const head = local('head'), neck = local('neck'), handL = local('handL') ?? local('forearmL'), handR = local('handR') ?? local('forearmR');
   const kneeL = local('shinL'), kneeR = local('shinR');
   const r = v => +v.toFixed(3);
+  // How high each hand is above the middle of its own thigh bone (the thigh's top lies some 6 to 9 cm above it).
+  const thigh = side => local('thigh' + side).clone().add(local('shin' + side)).multiplyScalar(.5);
+  const overThigh = Math.max(handL.y - thigh('L').y, handR.y - thigh('R').y);
   return {headOverNeck: r(head.y - neck.y), headAheadOfNeck: r(head.z - neck.z),
-    handsBelowHead: r(head.y - Math.max(handL.y, handR.y)), handsOverKnees: r(Math.max(handL.y, handR.y) - Math.max(kneeL.y, kneeR.y))};
+    handsBelowHead: r(head.y - Math.max(handL.y, handR.y)), handsOverKnees: r(Math.max(handL.y, handR.y) - Math.max(kneeL.y, kneeR.y)),
+    handsApart: r(handL.distanceTo(handR)), handsOverThighs: r(overThigh)};
 }
 
 function sheet() {
@@ -213,12 +218,12 @@ export async function asleepStand(context) {
   await context.evaluate('window.sleepLabel = ' + label.toString());
   const spot = await call(clearGround, {x: home.x, z: home.z});
   const report = {spot, sleepers: {}};
-  await call(text, [process.env.PEOPLE_ASLEEP_ROUND ?? 'Three sleepers asleep on a stool, by day at talk distance'], 10, 28, 22, '#fff', true);
+  await call(text, [process.env.PEOPLE_ASLEEP_ROUND ?? 'Asleep on a stool, round 2: four sleepers by day at talk distance; a slight build\'s hands come down into his lap'], 10, 28, 22, '#fff', true);
   let y = 50;
   for (const sleeper of SLEEPERS) {
-    const people = createStoryPeople([{id: sleeper.id, figure: sleeper.id, position: {...spot}, yaw: Math.PI,
+    const people = createStoryPeople([{id: sleeper.id, figure: sleeper.figure ?? sleeper.id, position: {...spot}, yaw: Math.PI,
       action: 'sleep', seat: 'stool'}]);
-    await call(setPeople, people, sleeper.id);
+    await call(setPeople, people, sleeper.figure ?? sleeper.id);
     await context.waitFor(script(loaded), sleeper.id, 30000);
     await call(settle, 60);
     await call(text, [sleeper.words + ': front, three-quarter and side at talk distance'], 8, y + 16, 15);
