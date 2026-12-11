@@ -43,8 +43,28 @@ at a2021c8ab).
 - The radio waits within 300 m rather than being cut, so the night mail's call is not lost, only heard later.
 - Rell and Tally's warnings take the side from where the player faces as each man sets out, as the camera shows it.
 
-**Checks.** The lane tier is running on `e2b5b2f59a`, which holds `integration/wasteland` at `1771807bbf`. The results,
-the build and the pictures follow in the next commit on this branch.
+**Checks** on `136cb120f9`, which holds `integration/wasteland` at `1771807bbf`. The lane tier (`--tier lane --since
+origin/integration/wasteland`), with the four guards among its 99 suites: 97 pass. `test-full-check` fails on its Windows
+copy test, which needs `pwsh` and is not on this machine; it failed the same way on the first OPEN-T-ROAD. Run again on its
+own, `test-browser-scenarios` passes (36): in the lane it failed only because a scratch scenario of mine was in
+`tools/scenarios` at the time. The five suites the lane leaves to the night (`test-night-2`, `test-radio-home`, `test-radio-holdout-home`, `test-convoy-tanker-art`, `test-arena-shove`) are running. `node tools/thread-crossings.mjs --check`: no faults.
+`npm run build`: passes.
+
+Browser scenarios (headless Chromium with software drawing): `open-rolling-roadblock`, `open-ash-wagon` and
+`open-ash-wagon-stand` pass. `open-long-haul` is still being run: it timed out once alone and passed twice beside another run.
+
+**Pictures at the player's camera** (scratch scenarios, not committed):
+- Item 2: Sump's rider at the bend, a man in a poncho and hat, with the talk box's tag reading SUMP'S RIDER and its tail
+  at his head (item 6). Tally stands by the cart at the axle as a person in a long coat.
+- Item 1: at the axle on the refused run, Tally's first warning is on screen from the start of the stand, then "One of
+  them is coming straight at you" and later "One of them is coming up behind you" as the second rider sets out.
+- Item 3: from the car in the gap, the stacks on each side are wrecked cars, a green one crushed on a brown one. Item 4:
+  the three trucks jammed side by side in front of the car 20 s after the car stopped in the opening.
+- Item 5: at the camp at dark, Rell's first warning, then "straight at you" for the road man, "on your right" and "on
+  your left" for the two side men, whose lamps show at the left and right of the screen. Close up, an Ash Man is a
+  person in a leather coat, goggles and a hood. Standing still without fighting, the player kept 110 health until the
+  first man arrived about 16 s in, had 57 at 20 s and 4 at 24 s, when the second man joined. Before the change all
+  three came together and took 110 to 4 in about 3 s. No radio line showed through the stand.
 
 **Changed assertions.** `test-thread-shape`: long-haul lines 47 to 52 and ash-wagon lines 24 to 29 (the new warning
 lines). No other assertion changed. Added: `test-story-talk` (the apostrophe in the talk box's name),
