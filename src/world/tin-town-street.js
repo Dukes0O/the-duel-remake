@@ -67,9 +67,10 @@ export function westStreetSolids(land = LAND) {
     halfX: w.post.radius + .03, halfZ: w.post.radius + .03, heading: 0, height: w.post.high, base: post.ground}));
   for (const stall of plan.stalls) {
     // The awning reaches past the front (south, towards the street) by its overhang.
-    const halfX = s.width / 2 + .05, halfZ = (s.depth + s.overhang) / 2 + .1, z = stall.z + s.overhang / 2;
-    out.push({id: `tin-town-west-street-stall-${stall.index + 1}`, kind: 'building', shape: 'box', x: stall.x, z, halfX, halfZ, heading: 0,
-      height: s.awningFront + .15, base: lowest(stall.x, z, halfX, halfZ)});
+    // Placed from the town's centre in one step, so the box moves with Tin Town exactly.
+    const halfX = s.width / 2 + .05, halfZ = (s.depth + s.overhang) / 2 + .1, {x, z} = land.at('tin-town', w.stalls[stall.index], s.front - s.depth / 2 + s.overhang / 2);
+    out.push({id: `tin-town-west-street-stall-${stall.index + 1}`, kind: 'building', shape: 'box', x, z, halfX, halfZ, heading: 0,
+      height: s.awningFront + .15, base: lowest(x, z, halfX, halfZ)});
   }
   for (const [name, cart] of [['wagon', plan.wagon], ['hand-cart', plan.handCart]]) {
     const halfX = cart.length / 2 + .05, halfZ = cart.width / 2 + .05;
