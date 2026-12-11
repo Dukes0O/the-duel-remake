@@ -985,7 +985,7 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
     needs: []
     locks: []
@@ -1139,36 +1139,11 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/WEST-STREET-STANDING"
     needs: [SCABLANDS-LAND-REST]
     locks: []
     details: "docs/board/cards/WEST-STREET-STANDING.md"
-
-  - id: WATCHER-READY-NOT-MERGED
-    title: "The Watcher reports finished branches left unmerged for 3 hours"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-READY-NOT-MERGED"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-READY-NOT-MERGED.md"
-
-  - id: WATCHER-WAKE-BOOKINGS
-    title: "The Watcher wakes a booked session before its laptop time, so bookings stop lapsing"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-WAKE-BOOKINGS"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-WAKE-BOOKINGS.md"
 
   - id: RADIO-WANTS-SAVE-MENDS
     title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
@@ -1212,7 +1187,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-IDLE-LAPTOP"
     needs: [WATCHER-WAKE-BOOKINGS]
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
