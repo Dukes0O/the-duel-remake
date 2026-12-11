@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, utimesSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+import {stopTree, removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -386,6 +386,28 @@ try {
   assert.match(sweep(state, {now: now + MIN, alive: world().alive, stop: () => false}).join('\n'), /could not stop stuck's job/);
   assert.equal(state.turns.length, 1);
   sweep(state, {now: now + MIN, alive: world().alive}); assert.equal(state.turns.length, 1, 'with no stop function a process is never touched');
+  // A turn older than its minutes plus the grace is freed, never stopped (its process id may belong to something else by now).
+  state = base(); live.add(45); const killed = [];
+  state.turns = [{who: 'old', pid: 45, since: now - 120 * MIN, minutes: 20}];
+  state.closed = [{id: 7, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}];
+  sweep(state, {now, alive: world().alive, stop: pid => { killed.push(pid); return true; }});
+  assert.deepEqual(killed, []); assert.equal(state.turns.length, 0, 'freed for age, not stopped');
+  // A failed stop is said once and tried again only after five minutes.
+  state = base(); live.add(46); let tries = 0;
+  state.turns = [{who: 'stuck', pid: 46, since: now, minutes: 60}];
+  state.closed = [{id: 8, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}];
+  const fail = () => { tries++; return false; };
+  assert.equal(sweep(state, {now, alive: world().alive, stop: fail}).length, 1);
+  assert.equal(sweep(state, {now: now + MIN, alive: world().alive, stop: fail}).length, 0, 'not said twice');
+  assert.equal(tries, 1, 'not tried again within five minutes');
+  sweep(state, {now: now + 6 * MIN, alive: world().alive, stop: fail}); assert.equal(tries, 2);
+  // The real stop never ends the caller, its parent, or the job that started the caller.
+  process.env.LAPTOP_TURN_HELD = '999999'; assert.equal(stopTree(999999), false, 'the job that started this tool is not stopped'); delete process.env.LAPTOP_TURN_HELD;
+  assert.equal(stopTree(process.pid), false); assert.equal(stopTree(process.ppid), false);
+  // A waiting row an older tool wrote (no `seen`) goes stale by its start time.
+  state = base(); state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
+  state.waiting = [{who: 'old-row', pid: null, since: now - 30 * MIN, minutes: 10, browser: false, alone: false, why: 'x'}];
+  assert.equal(decideStart(state, {who: 'late', minutes: 10, now, since: now}).ok, true, 'a row with no seen time and an old start is not in the line');
   // A booking taken marks its turn.
   reset(); live.add(50);
   await request('claude-tools', 'job', 10, world());

@@ -198,7 +198,8 @@ let defaultStop = null;
 export const enableStopping = () => { defaultStop = stopTree; };
 // Ends a process and everything it started, by its own id. Returns true when it is gone.
 export function stopTree(pid) {
-  if (!(pid > 0) || pid === process.pid || pid === process.ppid) return false;
+  // Never the caller, its parent, or the job whose tool is calling (LAPTOP_TURN_HELD names the job that started this process).
+  if (!(pid > 0) || pid === process.pid || pid === process.ppid || pid === Number(process.env.LAPTOP_TURN_HELD)) return false;
   try {
     if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore'});
     else process.kill(pid, 'SIGKILL');
@@ -208,20 +209,6 @@ export function stopTree(pid) {
 
 export function sweep(state, {now, alive = processAlive, stop = defaultStop}) {
   const notes = [];
-  // A job still running when a closed window starts is stopped, by its own process id. A booked turn, an exempt one and one with no process
-  // id (a `wait` from the command line) are left: the first two are the Director's own doing, the last has nothing to stop; each is only noted.
-  const shut = (state.closed || []).find(window => window.from <= now && now < window.to);
-  if (shut) {
-    state.stopped = state.stopped || [];
-    state.turns = state.turns.filter(turn => {
-      if (turn.exempt || turn.booking || !(turn.pid > 0) || !alive(turn.pid)) return true;
-      if (!stop) return true;
-      if (!stop(turn.pid)) { notes.push(`could not stop ${turn.who}'s job (process ${turn.pid}) in the closed window ${clock(shut.from)} to ${clock(shut.to)}`); return true; }
-      state.stopped.push({who: turn.who, pid: turn.pid, at: now, minutes: turn.minutes, window: shut.id, reason: shut.reason, from: shut.from, to: shut.to});
-      notes.push(`stopped ${turn.who}'s job (process ${turn.pid}): a closed window started at ${clock(shut.from)} (${shut.reason}); its turn is given back, rerun it after ${clock(shut.to)}`);
-      return false;
-    });
-  }
   if (state.stopped) state.stopped = state.stopped.filter(row => row.at > now - STOPPED_KEEP_MIN * MIN);
   state.turns = state.turns.filter(turn => {
     if (turn.pid && !alive(turn.pid)) { notes.push(`freed ${turn.who}'s turn: its process ${turn.pid} is gone`); return false; }
@@ -230,8 +217,23 @@ export function sweep(state, {now, alive = processAlive, stop = defaultStop}) {
     }
     return true;
   });
+  // Dead and over-age turns are freed first (above), so a process id that outlived its job by hours is never stopped. A job still running when a closed window starts is stopped, by its own process id. A booked turn, an exempt one and one with no process
+  // id (a `wait` from the command line) are left: the first two are the Director's own doing, the last has nothing to stop; each is only noted.
+  const shut = (state.closed || []).find(window => window.from <= now && now < window.to);
+  if (shut) {
+    state.stopped = state.stopped || [];
+    state.turns = state.turns.filter(turn => {
+      if (turn.exempt || turn.booking || !(turn.pid > 0) || !alive(turn.pid) || !stop) return true;
+      // A failed stop is tried again after 5 minutes, and said once.
+      if (turn.stopTried && now - turn.stopTried < 5 * MIN) return true;
+      if (!stop(turn.pid)) { turn.stopTried = now; if (turn.stopTold) return true; turn.stopTold = true; notes.push(`could not stop ${turn.who}'s job (process ${turn.pid}) in the closed window ${clock(shut.from)} to ${clock(shut.to)}`); return true; }
+      state.stopped.push({who: turn.who, pid: turn.pid, at: now, minutes: turn.minutes, window: shut.id, reason: shut.reason, from: shut.from, to: shut.to});
+      notes.push(`stopped ${turn.who}'s job (process ${turn.pid}): a closed window started at ${clock(shut.from)} (${shut.reason}); its turn is given back, rerun it after ${clock(shut.to)}`);
+      return false;
+    });
+  }
   // A job waiting for a turn is listed so others can see the queue; one whose process is gone is dropped.
-  state.waiting = (state.waiting || []).filter(row => (!row.pid || alive(row.pid)) && !(row.seen && now - row.seen > 10 * MIN));
+  state.waiting = (state.waiting || []).filter(row => (!row.pid || alive(row.pid)) && !(now - (row.seen ?? row.since ?? now) > 10 * MIN));
   for (const request of state.requests) {
     if (request.status === 'approved' && now > request.at + BOOKING_GRACE_MIN * MIN) {
       request.status = 'lapsed'; notes.push(`booking ${request.n} (${request.who}, ${request.job}) lapsed: not taken within ${BOOKING_GRACE_MIN} minutes of ${clock(request.at)}`);
@@ -295,7 +297,7 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
   // First come, first served: a waiting job ahead of this one in line (the Integrator's, then the longest waiting) that fits now takes its place
   // first; this job goes on only if it still fits with that place taken. A booking keeps its own place and is not in the queue.
   if (queue && !request) {
-    const ahead = (state.waiting || []).filter(row => row.who !== who && !row.booking && !row.alone && !(row.seen && now - row.seen > QUEUE_SEEN_MIN * MIN)
+    const ahead = (state.waiting || []).filter(row => row.who !== who && !row.booking && !row.alone && !(now - (row.seen ?? row.since ?? now) > QUEUE_SEEN_MIN * MIN)
       && ranksBefore(row, {who, since}) < 0).sort(ranksBefore);
     const sim = {...state, turns: [...state.turns]}, first = [];
     for (const row of ahead) {
