@@ -55,7 +55,6 @@ const bridgeSide = (point, metres) => {
 };
 const clinkerAt = bridgeSide(nearBridge, 6.3);
 const bridgeListener = bridgeSide(roadAt(bridgeAlong + 29), 2.6);
-const clinkerYaw = facing(clinkerAt, bridgeListener);
 const potAtBridge = bridgeSide(roadAt(bridgeAlong + 30.7), 5.55);
 const bridgeRoad = sliceLine(east, bridgeAlong + 32, bridgeRoadStart + 12).reverse();
 const bridgeside = place('night-5-bridge-end', nearBridge, 12);
@@ -132,7 +131,11 @@ function gatePeople(state) {
   ];
 }
 
-const clinker = () => person('clinker', clinkerAt, clinkerYaw, {action: 'sleep'});
+// PEOPLE-REBUILD-LATER-NIGHTS: Clinker sits on the deck with his back against the bridge's side girder, a kerb 0.35 m
+// high whose middle runs 0.71 m beyond `clinkerAt`, and faces across the road. Sitting, his hips are 0.32 m behind his
+// place and his back half a metre behind it, so his place is 0.65 m in from the girder's middle.
+const clinkerSeat = {position: bridgeSide(nearBridge, 6.3 + .06), yaw: Math.atan2(-Math.cos(roadHeading), Math.sin(roadHeading))};
+const clinker = () => person('clinker', clinkerSeat.position, clinkerSeat.yaw, {action: 'sleep'});
 const hearthWithBoy = () => [...atHearth(), person('clinkers-boy', offset(hearth, -1.9, .1), Math.PI / 2,
   {action: 'sit'})];
 
@@ -290,10 +293,10 @@ export function night5Job(seed, {world, snapshot = null}) {
         what: 'Carry the ember to Clinker along the East Road.',
         // NIGHT-5-ROADS: Clinker's pot-light is up on the bridge from the first metre, with Clinker beside it, so the road
         // has a goal in sight (the far halo is drawn over the pot while it is a speck).
-        pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw}, farLamp: potAtBridge,
+        pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerSeat.position, yaw: clinkerSeat.yaw}, farLamp: potAtBridge,
         chapterStage: stage([clinker()], null, pose(roadAt(bridgeRoadStart), roadAt(bridgeRoadStart - 12)))},
       talk('bridge-talk', NIGHT_5_CLINKER, 'walk-hearth',
-        {camera: bridgeCut, pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw},
+        {camera: bridgeCut, pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerSeat.position, yaw: clinkerSeat.yaw},
           chapterStage: stage([clinker()], approachBridge)}),
       talk('come-inside', NIGHT_5_INSIDE, 'over-the-wall', {chapterStage: stage(hearthWithBoy(), poseAtHearth)}),
       talk('over-the-wall', NIGHT_5_WALL, 'walk-hearth'),

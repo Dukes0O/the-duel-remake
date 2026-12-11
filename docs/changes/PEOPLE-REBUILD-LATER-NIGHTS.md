@@ -1,7 +1,7 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: building, part 6 (Clinker sitting); parts 1 to 5b (Clinker's boy, Bo, Miss Quill, Old Smoke, the line of
-families on Day 4 and on Night 5) are with the integrator.
+Status: building, part 6 (Clinker sitting): built and checked, merging integration; parts 1 to 5b (Clinker's boy,
+Bo, Miss Quill, Old Smoke, the line of families on Day 4 and on Night 5) are with the integrator.
 
 Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
 has passed all four. The line of families is built for Day 4 (part 5a; the look judge passed its bedding's round 2,
@@ -250,6 +250,57 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
 - Look: `docs/board/looks/people-later-nights-families-watch/round-1.jpg`, with its review note.
 - Not built: the queue's shuffle on Day 4. Nothing in the game moves the line today. The line walks as a group on the
   stand with every load in place. The Director decides whether Day 4's queue should step forward.
+
+## Clinker sitting, part 6: Night 5's bridge
+
+The look judge's note of 9 December 2026: the sack blanket was a flat beige plane with straight edges that read as
+card, and Clinker was a hunched lump with no face or hands showing. Asked for: the blanket hangs and folds over his
+knees with ragged edges, his face and at least one hand show in the arrival cut's frame, and the look sheet includes
+that frame.
+
+- `src/world/jobs/night-5.js`: Clinker has a seat of his own at the bridge (`clinkerSeat`), 6.36 m out from the road's
+  middle, facing across the road with his back to the side girder (a kerb 0.35 m high whose middle runs 0.71 m beyond
+  `clinkerAt`). `clinkerAt` itself is unchanged: the arrival cut still looks at it, the player still walks up to it and
+  `NIGHT_5_PLACES` still gives it. `clinkerYaw` is gone, since nothing else read it. The steps' `blanket` place is his
+  seat. He is still asleep (`action: 'sleep'`), as the scene and the tests expect.
+- `src/world/story-people-view.js`: asleep away from the open land, Clinker sits on the deck against the girder
+  (`GIRDER_SIT`, `poseGirderSit`) in place of lying on his side. His body is unchanged; only the pose is new. Asleep in
+  the open land, on a stool or awake, nothing changed.
+- `src/world/sack-blanket.js` (new): the blanket of sacks, drawn in code. It is draped once over his body as he sits
+  (`bodyUnderSacks`, `drapeSacks`): its top edge against his chest, over his lap and knees, sagging between them, falling
+  in folds and lying on the deck in a torn hem, with his right arm on top. Its picture (`sackPicture`) is six jute sacks
+  sewn with twine, with stripes, a stamped ring, stains and holes, and a height picture for the weave. 845 triangles at
+  the bridge, at most 1,450 (`SACK_BLANKET.most`); one draw. It is hidden while he stands.
+- `src/world/family-bedding.js`: `cloud`, `mix`, `band`, `shade` and `clothMaterial` are exported for the sacks, and
+  `clothMaterial` takes a picture's function as well as a name. Nothing the families draw changed.
+- `src/world/scablands-scene.js`: the flat plane named "Clinker's sack blanket" is removed; the blanket of that name
+  is now drawn on Clinker. `chapter.blanket` still says the night has reached the bridge.
+- New checks, in `tools/test-story-people.mjs`: at Night 5's bridge Clinker sits on the deck with his head up and his
+  knees drawn up; his blanket of sacks is drawn and lies from over his knees down to the deck, with an uneven hem in
+  front of him; his head is above it and his right wrist lies on top of it; the figure stays within 8,000 triangles;
+  standing, he has no blanket.
+- `tools/scenarios/people-stand/clinker.mjs` (new, `PEOPLE_STAND=clinker`): photographs him where Night 5 places him,
+  from four sides, through the arrival cut's camera and close up, and measures his seat and the blanket. The stand
+  lifts him onto the bridge's deck as the scene does. `tools/scenarios/people-stand/families.mjs` gives its shots a
+  `height` and exports its page functions for this stand.
+- Look: `docs/board/looks/people-later-nights-clinker/round-1.jpg`, with its review note. The sheet's second row is the
+  real arrival cut from Night 5's scene at night, whole and enlarged.
+
+## Checks (Clinker sitting, part 6, on this lane)
+
+Before integration was merged in:
+
+- 46 suites passed (`tools/run-tests.mjs`), among them the four guards (`src/test.js`, `test-replays`,
+  `test-combat-replays`, `test-world-composition`), `test-story-people` (with the new checks), every `test-night-5*`
+  suite (`test-night-5`, `-bridge`, `-roads`, `-furnace`, `-standoff`, `-last`), `test-scablands-scene`,
+  `test-walker-looks`, `test-people-whole`, `test-people-motion`, `test-people-bodies`, `test-old-smoke`,
+  `test-story-chapters`, `test-story-save`, `test-job-solids`, `test-walk-solids`, `test-scablands-drawn-feet`, the Night
+  1, Night 2, Day 3 and Day 4 suites, `test-town-raid`, `test-open-*`, `test-crew-motion`, `test-art-sourcing`,
+  `test-feature-flags`, `test-preview-launcher`, `test-course-kit`, `test-review-evidence`, `test-repo-hygiene`.
+  `npm run build` passed.
+- Scenes passed: `story-night-5` (its bridge check still finds "Clinker's sack blanket" shown), `story-day-4`,
+  `people-ground`. The camera stand (`people-stand`, clinker) passed.
+- Changed numbers in older checks: none. Every check in part 6 is new.
 
 ## Checks (the line of families, part 5b, on this lane)
 

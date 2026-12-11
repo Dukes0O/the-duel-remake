@@ -29,15 +29,15 @@ export const FAMILY_BEDDING = Object.freeze({
 // A number from 0 to 1 that is always the same for the same two whole numbers.
 const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 // Smooth cloud-like variation from 0 to 1 that repeats after `period` cells each way, so a picture's edges meet.
-function cloud(u, v, period) {
+export function cloud(u, v, period) {
   const x = u * period, y = v * period, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), wrap = i => ((i % period) + period) % period;
   const h = (i, j) => hash(wrap(i), wrap(j));
   return (h(x0, y0) * (1 - sx) + h(x0 + 1, y0) * sx) * (1 - sy) + (h(x0, y0 + 1) * (1 - sx) + h(x0 + 1, y0 + 1) * sx) * sy;
 }
-const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
-const band = (value, middle, half, soft = .25) => Math.min(1, Math.max(0, (half - Math.abs(value - middle)) / (half * soft)));
-const shade = (colour, k) => colour.map(value => value * k);
+export const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+export const band = (value, middle, half, soft = .25) => Math.min(1, Math.max(0, (half - Math.abs(value - middle)) / (half * soft)));
+export const shade = (colour, k) => colour.map(value => value * k);
 
 // The blanket's folds at a place round it (`angle`, 0 straight ahead) and down it (`down`, 0 at the neck, 1 at the hem):
 // from -1 in a crease to 1 on a ridge. Round ridges with sharp creases between, deeper lower down; in front they slant
@@ -179,8 +179,9 @@ export const FAMILY_PICTURES = Object.freeze({
 
 // Draws one cloth picture into a colour picture and a height picture for a material, owned by the figure.
 // (The pole's wood is drawn the same way.)
-function clothMaterial(figure, name, size, wrap, options = {}) {
-  const paint = FAMILY_PICTURES[name], colour = new Uint8Array(size * size * 4), height = new Uint8Array(size * size * 4);
+// `name` is one of FAMILY_PICTURES, or a picture's own function (Clinker's blanket of sacks, sack-blanket.js).
+export function clothMaterial(figure, name, size, wrap, options = {}) {
+  const paint = typeof name === 'function' ? name : FAMILY_PICTURES[name], colour = new Uint8Array(size * size * 4), height = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const [r, g, b, h] = paint((x + .5) / size, (y + .5) / size), at = (y * size + x) * 4;
     colour.set([r, g, b].map(value => Math.round(255 * Math.min(1, Math.max(0, value)))), at);

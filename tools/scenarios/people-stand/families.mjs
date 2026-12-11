@@ -144,11 +144,14 @@ function shot(spec) {
   for (const id of q.ids) {
     const root = group.getObjectByName('story-person-' + id);
     root.traverse(n => { if (n.isSkinnedMesh) n.visible = q.level ? n.name.includes('-far') === (q.level === 'far') : n.visible; });
+    // `lift`: the stand raises the person onto a deck the game would raise the person onto (Clinker on the Girder
+    // Bridge, where the scene lifts him to the bridge's deck on Night 5).
+    if (q.lift) { root.position.y += q.lift; root.updateMatrixWorld(true); }
     feet.push(root.getWorldPosition(centre.clone()));
   }
   // `alone`: only the person whose load it is, so nobody else stands between the camera and that person.
   const hidden = spec.alone ? q.ids.filter(id => id !== spec.load[0]).map(id => group.getObjectByName('story-person-' + id)) : [];
-  centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += .8;
+  centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += spec.height ?? .8;
   if (spec.load) {
     // About one load: the middle of that piece of bedding.
     const pieces = [];
@@ -228,6 +231,9 @@ function sheet() {
   }
   throw Error('The families\' sheet exceeds 500 KB');
 }
+
+// The page's functions, for another stand that photographs the same way (Clinker sitting, clinker.mjs).
+export const familyPage = {prepare, setPeople, loaded, settle, text, label, shot, sheet};
 
 // People for the stand from rows of {id, dx, dz, yaw, watch}, placed from a point.
 const standing = (rows, from) => createStoryPeople(rows.map(({id, dx, dz, yaw, watch}) =>
