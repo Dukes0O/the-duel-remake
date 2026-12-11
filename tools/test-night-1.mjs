@@ -233,7 +233,7 @@ const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.
 for (const [route, held, out, words] of [
   ['east', true, false, 'You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'],
   ['east', false, false, 'The Ash Men put the gate lamp out, so I have lit it again with an ember from the store.'],
-  ['east', false, true, "That's our last ember. I'm keeping it right here in the hearth."],
+  ['east', false, true, "The Ash Men put the gate lamp out. I can't light it again tonight, because our last ember has to stay here in the hearth."],
   ['wash', true, false, null],
   ['wash', true, true, null],
 ]) {
@@ -296,7 +296,7 @@ for (const route of ['east', 'wash', 'boneyard']) for (const held of route === '
   assert.match(closing.lines.at(-1).words, /there is one ember left/);
   if (!held) {
     assert.equal(closing.lines[0].speaker, 'auntie-solder');
-    assert.equal(closing.lines[0].words, "That's our last ember. I'm keeping it right here in the hearth.");
+    assert.equal(closing.lines[0].words, "The Ash Men put the gate lamp out. I can't light it again tonight, because our last ember has to stay here in the hearth.");
   }
   assert(!JSON.stringify(seenScenes.find(s => s.id === 'count').scene).includes("by morning we'll have zero"));
   const keptReserve = settleNight1(old, reserve); assert(keptReserve.ok);
@@ -1519,8 +1519,8 @@ for (const [lit, guardDown, reserve, sawPot = true] of [[true, true, false], [tr
   assert.deepEqual({x: fighter.x, z: fighter.z}, {x: step.hearth.position.x, z: step.hearth.position.z});
   assert.equal(worldReturnNotice(state), '');
   const wake = held
-    ? 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'
-    : 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.';
+    ? 'Lie still. Our people carried you in from the gate. The lamp is still burning, because you knocked down the man who came to smother it before you fell.'
+    : "Lie still. Our people carried you in from the gate. Nobody was left to guard the lamp, so the Ash Men put it out, and we'll light it again tomorrow.";
   stepWorldJob(duel, 0);
   assert.equal(worldJob.job.stepState.screen.line.speaker, 'auntie-solder');
   assert.equal(worldJob.job.stepState.screen.line.words, wake);

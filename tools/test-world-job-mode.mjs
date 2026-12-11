@@ -394,7 +394,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   const place = (id, x) => ({id, position: {x, y: 0, z: 0}});
   const lamps = [place('pump', 20), place('tower', 40), place('mast', 60)];
   const {app} = start({job: {id: 'test-brand-ending', captions: {
-    'brand.awake': 'Auntie Solder: Three lamps. Now we can see how bad it is.',
+    'brand.awake': "Auntie Solder: That's three lamps lit. Now we can see how bad it is.",
     'brand.thief': "Auntie Solder: Thief! He's got my bellows!",
   }, steps: [{kind: 'onfoot', brand: true, townEnding: true,
     hearth: place('hearth', 0), places: lamps}]}});
@@ -434,7 +434,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   assert.equal(worldJob.brandResult.brandsUsed, 2);
   assert.equal(worldJob.brandResult.pay, 70);
   assert.equal(worldJob.brandResult.sentence, 'You lit the town with two brands.');
-  assert.equal(captions.filter(text => text.includes('Three lamps.')).length, 1);
+  assert.equal(captions.filter(text => text.includes('three lamps lit.')).length, 1);
   assert.equal(captions.filter(text => text.includes('Thief!')).length, 1);
   assert.equal(tells.filter(tell => tell.cue === 'world.town.wake').length, 1);
   app.returnToMenu(); app.dispose?.();

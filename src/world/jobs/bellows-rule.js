@@ -77,10 +77,10 @@ export const BELLOWS_RULE = Object.freeze({
 });
 
 export const BELLOWS_LINES = Object.freeze({
-  patch: "Cinder: They will patch. Keep the flamethrower. You've earned it.",
-  scorched: "Cinder: Scorched. Auntie can sew. Keep the flamethrower. You've earned it.",
-  warning: 'Cinder: Not the flamethrower! Leather burns.',
-  restart: "Cinder: He has reached the furnace, and they have had their hands on the bellows. He is slowing. Again, from the Boneyard's edge.",
+  patch: "Cinder: They will patch. Keep the flamethrower, because you've earned it.",
+  scorched: "Cinder: They're scorched, but Auntie can sew them. Keep the flamethrower, because you've earned it.",
+  warning: "Cinder: Don't use the flamethrower! The bellows are leather, and leather burns.",
+  restart: "Cinder: He has reached the furnace, and they have had their hands on the bellows. He is slowing down, so chase him again from the Boneyard's edge.",
   // Said when the bellows are taken back on the road, out of sight of the furnace ("There it goes, out the far end"
   // was said there too, of a furnace two kilometres away; Claude's hand drive, 17 November 2026).
   road: 'Cinder: He was taking the bellows to the furnace. Hear that horn? It is leaving without them.',

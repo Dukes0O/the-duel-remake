@@ -28,7 +28,7 @@ building card is written.
 
 Both stretches get shorter, and the same Ash scout matters on both. On the well road he rides beside Bess,
 counting her gas for Old Smoke. If the player stops him, the road home is short and clear. If he gets home, riders
-wait at the bend before Tin Town's gate, and Moss asks whether to fight them on the road or take Bess over the plate
+wait at the bend before Tin Town's gate, and Moss asks whether to fight them on the road or take Bess over the open ground
 beside it, which shakes six units of gas out of her for certain. Going after the scout has its own price: once the car
 has left Bess, a second rider comes in at her tank. Both choices are paid in gas, the day's own measure, so Cinder's
 count at the kiln shows both. The crossings in the middle (the bridge, the ships, the ford) do not change, and the way
@@ -44,7 +44,7 @@ Bess drives at 30 km/h, which is 8.3 m a second.
 | The well road, from the well to the turn | 1,200 m, about 144 s, nothing in it | 720 m, about 86 s, with the scout |
 | The road home, with the scout stopped | 1,100 m, about 132 s, nothing in it | 450 m, about 54 s, clear |
 | The road home, with the scout home, by the road | the same | 700 m, about 84 s, with riders at the bend |
-| The road home, with the scout home, over the plate | the same | about 600 m, about 72 s, with six bumps |
+| The road home, with the scout home, over the open ground | the same | about 600 m, about 72 s, with six bumps |
 
 The two stretches took about 276 s. After this card they take between about 140 s (the scout stopped) and 170 s (the
 road fought), and there is something to watch or decide all the way.
@@ -109,19 +109,19 @@ the numbers. His words fill in from the gas she carries, as Cinder's count does 
 
 > **Moss (radio):** That scout got home before us. There are two riders waiting at the bend before the gate.
 >
-> **Moss (radio):** She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes
+> **Moss (radio):** She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes
 > a unit out of her.
 >
-> **Moss (radio):** Over the plate, she'll come home with 77 units, which is 3 embers instead of 4.
+> **Moss (radio):** Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4.
 
-When the plate costs no ember, his last line says so: "Over the plate, she'll come home with 80 units, and that's
+When the open ground costs no ember, his last line says so: "Over the open ground, she'll come home with 80 units, and that's
 still 4 embers." After the paid bridge he adds one line first: "Clinker sold us his bridge. He never said a word about
 the road."
 
 | | You say | What happens |
 | --- | --- | --- |
 | a | Keep to the road. I'll keep them off her. | Bess drives the last 700 m of the road. The riders come out from the bend when she is about 300 m along: two at Watching, three at Raiding or worse, and one fewer on Easy. They fight as the ships road's riders fight, and the ships' watch marks them early, as it does there. In the dark (after turning back at the bridge, or after the ford) they are harder to see, as section 12 of Five Cold Nights already says of the turn back. |
-| b | Take her over the plate. | Bess leaves the road and crosses the open ground beside it to the gate, about 600 m. At each of six bumps a cupful of gas splashes out of her filler and the count drops by one: six units for certain, and no riders. A bump never takes her last unit. |
+| b | Take her over the open ground. | Bess leaves the road and crosses the open ground beside it to the gate, about 600 m. At each of six bumps a cupful of gas splashes out of her filler and the count drops by one: six units for certain, and no riders. A bump never takes her last unit. |
 
 Cinder bakes one ember for every 20 units, so six units cost an ember when Bess carries 83 and cost nothing when she
 carries 86. The player reads the gauge before he answers, and Moss reads it
@@ -142,13 +142,14 @@ promise, so the save and the replay of Day 3 are not touched.
 ### 4. The forge map's words for the ford
 
 The forge map says of the South Ford "No riders." Riders can now wait at the bend on any road home, so the words
-become "Only with the Walkers. No riders at the ford. Bess will weep gas the whole way." The ford itself still has no
+become "The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over
+the rough ground." (the wording of 10 December, FIVE-COLD-NIGHTS-LINES). The ford itself still has no
 riders, and the ford still weeps up to a quarter of her gas.
 
 ### 5. Why this answer
 
 Kyle's rule is real choices with consequences, never a fixed route to sit through. Each stretch now holds a choice:
-chase or stay on the well road, and the road or the plate on the road home when the scout got home. Both are paid in
+chase or stay on the well road, and the road or the open ground on the road home when the scout got home. Both are paid in
 gas, and because Cinder bakes an ember for every 20 units, the same six units can cost an ember or nothing: the player
 has to read the numbers to answer. The one stretch without a choice, the clear road home, is the reward for the chase
 and lasts under a minute.

@@ -54,11 +54,11 @@ export const muleMilkJob = destination => ({id: 'iron-milk-run', name: 'The Milk
 export function muleTwoLine(id) {
   if (id === 'story.iron.6.letter') return IRON_NOTES[id].text;
   if (id === 'story.iron.b3.nell') return "A coupling that thick needs a proper charge. Bring twenty kilograms of steel to Tin Town's forge. I will have it ready next sitting. Don't ask me how it works. Ask me how it goes bang.";
-  if (id === 'story.iron.b4.boiler') return "Her boiler's split and her tubes are solid with scale. Two people, two tonnes of plate and two real days. I won't rush it. A boiler mended quickly kills people.";
+  if (id === 'story.iron.b4.boiler') return "Her boiler's split and her tubes are solid with scale. It needs two people, two tonnes of plate and two real days. I won't rush it. A boiler mended quickly kills people.";
   if (id === 'story.iron.b5.wagons') return 'A cab with no wagons is only a very loud shed. Bring two old fuel tanks on two flat wagons from the Boneyard, forty thousand litres each. They weigh six tonnes. Rook and Wren need two real days. Stop asking.';
   if (id === 'story.iron.b5.ready') return "That's the lot. She's tested to full pressure and she held. We have steam up. Here is your train, driver.";
   if (id === 'story.iron.6.aboard') return 'I have never once said this to anyone at this halt. All aboard.';
-  if (id === 'story.iron.6.won') return 'Two fifteen. On time. I have kept a timetable for trains that do not exist. Tuesday, sit up. We have a railway.';
+  if (id === 'story.iron.6.won') return 'It is two fifteen, and she is on time. I have kept a timetable for trains that do not exist. Tuesday, sit up. We have a railway.';
   if (id === 'story.iron.milk.start') return "Today's working leaves the Halt on the single line. Here is the token. Mind your speed past Deck Town. They will not report it, but I will.";
   return muleLine(id);
 }
