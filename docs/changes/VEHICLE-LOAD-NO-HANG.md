@@ -1,6 +1,6 @@
 # VEHICLE-LOAD-NO-HANG
 
-Status: building
+Status: ready to merge
 
 A car model that fails to load no longer freezes the game. The game tries the model once more, and if that try fails
 too, the car is drawn as a plain stand-in body and the race goes on, with the failure written to the console. Found by
@@ -87,7 +87,30 @@ None. No existing test's assertion changed.
 
 ## Checks
 
-To be filled in when the lane tier finishes.
+Run in the cloud on this branch. The code checked is the same with current `integration/wasteland` (05333121f) merged
+in, because integration's only commit since the branch point changes board cards and no code.
+
+- The four guards pass: `core` (`src/test.js`), `test-replays` (306 checks), `test-combat-replays` and
+  `test-world-composition` (65 checks).
+- The card's own suite, `tools/test-vehicle-load-no-hang.mjs`, passes (93 checks), and the card's browser scenario,
+  `vehicle-load-no-hang`, passes (above).
+- The lane tier (`--tier lane --since origin/integration/wasteland`): 70 of 72 pass. `test-full-check` fails because
+  its Windows copy test needs `pwsh`, which this container does not have (the same as on integration).
+  `test-course-kit` failed once because a browser run I started at the same time rebuilt `.qa-dist` under its fixture;
+  run alone, it passes. The suites that name what changed pass among them: `test-vehicle-assets`,
+  `test-menu-first-frame`, `test-frame-metrics`, `test-vehicle-grounding`, `test-vehicle-sockets`,
+  `test-vehicle-paint`, `test-wasteland-vehicles`, `test-skyline-vehicle` and `test-sirena-car`.
+- The suites the lane tier leaves to the night pass when run here: `test-arena-shove`, `test-radio-home`,
+  `test-radio-holdout-home` and `test-test-runner`. `test-convoy-tanker-art` reads the laptop's art library, so it
+  waits for the night. `test-render-readiness-ui` and `test-crash-presentation` pass too.
+- `npm run build` passes.
+- Browser `smoke` times out waiting for the race to start, and it times out the same way on clean integration
+  (72ec826fb) in this container: the cloud's software drawing runs the game at about a tenth of its speed, and smoke
+  allows 20 seconds of real time. In its place, a race against a Heritage rival whose model loads was run on this
+  branch with waits on the game's clock: the race ran, the rival was the real model, nothing stood in and the console
+  had no warning.
+
+No save, money or pay is touched, so the change needs no independent review.
 
 ## What is left (for the board)
 
