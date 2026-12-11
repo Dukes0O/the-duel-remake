@@ -7,7 +7,7 @@ tin-cook". Tools and saves read the logs: the open-roam career no longer places 
 December. A rerun with the laptop to itself is booked for 00:05 on 12 December (booking 79) but has not run yet.
 
 Find the change that took the cook out of the open-roam career and put the cook back where the harm scenes and players
-meet her, on her current body. If the cook was taken out on purpose for a rebuild (PEOPLE-REBUILD-TIN-TOWN-FOLK), say so
+meet the cook, on the body the cook has now. If the cook was taken out on purpose for a rebuild (PEOPLE-REBUILD-TIN-TOWN-FOLK), say so
 in the change note and give the scenes another resident who stands there, with the reason, instead. Never weaken the
 scenes' checks.
 

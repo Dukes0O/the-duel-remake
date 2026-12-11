@@ -1292,7 +1292,7 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
 
   - id: OPEN-ROAM-TIN-COOK
-    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put her back"
+    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put the cook back"
     owner: "claude"
     model: "sonnet"
     cloud: "no"
