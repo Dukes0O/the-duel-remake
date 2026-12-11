@@ -28,3 +28,7 @@ replays may move: rule 18), the build.
 
 The suspected stale previous pose is not reproduced: both native actors record their actual step-start pose on all 72 rams. `stepKnock` records `prevS` and `prevLateral` before moving, including while the CPU skips `pilotStep`.
 The first gate ram instead separates its attacker by about 30.48 world metres in one tick. `_vehicleContact` and `armoredVehicleContact` use oval-coordinate distances except during `worldJob.riderFight`. Far outside that oval, a small longitudinal correction spans tens of world metres. This is the live contact path too. Use the existing world-space contact frame for Scablands armored pairs; preserve the step-start pose and bound each sweep by motion plus body-separation allowance.
+
+## Steps 2 and 3: built and checked
+
+Commit b50e11098 extends the existing world-space contact path to all Scablands armored pairs. The fence suite now verifies each actor's previous pose equals its step-start pose and bounds each sweep by incoming speed plus one body envelope of overlap separation. This fails on a4f8b890a before the fix and passes after it, with all existing assertions unchanged. The four guards and arena shove fingerprints remain unchanged. Full results and the outstanding scratch proof/FFmpeg environment check are in `docs/changes/SHOVE-STALE-SWEEP.md`.
