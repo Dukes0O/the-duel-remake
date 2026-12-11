@@ -1109,6 +1109,40 @@ front wheel), and say which way the nose points. Measured so, the F1's door scoo
 drawn: one sweep from the rear arch to a point behind the front wheel, with a V-shaped lower crease, where round 2 had
 drawn only its front half.
 
+### A real car carved from generated pictures (CAR-METHOD-TRIAL, 11 December 2026)
+
+The '69 Boss 429 was built two ways and judged blind beside its references: the loft in `src/car-body.js` scored
+about 50, and `carve_object` from the generated pictures about 60 (the look judge; the builder's own scores were 45
+and 60). The loft read as a toy at every camera, which is that method's ceiling. The carve read as the real car by its
+paint, chrome, grille, wheels and tail, and about 80 at the chase camera, but its front looked crashed. The recipe is
+in `tools/blender/trials/` (a trial, not a game generator). The method for real cars waits on Kyle's choice of where
+the pictures come from. What the carve taught:
+
+- **Generated pictures of one car are six slightly different cars.** The Boss's side picture stood 3% tall for its
+  length and put its wheels 2% too far apart; the front picture made the body 1.87 m wide, the rear 1.83 m and the
+  overhead 1.77 m, against a factory 1.81 m. Fit each working copy to factory sizes by moving its rows or columns
+  to landmarks (hubs, roof, nose, tail), never the factory sizes to the pictures (`boss-carve-prep.py`).
+- **A generated overhead picture is taken from close above**, so the roof, nearer the camera, is drawn larger than the
+  bonnet (328 pixels a metre against 247): the Boss's windscreen landed 14 cm ahead of the side picture's. Move its
+  rows to the side picture's marks: nose, front hub, windscreen's base and top, rear hub, tail.
+- **Grey chrome joins a grey studio in the mask.** The bumper's tip and the tail lamp's surround fell outside the side
+  mask, and the carve broke up at both ends. Draw a thin dark line along the true outline across each gap in the
+  working copy, and look at the mask laid over its picture before believing a carve.
+- **The floor's shadow under an overhang joins the body.** Cut it below the valance with steps read from the grid.
+- **The front picture paints whatever stands in front of the glass.** It showed the scoop in front of the windscreen,
+  and painted a second scoop on the windscreen's base. Above the nose, keep the front picture off faces that lean
+  back (a favour by height and length, passed to `carve_hull`; `carve_object` offers favour only by length).
+- **No straight picture sees a nose's corner.** Each of the four sees it edge on, and whichever paints it stretches
+  its picture into streaks and a second lamp. A front three-quarter picture sees it squarely: fit its camera from ten
+  points on the car with a direct linear fit (numpy, `boss-fit-quarter.py`), and let it paint only the corners, the
+  far one mirrored. Fitted to the whole car it missed by up to 58 pixels; fitted to the front, by 1 to 25.
+- **What a carve cannot make.** Silhouettes carve only what bulges: a lamp's pocket, the grille's recess and the scoop's
+  mouth stay solid, and the side picture's view into the lamp's pocket lands about 10 cm behind the lamp built as its
+  own piece. A door mirror is carved as a lump and reads dark beside the scoop. Build hollows and mirrors as their
+  own pieces.
+- **The grain shows as bands** along a flat door. A volume-keeping smooth after the carve (14 passes) settles them
+  without moving the pictures.
+
 ### A person, whole, before any detail (Kyle, 8 December 2026)
 
 Kyle saw Marigold with arms like plain tubes and no hands, after rounds of work on her face and hair, and saw the
