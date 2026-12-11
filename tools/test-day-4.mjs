@@ -332,7 +332,7 @@ test('the haul marker stays ahead of a truck off the road, and leads home throug
   assert(along(marker(result)) > k, `the marker shows road point ${along(marker(result))}, behind the truck beside point ${k}`);
   // Home: loaded, 80 m short of the road's last point, which lies just inside Tin Town's gate.
   const gatePoint = path[0].position;
-  const home = {loaded: 4, picked: 4, index: path.length - 2};
+  const home = {loaded: 4, picked: 4, index: step.home.length - 2};
   const outside = {x: gatePoint.x, y: 0, z: gatePoint.z + 80};
   result = stepDay4Girders(step, home, moving(outside), .1);
   assert.equal(marker(result).id, path[0].id, 'outside the fence the marker shows the gate, not the yard beyond the fence');
@@ -356,8 +356,10 @@ test('the haul marker waits for the truck: it never runs ahead of the road point
     assert.equal(along(marker(result)), k + 1, `a truck at road point ${k} is shown point ${k + 1}`);
   }
   // Home: once the fourth girder is on, the marker starts from the pile end of the road, not from the gate.
+  // DAY-4-PILE-AND-PROMPTS: the way home leaves the pile for the road's last point but one, not back round the bay's turn.
   const home = stepDay4Girders(step, {loaded: 4, picked: 4, index: 0}, moving(path[path.length - 1].position), 1 / 60);
-  assert.equal(along(marker(home)), path.length - 2, 'leaving the pile loaded, the marker shows the next road point toward home');
+  assert.equal(marker(home).id, step.home[1].id, 'leaving the pile loaded, the marker shows the next road point toward home');
+  assert(!path.slice(-3, -1).some(row => row.id === marker(home).id), 'and it is not one of the bay\'s two turning points');
 });
 
 test('nobody stands inside the tower the crane raises: Tin Town’s folk row is away and the watchers stand clear', () => {
@@ -838,6 +840,29 @@ test('the Boneyard loading ring leaves the truck room to drive away forwards, cl
   assert(clearanceAt(4274, 3062) < 5, 'the old place was against the wreck (3.6 m)');
 });
 
+// DAY-4-PILE-AND-PROMPTS: the road turns round in a bay before the pile, so the truck stops facing home, not the Boneyard's bomber.
+import {PILE_BAY} from '../src/world/jobs/day-4-outing.js';
+test('the road turns round in a bay and reaches the pile heading home, with open ground all round the turn', () => {
+  const step = day4GirdersStep(), path = step.path, ring = step.pile;
+  const [mouth, far, last] = path.slice(-3).map(row => row.position);
+  assert.equal(path.slice(-3).filter(row => /bay-/.test(row.id)).length, 2, 'the road ends with the two points of the bay and the pile');
+  // The last leg runs from the bay's far end to the pile: it must point the way the truck goes home (the pile towards the road's last point).
+  const heading = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+  const home = heading(ring.position, step.home[1].position), arrival = heading(far, last);
+  const turned = Math.abs(Math.atan2(Math.sin(arrival - home), Math.cos(arrival - home)));
+  assert(turned < 35 * Math.PI / 180, `the truck reaches the pile ${(turned * 57.3).toFixed(0)} degrees off the way home`);
+  assert(Math.hypot(far.x - last.x, far.z - last.z) >= PILE_BAY.back - 1, 'the last leg is long enough to straighten the truck');
+  assert(Math.hypot(far.x - mouth.x, far.z - mouth.z) >= PILE_BAY.across - PILE_BAY.mouth - 1, 'the turn across is wide enough for a flatbed to come round');
+  for (const [name, at] of [['mouth', mouth], ['far end', far], ['pile', last]]) {
+    const clear = clearanceAt(at.x, at.z);
+    assert(clear >= 40, `the bay's ${name} is ${clear.toFixed(1)} m from the nearest wreck: a flatbed needs room to come round`);
+  }
+  // Out the way the wrecks stand is unchanged: they are still solid, and the old place was still against one.
+  assert(clearanceAt(4274, 3062) < 5, 'the bomber stays where it was');
+  // The marker on the way home never leads back through the bay.
+  assert(step.home.every(row => !/bay-/.test(row.id)), 'the way home skips the bay');
+});
+
 test('the lane from the town gate to the forge ring is wider than a flatbed and a half', () => {
   const ring = day4GirdersStep().drop.position, gate = {x: 5975, z: 62};
   let narrowest = Infinity;
@@ -900,7 +925,7 @@ import {GATE_PASS_METRES} from '../src/world/jobs/day-4-outing.js';
 
 test('on the way home the marker keeps the flatbed on the gate line until its tail is clear of the gate posts', () => {
   const step = day4GirdersStep(), gate = {x: 5975, z: 62}, TAIL = 3.25, POST = 1.05;
-  const marker = z => stepDay4Girders(step, {loaded: 4, picked: 4, index: step.path.length - 1}, {carPosition: {x: 5975, y: 0, z}, speedKmh: 20}, .1)
+  const marker = z => stepDay4Girders(step, {loaded: 4, picked: 4, index: step.home.length - 1}, {carPosition: {x: 5975, y: 0, z}, speedKmh: 20}, .1)
     .requests.find(request => request.type === 'marker').place;
   let flip = null;
   for (let z = 90; z >= 20; z -= .25) if (marker(z).id === step.drop.id) { flip = z; break; }
