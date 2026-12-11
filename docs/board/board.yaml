@@ -1230,6 +1230,18 @@ tasks:
     locks: []
     details: "docs/board/cards/RAID-START-PROMPT.md"
 
+  - id: WATCHER-DOORBELL
+    title: "A script watches every 2 minutes and wakes the Director only when something happens; the 30-minute alarm becomes an hourly fallback"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [WATCHER-IDLE-LAPTOP]
+    locks: [tools-saves]
+    details: "docs/board/cards/WATCHER-DOORBELL.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
