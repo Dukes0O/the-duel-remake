@@ -259,6 +259,12 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
           const without = pictureOf(scene);
           go.monsters.forEach((m, i) => { m.x = xs[i]; });
           halo[1] = strength;
+          // The far town at the left of the picture, without the monsters: its mean colour, and the mean spread between
+          // each pixel's strongest and weakest colour (the look judge's measure of how much colour the air leaves it).
+          { let r = 0, g = 0, b = 0, spread = 0, n = 0;
+            for (let py = 380; py < 700; py += 2) for (let px = 20; px < 520; px += 2) { const i = (py * WIDTH + px) * 4, p = [without[i], without[i + 1], without[i + 2]];
+              r += p[0]; g += p[1]; b += p[2]; spread += Math.max(...p) - Math.min(...p); n++; }
+            shot[key].town = `${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)}, spread ${Math.round(spread / n)}`; }
           const masks = who.map(m => maskOf(withThem, without, boxOf(m)));
           shot[key].out = who.map((m, i) => ({who: go.monsters.indexOf(m) ? 'Big Henny' : 'the Giant', where: m.on !== null && m.h > 0 ? 'on a building' : 'in the street', ...standsOut(seen, masks[i])}));
           box = masks[0].box;
@@ -279,6 +285,7 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
     }
     frames.push({n, before: shot.before.data, after: shot.after.data});
     const walls = WALLS ? shot.before.out.map((b, i) => { const a = shot.after.out[i]; return `${b.who} ${b.where}: apart ${b.apart} to ${a.apart}, edge ${b.edge} to ${a.edge}`; }).join('; ') || undefined : undefined;
+    if (WALLS && shot.before.town) say(`the far town at the left of ${n}: before ${shot.before.town}; after ${shot.after.town}`);
     const smoke = WALLS ? walls : SMOKE ? ['before', 'after'].map(key => `${key}: the smoke ${shot[key].smoke.smoke}, the sky beside it ${shot[key].smoke.beside}`).join('; ') : undefined;
     costs.push({n, name, place: go.plan.place, day: go.day, measure: smoke && (WALLS ? 'how far each monster stands out (before to after, out of 441), ' : 'change from one pixel to the next, ') + smoke, before: {calls: shot.before.calls, triangles: shot.before.triangles, ms: shot.before.ms, whole: shot.before.whole},
       after: {calls: shot.after.calls, triangles: shot.after.triangles, ms: shot.after.ms, whole: shot.after.whole}});

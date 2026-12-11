@@ -31,7 +31,7 @@ export const SKIES = {
   'THE BONEYARD': {bands: ['#1e5a84', '#4a8ca8', '#94b8a8', '#d8d8a4', '#f6ecc0'], sun: [.62, .5], glow: '255,246,200', cloud: ['255,248,216', '122,148,142'], hills: [0x628078, 0x96926c],
     key: 0xfff4d0, fill: 0xa8d0d8, floor: 0x8a8060, haze: 0xd8d8b0, sunColour: 0xfff4d0, dirt: 0x948a68, veil: [0xd2dcc8, .36], halo: [0xfff4d0, .14]},
   BONUS: {bands: ['#0c3440', '#2a6a70', '#9aa070', '#f0b04a', '#ffe48a'], sun: [.34, .14], glow: '255,214,120', cloud: ['28,60,70', '255,196,96'], hills: [0x4a6460, 0x8a7448],
-    key: 0xffd080, fill: 0x90c4c0, floor: 0x7a6038, haze: 0xe0b070, sunColour: 0xffd890, dirt: 0x8a7040, veil: [0x1c4a50, .48], halo: [0xffd070, .3]},
+    key: 0xffd080, fill: 0x90c4c0, floor: 0x7a6038, haze: 0xe0b070, sunColour: 0xffd890, dirt: 0x8a7040, veil: [0xf2c880, .3], halo: [0xffd070, .18]},
 };
 const skyOf = (place, bonus) => bonus ? 'BONUS' : SKIES[place] ? place : 'TIN TOWN';
 
@@ -192,6 +192,8 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     g.addColorStop(.92, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
+  const hsl = {h: 0, s: 0, l: 0};
+  let stackSmoke = [0x3a3438, 0xb4aca8], lastGiantUp = 0;
   const veil = add(new THREE.Mesh(new THREE.PlaneGeometry(8000, VEIL_HIGH), new THREE.MeshBasicMaterial({map: veilMap, transparent: true, depthWrite: false, fog: false, toneMapped: false})));
   veil.position.set(field.width / 2, VEIL_HIGH / 2, -62);
   veil.renderOrder = -5;
@@ -281,6 +283,9 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     rim.color.set(look.key); rim.intensity = 2.3;
     rim.position.set(field.width / 2 + (look.sun[0] - .5) * 2600, 200 + look.sun[1] * 260, -760);
     veil.material.color.set(look.veil[0]); veil.material.opacity = look.veil[1];
+    // The smoke from the Giant's stacks: dark soot against pale air, and pale, lit by the low sun, against dark air
+    // (dark smoke does not show against a dusk town).
+    stackSmoke = veil.material.color.getHSL(hsl).l < .4 ? [0x9c8e90, 0xe6d2c0] : [0x3a3438, 0xb4aca8];
     scene.fog.near = 620; scene.fog.far = 2300; scene.fog.color.set(look.haze);
     dirt.color.set(look.dirt);
     sun.color.set(look.sunColour); sun.intensity = 3;
@@ -354,11 +359,14 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     // The monsters: a glow in the air behind each (between him and the wall he is on), a soft shadow on the pavement,
     // and dust at their feet as they walk.
     const halo = SKIES[place].halo;
-    if (giant && go.monsters[0].state === 'walk') for (let k = 0; k < ticks; k++) for (const [i, chance] of [[0, .36], [1, .2]]) {
+    // The smoke leaves the stacks faster than he climbs, or it would be left behind his pack, out of sight.
+    const giantUp = go.monsters[0].h + go.monsters[0].jump, rising = dt > 0 ? Math.max(0, Math.min(60, (giantUp - lastGiantUp) / dt)) : 0;
+    lastGiantUp = giantUp;
+    if (giant && go.monsters[0].state === 'walk') for (let k = 0; k < ticks; k++) for (const [i, chance] of [[0, .5], [1, .26]]) {
       if (Math.random() >= chance) continue;
       giant.stackTop(i, stackTop);
-      pools.smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: 12 + Math.random() * 6, life: 1.1 + Math.random() * .8,
-        size: [i ? 2.4 : 3, (i ? 8 : 11) + Math.random() * 5], colour: [0x2a2428, 0x7a7478], alpha: .5, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
+      pools.smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: rising + 12 + Math.random() * 6, life: 1.1 + Math.random() * .8,
+        size: [i ? 2.4 : 3, (i ? 8 : 11) + Math.random() * 5], colour: stackSmoke, alpha: .6, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
     }
     for (const monster of go.monsters) {
       if (monster.state !== 'walk') continue;
