@@ -237,3 +237,12 @@ Set up with the scenario's own steps (memory-only Night 2 player, Home Ground wi
 1. At dusk the raid starts ("Rats on the road! Get up the tower!" shows once) and the page then stays on the "PREPARING THE ROAD" veil for over five minutes, twice. The clock stays at dusk (960 s), the raid stays at 0 seconds, and the game does not run on (`visualReady` stays false; the gate's state and course are the current ones, so it is waiting on a drawn frame). The scenario test steps the game by hand and waits up to 90 s for a drawn frame, so it does not show this. Unknown whether this is a real hang on a machine with a slower graphics card or only this tool's browser; the raid cannot be played by hand here until it is checked on the laptop's real screen.
 
 **Not judged:** whether the sneaks' climb, latch and turn-back poses read from the seat, staying at the fence, guarding the greenhouse, arms at the latch.
+
+## 13. CLAUDE-HAND-DRIVES, drive 3: OPEN-T-SALT-MILE (10 Dec), not driven
+
+Loaded the Salt Mile at the Parrot offer, set the clock to three minutes into dusk and put the car beside the start line. The page then sat on the "PREPARING THE ROAD" veil for over three minutes (drawing at 60 frames a second, but the readiness gate never opened and the clock stayed at 1140 s). So the board, Lug's stake, Parrot's deal and the race were not judged, and neither were the Mall Road toll's parked cars or the night mail. Same veil as section 12.
+
+**Fault line, for the director to card**
+1. Two dusk starts in a row (the Home Ground raid at 960 s and the Salt Mile at 1140 s) hang on "PREPARING THE ROAD" with the clock stopped, while the roadblock's dusk (965 s) and the ash wagon's dark (1205 s) ran fine in the same session. The drive could not tell whether this belongs to the game or to the tool's browser; a hand drive on the laptop's real screen should look at both before the drives are tried again.
+
+**Left owed on CLAUDE-HAND-DRIVES:** HOME-SNEAKS, OPEN-T-SALT-MILE, ASH-VEHICLES with PEOPLE-REBUILD-ASH-RIDERS, NIGHTS-THINGS' sacks, DAY-4-HAUL-MARKER, DAY-4-CRANE-AND-KILN, NIGHT-1-WASH-LOOK, EVERBURN-FURNACE-LOOK, PEOPLE-MOTION-STORY.
