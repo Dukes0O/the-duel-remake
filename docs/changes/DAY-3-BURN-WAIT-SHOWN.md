@@ -27,5 +27,6 @@ From the play-tester's Day 3 drive (`docs/changes/PLAY-TEST-OWED.md` section 8 o
 - **Not seen:** the rider's car left wrecked on the deck itself, and the ash banks' walking height from the ground (the drive never got to the
   banks; the rider took the car first). The heap decision rests on the outlines and the step list, as written above; a hand walk past a bank is
   a card if Kyle wants one.
-- **Checks:** `test-day-3-screens`, `test-world-hud`, `test-day-3`, `test-day-3-looks`, `test-gas-load-rules` pass. `test-walk-solids`, the
-  four guards and the build are recorded below once they have run.
+- **Checks (current integration merged):** `test-day-3-screens`, `test-world-hud`, `test-day-3`, `test-day-3-looks`, `test-gas-load-rules` pass.
+  The lane tier (`--changed`, 3 jobs, from PowerShell) passed 56 of 56, including `test-walk-solids`; `npm run build` passes. Left to the night by the
+  lane tier: `test-convoy-tanker-art`, `test-night-2`, `test-radio-holdout-home`, `test-radio-home`.
