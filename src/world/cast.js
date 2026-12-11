@@ -53,6 +53,7 @@ export const PROFILES = Object.freeze([
   ['clinkers-boy', 'clinkers-boy', 1.35, 1, 1.32],
   ['bo', 'bo', 1.31, 1, 1.30],
   ['miss-quill', 'miss-quill', 1.70, .94, 1.08],
+  ['old-smoke', 'old-smoke', 1.83, 1.12, 1.0],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -178,7 +179,8 @@ export const NIGHT_2_BODIES = Object.freeze({
   'walker-3': 'walker-3', 'walker-7': 'walker-3', 'walker-4': 'walker-4', 'walker-8': 'walker-4',
 });
 // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, each on a body of his or her own in `people/`.
-export const LATER_NIGHTS_BODIES = Object.freeze({'clinkers-boy': 'clinkers-boy', bo: 'bo', 'miss-quill': 'miss-quill'});
+export const LATER_NIGHTS_BODIES = Object.freeze({'clinkers-boy': 'clinkers-boy', bo: 'bo', 'miss-quill': 'miss-quill',
+  'old-smoke': 'old-smoke'});
 const dressedTinBodies = {
   'moss-town': body(tin, 'skin-moss', 'walker-4'),
   'tin-cook': body(tin, 'skin-tin-cook', 'walker-2'),
@@ -235,7 +237,6 @@ export const CAST_STAND_INS = Object.freeze([
   ['old-tam', 'walker-8-old', 'Hermit Camp outpost'],
   ['lug', 'road-rat-lamp', 'Market Day'],
   ['lug', 'road-rat-lookout', 'Ratchet gate, Home Ground and Timber Road'],
-  ['old-smoke', 'clinker-folk', 'Market Day'],
   ['mrs-vane', 'walker-4-old', 'Market Day'],
   ['nan-tallow', 'moss-town', 'Dry Pump at Tin Town and Mall Road Toll'],
   ['sumps-rider', 'walker-2-old', 'Mall Road Toll and The long haul'],

@@ -1,12 +1,11 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 3b (Miss Quill's walk, round 2); parts 1 to 3 (Clinker's boy, Bo, Miss Quill) are with the
-integrator. The card stays open.
+Status: ready to merge, part 4 (Old Smoke on foot, and the furnace step's lower tread in `src/world/furnace-open-look.js`);
+parts 1 to 3 (Clinker's boy, Bo, Miss Quill) are with the integrator. The card stays open.
 
-Where I am (10 December 2026, afternoon): Clinker's boy, Bo and Miss Quill are on the lane, and Miss Quill's walk is in
-round 2. Old Smoke's builder (`tools/blender/people-old-smoke.py`) is written but not yet built or wired into the game.
-Then the line of four families (the first is the cream sweeper with Moss's broom and bucket in Day 4's queue), then
-Clinker sitting.
+Where I am (10 December 2026, evening): Clinker's boy, Bo, Miss Quill (her look done in round 2) and Old Smoke are on
+the lane. Next on the card: the line of four families (the first is the cream sweeper with Moss's broom and bucket in Day
+4's queue), then Clinker sitting. Nothing is half-built; no build or check is running.
 
 ## Clinker's boy
 
@@ -106,6 +105,9 @@ Clinker sitting.
   leading thigh and below the knee by the shins (Clinker's drape). `people-story.py` now takes `drape_rows`, the rows
   of that drape, for people on other photographs; Clinker keeps his. Sheet `round-2.jpg`, with walk frames from behind
   and two of her stepping aside as the driving camera sees her, and the note `round-2-review.md`.
+- **Look done**: Argus passed round 2 (`round-2-verdict.md` on `c/look-verdicts`). Left, as he found it: in close side
+  walk frames her trailing leg shows behind the skirt from about the thigh down; no camera in her scenes sees her walk
+  that close. If one ever does, the back of the skirt needs a little more follow at its top rows.
 
 ## Checks (Miss Quill, on this lane)
 
@@ -117,6 +119,46 @@ Clinker sitting.
 - Assertions changed: `OLD_FIGURE_PEOPLE` in `test-people-whole` from 56 to 55; `test-story-people` no longer approves
   `walker-6-old` for her; `test-day-4` checks that she has no borrowed figure, where it checked for walker 6's. Each
   follows her leaving walker 6's figure; nothing was loosened.
+- Saves, money and pay: untouched. New player text: none.
+
+## Old Smoke on foot
+
+- **Body**: `public/assets/models/wasteland/people/old-smoke.glb`, built by `tools/blender/people-old-smoke.py` (Miss
+  Quill's builder) from Codex's photographs in `tools/blender/references/later-nights/`. He is 1.83 m to the top of his
+  hat, on the male base body, heavy; his photographs' 1,391 px include the hat.
+- **Coat**: long and open at the front below his belly, one shell from under his beard to just above his boots. Its back
+  is whole and hangs between his legs; the open front follows his thighs half the way; beyond the thighs it follows
+  them a quarter of the way, so its sides hang beside him when he sits (round 1's first build stood them over his knees
+  as boxes). `people-story.py` takes a new `outer` setting for that; nobody else uses it. Clinker's drape rolls its
+  hem over a bent knee.
+- **Hands**: his face's colour, then blackened with soot in blotches (Argus asked for dirt on them).
+- **Two levels**: 6,401 triangles near (limit 6,500), 1,713 far (limit 1,740); the file is 449 KB.
+- **Game**: `cast.js` gives him his own body at 1.83 m, a heavy man's shoulders and a slow pace (1.0 m/s), and removes
+  his `clinker-folk` stand-in row. Night 5 (the parley walk, the parley, counting the fires, the tower ladder and the
+  hearth) and Night 5's last chapters (asleep on the stool, sitting on the furnace's step) draw him as himself; so
+  does Market Day. The last-pot rider, the ash men and Slack keep the clinker folk's figure. The scenes `story-night-5`
+  and `look-furnace-open` looked for him on that figure and now look for his own body.
+- **The furnace's step** (Juno's decision, 10 December): `src/world/furnace-open-look.js`, one number. Its lower tread,
+  where Night 5 seats him, comes down from 0.53 m to 0.45 m. The game sits a person with level thighs and feet on the road,
+  so the hip lands at knee height; his is 0.55 m, and at 0.53 he sank into the tread (`look-furnace-open`: his hip 1.8 cm
+  over it, where 5 to 20 cm is asked). The clinker folk's longer legs had cleared it. The stand helper
+  `tools/nights-things-stand.mjs` seats him as himself, not on the clinker folk's figure. The Night 5 mends line holds the
+  `story-night-5` lock and is not changing the step.
+- **Camera stand**: `tools/scenarios/people-stand/old-smoke.mjs` (`PEOPLE_STAND=old-smoke`), Miss Quill's, with his
+  photographs, walk frames from behind, and him sitting and asleep on the game's stool.
+- **Sheet**: `docs/board/looks/people-later-nights-old-smoke/round-1.jpg`, with the builder's note `round-1-review.md`.
+
+## Checks (Old Smoke, on this lane)
+
+- With integration merged at 4a49642a5: Miss Quill's 43 suites plus `test-open-market-day`, `test-open-night-mail` and
+  `test-open-the-beacon` (46), the four guards among them, pass; `npm run build`: pass. `test-world-composition` did not
+  move, and no signature was regenerated.
+- Scenes: `people-stand` (Old Smoke), `story-night-5`, `look-furnace-open`, `look-nights-frame`, `look-watchtower` and
+  `look-town-lamps`: pass.
+- Assertions changed, each because he left the clinker folk's figure: `OLD_FIGURE_PEOPLE` in `test-people-whole` from 55
+  to 54; `test-story-people` approves the clinker folk's figure for Slack only; the scenes `story-night-5` and
+  `look-furnace-open` look for `story-person-old-smoke`. `look-furnace-open`'s own measure, his hip 5 to 20 cm over the
+  tread, is unchanged; the tread came down to meet it.
 - Saves, money and pay: untouched. New player text: none.
 
 ## Checks (Clinker's boy, on this lane)

@@ -305,7 +305,7 @@ export async function run(context) {
       await wait('furnace-arrives');
       await context.evaluate(js(briskWait, 'parley-offer'));
       await wait('parley-offer', 'options');
-      await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker-folk')?.visible === true", 'Old Smoke drawn');
+      await context.waitFor("window.__render.scene.getObjectByName('story-person-old-smoke')?.visible === true", 'Old Smoke drawn');
       if (key === 'four') {
         proofs.smoke = await see('smoke');
         assert.ok(proofs.smoke.seen && proofs.smoke.foot && proofs.smoke.furnace && !proofs.smoke.furnacesFiring);

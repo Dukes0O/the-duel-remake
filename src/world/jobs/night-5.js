@@ -84,8 +84,8 @@ const bridgeLight = {...tilt(potAtBridge, .9), intensity: 30};
 const parleyLight = {...tilt(ashLamp, 1.15), intensity: 19};
 const smokeWalk = sliceLine(east, bridgeAlong - 85, bridgeAlong - 54).map(point => bridgeSide(point, 4.1));
 const smokeWalking = person('old-smoke', smokeFrom, facing(smokeFrom, smokeStops),
-  {figure: 'clinker-folk', action: 'walk', pace: 2.1, path: [...smokeWalk, smokeStops]});
-const smokeSpeaking = person('old-smoke', smokeStops, facing(smokeStops, parleyListener), {figure: 'clinker-folk'});
+  {action: 'walk', pace: 2.1, path: [...smokeWalk, smokeStops]});
+const smokeSpeaking = person('old-smoke', smokeStops, facing(smokeStops, parleyListener));
 
 const schoolAt = LAND.at(...OUTPOST_WORLD_BY_ID.get('plane-school').at);
 const shipsAt = LAND.at('ships-in-sand', 8, 18);
@@ -105,7 +105,7 @@ const smokeAtTower = {
   y: towerEye.y - 1.96,
   z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 2.02,
 };
-const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40, {figure: 'clinker-folk'})]);
+const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40)]);
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
 const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
@@ -314,14 +314,14 @@ export function night5Job(seed, {world, snapshot = null}) {
         chapterStage: stage([smokeSpeaking], null, null, false)}),
       talk('parley', night5Parley(world), 'tower-ladder', {camera: parleyCut, sceneLight: parleyLight}),
       reach('tower-ladder', towerBase, 'Go to the gate tower ladder.', 'climb-tower', {chapterStage: stage([
-        person('old-smoke', offset(towerBase.position, 1.8, -1), Math.PI, {figure: 'clinker-folk'}),
+        person('old-smoke', offset(towerBase.position, 1.8, -1), Math.PI),
       ], pose(offset(towerBase.position, -4, -7), towerBase.position))}),
       action('climb-tower', 'still', 'tower-view', {seconds: 3.2, what: 'Climb the gate tower.'}),
       talk('tower-view', NIGHT_5_PARLEY_OFFER, 'midnight', {camera: towerCut, chapterStage: countFires}),
       talk('tower-tin-town', NIGHT_5_TOWER_TIN_TOWN, 'midnight', {camera: towerCut}),
       action('smoke-at-hearth', 'still', 'midnight', {seconds: 3, sceneLight: hearthLight,
         chapterStage: stage([...atHearth(), person('old-smoke', offset(hearth, -1.8, 1.4), Math.PI,
-          {figure: 'clinker-folk', action: 'sit'})], poseAtHearth)}),
+          {action: 'sit'})], poseAtHearth)}),
       action('midnight', 'still', 'done', {seconds: 1.5, what: 'Midnight.', chapterStage: stage(atHearth(), poseAtHearth)}),
     ],
   };

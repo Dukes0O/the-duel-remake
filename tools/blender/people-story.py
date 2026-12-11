@@ -644,6 +644,12 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
         ahead, behind = spec.get('follow', (1., 1.))
         y = verts[:, 1] - rings[:, :, 1].mean()
         follow = skirt * (ahead + (behind - ahead) * smooth(-.07, .07, y))
+        if 'outer' in spec:
+            # A wide coat: the cloth further than `reach` metres from the middle, beyond the thighs, follows them only
+            # `share` of the way and otherwise hangs from the hips, so its sides neither swing out as boards in a
+            # stride nor stand out over the knees as boxes when he sits.
+            reach, share = spec['outer']
+            follow = follow * (share + (1 - share) * smooth(reach + .05, reach - .05, np.abs(x)))
         weights = {'chest': upper * (1 - skirt), 'pelvis': (1 - upper) * (1 - skirt) + skirt - follow,
                    'thigh.L': follow * left, 'thigh.R': follow * (1 - left)}
         if 'knee_drape' in spec:
