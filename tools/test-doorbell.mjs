@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {collect, questionIsNew, readLines, ring, unread, wait, BOOKING_RING_MINUTES} from './doorbell.mjs';
+import {stopPass, collect, questionIsNew, readLines, ring, unread, wait, BOOKING_RING_MINUTES} from './doorbell.mjs';
 
 const MIN = 60000, now = Date.UTC(2026, 11, 11, 12, 0);
 const sessions = {'Play-tester': 'local_play', 'Tools and saves': 'local_tools'};
@@ -95,6 +95,18 @@ try {
     check(lines.some(line => line.key === 'lane:CARD-Z:exit 0') && ring(collect({now, lanes: [{name: 'CARD-Z', last: 'exit 0'}]}), {dir}).length === 0 && again.stdout.includes('nothing to ring'),
       'a lane exit rung by the run script and found by watch is one line');
     check(run().status === 2, 'no command prints the usage and exits 2');
+  }
+  // A pass of `watch` runs the laptop-turn sweep with stopping on, and rings each job it stopped once.
+  {
+    let asked = 0;
+    const row = {who: 'runner', pid: 4242, at: now - MIN, from: now - MIN, to: now + 60 * MIN, reason: 'a call'};
+    const found = await stopPass({now, sweep: async () => { asked++; return {stopped: [row, {...row, who: 'old', at: now - 3 * 60 * MIN}]}; }});
+    check(asked === 1, 'each pass makes the sweep once');
+    check(found.length === 1 && found[0].kind === 'job-stopped' && /runner's job \(process 4242\) was stopped/.test(found[0].text), 'a job stopped in the last hour rings; an older one does not');
+    const dir = fresh();
+    ring(found, {dir, now}); ring(await stopPass({now, sweep: async () => ({stopped: [row]})}), {dir, now});
+    check(unread({dir}).length === 1, 'the same stop rings once across passes');
+    check((await stopPass({now, sweep: async () => ({notes: []})})).length === 0, 'a pass with nothing stopped rings nothing');
   }
 } finally {
   for (const dir of dirs) rmSync(dir, {recursive: true, force: true});

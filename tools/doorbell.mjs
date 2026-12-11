@@ -17,7 +17,7 @@ import {execFileSync} from 'node:child_process';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {readState} from './laptop-turn.mjs';
+import {clock, readState, sweepAndStop} from './laptop-turn.mjs';
 import {bookingSession, idleGap, lapsedBookings, readyNotMerged} from './watcher-checks.mjs';
 
 const MIN = 60000;
@@ -155,6 +155,14 @@ export function lookNow({dir = doorbellDir(), now = Date.now(), sessions = known
     ready, questions, sessions, director, now};
 }
 
+// The laptop-turn sweep with stopping on (what `laptop-turn status` does), made on each pass of `watch`: a job still running when a closed window
+// starts is stopped by its own process id within one pass, and the Director hears of it once. Returns the findings to ring.
+export async function stopPass({sweep = sweepAndStop, now = Date.now()} = {}) {
+  const result = await sweep();
+  return (result.stopped ?? []).filter(row => now - row.at < 60 * MIN).map(row => ({kind: 'job-stopped', key: `stopped:${row.who}:${row.pid}:${row.at}`,
+    text: `${row.who}'s job (process ${row.pid}) was stopped at ${clock(row.at)} because a closed window started (${row.reason}); it reruns after ${clock(row.to)}.`}));
+}
+
 async function cli(argv) {
   const [command, ...rest] = argv, flag = name => { const at = rest.indexOf(name); return at >= 0 ? rest[at + 1] : null; };
   if (command === 'ring') {
@@ -174,6 +182,7 @@ async function cli(argv) {
     const every = Number(flag('--every') || WATCH_SECONDS) * 1000;
     for (;;) {
       try { ring(collect(lookNow())); } catch (cause) { console.error('doorbell: ' + cause.message); }
+      try { ring(await stopPass()); } catch (cause) { console.error('doorbell: ' + cause.message); }
       if (rest.includes('--once')) return 0;
       await sleep(every);
     }

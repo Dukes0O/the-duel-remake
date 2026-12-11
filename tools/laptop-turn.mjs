@@ -417,10 +417,14 @@ export async function adoptTurn(who, pid, {file = scheduleFile()} = {}) {
   }, {file});
 }
 
-export async function status({file = scheduleFile(), now = () => Date.now(), alive = processAlive} = {}) {
+// The sweep a command-line `status` makes, with stopping on: the doorbell's watch calls it every pass, so a job running into a closed window is
+// stopped within one pass of the window starting. Returns the schedule as `status` does ({notes, stopped, ...}).
+export const sweepAndStop = (options = {}) => status({stop: stopTree, ...options});
+
+export async function status({file = scheduleFile(), now = () => Date.now(), alive = processAlive, stop} = {}) {
   return withLock(async () => {
     const state = readState(file);
-    const notes = sweep(state, {now: now(), alive});
+    const notes = sweep(state, {now: now(), alive, stop});
     writeState(state, file);
     return {...state, notes, now: now()};
   }, {file});

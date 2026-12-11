@@ -408,6 +408,12 @@ try {
   state = base(); state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
   state.waiting = [{who: 'old-row', pid: null, since: now - 30 * MIN, minutes: 10, browser: false, alone: false, why: 'x'}];
   assert.equal(decideStart(state, {who: 'late', minutes: 10, now, since: now}).ok, true, 'a row with no seen time and an old start is not in the line');
+  // `status` takes a stop function (the doorbell's pass uses it): a job running into a window is stopped through the file and listed.
+  reset(); live.add(60);
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'runner', pid: 60, since: now, minutes: 60}], closed: [{id: 9, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}]}));
+  const sweptStops = [];
+  const swept = await status({...world(), stop: pid => { sweptStops.push(pid); live.delete(pid); return true; }});
+  assert.deepEqual(sweptStops, [60]); assert.equal(swept.stopped.length, 1); assert.equal(readState(file).turns.length, 0, 'saved with the turn given back');
   // A booking taken marks its turn.
   reset(); live.add(50);
   await request('claude-tools', 'job', 10, world());
