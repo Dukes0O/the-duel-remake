@@ -47,6 +47,9 @@ the raid (`raid.defence`, outing state, never saved).
   table in the same change.
 - **When the table is read.** Once, when the raid starts, from the ground as it stands then. A keeper whose post stands
   empty (no tank, no gate, no second tower) is worth nothing.
+- **A one-wave raid has no later wave to grow.** `raidBiggerBy` counts the riders added to later waves only when the raid
+  has more than one wave, so Hetty does not say the party is bigger at Easy Raiding when only the first tier (a bike in
+  every later wave) applies. The independent review found this; it is mended on a new commit with a test.
 - **The heart's bar** is unchanged: a bigger party is more riders against the same heart, which is the card's "the raid
   stays the same raid".
 

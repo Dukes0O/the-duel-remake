@@ -55,7 +55,8 @@ export function raidSideName(home, seed) {
 export function raidBiggerBy(home, difficulty, word) {
   if (!word || raidWord(word) === 'Watching') return 0;
   const rows = defenceRiders(homeDefencePoints(home));
-  return rows.first.length + rows.later.length;
+  // A raid of one wave has no later wave to grow.
+  return rows.first.length + (raidWaveCount(word, difficulty) > 1 ? rows.later.length : 0);
 }
 
 export function startHomeRaid(home, seed, test, difficulty = 'medium', word = null) {

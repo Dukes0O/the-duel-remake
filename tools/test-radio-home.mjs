@@ -424,6 +424,20 @@ const step = (home, raid, seconds, options = {}, step = .1) => stepKeepers(home,
     const added = grown.defence.later;
     homeRaidRows(4, difficulty, added).forEach((row, n) => same(row, [...homeRaidRows(4, difficulty)[n], ...added], `${difficulty}: each later wave is its row and the added riders`));
   }
+  // A raid of one wave (Easy at Raiding) has no later wave, so only the riders added to wave 1 make it bigger. At 2 points
+  // the table adds nothing to wave 1, so Hetty says nothing; at 4 it adds a bike there, so she does.
+  {
+    const two = {...probe, builds: probe.builds.map(row => row.kind === 'tower' ? {...row, level: 2} : row),
+      pieces: probe.pieces.map(piece => piece.kind === 'panel' ? {...piece, level: 2} : piece)};
+    const points = homeDefencePoints(two);
+    ok(points >= DEFENCE.tiers[0].at && points < DEFENCE.tiers[1].at, 'a braced tower and fence are worth the first tier and no more');
+    const before = startHomeRaid(probe, 7, false, 'easy', 'Raiding'), after = startHomeRaid(two, 7, false, 'easy', 'Raiding');
+    same(after.riders.length, before.riders.length, 'Easy at Raiding is one wave: the first tier changes nothing in it');
+    same(raidBiggerBy(two, 'easy', 'Raiding'), 0, 'so Hetty does not say the party is bigger');
+    ok(raidBiggerBy(two, 'easy', 'Hunting') > 0, 'but at Hunting, which has a later wave, the first tier does grow it');
+    ok(raidBiggerBy(full, 'easy', 'Raiding') > 0 && startHomeRaid(full, 7, false, 'easy', 'Raiding').riders.length > before.riders.length,
+      'and with every keeper at post wave 1 itself is bigger at Raiding');
+  }
   same(homeRaidRows(3, 'easy'), homeRaidRows(3, 'easy', []), 'no added riders leave the Road Rats\' rows as they are');
   ok(/raidBiggerBy\(record, view\.difficulty, ratsWord\)/.test(source('world/open/parts/home.js')) && /bringing more/.test(WORDS.mastBigger), 'her call adds the line when the party is bigger');
 }
