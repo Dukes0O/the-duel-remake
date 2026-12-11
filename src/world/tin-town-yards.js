@@ -392,10 +392,12 @@ export function createTinTownYards({land = LAND, heightAt = drawnTownGround} = {
       // Each side swells and pinches on its own along the path, as feet spread where there is room and bunch where there is not,
       // and wanders a little more at the size of a stride. The drawn ribbon is a fifth wider than the path: the shader keeps the
       // worn ground inside it.
-      const swell = phase => 1.2 * (1 + .24 * Math.sin(along * .29 + phase) + .12 * Math.sin(along * .77 + phase * 2.3));
+      const swell = phase => 1.2 * (1 + .2 * Math.sin(along * .31 + phase) + .16 * Math.sin(along * .83 + phase * 2.3));
+      // And the line the feet take wanders off the path's own line and back, a little, every few strides.
+      const wander = path.width * .16 * Math.sin(along * .57 + which * 1.3) * ends;
       const left = swell(which * 1.7) + (noise(point.x * 2.1, point.z * 1.7) - .5) * .3, right = swell(which * 2.9 + 4) + (noise(point.z * 1.9 + 7, point.x * 2.3) - .5) * .3;
       const wear = Math.min(.95, path.wear * (.95 + noise(point.z, point.x) * .25)) * (.35 + .65 * ends);
-      const row = across.map(side => { const spread = side < 0 ? left : right; return vertex(point.x + nx * side * path.width / 2 * spread, point.z + nz * side * path.width / 2 * spread, wear, side); });
+      const row = across.map(side => { const spread = side < 0 ? left : right; const off = side * path.width / 2 * spread + wander; return vertex(point.x + nx * off, point.z + nz * off, wear, side); });
       if (previous) for (let k = 0; k < across.length - 1; k++) indices.push(previous[k], row[k], previous[k + 1], previous[k + 1], row[k], row[k + 1]);
       previous = row;
     });
