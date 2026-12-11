@@ -1274,6 +1274,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "building"
+    waiting_on: "claude"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: []
     locks: []
