@@ -34,8 +34,9 @@ test-blender-output, left for the night check.
 
 # CAR-RECIPE, Falcone F42 round 2 and McLaren F1 round 4: the faults Argus named on passing them
 
-Status: ready to merge; Argus passed both cars at 4 of 5 as seen and called both looks done (verdicts at e92081b0a on
-`c/look-verdicts`). Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the Boss 429 round (below). Argus passed F42 round 1 (77%) and F1 round 3 (80%) in verdict 986293224 and named a small next
+Status: ready to merge, because both cars are clearly better than the old ones; both looks are open. Argus's corrected
+verdicts (d75cc35ee on `c/look-verdicts`, replacing e92081b0a's 4s, which judged each round against the one before
+rather than the reference) are 2.5 of 5 as seen for the F42 and 3 for the F1. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the Boss 429 round (below). Argus passed F42 round 1 (77%) and F1 round 3 (80%) in verdict 986293224 and named a small next
 round for each; this is that round, both cars on one sheet
 (`art-library/ferrari-f40/sheets/f42-round-2-and-f1-round-4-pictures.jpg`).
 

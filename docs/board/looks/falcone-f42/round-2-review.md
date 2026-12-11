@@ -29,6 +29,9 @@ wing's lip). Its armour kit was rebuilt on the new body; Gunn's turret mount on 
 
 ## Verdict
 
-Argus passed the round at 4 of 5 in all five views (front three-quarter up from 3) and called the look done, with no
-further rounds (`c/look-verdicts` at e92081b0a). Not held: the nose is crisp but a tall upright slab, deeper than the
-picture's thin bumper edge; a shallower face may come on a later pass.
+Argus's corrected verdict (`round-2-corrected-verdict.md`, d75cc35ee on `c/look-verdicts`, replacing e92081b0a's 4) is
+2.5 of 5 as seen (front three-quarter 2, menu 2.5, side 3, rear three-quarter 3, chase 3). His first verdict judged the
+round against round 1, not against the reference. It merges because it is clearly better than the old F42; the look is
+open. Round 3, worst first: a rounded, sculpted nose in place of the flat slab, with the bonnet's two ducts and the lamps
+sunk in pods with a lens; openings with depth in place of the flat black rectangles at the mouth and vents; one clear
+sill crease and a real intake behind the door.

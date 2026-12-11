@@ -23,6 +23,9 @@ new body.
 
 ## Verdict
 
-Argus passed the round at 4 of 5 in all five views (the menu camera up from 3) and called the look done, with no
-further rounds (`c/look-verdicts` at e92081b0a). Not held: the windscreen's reflection still wobbles, and a small pale
-patch lies ahead of the intake. The mouth, the bonnet's panel and the tail's shelf were optional and are unchanged.
+Argus's corrected verdict (`round-4-corrected-verdict.md`, d75cc35ee on `c/look-verdicts`, replacing e92081b0a's 4) is
+3 of 5 as seen (menu 3, side 3, front three-quarter 3, rear three-quarter 3, chase 3.5). His first verdict judged the
+round against round 3, not against the photographs. It merges because it is clearly better than the old F1; the look is
+open. Round 5, worst first: a wider, bubble-shaped cabin as in the photographs, not a long flat greenhouse; the hard
+door-to-intake crease and shoulder lines, so the body is no longer one smooth pillow; the windscreen's smudgy
+reflection.
