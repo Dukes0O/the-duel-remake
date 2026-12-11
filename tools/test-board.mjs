@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, parseBoard, parseCompleted, workSplit,
+import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, orphanCards, parseBoard, parseCompleted, workSplit,
   BULLETIN_HEAD, addMessage, clockFromIdent, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
@@ -30,6 +30,16 @@ check(!/^completed:/m.test(text), 'board.yaml holds no completed line; the close
   check(cards.completed.has(closed[0]) && cards.completed.size === closed.length, 'the parser reads the file into the settled set');
   check(parseCompleted('# note\nA-1  # why\n\nB-2\r\n').join() === 'A-1,B-2', 'comments and blank lines are ignored');
   check(parseBoard('completed: [X-1]\ntasks:\n', { completedText: 'Y-2\n' }).completed.size === 2, 'a completed line in the text and the file both count');
+}
+// BOARD-ORPHAN-CHECK: no card file without a board entry or a completed id, and no closed card's file left behind.
+{
+  const files = readdirSync(new URL('../docs/board/cards', import.meta.url)).filter(name => name.endsWith('.md')).map(name => name.slice(0, -3));
+  const faults = orphanCards(files, ids, parseCompleted(completedText));
+  check(faults.length === 0, 'every card file is on the board or in completed.txt, and no closed card keeps its file' + (faults.length ? ':\n  ' + faults.join('\n  ') : ''));
+  const sample = orphanCards(['A-1', 'B-2', 'C-3'], ['A-1'], ['B-2']);
+  check(sample.length === 2 && /^B-2: .*closed.*delete the file/.test(sample[0]) && /^C-3: .*no entry on the board/.test(sample[1]),
+    'a fault names the card and says whether it is closed or has no entry');
+  check(orphanCards(['A-1'], ['A-1'], []).length === 0, 'an open card with a file is fine');
 }
 // The default view is one short line a card; --full keeps every title.
 {
@@ -269,6 +279,7 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform === 'win32') {
     assert.throws(() => stampLine(['car', 'orphan', 'Orphan'], quiet), /already exists/);
     assert.deepEqual(snapshot(), orphan);
     checks++;
+    rmSync(join(fixture, 'docs/board/cards/ORPHAN-V7.md'));   // the fixture's own test-board run checks that every card file has a board entry
     const validated = spawnSync(process.execPath, [join(fixture, 'tools/test-board.mjs')], {
       encoding: 'utf8', windowsHide: true, env: { ...process.env, DUEL_STAMP_FIXTURE: '1' },
     });
