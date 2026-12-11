@@ -16,8 +16,12 @@ export const FAMILY_BEDDING = Object.freeze({
   mattress: Object.freeze({radius: .092, length: .64, ties: .19, pinch: .87, sag: .022, lift: 0, inward: -.02, back: .07,
     ground: [.58, .55, .49], stripe: [.3, .34, .42], rope: [.36, .29, .2], stain: [.5, .4, .28]}),
   bundle: Object.freeze({size: [.18, .15, .16], drop: .2, cloth: [.6, .52, .4], check: [.45, .27, .2], dirt: [.36, .3, .23]}),
-  pan: Object.freeze({radius: .118, base: .092, depth: .042, handle: .19, iron: [.2, .19, .18], rust: [.36, .22, .14],
-    soot: [.035, .035, .035], worn: [.34, .34, .34]}),
+  // `grip`: how far the handle's end stands beyond the shape's origin. Held on watch, the handle's end lies `through`
+  // past the middle of the woman's hand, `proud` in front of her palm and leaning `cross` (radians) from straight across
+  // it; and `inside` within the child's curled hand, towards the wrist.
+  pan: Object.freeze({radius: .118, base: .092, depth: .042, handle: .19, grip: .027, through: .05, proud: .02, cross: 1.3,
+    inside: .012,
+    iron: [.2, .19, .18], rust: [.36, .22, .14], soot: [.035, .035, .035], worn: [.34, .34, .34]}),
   pole: Object.freeze({length: 1.96, foot: .021, top: .015, reach: .07, wood: [.25, .21, .16], bark: [.09, .075, .06], knot: [.07, .06, .05],
     worn: [.36, .31, .24], rag: [.36, .13, .1]}),
   childPan: .78,
@@ -393,6 +397,26 @@ export function setFamilyLoad(figure, id, watch = false) {
     const out = new THREE.Vector3(Math.sign(hand.x - at('pelvis').x) || 1, 0, 0);
     return place(geometry, material, 'hand' + side, hand.clone().addScaledVector(down, .05), hung(down, out));
   };
+  // The middle of a hand as drawn at rest: the mean of the body's points that move with that hand alone.
+  const palm = side => {
+    const {body} = figure, {skinIndex, skinWeight} = body.geometry.attributes, bone = joints['hand' + side].index;
+    const sum = new THREE.Vector3(), point = new THREE.Vector3();
+    let count = 0;
+    for (let i = 0; i < skinIndex.count; i++) {
+      if (skinIndex.getX(i) !== bone || skinWeight.getX(i) < .8) continue;
+      sum.add(body.getVertexPosition(i, point).applyMatrix4(body.matrixWorld).applyMatrix4(toRoot)); count++;
+    }
+    return count ? sum.divideScalar(count) : at('hand' + side);
+  };
+  // A pan held by its handle (PEOPLE-REBUILD-LATER-NIGHTS round 2 of the watch): the handle runs along `along` from
+  // its end, which lies `end` metres behind the middle of the hand; the pan's inside faces `out`. `scale` is the pan's.
+  const gripped = (side, scale, along, out, end, shift = null) => {
+    const geometry = fryingPan();
+    if (scale !== 1) geometry.scale(scale, scale, scale);
+    const {grip} = FAMILY_BEDDING.pan, at = palm(side).addScaledVector(along, grip * scale - end);
+    if (shift) at.add(shift);
+    return place(geometry, iron(), 'hand' + side, at, hung(along, out));
+  };
   const iron = () => clothMaterial(figure, 'iron', 64, true, {roughness: 1, metalness: 0, bumpScale: 1});
   // Turns a shape made with its length down -y and its face to +x so that it hangs along `down`, facing `out`.
   const hung = (down, out) => {
@@ -412,13 +436,27 @@ export function setFamilyLoad(figure, id, watch = false) {
   } else if (id === 'day-4-family-2') {
     // The bundle hangs by its knot from her left hand, and the pan by its handle from her right, its inside outward.
     // On watch she has put the bundle down and holds only the pan.
-    if (!watch) inHand('L', clothBundle(), clothMaterial(figure, 'check', 128, true));
-    inHand('R', fryingPan(), iron());
+    if (!watch) {
+      inHand('L', clothBundle(), clothMaterial(figure, 'check', 128, true));
+      inHand('R', fryingPan(), iron());
+    } else {
+      // On watch she grips it in her hand: at rest, with her arm down and her palm forward, the handle lies across the
+      // front of her palm from its heel out past her thumb and towards her fingertips; posed, her forearm stands up
+      // before her shoulder, so the handle rises across her palm with her fingers behind it and the pan stands up beside
+      // her hand with its inside towards her. `cross` is how far it leans from straight across towards her fingertips.
+      const down = at('handR').sub(at('forearmR')).normalize();
+      const front = new THREE.Vector3(0, 0, 1).addScaledVector(down, -down.z).normalize();
+      const thumb = new THREE.Vector3().crossVectors(down, front);
+      if (thumb.x * (at('handR').x - at('pelvis').x) < 0) thumb.negate();
+      const {cross, proud} = FAMILY_BEDDING.pan;
+      const along = thumb.multiplyScalar(Math.cos(cross)).addScaledVector(down, Math.sin(cross));
+      gripped('R', 1, along, front.clone().negate(), FAMILY_BEDDING.pan.through, front.multiplyScalar(proud));
+    }
   } else if (id === 'day-4-family-4' && watch) {
-    // The child's pan is a small one.
-    const pan = fryingPan(), small = FAMILY_BEDDING.childPan;
-    pan.scale(small, small, small);
-    inHand('R', pan, iron());
+    // The child's pan is a small one, hanging by its handle with the handle's end inside the curled hand.
+    const down = at('handR').sub(at('forearmR')).normalize();
+    const out = new THREE.Vector3(Math.sign(at('handR').x - at('pelvis').x) || 1, 0, 0);
+    gripped('R', FAMILY_BEDDING.childPan, down, out, FAMILY_BEDDING.pan.inside);
   } else if (id === 'day-4-family-3') {
     place(woolBlanket(), clothMaterial(figure, 'wool', 256, false, {bumpScale: 2}), 'chest', at('neck'));
   }
