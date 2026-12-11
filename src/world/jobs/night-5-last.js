@@ -48,10 +48,20 @@ const cue = (job, id, key, position) => job.requests.push({type: 'chapterCue', i
 const cinder = () => person('cinder', near(hearth, -1, 2.4), Math.PI);
 const auntie = () => person('auntie-solder', near(hearth, 1.1, 1.8), Math.PI);
 const byHearth = () => pose(hearth, near(hearth, 1.1, 1.8));
+// The fence's six: Tin Town's cook and porter, and the line of families who queued on Day 4 (the man, the woman, the
+// child and the old woman), standing a watch with their pans and poles. The six places are as they were.
+const LINE = ['day-4-family-1', 'day-4-family-2', 'day-4-family-4', 'day-4-family-3'];
 const families = () => Array.from({length: 6}, (_, i) => {
-  const ids = ['tin-cook', 'tin-porter', 'walker-1', 'walker-2', 'walker-3', 'walker-4'];
-  return person(ids[i], near(town.westGap.position, 4 + i * 1.6, 2 + i % 2), Math.PI / 2);
+  const ids = ['tin-cook', 'tin-porter', ...LINE];
+  return person(ids[i], near(town.westGap.position, 4 + i * 1.6, 2 + i % 2), Math.PI / 2, i > 1 ? {watch: 'fence'} : {});
 });
+// The four behind the others at the hearth when the town is held. When the line stood the fence, the line comes in from
+// it as a group, the pole and pans still in hand: the man on the right, the child in front, the old woman behind the
+// child, where the ending's camera sees her over the child's head, and the woman on the left. When the line did not
+// stand the fence, Tin Town's cook and porter and two Walkers stand there.
+const HEARTH_LINE = ['day-4-family-1', 'day-4-family-4', 'day-4-family-3', 'day-4-family-2'];
+const hearthFour = stoodFence => (stoodFence ? HEARTH_LINE : ['tin-cook', 'tin-porter', 'walker-1', 'walker-2']).map((id, i) =>
+  person(id, near(hearth, 2.9 - i * 1.45, 3.8 + i % 2), Math.PI / 2, stoodFence ? {watch: 'ease'} : {}));
 
 function stillFurnace(position, heading) {
   return {id: FURNACE, path: [onRoad(position)], position, heading, speed: 0, health: 3};
@@ -268,8 +278,7 @@ function endingPicture(chapter) {
     : quiet ? [person('auntie-solder', near(point, 1.1, 1.8), .35)]
     : shared ? [auntie(), {...oldSmoke(near(point, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}]
     : [auntie(), cinder(), person('rell', near(point, -1.8, 1.2), 2.1),
-      person('dace', near(point, 2.1, 2.4), Math.PI), ...families().slice(0, 4).map((row, i) =>
-        ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
+      person('dace', near(point, 2.1, 2.4), Math.PI), ...hearthFour(!!chapter.lastNight.aid?.families)];
   const next = shared ? 'shared-road' : coldTown ? 'cold-road' : 'done';
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
