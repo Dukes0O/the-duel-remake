@@ -90,9 +90,35 @@ function flashing(materials) {
 const blinkFor = (monster, clock) => monster.hurt > 0 ? (Math.floor(clock * 16) % 2 === 0 ? .45 : 0)
   : monster.struckProof > 0 && Math.floor(clock * 14) % 2 === 0 ? .25 : 0;
 
-// How far the Giant turns from side-on towards the camera, in radians: on the street, and on a wall, where he faces the
-// camera at three quarters with his back to the building, so his eyes and his figure show from the play camera.
+// How far the Giant turns from side-on, in radians. On the street (and on a roof) he turns towards the camera, so his
+// eyes and his figure show. On a wall he faces the wall, his back turned three quarters to the camera
+// (ARCADE-JUNK-GIANT-FACE-WALL, Kyle, 10 December 2026: "this is the only way that makes any sense"): the fist that
+// goes in is the one nearest the building, his right on a building's left edge and his left on its right edge.
 export const GIANT_TURN = Object.freeze({street: .75, wall: 1.05});
+// The Giant's turn about the upright for the way he faces (+1 right, -1 left): side-on is a quarter turn from the
+// camera; on the street he turns from there towards the camera, on a wall away from it.
+export const giantYaw = (facing, wall) => (facing > 0 ? 1 : -1) * (Math.PI / 2 + (wall ? GIANT_TURN.wall : -GIANT_TURN.street));
+// The arm that punches: the one on the side he faces as the player sees it. Facing the camera that is arms[1] (his left)
+// when he faces right; with his back to the camera on a wall it is arms[0] (his right).
+export const punchingArm = (facing, wall) => (facing > 0) === !wall ? 1 : 0;
+// On a wall he hangs WALL_GAP points out from the building's face, MONSTER.edge points out from its edge
+// (ARCADE-JUNK-GIANT-CLIMB). The scene passes the corner's offset from him; this is what it is when the scene does not.
+export const WALL_GAP = 9;
+// The climb's holds (ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend; Kyle: on a wall both hands and both feet touch the
+// building). He hugs the building's corner, facing it: his far hand grips the front of the corner post, above his
+// shoulder, his near hand the face further in, and both boots stand on the face, toes in. From behind, both hands show
+// beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
+// lets go and takes a hold a stride higher, a hand with the opposite foot. `x` is how far along the face from the corner,
+// `top` the highest a hold is from his feet. The fist's middle sits `fistOut` points off the face, so the fist rests on
+// it; the corner post stands `postFront` points proud of the face. Every hold is within his reach all the way through.
+export const CLIMB_HOLDS = Object.freeze({stride: 12, holding: .75, lean: .1, headOut: .4, fistOut: 4, postFront: .9,
+  hand: {inner: {x: 10, top: 50, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
+  foot: {inner: {x: 11, top: 21, phase: .5}, outer: {x: 3, top: 22, phase: 0}}});
+// How high a hold is now, from his feet, `climbed` points up the wall: held still, then moved up a stride.
+export const holdHeight = (climbed, {top, phase}) => {
+  const {stride, holding} = CLIMB_HOLDS, p = ((climbed / stride + phase) % 1 + 1) % 1;
+  return p < holding ? top - p * stride : top - holding * stride + ease((p - holding) / (1 - holding)) * holding * stride;
+};
 
 export function createGiant(assets) {
   const m = townMaterials(assets);
@@ -172,10 +198,129 @@ export function createGiant(assets) {
   for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.75, 1.8, 5), m.tin, -3 + i * 1.5, .4, 5.4);
   const flash = flashing(Object.values(m));
   const held = pivot(arms[1].fist, 0, -5, 4);
+  // ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof. The fist on the side he faces goes up over his head and
+  // hammers down in front of him onto the roof's front edge, bent over it on bent knees, his other arm thrown up and
+  // back. Two fading after-images of the fist, where it was a moment before, trace its path down.
+  const ghostMaterial = new THREE.MeshBasicMaterial({color: 0x3a2c22, transparent: true, opacity: .4, depthWrite: false});
+  const ghostShape = new THREE.BoxGeometry(10, 8.6, 9.4).translate(0, -3, .4);
+  const ghosts = [.45, .33, .23, .15].map(opacity => {
+    const ghost = new THREE.Mesh(ghostShape, ghostMaterial.clone());
+    ghost.userData.opacity = opacity;
+    ghost.matrixAutoUpdate = false;
+    ghost.visible = false;
+    root.add(ghost);
+    return ghost;
+  });
+  const up = new THREE.Vector3(), aim = new THREE.Vector3(), relative = new THREE.Matrix4(), rootInverse = new THREE.Matrix4();
+  const hanging = new THREE.Vector3(0, -1, 0), raised = new THREE.Quaternion(), swung = new THREE.Quaternion(), struck = new THREE.Quaternion();
+  const balance = new THREE.Quaternion();
+  // A limb of two bones reaching a point (both in the giant's own space): `node` turns at its parent, the middle joint
+  // bends by `sign` about x (an elbow forward, a knee back). The middle joint goes towards `pole`.
+  const reachAim = new THREE.Vector3(), reachPole = new THREE.Vector3(), restEnd = new THREE.Vector3(), restMid = new THREE.Vector3();
+  const restSide = new THREE.Vector3(), aimSide = new THREE.Vector3(), restBasis = new THREE.Matrix4(), aimBasis = new THREE.Matrix4();
+  const restCross = new THREE.Vector3(), aimCross = new THREE.Vector3();
+  const reach = (node, upper, lower, sign, target, pole) => {
+    node.parent.worldToLocal(root.localToWorld(reachAim.copy(target))).sub(node.position);
+    node.parent.worldToLocal(root.localToWorld(reachPole.copy(pole))).sub(node.position);
+    const d = Math.max(Math.abs(upper - lower) + .5, Math.min((upper + lower) * .985, reachAim.length()));
+    const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (upper * upper + lower * lower - d * d) / (2 * upper * lower))));
+    restEnd.set(0, -upper - lower * Math.cos(bend), -sign * lower * Math.sin(bend)).normalize();
+    restMid.set(0, -upper, 0);
+    restSide.copy(restMid).addScaledVector(restEnd, -restMid.dot(restEnd)).normalize();
+    reachAim.normalize();
+    aimSide.copy(reachPole).addScaledVector(reachAim, -reachPole.dot(reachAim)).normalize();
+    restBasis.makeBasis(restEnd, restSide, restCross.crossVectors(restEnd, restSide)).transpose();
+    aimBasis.makeBasis(reachAim, aimSide, aimCross.crossVectors(reachAim, aimSide));
+    node.quaternion.setFromRotationMatrix(aimBasis.multiply(restBasis));
+    return sign * bend;
+  };
+  // Turn an offset along the street and out of the building into the giant's own space (he is turned by `yaw`).
+  const own = (out, x, y, z, yaw) => out.set(x * Math.cos(yaw) - z * Math.sin(yaw), y, x * Math.sin(yaw) + z * Math.cos(yaw));
+  const hold = new THREE.Vector3(), face = new THREE.Vector3(), pole = new THREE.Vector3(), turnBack = new THREE.Quaternion();
+  const toeIn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  // The boot's sole block, in the ankle's space: how far forward its middle is, and its half size.
+  const BOOT = {z: 1.6, half: [3.8, .7, 5.2]};
+  // Put his hands and feet on their holds. `corner` is the building's corner from him in the world (x along the street,
+  // z out of the face); everything is worked out in his own space, turned as he is on a wall.
+  const grip = (monster, corner, punching) => {
+    const f = (monster.facing ?? 1) > 0 ? 1 : -1, yaw = giantYaw(f, true), climbed = monster.h;
+    const {fistOut, postFront, hand, foot} = CLIMB_HOLDS;
+    const inner = punchingArm(f, true), outer = 1 - inner;
+    own(face, 0, 0, 1, yaw);
+    toeIn.setFromAxisAngle(UP, Math.atan2(-face.x, -face.z));
+    root.updateMatrixWorld(true);
+    const handAt = (i, along, proud, h) => {
+      // A hand holding someone to his mouth (his left) keeps them there.
+      if (i === inner && punching || i === 1 && monster.heldFor > 0) return;
+      const arm = arms[i];
+      own(hold, corner.x + f * along, holdHeight(climbed, h), corner.z + proud, yaw).addScaledVector(face, fistOut);
+      pole.set(arm.side * 26, 30, -4);
+      arm.elbow.rotation.set(reach(arm.upper, 10.6, 13.4, -1, hold, pole), 0, 0);
+    };
+    handAt(inner, hand.inner.x, 0, hand.inner);
+    handAt(outer, hand.outer.x, postFront, hand.outer);
+    if (monster.jump > 0 || monster.leaping) return;
+    for (const [i, h] of [[inner, foot.inner], [outer, foot.outer]]) {
+      // The boot points straight in at the face, its toe on it (the hips, and so the boot's frame, are not turned).
+      const leg = legs[i];
+      own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]);
+      pole.set(leg.hip.position.x * 2.2, 22, 16);
+      leg.knee.rotation.set(reach(leg.hip, 10.6, 9.6, 1, hold, pole), 0, 0);
+      leg.ankle.quaternion.copy(turnBack.copy(leg.hip.quaternion).multiply(leg.knee.quaternion).invert()).multiply(toeIn);
+    }
+  };
+  const turnTo = (quaternion, arm, x, y, z) => {
+    // The arm hangs along -y from its shoulder: turn it to point from the shoulder at (x, y, z) in the giant's own
+    // space. The shoulders' places are brought up to date once, by the caller, after the chest is set.
+    arm.shoulder.worldToLocal(root.localToWorld(aim.set(x, y, z)));
+    return quaternion.setFromUnitVectors(hanging, aim.normalize());
+  };
+  // Where he is at moment t (0 to 1) of the blow: the arm's turn, the elbow's bend, the lean and the crouch.
+  const blowAt = (t, arm, other, facing) => {
+    const rise = ease(clamp01(t / .2)), fall = clamp01((t - .2) / .3), down = fall * fall, back = ease(clamp01((t - .72) / .28)) * .45;
+    const bend = (down - back) * (t < .2 ? 0 : 1);
+    // Bent knees: thigh forward and shin back by the same angle, so the feet stay flat under him as the body drops by
+    // what the legs lose in height (girders of 10.6 and 9.6 points).
+    const knee = .7 * bend;
+    body.position.y = -(10.6 + 9.6) * (1 - Math.cos(knee));
+    chest.rotation.set(.85 * bend - .2 * rise * (1 - down), 0, 0);
+    for (const leg of legs) { leg.hip.rotation.set(-knee, 0, 0); leg.knee.rotation.x = 2 * knee; leg.ankle.rotation.x = -knee; }
+    // Raised: up and out on his own side, the elbow bent so the fist is over his head; swung: up and in front of him;
+    // struck: down in front of him at the roof's front edge, the arm straight.
+    root.updateMatrixWorld(true);
+    turnTo(raised, arm, arm.side * 20, 88, 0);
+    turnTo(swung, arm, arm.side * 9, 80, 26);
+    turnTo(struck, arm, facing * 5, 2, 15);
+    if (t < .2) arm.upper.quaternion.identity().slerp(raised, rise);
+    else if (fall < .5) arm.upper.quaternion.copy(raised).slerp(swung, fall * 2);
+    else arm.upper.quaternion.copy(swung).slerp(struck, (fall - .5) * 2);
+    if (back > 0) arm.upper.quaternion.slerp(raised, back * .4);
+    arm.elbow.rotation.x = t < .2 ? -1.3 * rise : -1.3 * (1 - fall) - .3 * back;
+    // As the fist comes down the other arm swings up and back, away from the blow, so the two arms read apart from the
+    // play camera.
+    const thrown = bend;
+    other.upper.quaternion.identity().slerp(turnTo(balance, other, other.side * 24, 72, -18), thrown);
+    other.elbow.rotation.x = -.6 * thrown;
+  };
+  const showGhosts = (monster, facing, arm, other, t) => {
+    for (const [i, ghost] of ghosts.entries()) {
+      const then = t - .045 * (i + 1);
+      ghost.visible = then > .22 && then < .55;
+      if (!ghost.visible) continue;
+      blowAt(then, arm, other, facing);
+      root.updateMatrixWorld(true);
+      ghost.matrix.copy(relative.multiplyMatrices(rootInverse.copy(root.matrixWorld).invert(), arm.fist.matrixWorld));
+    }
+    for (const ghost of ghosts) ghost.material.opacity = ghost.userData.opacity * (1 - clamp01((t - .5) / .3));
+  };
   return {
-    object: root, held, legs, arms, head, jaw, eyes, ember,
+    object: root, held, legs, arms, head, jaw, eyes, ember, ghosts,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
-    pose(monster, clock, wall) {
+    // On a wall, `corner` is the building's corner from him: along the street, and out of its face (negative: behind him).
+    pose(monster, clock, wall, corner = null) {
+      for (const ghost of ghosts) ghost.visible = false;
+      for (const leg of legs) leg.ankle.rotation.set(0, 0, 0);
+      arms[0].upper.quaternion.identity(); arms[1].upper.quaternion.identity();
       const walkPhase = monster.x * .16, moving = monster.moving ?? 0;
       const swing = Math.sin(walkPhase) * .55 * moving;
       body.position.y = Math.abs(Math.cos(walkPhase)) * 1.1 * moving + Math.sin(clock * 2) * .2;
@@ -187,27 +332,38 @@ export function createGiant(assets) {
       chest.rotation.set(.04, 0, 0);
       head.rotation.set(0, Math.sin(clock * .7) * .15, 0);
       if (wall) {
-        // On a wall, his back to it: both arms raised out to the sides, gripping above in turn as he climbs, and his
-        // knees bent out, so his figure reads as a climber from the front.
+        // On a wall, facing it, his back to the camera: both arms raised out to the sides, his knees bent in to the wall
+        // and his chest leant to it. The holds at the end of the pose put both hands and both feet on the building.
         const climb = monster.h * .22;
         arms[0].upper.rotation.set(-.25, 0, -2.45 - Math.sin(climb) * .35);
         arms[1].upper.rotation.set(-.25, 0, 2.45 - Math.sin(climb) * .35);
         arms[0].elbow.rotation.x = -.5 - Math.max(0, Math.cos(climb)) * .5; arms[1].elbow.rotation.x = -.5 - Math.max(0, -Math.cos(climb)) * .5;
         legs[0].hip.rotation.set(-.35 + Math.sin(climb) * .3, 0, -.25); legs[1].hip.rotation.set(-.35 - Math.sin(climb) * .3, 0, .25);
         legs[0].knee.rotation.x = .9; legs[1].knee.rotation.x = .9;
-        chest.rotation.x = -.06;
+        chest.rotation.x = CLIMB_HOLDS.lean;
+        // He looks up, his head leant out away from the building, so the hands on its corner show past it from behind.
+        head.rotation.set(-.15, 0, -((monster.facing ?? 1) > 0 ? 1 : -1) * CLIMB_HOLDS.headOut);
       } else for (const leg of legs) leg.hip.rotation.z = 0;
       if (monster.jump > 0 || monster.leaping) {
         legs[0].hip.rotation.x = legs[1].hip.rotation.x = -.9;
         legs[0].knee.rotation.x = legs[1].knee.rotation.x = 1.5;
       }
-      // The punch: the near arm drives straight out at the fist's height, the chest turns into it.
+      // The punch (ARCADE-JUNK-GIANT-CLIMB, ARCADE-JUNK-GIANT-FACE-WALL): the arm on the side he faces drives out, so
+      // beside a building's edge it is the arm nearest the building. He turns his chest into it, so the fist drives
+      // along the street, or into the wall, at the window.
       if (monster.punch > 0) {
         const t = 1 - monster.punch / MONSTER.punchSeconds, out = t < .35 ? ease(t / .35) : 1 - ease((t - .35) / .65) * .6;
-        arms[1].upper.rotation.set(-1.55 * out, 0, .1);
-        arms[1].elbow.rotation.x = -.6 * (1 - out);
-        // The chest turns back from the camera into the punch, so the fist drives along the street at the window.
-        chest.rotation.y = (monster.facing ?? 1) * (wall ? GIANT_TURN.wall : GIANT_TURN.street) * out;
+        const facing = monster.facing ?? 1, side = facing > 0 ? 1 : -1, arm = arms[punchingArm(facing, wall)];
+        if (monster.roof) {
+          const other = arms[facing > 0 ? 0 : 1];
+          showGhosts(monster, side, arm, other, t);
+          blowAt(t, arm, other, side);
+        } else {
+          arm.upper.rotation.set(-1.55 * out, 0, arm.side * .1);
+          arm.elbow.rotation.x = -.6 * (1 - out);
+          // The chest turns from where he looks back to side-on, so the fist drives at the window.
+          chest.rotation.y = (side * Math.PI / 2 - giantYaw(facing, wall)) * out;
+        }
       }
       // Eating: the jaw drops and the free hand comes up.
       const eating = clamp01(monster.eat / .3);
@@ -216,6 +372,7 @@ export function createGiant(assets) {
       // Hurt: a stagger back and a flash; stunned: the head lolls.
       chest.rotation.x += monster.hurt > 0 ? -.25 : 0;
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 9) * .3;
+      if (wall) grip(monster, corner ?? {x: ((monster.facing ?? 1) > 0 ? 1 : -1) * MONSTER.edge, z: -WALL_GAP}, monster.punch > 0);
       flash(blinkFor(monster, clock));
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
     },

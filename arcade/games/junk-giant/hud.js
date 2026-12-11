@@ -1,7 +1,7 @@
 // Junk Giant's words and bars over the 3D picture (docs/board/cards/ARCADE-JUNK-GIANT.md): each player's score and health,
 // the high score, the day's banner and count, a continue's countdown and GAME OVER. Drawn on a 2D canvas at the window's
 // own resolution, so the letters are sharp at any size.
-import {HEALTH, MONSTERS, SCORE} from './rules.js';
+import {HEALTH, MONSTERS, SCORE, reachHeight} from './rules.js';
 
 const FONT = '"Arial Black", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif';
 const COLOURS = Object.freeze({bone: '#f4ead2', ember: '#ff6a2a', flame: '#ffb02e', steel: '#a8b4bc', night: 'rgba(14,10,18,.72)'});
@@ -51,6 +51,39 @@ export function createHud(doc) {
     }
   }
 
+  // ARCADE-JUNK-GIANT-CLIMB: the first day's banner teaches the keys (Kyle's play-tester found nothing that did). A pad
+  // and the joystick play through the same keys (docs/ARCADE.md, "Pads and the joystick").
+  function keysCard(cx, y, blink) {
+    const w = 1240 * unit, rowGap = 50 * unit;
+    panel(cx - w / 2, y, w, 470 * unit);
+    const columns = [cx - w * .3, cx - w * .02, cx + w * .26];
+    text('PLAYER 1', columns[1], y + 45 * unit, 34, COLOURS.flame);
+    text('PLAYER 2', columns[2], y + 45 * unit, 34, '#ffd8a0');
+    const lines = [['MOVE', '\u2190 \u2192  or  A D', 'J  L'], ['CLIMB', '\u2191 \u2193  or  W S', 'I  K'], ['PUNCH', 'SPACE', 'U'], ['JUMP', 'F', 'O']];
+    lines.forEach(([what, one, two], i) => {
+      const ly = y + 100 * unit + i * rowGap;
+      text(what, columns[0], ly, 32, COLOURS.steel);
+      text(one, columns[1], ly, 32, COLOURS.bone);
+      text(two, columns[2], ly, 32, COLOURS.bone);
+    });
+    text('PAD: STICK MOVES AND CLIMBS, A PUNCHES, X JUMPS.  JOYSTICK: TRIGGER PUNCHES, THUMB JUMPS', cx, y + 315 * unit, 24, COLOURS.steel);
+    text('CLIMB A BUILDING AT ITS EDGE, CROSS ON ITS ROOF.  EAT PEOPLE AND FOOD TO HEAL', cx, y + 365 * unit, 28, COLOURS.bone);
+    if (blink) text('PUNCH TO START', cx, y + 425 * unit, 32, COLOURS.flame);
+  }
+  // The first day's hints, each until it is done: take hold at an edge, punch a window in, then step onto a roof.
+  function hintFor(go) {
+    const giant = go.monsters.find(monster => monster.state === 'walk');
+    if (!giant) return null;
+    if (go.stats.holds === 0) return ['CLIMB A BUILDING AT ITS EDGE', 'WALK UP BESIDE ITS LEFT OR RIGHT SIDE AND PRESS UP (\u2191 or W)'];
+    // ARCADE-JUNK-GIANT-ROOF-BLOW: with player 2 in, the punch hint names both players' punch keys.
+    const both = go.monsters.length > 1 && go.monsters[1].state !== 'unjoined';
+    if (go.stats.holes === 0) return ['PUNCH THE WINDOWS IN', `PRESS ${both ? 'SPACE OR U' : 'SPACE'}: GLASS TAKES TWO PUNCHES, STEEL THREE`];
+    const tower = giant.on === null ? null : go.towers[giant.on];
+    if (go.stats.roofs === 0 && tower && !giant.roof && giant.h >= reachHeight(tower) - .5)
+      return ['AT THE TOP, PRESS UP AGAIN', 'TO STAND ON THE ROOF, WALK ACROSS IT AND PUNCH DOWN'];
+    return null;
+  }
+
   return {
     canvas,
     size,
@@ -73,9 +106,10 @@ export function createHud(doc) {
       text(pad(Math.max(look.high ?? 0, ...go.monsters.map(monster => monster.score))), width / 2, m + 52 * unit, 36, COLOURS.bone);
       const cx = width / 2, cy = height * .36;
       if (go.phase === 'banner') {
-        text(go.plan.bonus ? 'BONUS DAY' : 'DAY ' + go.day, cx, cy, 120, COLOURS.flame);
-        text(go.plan.place, cx, cy + 100 * unit, 52, COLOURS.bone);
-        if (go.day === 1) text('EAT PEOPLE AND FOOD TO HEAL', cx, cy + 165 * unit, 32, COLOURS.steel);
+        const keys = go.day === 1, top = keys ? height * .2 : cy;
+        text(go.plan.bonus ? 'BONUS DAY' : 'DAY ' + go.day, cx, top, 120, COLOURS.flame);
+        text(go.plan.place, cx, top + 100 * unit, 52, COLOURS.bone);
+        if (keys) keysCard(cx, top + 160 * unit, blink);
         if (go.plan.bonus) text('EAT ALL THE FOOD', cx, cy + 165 * unit, 32, COLOURS.steel);
       } else if (go.phase === 'count') {
         panel(cx - 400 * unit, cy - 110 * unit, 800 * unit, 330 * unit);
@@ -85,6 +119,14 @@ export function createHud(doc) {
         text('BONUS ' + (go.plan.bonus ? 0 : SCORE.day * go.day), cx, cy + 160 * unit, 34, COLOURS.steel);
       } else if (go.plan.bonus && go.phase === 'play') {
         text('EAT!  ' + Math.max(0, Math.ceil(go.timers.bonus)), cx, m + 110 * unit, 44, COLOURS.flame);
+      } else if (go.phase === 'play' && go.day === 1) {
+        const hint = hintFor(go);
+        if (hint) {
+          const y = height - 120 * unit;
+          panel(cx - 560 * unit, y - 60 * unit, 1120 * unit, 120 * unit);
+          text(hint[0], cx, y - 18 * unit, 40, COLOURS.flame);
+          text(hint[1], cx, y + 30 * unit, 30, COLOURS.bone);
+        }
       }
       // A continue's box: beside the middle in play, and below the day's count while the count shows, so it never
       // covers the count.

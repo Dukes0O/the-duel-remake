@@ -320,10 +320,13 @@ tasks:
   # The open Scablands (docs/story/open-scablands.md, section 22), cut by STORY-OPEN-WORLD on 21 November 2026. Listed after Show Night, which comes first (Kyle, 20 November 2026).
   - id: WASTE-CARS-IN-CHASES
     title: "Which story jobs the Workshop's slow trucks may drive (a Bully cannot catch Old Smoke)"
-    owner: "claude"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Workshop cars, on branch cloud/WASTE-CARS-IN-CHASES"
     waiting_on: "kyle"
     needs: []
     locks: []
@@ -429,7 +432,8 @@ tasks:
     owner: "claude"
     lane: "QA"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: []
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
@@ -739,32 +743,6 @@ tasks:
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-CLIMB.md"
 
-  - id: DAY-4-RIDERS-CALL-PLATE
-    title: "Day 4's riders' call caption gets the dark plate the look judge asked for"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Day 3 mends, on branch cloud/DAY-4-RIDERS-CALL-PLATE"
-    needs: []
-    locks: [story-day-4]
-    details: "docs/board/cards/DAY-4-RIDERS-CALL-PLATE.md"
-
-  - id: NIGHT-2-GATE-WHITE-BLOCKS
-    title: "Night 2's gate: find and mend the cream-white blocks that glow in the lamp light like toy boxes"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/NIGHT-2-GATE-WHITE-BLOCKS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/NIGHT-2-GATE-WHITE-BLOCKS.md"
-
   - id: NIGHT-5-ROAD-STUCK
     title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
     owner: "claude-cloud"
@@ -946,12 +924,13 @@ tasks:
 
   - id: SCABLANDS-LAND-REST
     title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
-    owner: "claude"
+    owner: "claude-cloud"
     model: "fable"
-    cloud: "no"
+    cloud: "yes"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
     needs: []
     locks: []
     details: "docs/board/cards/SCABLANDS-LAND-REST.md"
@@ -963,10 +942,36 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
-    needs: [BOARD-SLIM]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
+    needs: []
     locks: [tools-saves]
     details: "docs/board/cards/LANE-TIER-DEEP.md"
+
+  - id: BULLETIN-TIDY
+    title: "The bulletin: take off stale check-ins, let seats post under their own names, check-ins expire after a day"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [LANE-TIER-DEEP]
+    locks: [tools-saves]
+    details: "docs/board/cards/BULLETIN-TIDY.md"
+
+  - id: RAIDER-RUN-PICKUPS-MISSED
+    title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
+    needs: []
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
