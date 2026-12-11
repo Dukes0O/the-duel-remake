@@ -17,9 +17,9 @@ export const WEST_STREET = Object.freeze({
   // The kerb: posts 11 m north of the street's line, a lamp-less line of rope between each two.
   kerb: -11,
   posts: Object.freeze([-55.1, -51.2, -46.4, -41.2, -33.8]),
-  post: Object.freeze({radius: .11, high: 2.9}),
-  // A line is tied 2.78 m up and sags 0.25 m at its middle; what hangs from it reaches no lower than 2.1 m.
-  line: Object.freeze({up: 2.78, sag: .25, lowest: 2.1}),
+  post: Object.freeze({radius: .11, high: 3.1}),
+  // A line is tied 2.98 m up and sags 0.28 m at its middle; what hangs from it reaches no lower than 2.1 m.
+  line: Object.freeze({up: 2.98, sag: .28, lowest: 2.1}),
   // Each span carries washing or rag strips, or hangs bare.
   spans: Object.freeze(['washing', 'rags', 'washing', 'rags']),
   // Three stalls, their fronts to the street 13.6 m north of its line: a plank counter on four posts, a tin awning over it.
