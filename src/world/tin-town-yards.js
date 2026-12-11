@@ -330,6 +330,32 @@ const LIFT = .05;
 // Trodden earth: the crust walked to dust, paler and smoother than the cracked mud round it, varied along its length (linear values).
 const EARTH = Object.freeze([[.16, .122, .085], [.135, .105, .075], [.185, .14, .096]]);
 
+// Trodden earth in the shader. Where feet have worn it, the mud's crust is gone: the cracks under it are covered and the dust is
+// smooth, with a fine grain and a few small stones. The worn ground's edge is where the wear gives out, pushed in and out by
+// noise at three sizes (a couple of metres, a stride, a footstep), so it breaks into scuffs and leaves islands of crust behind.
+function wearTheGround(shader, centre) {
+  shader.uniforms.uYardCentre = {value: new THREE.Vector2(centre.x, centre.z)};
+  shader.vertexShader = 'attribute float side;varying float vYardSide;varying vec2 vYardAt;uniform vec2 uYardCentre;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvYardSide = side; vYardAt = position.xz - uYardCentre;');
+  shader.fragmentShader = `varying float vYardSide;varying vec2 vYardAt;
+    float yardHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+    float yardNoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(yardHash(i), yardHash(i + vec2(1.0, 0.0)), f.x), mix(yardHash(i + vec2(0.0, 1.0)), yardHash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float yardWide = yardNoise(vYardAt * .45), yardStride = yardNoise(vYardAt * 1.4 + 17.0), yardStep = yardNoise(vYardAt * 4.3 + 41.0);
+      float yardOut = abs(vYardSide) + (yardStep - .5) * .16;
+      float yardReach = .5 + .32 * yardWide + .14 * (yardStride - .5);
+      float yardWorn = 1.0 - smoothstep(yardReach - .16, yardReach + .03, yardOut);
+      // Islands of crust left standing near the edge, where the feet went round.
+      yardWorn *= 1.0 - .9 * smoothstep(.66, .8, yardStride * .75 + abs(vYardSide) * .45 + (yardStep - .5) * .2);
+      diffuseColor.a *= yardWorn;
+      // Smooth dust: a fine grain, much softer than the cracks it covers, and a scatter of small stones.
+      float yardGrain = yardNoise(vYardAt * 11.0 + 5.0), yardStone = yardHash(floor(vYardAt * 7.0 + 3.0));
+      diffuseColor.rgb *= .95 + .1 * yardGrain;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.72, .7, .68), step(.965, yardStone) * smoothstep(.35, .15, length(fract(vYardAt * 7.0 + 3.0) - .5)));`);
+}
+
 // The ground as it is drawn near the player (src/world/near-ground.js): the paths and the scrap lie on it, not on the finer
 // height the land is worked out from. The scene passes its own, with the river's depth, which is nothing in the town.
 export const drawnTownGround = (x, z) => nearGroundHeightAt(x, z, scablandsSurfaceHeightAt);
@@ -339,40 +365,48 @@ export function createTinTownYards({land = LAND, heightAt = drawnTownGround} = {
   const height = heightAt;
   const noise = (x, z) => .5 + .25 * Math.sin(x * .73 + z * .31) * Math.sin(z * .57 - x * .23) + .25 * Math.sin(x * 1.9 + z * 2.3);
 
-  // The ground: one ribbon a path, five strips across (alpha 0 at its edges, its full wear in the middle), on the ground.
-  const positions = [], colours = [], indices = [];
-  const vertex = (x, z, alpha) => {
-    const m = noise(x * .4, z * .4), k = .85 + noise(x, z) * .3, [a, b] = m < .5 ? [EARTH[0], EARTH[1]] : [EARTH[1], EARTH[2]], f = m < .5 ? m * 2 : m * 2 - 1;
+  // The ground: one ribbon a path, five strips across, on the ground. Each vertex carries its wear (alpha) and how far across the
+  // path it lies (side, -1 to 1); the shader below works out from those where the worn ground ends, so its edge breaks up at the
+  // size of a footstep without more triangles.
+  const positions = [], colours = [], sides = [], indices = [];
+  const vertex = (x, z, alpha, side) => {
+    const m = noise(x * .4, z * .4), k = .92 + noise(x, z) * .16, [a, b] = m < .5 ? [EARTH[0], EARTH[1]] : [EARTH[1], EARTH[2]], f = m < .5 ? m * 2 : m * 2 - 1;
     positions.push(x, height(x, z) + LIFT, z); colours.push((a[0] + (b[0] - a[0]) * f) * k, (a[1] + (b[1] - a[1]) * f) * k, (a[2] + (b[2] - a[2]) * f) * k, alpha);
+    sides.push(side);
     return positions.length / 3 - 1;
   };
-  const across = [-1, -.55, 0, .55, 1], fade = [0, .6, .85, .6, 0];
-  for (const path of plan.paths) {
+  const across = [-1, -.55, 0, .55, 1];
+  plan.paths.forEach((path, which) => {
     const dense = [];
     for (let i = 0; i < path.points.length - 1; i++) {
       const a = path.points[i], b = path.points[i + 1], steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 1.2));
       for (let step = 0; step < steps; step++) dense.push({x: a.x + (b.x - a.x) * step / steps, z: a.z + (b.z - a.z) * step / steps});
     }
     dense.push(path.points.at(-1));
-    if (dense.length < 2) continue;
-    let previous = null;
+    if (dense.length < 2) return;
+    let previous = null, along = 0;
     dense.forEach((point, index) => {
+      if (index) along += Math.hypot(point.x - dense[index - 1].x, point.z - dense[index - 1].z);
       const a = dense[Math.max(0, index - 1)], b = dense[Math.min(dense.length - 1, index + 1)], length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const nx = -(b.z - a.z) / length, nz = (b.x - a.x) / length, ends = Math.min(1, index / 2, (dense.length - 1 - index) / 2);
-      // Each edge wanders on its own, so a path's sides are ragged, as feet and wheels leave them.
-      const left = 1 + (noise(point.x * 2.1, point.z * 1.7) - .5) * .7, right = 1 + (noise(point.z * 1.9 + 7, point.x * 2.3) - .5) * .7, wear = path.wear * (.75 + noise(point.z, point.x) * .4) * (.35 + .65 * ends);
-      const row = across.map((side, k) => { const spread = side < 0 ? left : right; return vertex(point.x + nx * side * path.width / 2 * spread, point.z + nz * side * path.width / 2 * spread, Math.min(.8, fade[k] * wear)); });
+      // Each side swells and pinches on its own along the path, as feet spread where there is room and bunch where there is not,
+      // and wanders a little more at the size of a stride. The drawn ribbon is a fifth wider than the path: the shader keeps the
+      // worn ground inside it.
+      const swell = phase => 1.2 * (1 + .24 * Math.sin(along * .29 + phase) + .12 * Math.sin(along * .77 + phase * 2.3));
+      const left = swell(which * 1.7) + (noise(point.x * 2.1, point.z * 1.7) - .5) * .3, right = swell(which * 2.9 + 4) + (noise(point.z * 1.9 + 7, point.x * 2.3) - .5) * .3;
+      const wear = Math.min(.95, path.wear * (.95 + noise(point.z, point.x) * .25)) * (.35 + .65 * ends);
+      const row = across.map(side => { const spread = side < 0 ? left : right; return vertex(point.x + nx * side * path.width / 2 * spread, point.z + nz * side * path.width / 2 * spread, wear, side); });
       if (previous) for (let k = 0; k < across.length - 1; k++) indices.push(previous[k], row[k], previous[k + 1], previous[k + 1], row[k], row[k + 1]);
       previous = row;
     });
-  }
+  });
   // Worn patches: a ring of 14 round a middle, their wear falling to nothing at the edge.
   for (const patch of plan.patches) {
-    const middle = vertex(patch.x, patch.z, patch.wear), rim = [], inner = [];
+    const middle = vertex(patch.x, patch.z, patch.wear, 0), rim = [], inner = [];
     for (let k = 0; k < 14; k++) {
-      const angle = k / 14 * Math.PI * 2, r = patch.radius * (.85 + noise(patch.x + k, patch.z) * .3);
-      inner.push(vertex(patch.x + Math.cos(angle) * r * .55, patch.z + Math.sin(angle) * r * .55, patch.wear * .8));
-      rim.push(vertex(patch.x + Math.cos(angle) * r, patch.z + Math.sin(angle) * r, 0));
+      const angle = k / 14 * Math.PI * 2, r = patch.radius * 1.2 * (.85 + noise(patch.x + k, patch.z) * .3);
+      inner.push(vertex(patch.x + Math.cos(angle) * r * .55, patch.z + Math.sin(angle) * r * .55, patch.wear, .55));
+      rim.push(vertex(patch.x + Math.cos(angle) * r, patch.z + Math.sin(angle) * r, patch.wear, 1));
     }
     for (let k = 0; k < 14; k++) {
       const next = (k + 1) % 14;
@@ -388,9 +422,12 @@ export function createTinTownYards({land = LAND, heightAt = drawnTownGround} = {
   const ground = new THREE.BufferGeometry();
   ground.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   ground.setAttribute('color', new THREE.Float32BufferAttribute(colours, 4));
+  ground.setAttribute('side', new THREE.Float32BufferAttribute(sides, 1));
   ground.setIndex(indices); ground.computeVertexNormals();
   const earth = new THREE.MeshStandardMaterial({name: 'trodden earth', vertexColors: true, transparent: true, depthWrite: false, roughness: 1, metalness: 0,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+  earth.onBeforeCompile = shader => wearTheGround(shader, land.at('tin-town'));
+  earth.customProgramCacheKey = () => 'tin-town-trodden-earth-v1';
   const paths = new THREE.Mesh(ground, earth);
   paths.name = 'Tin Town trodden paths'; paths.receiveShadow = true; paths.renderOrder = 1;
   paths.userData.walkThrough = 'paint on the ground';
