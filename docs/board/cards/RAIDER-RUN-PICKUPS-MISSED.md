@@ -52,3 +52,11 @@ and stopping has no timeout. No drop rate, combat number, save format, money or 
 The old ownership fixture now separates the cars; the old no-contact fixture starts just outside the ring.
 The two-player replay keeps its end-of-go assertion and allows 400 seconds to reach its natural end after
 idle collection helps it clear another stage. Only the two assertions approved by the Director change.
+
+Part 2 coverage adds 67 assertions: both players still and held at each of four boundaries, earliest contact
+beating the nearer final centre in either player order, wrecked/unjoined exclusion, and unattended termination.
+The ten still/edge collection assertions were run directly from this suite against unchanged 71c1979b4 rules;
+all ten failed (no collection). The complete corrected suite passes 677 checks, including part 1's corner tangent.
+The unattended flag exists only in the running go, never in kept progress. The 150-second end uses the existing
+final snapshot and gameOver event once; subsequent steps emit nothing. Any control by either driver permanently
+disables this fallback, so choosing a position and then stopping cannot end a controlled go on this timer.

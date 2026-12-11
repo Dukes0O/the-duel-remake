@@ -1,12 +1,13 @@
-Status: checks running
+Status: ready to merge
 - Part 1 stays (71c1979b4). Part 2: still/edge cars collect on the same swept footprint; earliest touch wins, player 1 exact ties; wrecked/unjoined cars excluded.
 - Director answer recorded in aec06d12f; POWER-UPS wording updated and original question answered.
 - New finding/pick (4776e1e6f): idle pickups let seed 1 clear stage 1 and last 240.18s. A never-controlled powered go now ends at 150s; any driver action disables this limit for the whole go. Uses existing final keep and gameOver.
-- Regression: all 10 still/edge collection cases (both players, still and four boundaries) fail on 71c1979b4 rules; part 2 adds first-contact, out-of-go and unattended-limit coverage.
+- Regression: all 10 still/edge collection cases (both players, still and four boundaries) fail on 71c1979b4 rules; part 2 adds 67 assertions for collection/feedback, first-contact, out-of-go and unattended-limit coverage.
 - Changed assertion 713: rocket ownership [0,1] becomes [1,0], first contact includes idle cars (Director's advance rule 18 approval).
 - Changed assertion 716: drops only powerHistory.length === 0; keeps over && seconds < 180 and its message (Director's advance approval).
 - Other assertions unchanged. Fixtures: no-contact crate starts 29.01 points away; ownership cars separated; controlled-pair replay allows 400s to reach its natural end after idle pickups extend it. No fingerprints re-recorded.
-- Local Raider Run check: 677 PASS; earlier batch guards/contract/cabinet passed; final required batch and build pending.
+- Checks on 37946041b: Raider Run 677 PASS; arcade contract 619 PASS; cabinet 391 PASS; core 804 PASS; replays 306 PASS; combat replays 12 PASS; world composition 65 PASS; board 572 PASS; boarding 24 PASS; hygiene rules 242 PASS; repo hygiene PASS. Batch: 11 passed, 0 failed/not run.
+- Build on 37946041b: npm.cmd run build -- --outDir .qa-dist/pickups-part2-build PASS (existing dynamic-import/chunk-size warnings); generated output recycled and both turns released.
 - Claude owes headed arcade-games; both drivers taking crates still/at edges/corners, flash/level popup/ring and sound; look sheet via tools/raider-run-look.mjs. Browser/pictures cannot run in this sandbox.
 - New player text/speech: none. Existing arcade.power-up / arcade.power-full and gameOver feedback reused.
 - Save/money/pay: no format, storage, price or reward changes. Review rules.js pickupContact, stepPlay collection and stepGo's unattended end (calls existing keep with unchanged progress); no cabinet/career code changed.
