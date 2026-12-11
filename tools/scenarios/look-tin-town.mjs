@@ -49,7 +49,14 @@ const place = (view, dusk, duskSeconds, parking) => {
     app.inspectionCamera = {position: [view.from.x, y + 1.65, view.from.z], target: [view.toward.x, ty + 1.65, view.toward.z]};
   }
   app.onFrame?.(state, 0);
-  return {car: view.car, inspection: app.inspectionCamera};
+  // The story caption (Auntie's lines, the stage's .race-callout) stands over the middle of the view; the pictures are of the
+  // town, so it is hidden.
+  if (!document.getElementById('look-tin-town-ui')) {
+    const style = document.createElement('style'); style.id = 'look-tin-town-ui';
+    style.textContent = '.race-callout{visibility:hidden!important}';
+    document.head.appendChild(style);
+  }
+  return {car: view.car, inspection: app.inspectionCamera, captionHidden: !!document.getElementById('look-tin-town-ui')};
 };
 
 export async function run(context) {
@@ -68,7 +75,9 @@ export async function run(context) {
   for (const dusk of [false, true]) for (const view of TIN_TOWN_VIEWS) {
     const name = `${dusk ? 'dusk' : 'day'}-${view.name}`;
     const placed = await context.evaluate(source(place, view, dusk, BRAND_RULE.duskSeconds, parking));
-    await context.waitFor(`document.querySelector('#view3d')?.dataset.evening === '${dusk ? '1.00' : '0'}'`, name + ' light', 30000);
+    // Light the Town's own clock starts the evening as soon as the job begins, so day is any evening under a twentieth.
+    await context.waitFor(dusk ? "document.querySelector('#view3d')?.dataset.evening === '1.00'"
+      : "Number(document.querySelector('#view3d')?.dataset.evening) < .05", name + ' light', 30000);
     // The chase spring, the streamed ground and the exposure settle after the car is moved.
     await new Promise(resolve => setTimeout(resolve, 3500));
     const camera = await context.evaluate("(() => { const api = window.__render; return {eye: api.camera.position.toArray(), fov: api.camera.fov}; })()");
