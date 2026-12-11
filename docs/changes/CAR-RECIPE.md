@@ -1,7 +1,7 @@
 # CAR-RECIPE, Falcone F42 round 2 and McLaren F1 round 4: the faults Argus named on passing them
 
-Status: ready for Argus's score, then to merge. Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the
-Boss 429 round (below). Argus passed F42 round 1 (77%) and F1 round 3 (80%) in verdict 986293224 and named a small next
+Status: ready to merge; Argus passed both cars at 4 of 5 as seen and called both looks done (verdicts at e92081b0a on
+`c/look-verdicts`). Built by Claude, 11 December 2026, on `lane/CAR-RECIPE` after the Boss 429 round (below). Argus passed F42 round 1 (77%) and F1 round 3 (80%) in verdict 986293224 and named a small next
 round for each; this is that round, both cars on one sheet
 (`art-library/ferrari-f40/sheets/f42-round-2-and-f1-round-4-pictures.jpg`).
 
@@ -24,7 +24,12 @@ The race is unchanged: neither car's collision box, mass or stats moved, and no 
 Changed assertions: none. The F1's suite probes its lamps at x .52 and .65; the wider pods' lamps are placed so both
 points still fall on a lens, and each lens keeps the size the suite allows.
 
-Checks: recorded in the next commit, run on this branch with current `integration/wasteland` merged in.
+Checks, run from PowerShell on this branch with current `integration/wasteland` merged in: 59 suites passed, none failed
+(the four guards; the vehicle, car-whole, classic, Enzo, Koenigsegg, Sirena, Bolide, Speirling, F1 and light-path
+suites; every warlord suite, the kit, armour, Sal and side-saw suites; earned cars, paint finish, arena UI, crash
+presentation; review-evidence, board, repo-hygiene, storage-budget, feature-flags and browser-scenarios); and
+`npm run build`. The browser scenarios that show the kits (sal-art, armor-kit-visuals) ran in booking 74 and passed.
+Not run: test-blender-output, left for the night check; both kits were rebuilt by the same script with no error.
 
 # CAR-RECIPE, '69 Boss 429 round 1: the Banshee Muscle rebuilt to follow the 1969 Mustang Boss 429
 

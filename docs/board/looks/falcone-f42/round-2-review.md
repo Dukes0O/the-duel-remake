@@ -27,7 +27,8 @@ same five views. The sheet with Codex's generated F40 pictures beside them is
 The car is 69,267 triangles and 61 draws. The measuring check still reads it whole (4.354 by 1.976 m, 1.139 m to the
 wing's lip). Its armour kit was rebuilt on the new body; Gunn's turret mount on it is unchanged at 1.389 m.
 
-## Not yet scored
+## Verdict
 
-Argus scores this round from the sheet. Faults the builder can still see: the lid's front edge over the lamps shows a
-small crease in the square side view, and the bumper's top is a little high for the picture's thin edge.
+Argus passed the round at 4 of 5 in all five views (front three-quarter up from 3) and called the look done, with no
+further rounds (`c/look-verdicts` at e92081b0a). Not held: the nose is crisp but a tall upright slab, deeper than the
+picture's thin bumper edge; a shallower face may come on a later pass.

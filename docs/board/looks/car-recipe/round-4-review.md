@@ -21,7 +21,8 @@ pillow-rounded tail corners, and headlamps narrower than the photograph with a p
 The car is 73,137 triangles and 64 draws. The measuring check still reads it whole. Its armour kit was rebuilt on the
 new body.
 
-## Not yet scored
+## Verdict
 
-Argus scores this round from the sheet. The mouth, the bonnet's panel and the tail's shelf were optional this round
-and are unchanged.
+Argus passed the round at 4 of 5 in all five views (the menu camera up from 3) and called the look done, with no
+further rounds (`c/look-verdicts` at e92081b0a). Not held: the windscreen's reflection still wobbles, and a small pale
+patch lies ahead of the intake. The mouth, the bonnet's panel and the tail's shelf were optional and are unchanged.
