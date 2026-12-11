@@ -1256,7 +1256,7 @@ tasks:
     details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
 
   - id: F42-COLLISION-BOX
-    title: "The Falcone F42's collision box reaches 17 cm past its bumpers: fit it to the drawn car"
+    title: "The F42 and the Banshee have collision boxes bigger than the drawn cars: fit each to its car"
     owner: "codex"
     model: "sol"
     lane: "SIM"
