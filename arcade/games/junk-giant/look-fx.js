@@ -31,6 +31,20 @@ export const softDot = doc => paint(doc, 128, 128, (ctx, w) => {
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
 });
 
+// A lit window: a pane of light with soft edges, brightest under the lamp near its top.
+export const paneGlow = doc => paint(doc, 128, 128, (ctx, w) => {
+  const g = ctx.createRadialGradient(w / 2, w * .3, 0, w / 2, w * .42, w * .66);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.72)'); g.addColorStop(1, 'rgba(255,255,255,.4)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+  // The edges fade: across, then up and down.
+  ctx.globalCompositeOperation = 'destination-in';
+  for (const [x1, y1] of [[w, 0], [0, w]]) {
+    const edge = ctx.createLinearGradient(0, 0, x1, y1);
+    edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(.14, 'rgba(0,0,0,1)'); edge.addColorStop(.86, 'rgba(0,0,0,1)'); edge.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = edge; ctx.fillRect(0, 0, w, w);
+  }
+});
+
 // A puff: a lumpy cloud built of many soft discs, lit from the upper left, for smoke and dust (tinted dark or pale).
 export const puff = (doc, seed = 7) => paint(doc, 256, 256, (ctx, w) => {
   const rand = seeded(seed);

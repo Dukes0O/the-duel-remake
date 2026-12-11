@@ -124,6 +124,26 @@ const CLIMB_SHOTS = [
   ['The same edge, a moment later, other limbs moving', () => staged(0, 1, 6, .45)],
   ['The last building\'s left edge, where the camera sees its side wall', () => staged(2, -1, 7, .2)],
 ];
+// `--set last`: card ARCADE-GAMES-LOOK-2, the look's last items, each with a cut at full size: the lamp light in windows
+// that have someone in them (the two dusk places), the walkers' shadows, the fires in smashed windows, the Giant's far
+// boot on an edge whose side wall is out of sight, and the stacks' smoke while he climbs at dusk.
+const people = go => go.towers.flatMap(tower => tower.state === 'standing' ? tower.folk.filter(folk => folk?.kind === 'person' && tower.hp[folk.row * tower.cols + folk.col] > 0 && tower.hp[folk.row * tower.cols + folk.col] < 3).map(folk => ({x: tower.left + (folk.col + .5) * R.SQUARE, y: (folk.row + .5) * R.SQUARE, z: 0})) : []);
+const middleOf = list => ({x: list.reduce((sum, item) => sum + item.x, 0) / list.length, y: list.reduce((sum, item) => sum + item.y, 0) / list.length, z: list[0].z});
+// Where the most of them are: the one with the most others within 40 points.
+const thickest = list => list.reduce((best, item) => { const near = list.filter(other => Math.hypot(other.x - item.x, other.y - item.y) < 40); return near.length > best.near.length ? {near} : best; }, {near: []}).near;
+// The holes that hold a fire, by the scenery's own rule (look.js).
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const clearOf = (go, spots, by) => spots.length > 0 && go.monsters.every(m => m.state !== 'walk' || Math.abs(m.x - middleOf(spots).x) > by);
+const running = go => go.walkers.filter(walker => walker.x > 70 && walker.x < 250 && [...go.cars, ...go.trucks].every(car => Math.abs(car.x - walker.x) > 30)).map(walker => ({x: walker.x, y: 12, z: 30}));
+const burning = go => go.towers.flatMap(tower => tower.state === 'standing' ? [...tower.hp.keys()].filter(i => tower.hp[i] <= 0 && hash(i, tower.id * 13 + go.day) <= .42).map(i => ({x: tower.left + (i % tower.cols + .5) * R.SQUARE, y: (Math.floor(i / tower.cols) + .5) * R.SQUARE, z: 0})) : []);
+const LAST_SHOTS = [
+  ['Tin Town at dusk: the windows with someone in them', () => moment(11, go => go.phase === 'play' && go.seconds > 8 && walking(go) && thickest(people(go)).length >= 3, {limit: 60 * 400}), {cut: go => middleOf(thickest(people(go)))}],
+  ['Ratchet\'s Wall at sunset: the windows with someone in them', () => anySeed([11, 12, 5, 6, 7], seed => moment(seed, go => go.day === 3 && go.phase === 'play' && go.seconds > 6 && go.monsters[0].state === 'walk' && people(go).length >= 3, {second: false, limit: 60 * 1500})), {cut: go => middleOf(thickest(people(go)))}],
+  ['The Dead Mall by day: people running in the street, and their shadows', () => anySeed([11, 12, 5, 6, 7], seed => moment(seed, go => go.day === 2 && go.phase === 'play' && go.seconds > 6 && go.monsters[0].state === 'walk' && clearOf(go, running(go), 45), {second: false, limit: 60 * 900})), {cut: go => middleOf(running(go))}],
+  ['Fires in smashed windows', () => anySeed([11, 12, 5, 6, 7], seed => moment(seed, go => go.phase === 'play' && thickest(burning(go)).length >= 3 && clearOf(go, thickest(burning(go)), 50), {limit: 60 * 300})), {cut: go => middleOf(thickest(burning(go)))}],
+  ['The Giant on an edge whose side wall is out of sight: his far boot', () => staged(0, 1, 6, .1), {cut: go => ({x: go.monsters[0].x, y: go.monsters[0].h + 24, z: 10})}],
+  ['The stacks\' smoke while he climbs at dusk', () => staged(0, -1, 9, .3), {cut: go => ({x: go.monsters[0].x, y: go.monsters[0].h + 74, z: 10})}],
+];
 // `--set smoke`: the round the look judge asked for. Three skies, and under each picture the far smoke cut out at full
 // size, with how much one pixel differs from the next in the smoke and in the plain sky beside it.
 const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
@@ -132,7 +152,7 @@ const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
 // again without the monsters, and the pixels that differ are the monster (the "after" scene's glow in the air behind
 // a monster is put out for that pair of pictures, so the glow is not counted as the monster). `apart` is how far the monster's mean colour is from the mean
 // colour of what surrounds it; `edge` is the mean change in colour across the monster's outline (both out of 441).
-const WALLS = window.LOOK_SET === 'walls', CLIMB = window.LOOK_SET === 'climb', CUT = SMOKE || WALLS || CLIMB, LIST = CLIMB ? CLIMB_SHOTS : SHOTS;
+const WALLS = window.LOOK_SET === 'walls', CLIMB = window.LOOK_SET === 'climb', LAST = window.LOOK_SET === 'last', CUT = SMOKE || WALLS || CLIMB || LAST, LIST = CLIMB ? CLIMB_SHOTS : LAST ? LAST_SHOTS : SHOTS;
 const ONLY = String(window.LOOK_ONLY ?? '').split(',').filter(Boolean).map(Number);
 const chosen = LIST.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : SMOKE ? [1, 7, 8].includes(i + 1) : WALLS ? [1, 2, 4, 5, 6, 7, 8].includes(i + 1) : true);
 const plain = document.createElement('canvas');
@@ -270,6 +290,14 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
           box = masks[0].box;
         }
         const left = Math.max(0, Math.min(WIDTH - w, box.cx - Math.round(w / 2))), top = Math.max(0, Math.min(HEIGHT - CUT_HIGH, box.cy - CUT_HIGH / 2));
+        out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
+        out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
+        out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
+      }
+      if (LAST) {
+        // The moment's own subject, cut out at full size.
+        const spot = options.cut(go), v = new playCamera.position.constructor(spot.x, spot.y, spot.z).project(playCamera);
+        const left = Math.max(0, Math.min(WIDTH - w, Math.round((v.x + 1) / 2 * WIDTH - w / 2))), top = Math.max(0, Math.min(HEIGHT - CUT_HIGH, Math.round((1 - v.y) / 2 * HEIGHT - CUT_HIGH / 2)));
         out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
         out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
         out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);

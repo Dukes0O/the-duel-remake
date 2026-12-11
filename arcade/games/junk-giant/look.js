@@ -8,9 +8,11 @@
 // Lengths are the game's points (a quarter of a metre): x along the street, y up, z towards the camera.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import {beam, createChunks, createPool, fireBall, paint, puff, scorch, seeded, softDot} from './look-fx.js';
+import {beam, createChunks, createPool, fireBall, paint, paneGlow, puff, scorch, seeded, softDot} from './look-fx.js';
 
 const MONSTER_Z = 10, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26;
+// A window's glass within its square of the building's face (towers.js): its middle, and the lit pane's size.
+const PANE = Object.freeze({x: 5, y: 5.4, wide: 6.6, high: 7});
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const TAU = Math.PI * 2;
 
@@ -20,14 +22,16 @@ const TAU = Math.PI * 2;
 // then what sets the monsters apart from the town: the colour and strength of the air that hangs between the
 // buildings in play and the town behind them (`veil`), and of the glow in the air behind each monster (`halo`).
 // `smoke` is how strongly the far smoke shows, where a sky needs other than the usual (Ratchet's dark red sunset).
+// `rooms` is the colour and strength of the lamp light in a window that has someone in it, at the dusk places: the
+// player sees at a glance which windows hold a person.
 // BONUS is the bonus round's sky, whatever the place: a gold evening under green-blue, unlike any place's own.
 export const SKIES = {
   'TIN TOWN': {bands: ['#1a2a5c', '#4a4a86', '#b8607a', '#f09a5c', '#ffd896'], sun: [.75, .2], glow: '255,206,140', cloud: ['66,50,92', '255,158,98'], hills: [0x6a5470, 0x94605a],
-    key: 0xffc890, fill: 0x9ab0e0, floor: 0x7a5a48, haze: 0xd8a090, sunColour: 0xffd09a, dirt: 0x7c6454, veil: [0x3a3870, .5], halo: [0xffc070, .3]},
+    key: 0xffc890, fill: 0x9ab0e0, floor: 0x7a5a48, haze: 0xd8a090, sunColour: 0xffd09a, dirt: 0x7c6454, veil: [0x3a3870, .5], halo: [0xffc070, .3], rooms: [0xffb45a, .62]},
   'THE DEAD MALL': {bands: ['#1e4c8c', '#3e78b4', '#7eaed2', '#bcd6de', '#ece8d4'], sun: [.28, .7], glow: '255,250,232', cloud: ['252,252,248', '132,150,170'], hills: [0x74869a, 0x9c9a8c],
     key: 0xfff0d8, fill: 0xb8d0f0, floor: 0x8a8070, haze: 0xccd8d8, sunColour: 0xfff2dc, dirt: 0x8c8678, veil: [0xc6d6e6, .36], halo: [0xfff0d0, .14]},
   'RATCHETS WALL': {bands: ['#141030', '#3a2058', '#8a3058', '#e06030', '#ffb85c'], sun: [.2, .1], glow: '255,160,84', cloud: ['46,30,64', '255,120,58'], hills: [0x4a3450, 0x70403c],
-    key: 0xffa060, fill: 0x8a8ad0, floor: 0x6a4434, haze: 0xb8684e, sunColour: 0xffb478, dirt: 0x6c4838, veil: [0x221c4c, .55], halo: [0xff9a50, .32], smoke: .64},
+    key: 0xffa060, fill: 0x8a8ad0, floor: 0x6a4434, haze: 0xb8684e, sunColour: 0xffb478, dirt: 0x6c4838, veil: [0x221c4c, .55], halo: [0xff9a50, .32], smoke: .64, rooms: [0xffac50, .66]},
   'THE BONEYARD': {bands: ['#1e5a84', '#4a8ca8', '#94b8a8', '#d8d8a4', '#f6ecc0'], sun: [.62, .5], glow: '255,246,200', cloud: ['255,248,216', '122,148,142'], hills: [0x628078, 0x96926c],
     key: 0xfff4d0, fill: 0xa8d0d8, floor: 0x8a8060, haze: 0xd8d8b0, sunColour: 0xfff4d0, dirt: 0x948a68, veil: [0xd2dcc8, .36], halo: [0xfff4d0, .14]},
   BONUS: {bands: ['#0c3440', '#2a6a70', '#9aa070', '#f0b04a', '#ffe48a'], sun: [.34, .14], glow: '255,214,120', cloud: ['28,60,70', '255,196,96'], hills: [0x4a6460, 0x8a7448],
@@ -159,6 +163,7 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
     fire: createPool(scene, fireBall(doc), {most: 300, additive: true, order: 7}),
     light: createPool(scene, dot, {most: 400, additive: true, order: 8}),
     half: createPool(scene, halfDot, {most: 4, additive: true, order: 8}),
+    rooms: createPool(scene, paneGlow(doc), {most: 64, additive: true, order: 8}),
   };
   const poolList = Object.values(pools);
   const chunks = createChunks(scene, {most: 120});
@@ -240,8 +245,10 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   const iron = new THREE.MeshStandardMaterial({color: 0x2a2624, roughness: .7, metalness: .5});
   const lampGlass = new THREE.MeshBasicMaterial({color: 0xffe2a0, toneMapped: false});
   const wire = new THREE.LineBasicMaterial({color: 0x141214});
-  let posts = null, postsFor = null, lamps = [];
+  // Which windows are steel shutters (three punches): no lamp light shows through a shutter.
+  let posts = null, postsFor = null, lamps = [], shutters = [];
   function buildPosts(towers) {
+    shutters = towers.map(tower => tower.hp.map(hp => hp === 3));
     if (posts) { scene.remove(posts); for (const item of posts.children) item.geometry.dispose(); }
     posts = new THREE.Group();
     lamps = [];
@@ -353,6 +360,20 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
         pools.light.now(x, y, 2.4, 19, 19, 0, 0xff6a14, .34 * flick, false, camera);
         for (let k = 0; k < ticks; k++) if (Math.random() < .09) pools.smoke.spawn({x: x + (Math.random() - .5) * 3, y: y + 4, z: 2.5, vx: 2 + Math.random() * 3, vy: 9 + Math.random() * 6, life: 1.6 + Math.random(), size: [4, 12 + Math.random() * 6],
           colour: [0x141012, 0x4a4448], alpha: .5, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .15});
+      }
+    }
+
+    // At dusk, a window with someone in it has its lamp lit: the pane glows warm, and a little of the light falls on
+    // the wall round it. The light goes out with the person.
+    const rooms = SKIES[place].rooms;
+    if (rooms) for (const [t, tower] of go.towers.entries()) {
+      if (tower.state !== 'standing' && tower.state !== 'shaking') continue;
+      for (let i = 0; i < tower.folk.length; i++) {
+        if (tower.folk[i]?.kind !== 'person' || tower.hp[i] <= 0 || shutters[t]?.[i]) continue;
+        const row = Math.floor(i / tower.cols), col = i % tower.cols, x = tower.left + col * square + PANE.x, y = row * square + PANE.y;
+        const lamp = 1 + .04 * Math.sin(clock * 2.6 + i * 1.9);
+        pools.rooms.now(x, y, 1.1, PANE.wide, PANE.high, 0, rooms[0], rooms[1] * lamp, false, camera);
+        pools.light.now(x, y, 1.3, 19, 19, 0, rooms[0], rooms[1] * .3 * lamp, false, camera);
       }
     }
 
