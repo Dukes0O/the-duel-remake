@@ -120,8 +120,7 @@ door's slam -37.0 for -38), each alone peaks under -3 dB, and the furnace's roll
 loops with no join. The rest of the checks drive the file with made-up states: each night's start, each result, each
 ending, the furnace moving, pausing, stopping and dying, and each fire lit, smothered, relit and put out.
 
-**Checks.** The lane tier picks 799 suites for a change to `src/audio.js`, close to the full check, which is too
-much for a night when Kyle is printing. What ran instead, on laptop turns: the four guards, and every suite that names
+**Checks.** What ran before the hand-over, on laptop turns: the four guards, and every suite that names
 the sound files (`src/audio.js`, the bank, the mixer, the story's sound file), 90 suites in all. 86 passed on the
 first run. Four failed and pass now: the fingerprint above, and `test-snowmen`, `test-yeti` and
 `test-summit-avalanche`, which make the game's sound object without its constructor (the story's sound file is now
@@ -129,7 +128,12 @@ made on first use, as the borer's is). `test-audio` gained eight checks that pla
 real cue path: the five tolls are really made, the air and the music give way, a second stoke inside its gap is not
 played, and with the switch off the furnace asks for its borrowed sound. `npm run build` built. The strict
 comparison with the switches off (`audio-baseline`, in a browser) passed: the largest difference before the limiter
-was 0.00000024 against a limit of 0.000002, in all five of its cases. The whole lane tier has not been run.
+was 0.00000024 against a limit of 0.000002, in all five of its cases.
+
+The lane tier for this change is 161 suites, and seven long ones that the lane leaves to the night. (A first count
+of 799 was wrong: it was taken just after integration was merged in, while the laptop's own copy of integration
+was behind, so that evening's merges were counted as this branch's changes.) It is booked for 23:00 on 10 December,
+two suites at a time, with the seven long ones added, and its result is reported to the Integrator before the merge.
 
 **Not done here, on purpose**
 
