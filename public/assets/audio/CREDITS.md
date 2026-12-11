@@ -332,3 +332,11 @@ and runtime hashes are in the audio catalog. No author endorsement is implied.
 - [cash drawer and receipt.wav](https://freesound.org/people/kalisemorrison/sounds/202531/), by **kalisemorrison**: purse.
 - [A320 Double Chime.wav](https://freesound.org/people/JOHNNYFIVE/sounds/457922/), by **JOHNNYFIVE**: turn.up.
 - [Small Auditorium Crowd Applause and Cheering](https://freesound.org/people/ElevatorFan2020/sounds/859009/), by **ElevatorFan2020**: turn.winner.
+
+## Five Cold Nights
+
+Recorded sounds for the story (`docs/audio/cue-sheet.md` section 4), each from a CC0 1.0 recording on Freesound. No
+credit is owed; the authors are thanked here anyway. `tools/audio/build-story.mjs` cuts, filters and levels them, and
+`tools/audio/catalog.json` holds each recipe.
+
+- [Fireplace_Outside_Fire_3](https://freesound.org/people/SMKoski02/sounds/868895/), by **SMKoski02**: the hearth, the kiln, the forge and the braziers (story.fire.hearth).
