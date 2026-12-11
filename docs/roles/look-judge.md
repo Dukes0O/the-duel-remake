@@ -11,7 +11,7 @@
   branch `c/look-verdicts`, and push that branch (since 10 December 2026: the watcher reads it to tell a judged sheet
   from an unjudged one). Nothing else is committed.
 - Send the verdict to the integrator, and the faults and wanted pictures to the line.
-- Send the Director the sheets Kyle should see (a new monster, region or car): the path and a one-line caption. Kyle sees only the session he talks to, so the Director sends them on (11 December 2026).
+- Send the Director a sheet for Kyle only once you have passed it, or when it needs a decision only Kyle can make: the path and a one-line caption. Never a sheet in progress, unjudged or failed (Kyle, 11 December 2026).
 
 **Never.**
 - Build or merge, or commit anything but verdict files on `c/look-verdicts`.

@@ -9,6 +9,7 @@
 - The reference pictures each car needs, asked of Codex as one consistent ring of views with measurements (Kyle,
   11 December 2026: generated pictures, not photographs).
 - Finish each round yourself at the menu and chase cameras before the look judge sees it (`docs/ART_LINE.md` step 9).
+- Send sheets to the look judge only. The look judge decides what Kyle sees.
 
 **Memory.** Methods and faults go into `docs/ART_LINE.md` ("A real car carved from generated pictures") and each car's
 notes in `docs/cars/`, in the same commit as the fix.

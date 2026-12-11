@@ -104,18 +104,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
-  - id: LAPTOP-QUEUE
-    title: "The laptop as a queue: first come first served, the Integrator first, and a job running into a call is stopped"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LAPTOP-QUEUE.md"
-
   - id: CLOUD-REGISTER
     title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
     owner: "claude"
@@ -928,6 +916,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
+  - id: WALK-SOLIDS-STANDS
+    title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: [WALK-SOLIDS-REST]
+    locks: []
+    details: "docs/board/cards/WALK-SOLIDS-STANDS.md"
+
   - id: RAIDER-RUN-TWO-PLAYER-CARDS
     title: "Raider Run: a second driver starts with his own cards, so held cards are not doubled when player 2 joins"
     owner: "codex"
@@ -1506,6 +1506,17 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
+  - id: TIN-TOWN-ARCADE-BACK-ROOM
+    title: "A back room on Odessa's forge shed for the arcade's next cabinet, Junk Karts, shut until the keeper's gift"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TIN-TOWN-ARCADE-BACK-ROOM.md"
+
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
     owner: "codex"
@@ -1513,7 +1524,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-GOODWILL]
+    needs: [RADIO-GOODWILL, TIN-TOWN-ARCADE-BACK-ROOM]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
