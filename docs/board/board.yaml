@@ -1090,6 +1090,19 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
+  - id: DIALOGUE-PASS-2
+    title: "Second whole-sentence dialogue pass: the Iron Mule, Under the Wall, Home Ground's smaller files, the later storylines"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/DIALOGUE-PASS-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DIALOGUE-PASS-2.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
