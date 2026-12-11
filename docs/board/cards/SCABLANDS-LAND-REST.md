@@ -57,8 +57,8 @@ from its own seeded sequence:
 
 | Block | Centre (east, south of the centre) | Bays | Faces |
 | --- | --- | --- | --- |
-| The Gate Stacks | (-50, 46), long side north and south | 3 by 2 | east onto Gate Street, west onto the West Yard |
-| The West Row | (-68, -22) | 2 by 2 | south onto West Street, north onto Ridge Lane |
+| The Gate Stacks | (-51, 45.5), long side north and south, small and middle shacks | 3 by 2 | east onto Gate Street, west onto the West Yard |
+| The West Row | (-67.5, -22) | 2 by 2 | south onto West Street, north onto Ridge Lane |
 | The Ridge Row | (-44, -58) | 2 by 1 | south onto Ridge Lane |
 
 Every block keeps these rules, and the card's suite checks each from the real files: its corners at most 82 m from the
@@ -68,12 +68,21 @@ route; 11 m from the job lines the Stacks keep clear of (`TIN_TOWN_ROADS`); 18 m
 level ground (1.5 m at most across the block). No block has a water tower, mast or watchtower: the story counts the
 town's towers and lamps.
 
+When this was first written the Gate Stacks stood at (-50, 46) with middle and large shacks. Measured at their full
+size, with walkways and ladders, they came within 4 m of the gate's west wing and of the exile's barricade line and 17 m
+from the East Road, so they stand 1 m west and half a metre north with small and middle shacks, all twelve kept, and the West Row
+stands half a metre east of (-68, -22) so that its far corner is inside 82 m.
+
 **The open west fence.** The story already has one: Day 4's tower site is "The open west fence", the raid's west
 landings are "clear inside the sheet fence", and the fifth lamp is the west fence lamp. It is not drawn today. It runs
-from the end of the gate's west wing round the west at 91 m to the north end of the ring fence: 3 m outside the line
+round the west at 91 m, from 135 degrees to the north end of the ring fence, and leaves 19 m open beside the end of the
+gate's west wing, where a car could go round the outside of the wing before (the salt pan's scripted drive in
+`test-scablands-solid` goes that way). It stands 3 m outside the line
 the exile's scrap barricades take (`tin-town-exile-places.js`), so those still close it from inside when the player is
 shut out. It is open: no sheet stands within 12.5 m of a job line (the same rule as the ring fence), which leaves the
-west gap on West Street (Night 2's Ash Men come in there), a gap for Ridge Lane and one for the West Yard's way; and
+west gap on West Street (Night 2's Ash Men come in there), a gap for Ridge Lane and one for the West Yard's way, and no
+sheet stands within 8 m of the straight way from the Ridge Road's end down to the gate's front (-120, -90 to -25, 112),
+which crosses the West Yard (the salt pan's scripted drive goes that way); and
 along the runs a seeded share of sheets has fallen flat or leans out. Standing and leaning sheets are solid, in runs, as
 the ring fence is. A fallen sheet lies under a wheel's height and is driven over. No post stands alone. Its sheets are
 a list of their own, so the Ash Men's wall entries, which come from the ring fence's list, do not move. Mending it

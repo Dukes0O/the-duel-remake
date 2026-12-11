@@ -1383,3 +1383,13 @@ tasks:
     flag: "bowl-insane"
     details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
 
+  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
+  - id: SHOVE-STALE-SWEEP
+    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
+    owner: "claude"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"

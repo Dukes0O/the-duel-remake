@@ -150,17 +150,142 @@ export function tinTownFence(land=LAND){
   return sheets;
 }
 
+// ---- The West End (SCABLANDS-LAND-REST, 10 December 2026) ------------------------------------------------------------------------
+// Tin Town at a town's size: the design is on the card (docs/board/cards/SCABLANDS-LAND-REST.md). The six blocks above stand on the
+// east arc; three more stand in the west half, in the open ground between the streets: the Gate Stacks beside Gate Street inside
+// the gate, the West Row on the north side of West Street, and the Ridge Row on the north side of Ridge Lane. Their places are fixed
+// offsets from the town's centre (tools/test-tin-town-size.mjs checks every rule they keep against the real files: clear of the job
+// lines, the East Road, every spot the story names in the town, every townsperson's route and every other solid, on level ground).
+// A block is `cols` bays along and `rows` across; `turned` runs its bays north and south; `faces` is the way each row's fronts look
+// (+1 south, or east when turned). `stack` and `size` are as in CLUSTERS, a slot each, row by row. No block holds a tower or a mast.
+export const WEST_END=Object.freeze([
+  Object.freeze({name:'The Gate Stacks',at:Object.freeze([-51,45.5]),turned:true,cols:3,rows:2,faces:Object.freeze([-1,1]),stack:Object.freeze([2,1,3,1,3,2]),size:'SMSSMS'}),
+  Object.freeze({name:'The West Row',at:Object.freeze([-67.5,-22]),turned:false,cols:2,rows:2,faces:Object.freeze([-1,1]),stack:Object.freeze([1,2,3,2]),size:'SMLM'}),
+  Object.freeze({name:'The Ridge Row',at:Object.freeze([-44,-58]),turned:false,cols:2,rows:1,faces:Object.freeze([1]),stack:Object.freeze([2,3]),size:'ML'}),
+]);
+// A front walkway and its rail reach 1.25 m out from a bay; a ladder stands 0.55 m past its end.
+const WALKWAY=1.35,LADDER=.7;
+// One slot's footprint with everything drawn on it (legs, decks, walkways on upper levels, the ladder), for the block's outline.
+function slotReach(slot,turned){
+  const halfW=slot.cell.w/2+.4,halfD=slot.cell.d/2+.4,climb=slot.levels>1;
+  const front=climb?WALKWAY:0,ladder=climb?LADDER:0,f=slot.facing;
+  // n runs across the row (x when turned), t along it.
+  const acrossLow=turned?halfW+(f<0?front:0):halfD+(f<0?front:0),acrossHigh=turned?halfW+(f>0?front:0):halfD+(f>0?front:0);
+  const alongHalf=(turned?halfD:halfW)+ladder;
+  return turned?{x0:slot.x-acrossLow,x1:slot.x+acrossHigh,z0:slot.z-alongHalf,z1:slot.z+alongHalf}
+    :{x0:slot.x-alongHalf,x1:slot.x+alongHalf,z0:slot.z-acrossLow,z1:slot.z+acrossHigh};
+}
+const westEnds=new WeakMap();
+// The West End's blocks for a land, in the same shape as tinTownLayout's clusters (their index runs on from the six: 6, 7 and 8), each
+// with `name`, `cols`, `rows` and the `rect` that holds every slot's reach with MARGIN to spare.
+export function tinTownWestEnd(land=LAND){
+  if(westEnds.has(land))return westEnds.get(land);
+  const centre=land.at('tin-town'),first=CLUSTERS.length;
+  const clusters=WEST_END.map((spec,offset)=>{
+    const cx=centre.x+spec.at[0],cz=centre.z+spec.at[1];
+    const slots=spec.stack.map((stack,slot)=>{
+      const column=slot%spec.cols,row=Math.floor(slot/spec.cols),along=(column-(spec.cols-1)/2)*CELL.x,across=(row-(spec.rows-1)/2)*CELL.z;
+      const x=cx+(spec.turned?across:along),z=cz+(spec.turned?along:across),size=SIZES[spec.size[slot]];
+      const cell=spec.turned?{w:size[1],d:size[0]}:{w:size[0],d:size[1]};
+      return {slot,x,z,kind:stack>0?'shack':'open',levels:stack,sizeName:spec.size[slot],size,cell,flat:true,facing:spec.faces[row]};
+    });
+    const reach=slots.filter(slot=>slot.levels>0).map(slot=>slotReach(slot,spec.turned));
+    const rect={x0:Math.min(...reach.map(r=>r.x0))-MARGIN,x1:Math.max(...reach.map(r=>r.x1))+MARGIN,z0:Math.min(...reach.map(r=>r.z0))-MARGIN,z1:Math.max(...reach.map(r=>r.z1))+MARGIN};
+    return {index:first+offset,name:spec.name,centre:{x:cx,z:cz},turned:spec.turned,cols:spec.cols,rows:spec.rows,rect,slots,
+      shacks:slots.reduce((sum,slot)=>sum+slot.levels,0)};
+  });
+  const built=Object.freeze({clusters:Object.freeze(clusters),shacks:clusters.reduce((sum,cluster)=>sum+cluster.shacks,0)});
+  westEnds.set(land,built);return built;
+}
+
+// The open west fence (the story's "open west fence": Day 4's tower site, the raid's west landings "inside the sheet fence", the west
+// fence lamp). It runs round the west, 91 m from the centre, from 135 degrees (19 m short of the gate's west wing, so that a car can
+// still go round the outside of the wing, as it could before the West End was built) to the last sheet of the ring fence:
+// 3 m outside the line the exile's scrap barricades take (tin-town-exile-places.js), so those still close it from inside. It is open:
+// no sheet stands within 12.5 m of a job line (the ring fence's own rule), which leaves the west gap on West Street, Ridge Lane's gap and
+// the West Yard's way; none stands within 8 m of the way from the Ridge Road's end straight down to the gate's front (`way`, east and
+// south of the centre), which crosses the West Yard, so a car coming off the Ridge Road can still drive through the west to the gate;
+// and no run shorter than three sheets stands alone between two gaps. Along the runs a seeded share of sheets has
+// fallen flat or leans out, and here and there two to four are gone. Each sheet is {x, z, yaw (its width runs along the line, its face
+// to the town), high, state: 'standing' | 'leaning' | 'fallen' | 'gone', lean (radians, out from the town)}. Its sheets are not the
+// ring fence's list (tinTownFence), so the Ash Men's wall entries, which come from that list, do not move.
+export const WEST_FENCE=Object.freeze({radius:91,from:135,to:250,sheet:2,roadClear:12.5,shortestRun:3,seed:0x3e57f3,
+  way:Object.freeze([Object.freeze({east:-120,south:-90}),Object.freeze({east:-25,south:112})]),wayClear:8});
+const westFences=new WeakMap();
+export function tinTownWestFence(land=LAND){
+  if(westFences.has(land))return westFences.get(land);
+  const centre=land.at('tin-town'),roads=land===LAND?TIN_TOWN_ROADS:tinTownRoads(land),random=mulberry(WEST_FENCE.seed);
+  const ring=tinTownFence(land).at(-1),way=WEST_FENCE.way.map(({east,south})=>{const at=land.at('tin-town',east,south);return [at.x,at.z];});
+  const arc=degrees=>({x:centre.x+Math.cos(degrees*Math.PI/180)*WEST_FENCE.radius,z:centre.z+Math.sin(degrees*Math.PI/180)*WEST_FENCE.radius});
+  const line=[];
+  for(let degrees=WEST_FENCE.from;degrees<WEST_FENCE.to;degrees+=1)line.push(arc(degrees));
+  line.push(arc(WEST_FENCE.to),ring?{x:ring.x,z:ring.z}:arc(WEST_FENCE.to+1));
+  // Sheets every 2 m along the line, each centred on its own 2 m of it: the first 1 m from its start.
+  const pieces=line.slice(1).map((b,index)=>{const a=line[index];return {a,b,length:Math.hypot(b.x-a.x,b.z-a.z)};});
+  const total=pieces.reduce((sum,piece)=>sum+piece.length,0),sheets=[];
+  for(let along=WEST_FENCE.sheet/2,piece=0,start=0;along<total;along+=WEST_FENCE.sheet){
+    while(along>start+pieces[piece].length){start+=pieces[piece].length;piece++;}
+    const {a,b,length}=pieces[piece],t=(along-start)/length,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+    // Its width runs along the line; its face (+z of the sheet) looks to the town's side of the line.
+    const yaw=Math.atan2(b.x-a.x,b.z-a.z)-Math.PI/2;
+    sheets.push({x,z,yaw,road:Math.min(...roads.map(road=>segmentDistance(x,z,road))),way:segmentDistance(x,z,way)});
+  }
+  // The gaps where roads come in, then runs too short to stand alone.
+  const kept=sheets.map(sheet=>sheet.road>=WEST_FENCE.roadClear&&sheet.way>=WEST_FENCE.wayClear);
+  for(let start=0;start<kept.length;){
+    if(!kept[start]){start++;continue;}
+    let end=start;while(end+1<kept.length&&kept[end+1])end++;
+    if(end-start+1<WEST_FENCE.shortestRun)for(let index=start;index<=end;index++)kept[index]=false;
+    start=end+1;
+  }
+  // The seeded wear of a fence nobody mends, drawn in the order of the line so it is the same on every run.
+  const out=[];let gone=0;
+  sheets.forEach((sheet,index)=>{
+    const roll=random(),lean=(.14+random()*.1),high=2.3+random()*.4;
+    if(!kept[index]){gone=0;return;}
+    let state='standing';
+    if(gone>0){state='gone';gone--;}
+    else if(roll<.05&&index>2&&index<sheets.length-3){state='gone';gone=1+Math.floor(random()*3);}
+    else if(roll<.15)state='fallen';
+    else if(roll<.27)state='leaning';
+    out.push(Object.freeze({x:sheet.x,z:sheet.z,yaw:sheet.yaw,high,state,lean:state==='leaning'?lean:state==='fallen'?Math.PI/2:0}));
+  });
+  const built=Object.freeze(out);westFences.set(land,built);return built;
+}
+// The west fence's solids: runs of up to four standing or leaning sheets side by side, one box each, as the ring fence's runs are.
+// A leaning sheet's top stands out from the line, so a run that holds one is as deep as its lean. A fallen sheet lies flat under a
+// wheel's height and is driven over; a sheet that is gone is not there.
+function westFenceSolids(land){
+  const sheets=tinTownWestFence(land),out=[],up=sheet=>sheet.state==='standing'||sheet.state==='leaning';
+  for(let first=0;first<sheets.length;){
+    if(!up(sheets[first])){first++;continue;}
+    let last=first;
+    while(last+1<sheets.length&&last-first<3&&up(sheets[last+1])&&Math.hypot(sheets[last+1].x-sheets[last].x,sheets[last+1].z-sheets[last].z)<2.2)last++;
+    const run=sheets.slice(first,last+1),a=run[0],b=run.at(-1),dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz)+WEST_FENCE.sheet;
+    const lean=Math.max(...run.map(sheet=>Math.sin(sheet.lean)*sheet.high)),heading=last>first?Math.atan2(-dz,dx):a.yaw;
+    // (nx, nz) is the way the sheets face, into the town. A run that leans is widened by its lean and pushed out by half of it.
+    const nx=Math.sin(a.yaw),nz=Math.cos(a.yaw),push=lean/2;
+    out.push({id:`tin-town-fence-west-${first+1}`,kind:'wall',shape:'box',x:(a.x+b.x)/2-nx*push,z:(a.z+b.z)/2-nz*push,halfX:length/2,halfZ:.15+push,heading,
+      height:3.2,base:Math.min(...run.map(sheet=>height(sheet.x,sheet.z)))});
+    first=last+1;
+  }
+  return out;
+}
+
 // What a car, a raider or a person on foot cannot pass in Tin Town's shack ring (SCABLANDS-LAND round 4, slice 2b), for a land: each
 // standing shack stack (its deck and legs, as the drawing builds them), the water tower, the radio pole, the watchtower and the fence. Each
 // is {id, kind, shape, x, z, halfX, halfZ, heading, height, base} with `base` the ground it stands on (its lowest corner).
+// SCABLANDS-LAND-REST adds the West End's stacks (their boxes take in the ladder at a stack's end too) and the open west fence.
 export function tinTownSolids(land=LAND){
   const plan=tinTownLayout(land),out=[];
-  for(const cluster of plan.clusters)for(const slot of cluster.slots){
+  for(const cluster of [...plan.clusters,...tinTownWestEnd(land).clusters])for(const slot of cluster.slots){
     const {x,z,cell,size,levels}=slot,name=`tin-town-cluster-${cluster.index+1}-slot-${slot.slot+1}`;
     if(slot.kind==='shack'&&levels>0){
       const halfW=cell.w/2+.3,halfD=cell.d/2+.3,corners=[[-halfW,-halfD],[halfW,-halfD],[-halfW,halfD],[halfW,halfD]].map(([cx,cz])=>height(x+cx,z+cz));
       const low=Math.min(...corners),base=Math.max(...corners)+DECK_LIFT,top=base+(levels-1)*LEVEL+size[2]+.4;
-      out.push({id:name,kind:'building',shape:'box',x,z,halfX:(cell.w+.8)/2,halfZ:(cell.d+.8)/2,heading:0,height:top-low,base:low});
+      // A West End stack's box reaches its ladder; the six old blocks keep their boxes as they were.
+      const ladder=cluster.index>=CLUSTERS.length&&levels>1?LADDER:0,turned=cluster.turned;
+      out.push({id:name,kind:'building',shape:'box',x,z,halfX:(cell.w+.8)/2+(turned?0:ladder),halfZ:(cell.d+.8)/2+(turned?ladder:0),heading:0,height:top-low,base:low});
     }else if(slot.kind==='T'||slot.kind==='W'){
       const half=slot.kind==='T'?1.6:1.5,legs=[[-half,-half],[half,-half],[-half,half],[half,half]].map(([lx,lz])=>height(x+lx,z+lz)),low=Math.min(...legs),base=Math.max(...legs);
       // The tower's tank is 11.7 m above its foot; the watchtower's roof 16.4 m. Both are braced on every side between their legs.
@@ -181,6 +306,7 @@ export function tinTownSolids(land=LAND){
       height:3.2,base:Math.min(...sheets.slice(first,last+1).map(sheet=>height(sheet.x,sheet.z)))});
     first=last+1;
   }
+  out.push(...westFenceSolids(land));
   return out;
 }
 
@@ -234,13 +360,21 @@ function assembly(){
 
 export const TOWN_WINDOWS=Object.freeze({clusterGapSeconds:.55,riseSeconds:.5,glowWidth:1.9,glowHeight:1.5});
 export function createTinTownShacks(serviceShells = []){
+  return drawStacks({name:'Tin Town shacks',clusters:tinTownLayout().clusters,seed:0x7157a9,serviceShells,fence:tinTownFence()});
+}
+// The West End's three blocks and the open west fence (SCABLANDS-LAND-REST): a group of their own, drawn by the same code from their
+// own seeded sequence, so the six old blocks keep every draw they had. Their windows light after the old blocks' at the town's waking.
+export function createTinTownWestEnd(){
+  return drawStacks({name:'Tin Town west end',clusters:tinTownWestEnd().clusters,seed:0x5e57e4,serviceShells:[],westFence:tinTownWestFence(),windowsFrom:CLUSTERS.length});
+}
+function drawStacks({name,clusters,seed,serviceShells,fence=null,westFence=null,windowsFrom=0}){
   PALETTE??=makePalette();
-  const plan=tinTownLayout(),group=new THREE.Group();group.name='Tin Town shacks';
-  const out=assembly(),{put,box,strut}=out,random=mulberry(0x7157a9);
+  const group=new THREE.Group();group.name=name;
+  const out=assembly(),{put,box,strut}=out,random=mulberry(seed);
   const pick=list=>list[Math.floor(random()*list.length)];
   const shacks=[],feet=[],specials={},chimneys=[];
   // The panes behind the shutters, one list for each cluster: they light when the town wakes (see `lightWindows` below).
-  const panes=plan.clusters.map(()=>[]);let paneCluster=0;
+  const panes=clusters.map(()=>[]);let paneCluster=0;
   const landAt=(x,z)=>height(x,z);
   const foot=(x,z)=>{const y=landAt(x,z)-.05;feet.push({x,y,z});return y;};
 
@@ -295,7 +429,7 @@ export function createTinTownShacks(serviceShells = []){
 
   // One slot: a stack of shacks on four scaffold legs, each leg standing on the ground at its own point.
   const buildSlot=(cluster,slot)=>{
-    paneCluster=plan.clusters.indexOf(cluster);
+    paneCluster=clusters.indexOf(cluster);
     const {x,z,levels,size,cell,facing}=slot,h=size[2],n=cluster.turned?{x:facing,z:0}:{x:0,z:facing};
     const halfW=cell.w/2+.3,halfD=cell.d/2+.3,corners=[[-halfW,-halfD],[halfW,-halfD],[-halfW,halfD],[halfW,halfD]];
     const heights=corners.map(([cx,cz])=>landAt(x+cx,z+cz)),base=Math.max(...heights)+DECK_LIFT,top=base+(levels-1)*LEVEL+h+.4;
@@ -382,9 +516,11 @@ export function createTinTownShacks(serviceShells = []){
     specials.pole={x,z,height:tallest+.6,base};
   };
 
-  // Washing lines between facing stacks, with small coloured cloths hung from them.
+  // Washing lines between neighbouring stacks of a row, with small coloured cloths hung from them.
   const washing=cluster=>{
-    for(const [a,b] of [[0,1],[1,2],[3,4],[4,5]]){
+    const cols=cluster.cols??3,rows=cluster.rows??2,pairs=[];
+    for(let row=0;row<rows;row++)for(let column=0;column<cols-1;column++)pairs.push([row*cols+column,row*cols+column+1]);
+    for(const [a,b] of pairs){
       if((a+cluster.index)%2)continue;
       const first=cluster.slots[a],second=cluster.slots[b];
       if(first.levels<1||second.levels<1)continue;
@@ -404,7 +540,7 @@ export function createTinTownShacks(serviceShells = []){
   // The two occupied shells can be hidden independently. Keep building them in the usual order
   // so every other shack gets exactly the same draws for its roof, patches and shutters.
   const occupied = new THREE.Group(), pieces = {sheet: [], frame: [], cloth: [], lamp: []};
-  for(const cluster of plan.clusters){
+  for(const cluster of clusters){
     for(const slot of cluster.slots){
       if (serviceShells.includes(`tin-town-cluster-${cluster.index+1}-slot-${slot.slot+1}`)) {
         const starts = Object.fromEntries(Object.entries(out.lists).map(([kind, list]) => [kind, list.length]));
@@ -421,13 +557,30 @@ export function createTinTownShacks(serviceShells = []){
 
   // The fence: 2 m sheets on posts along the outside of the ring, beginning where the gate's own fence ends and running
   // round, with a gap wherever a road comes in or the ground is not flat.
-  const fence=[];
-  for(const {x,z,radians,yaw,high} of tinTownFence()){
+  const fenceSheets=[];
+  for(const {x,z,radians,yaw,high} of fence??[]){
     // The sheet runs along the ring and faces the town.
     const low=foot(x,z);
-    put('sheet',stripOfSheet(2,high),PALETTE.sheet[fence.length%PALETTE.sheet.length],x,low,z,[0,yaw,0]);
+    put('sheet',stripOfSheet(2,high),PALETTE.sheet[fenceSheets.length%PALETTE.sheet.length],x,low,z,[0,yaw,0]);
     box('frame',.12,high+.3,.12,PALETTE.girder,x-Math.sin(radians),low+(high+.3)/2,z+Math.cos(radians));
-    fence.push({x,z});
+    fenceSheets.push({x,z});
+  }
+  // The open west fence: a standing sheet on its post; a leaning one tipped out from the town about its foot, post and all; a fallen
+  // one flat on the ground outside the line with its post beside it; nothing where a sheet is gone.
+  for(const [index,{x,z,yaw,high,state,lean}] of (westFence??[]).entries()){
+    if(state==='gone')continue;
+    const colour=PALETTE.sheet[(index*5+3)%PALETTE.sheet.length],nx=Math.sin(yaw),nz=Math.cos(yaw),ex=Math.cos(yaw),ez=-Math.sin(yaw);
+    if(state==='fallen'){
+      const low=landAt(x,z);
+      put('sheet',stripOfSheet(2,high),colour,x,low+.06,z,[-Math.PI/2,yaw,0]);
+      strut('frame',[x+ex,low+.07,z+ez],[x+ex-nx*(high+.3),low+.07,z+ez-nz*(high+.3)],.12,PALETTE.girder);
+    }else{
+      const low=foot(x,z);
+      put('sheet',stripOfSheet(2,high),colour,x,low,z,[-lean,yaw,0]);
+      const post=foot(x+ex,z+ez),reach=high+.3;
+      strut('frame',[x+ex,post,z+ez],[x+ex-nx*Math.sin(lean)*reach,post+Math.cos(lean)*reach,z+ez-nz*Math.sin(lean)*reach],.12,PALETTE.girder);
+    }
+    fenceSheets.push({x,z,state});
   }
 
   // Merge each material's pieces, put the wear over everything that does not glow, and report.
@@ -444,7 +597,7 @@ export function createTinTownShacks(serviceShells = []){
     if(kind!=='lamp')wear.apply(materials[kind]);
     const merged=mergeGeometries(list);for(const geometry of list)geometry.dispose();
     if(kind==='lamp')merged.deleteAttribute('color');
-    const mesh=new THREE.Mesh(merged,materials[kind]);mesh.name=`Tin Town shacks, ${materials[kind].name}`;mesh.castShadow=kind!=='cloth';mesh.receiveShadow=true;group.add(mesh);
+    const mesh=new THREE.Mesh(merged,materials[kind]);mesh.name=`${name}, ${materials[kind].name}`;mesh.castShadow=kind!=='cloth';mesh.receiveShadow=true;group.add(mesh);
   }
   for (const [kind, list] of Object.entries(pieces)) {
     if (!list.length) continue;
@@ -483,14 +636,14 @@ export function createTinTownShacks(serviceShells = []){
     const merged=mergeGeometries(list);for(const geometry of list)geometry.dispose();
     const mesh=new THREE.Mesh(merged,new THREE.MeshBasicMaterial({name:'lit windows',map:glowMap,color:new THREE.Color(1.7,.82,.26),transparent:true,opacity:0,
       blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false,fog:false}));
-    mesh.userData.walkThrough='light';mesh.name=`Tin Town lit windows, cluster ${index+1}`;mesh.visible=false;group.add(mesh);return mesh;
+    mesh.userData.walkThrough='light';mesh.name=`Tin Town lit windows, cluster ${index+windowsFrom+1}`;mesh.visible=false;group.add(mesh);return mesh;
   });
   const lightWindows=seconds=>windowGlow.forEach((mesh,index)=>{
     if(!mesh)return;
-    const t=seconds==null?0:Math.max(0,Math.min(1,(seconds-index*TOWN_WINDOWS.clusterGapSeconds)/TOWN_WINDOWS.riseSeconds)),amount=t*t*(3-2*t);
+    const t=seconds==null?0:Math.max(0,Math.min(1,(seconds-(index+windowsFrom)*TOWN_WINDOWS.clusterGapSeconds)/TOWN_WINDOWS.riseSeconds)),amount=t*t*(3-2*t);
     mesh.visible=amount>0;mesh.material.opacity=amount;
   });
-  group.userData={occupied,lightWindows,windowGlow,dispose:()=>glowMap.dispose(),shacks,feet,fence,clusters:plan.clusters.map(cluster=>({index:cluster.index,rect:cluster.rect,shacks:cluster.shacks})),tower:specials.tower,pole:specials.pole,watchtower:specials.watchtower,chimneys,triangles:out.triangles};
+  group.userData={occupied,lightWindows,windowGlow,dispose:()=>glowMap.dispose(),shacks,feet,fence:fenceSheets,clusters:clusters.map(cluster=>({index:cluster.index,rect:cluster.rect,shacks:cluster.shacks})),tower:specials.tower,pole:specials.pole,watchtower:specials.watchtower,chimneys,triangles:out.triangles};
   return group;
 }
 

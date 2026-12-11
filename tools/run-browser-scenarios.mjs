@@ -144,6 +144,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-goods'], paths:['src/world/open/looks/trade-loads-look.js','src/world/open/trade-rule.js','src/world/open/content/trade-goods.js','src/world/open/parts/trade.js','tools/scenarios/look-radio-goods.mjs']},
+  // SCABLANDS-LAND-REST: Tin Town at a town's size, from the East Road, the Ridge Road's end and on foot, by day and at dusk.
+  {prefixes:['look-tin-town'], paths:['src/world/tin-town-shacks.js','src/world/tin-town-gate.js']},
   {prefixes:['look-iron-line'], paths:['src/world/iron-line-scene.js','src/world/iron-line-layout.js','src/world/iron-line.js',
     'src/world/scablands-ground.js','public/assets/models/wasteland/scablands/mule.glb','public/assets/models/wasteland/scablands/dam.glb']},
   // HOME-GROUND-LOOK-1: the hens, the crate nest box, the tin coop and the egg, stood on his fenced ground.
@@ -389,6 +391,7 @@ export const PICTURE_ONLY_SCENARIOS = Object.freeze([
   'look-radio-hill',                                                 // OPEN-LOOK-RADIO-HILL
   'look-rats-nest',                                                  // OPEN-LOOK-RATS-NEST
   'look-ratchet-walks',                                              // RATCHET-WALKS-LEFT
+  'look-tin-town',                                                  // SCABLANDS-LAND-REST
   'look-wash-sand',                                                  // WASH-SAND-SEEN-ALWAYS
 ]);
 const matchesPath = (file, entry) => entry.endsWith('/') ? file.startsWith(entry) : file === entry;
