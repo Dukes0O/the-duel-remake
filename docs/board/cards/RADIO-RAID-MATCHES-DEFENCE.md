@@ -31,3 +31,13 @@ raid stays the same raid in its kinds, its waves and its timing; only how many c
 - The measurement suite asserts every band above, on a bare ground and with every keeper at post.
 - RADIO-HOME-KEEPERS's band test is put back to "every keeper at post", if it had moved to a bare ground.
 - The four guards, the radio's raid suites and the build pass.
+
+## Claude answers, 11 December 2026
+
+Row 7 of the questions file: no table the line built gives the keepers alone a third of wins with the fence braced
+while the player with every keeper stays at 75 or under. Pick (a): keep the player's bands, which carry Kyle's "about
+six in ten", and lower the keepers-alone floor with the fence braced to one fifth (`tools/test-radio-home.mjs`,
+`alone-braced` low from 33 to 20). The one-third floor was our own design number; the player's band is Kyle's. This is a
+changed assertion under rule 18, given with that reason, and because the numbers are design numbers it takes one
+independent review before it merges. The board entry, lost by mistake when FACTORY-STATUS-FEED closed in batch 15,
+is restored.
