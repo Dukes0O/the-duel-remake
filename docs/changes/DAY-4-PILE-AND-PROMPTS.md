@@ -34,6 +34,6 @@ saved differently, and no pay or save code is touched.
 - In the game page (Chromium, `story-day-4`, memory-only saves): the three prompts' `hidden` state in the crane frame, the raised
   crane and the first kiln frame; before, the action line and the mark are not hidden there; after, all three are. The look sheet is
   `docs/board/looks/day-4-pile-and-prompts/round-1.jpg`.
-- The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`) and `npm run build` pass.
+- The four guards (`core`, `test-replays`, `test-combat-replays`, `test-world-composition`), `test-walk-solids`, `test-combat-hud`, `test-review-evidence` and `npm run build` pass, with integration (73deddeca) merged. The lane tier since that tip: 59 of 60 pass; the one failure is `test-full-check`, which needs `pwsh` and the laptop (it fails the same way on every cloud run).
 - Not run here: the `story-day-4` browser scenario itself (it times out in the cloud container) and a hand drive; both are left for the
   laptop.
