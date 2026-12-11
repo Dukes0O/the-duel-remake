@@ -7,6 +7,7 @@ import {DRIVE_LESSON_CUES} from './lessons/drive-radio-lines.js';
 import {DEEP_PHONE_CUES} from './deep/deep-phone-lines.js';
 import {SKI_CUES} from './ski/ski-lines.js';
 import {LAB_CUES} from './lab/lab-lines.js';
+import * as RADIO_SOUNDS from './world/radio/sounds/index.js';
 export const BUS_NAMES = Object.freeze([
   'engine',
   'vehicle',
@@ -745,6 +746,9 @@ export const SOUND_BANK = {
   'story.lights.far': cue('ambience', {flag: 'story-choices', volume: .29, limit: 1,
     layers: [{...noise(320, 1.29, .61, 'lowpass'), attack: .33, endFrequency: 610},
       {...noise(1180, .89, .21, 'bandpass'), delay: .4, attack: .22, endFrequency: 520}]}),
+  // SOUND-STORY-FIRE (docs/audio/cue-sheet.md section 3.3): a recorded fire for the hearth, the kiln, the forge and the
+  // braziers, in the Bed seat (16 dB under an alarm at the fire itself). The nearest two lit fires are heard.
+  'story.fire.hearth': cue('ambience', {flag: 'story-choices', file: 'story/fire-hearth.ogg', volume: .77, loop: true, priority: 30, limit: 2}),
   'story.hearth.out': cue('impacts', {flag: 'story-choices', volume: .48, limit: 1,
     layers: [{...noise(2200, .96, .55, 'bandpass'), attack: .015, endFrequency: 250},
       tone(109, .75, .18, 'sine', .17, 42), {...noise(390, .34, .27, 'lowpass'), delay: .71}]}),
@@ -1315,6 +1319,17 @@ const OPEN_SOUND_ALIASES = Object.freeze({
 for (const [id, [source, volume, bus]] of Object.entries(OPEN_SOUND_ALIASES)) {
   SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'story-choices', volume, bus, limit: 1, loop: false};
 }
+// RADIO-SOUNDS-WIRE: the radio's own alias files (src/world/radio/sounds/, one per card, each joined by one line in its index.js)
+// are joined here once, so every `radio.*` cue plays. Each alias is {id: [source, volume, bus]} and names a sound the bank
+// already has; it plays only while `scablands-radio` is on, as the other Home Ground and open-land aliases do for their switch.
+for (const table of Object.values(RADIO_SOUNDS)) {
+  for (const [id, [source, volume, bus]] of Object.entries(table)) {
+    const original = SOUND_BANK[source];
+    if (!original) throw new Error(`${id}: the radio's alias names ${source}, which the sound bank does not have`);
+    if (SOUND_BANK[id]) throw new Error(`${id}: the radio's alias takes the id of a sound the bank already has`);
+    SOUND_BANK[id] = {...original, aliasOf: source, flag: 'scablands-radio', volume, bus: bus ?? original.bus, limit: 1, loop: false};
+  }
+}
 export const ENGINE_BANDS = Object.values(SOUND_BANK)
   .filter((c) => c.rpm != null)
   .map((c) => ({ key: c.sample, rpm: c.rpm, toneHz: c.toneHz }));
@@ -1331,8 +1346,9 @@ const SAMPLE_ORDER = [
   'shift',
   'explosion',
 ];
+// A radio alias of a sample cue plays its source's sample, so it adds no sample of its own.
 export const SAMPLE_ENTRIES = Object.values(SOUND_BANK)
-  .filter((c) => c.sample)
+  .filter((c) => c.sample && c.flag !== 'scablands-radio')
   .sort(
     (a, b) => SAMPLE_ORDER.indexOf(a.sample) - SAMPLE_ORDER.indexOf(b.sample),
   )

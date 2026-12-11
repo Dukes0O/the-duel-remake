@@ -202,10 +202,11 @@ export const EMBER_RULE = Object.freeze({
 // What one step of driving takes from the pot. `kmh` is the car's speed, `lostKmh` the speed it shed in this step, `safeKmh` the speed
 // the ground under the car is safe at (Infinity when it takes nothing at any speed). Returns the ember taken by each cause (cold, rough
 // ground, a hit) and the total.
-export function emberLoss(rule, {kmh = 0, lostKmh = 0, safeKmh = Infinity, difficulty = 'medium', coldFactor = 1, severeHit = false, dt = 0} = {}) {
+// `coldFactor` and `roughFactor` scale the cold and the rough ground's share for a step that tunes its own pot (Day 4's ships road).
+export function emberLoss(rule, {kmh = 0, lostKmh = 0, safeKmh = Infinity, difficulty = 'medium', coldFactor = 1, roughFactor = 1, severeHit = false, dt = 0} = {}) {
   const scale = difficulty === 'easy' ? rule.easyScale : 1;
   const cold = rule.coldPerSecond * coldFactor * dt;
-  const rough = rule.roughPerMetre * Math.max(0, kmh - safeKmh) * (kmh / 3.6) * dt * scale;
+  const rough = rule.roughPerMetre * Math.max(0, kmh - safeKmh) * (kmh / 3.6) * dt * scale * roughFactor;
   const hit = lostKmh > rule.hitFreeKmh ? Math.min(rule.hitPerKmh * (lostKmh - rule.hitFreeKmh), severeHit ? rule.severeHitCap : rule.hitCap) * scale : 0;
   return {cold, rough, hit, total: cold + rough + hit};
 }

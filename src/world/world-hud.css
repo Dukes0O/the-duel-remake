@@ -84,6 +84,9 @@
 /* NIGHT-1-BRIDGE-LOOK: on Night 1's bridge the radio line is one small plate under the mirror, clear of the planks he must watch. */
 .in-race:not(.world-map-open) .race-callout.bridge-line{top:calc(90px + 30vw / 3.2 + 6px);width:auto;max-width:min(96vw,74rem);padding:5px 16px 6px;background:#191914e6;border-left:4px solid #e69a38;border-radius:4px}
 .in-race:not(.world-map-open) .race-callout.bridge-line>b{font-size:clamp(14px,1.4vw,18px);letter-spacing:0;white-space:nowrap;text-shadow:none}
+/* DAY-4-RIDERS-CALL-PLATE: the riders' call is pale gold on a dark plate (about 13 to 1), where it was 2 to 1 on the dusk sky and weaker on salt. */
+.in-race:not(.world-map-open) .race-callout.rider-call{width:auto;max-width:min(92vw,62rem);padding:8px 24px 10px;background:#191914f2;border:1px solid #e4d4b277;border-left:4px solid #e69a38;border-radius:4px;box-shadow:0 .5rem 1.5rem #000a}
+.in-race:not(.world-map-open) .race-callout.rider-call>b{font-size:clamp(18px,2vw,26px);letter-spacing:0;text-shadow:none;color:#ffe0aa;white-space:nowrap}
 
 .night-2-dace-marker {
   position: absolute;
@@ -144,12 +147,15 @@
 .has-mission-pocket .world-hud-line {top:20px;left:18px;transform:none;max-width:calc((100vw - min(720px,55vw)) / 2 - 60px);padding:7px 10px;text-align:left;font-size:13px}
 /* NIGHT-5-SCREENS: The Long Cold's embers, one plate in one place under the logo. The talk's own embers chip (the gate's stock) stands
    in the same spot, and the plate gives way to it, so there is never a pair of them or a tile on the logo. */
-.world-hud-tile {position:absolute;left:30px;top:70px;display:flex;flex-direction:row;align-items:baseline;gap:.9em;padding:4px 12px 5px;background:#22251fe8;border-bottom:2px solid #d99846;color:#f4e4c3;pointer-events:none}
+.world-hud-tile {position:absolute;left:30px;top:162px;display:flex;flex-direction:row;align-items:baseline;gap:.9em;padding:4px 12px 5px;background:#22251fe8;border-bottom:2px solid #d99846;color:#f4e4c3;pointer-events:none}
 .world-hud-tile-count {display:flex;align-items:baseline;gap:.65em}
 .world-hud-tile-count small {color:#e8bd7f;font:800 11px/1.6 system-ui,sans-serif;letter-spacing:.1em}
 .world-hud-tile-count strong {font:700 19px system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .world-hud-tile-heat {color:#f3c36e;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.02em}
 .in-story-talk .world-hud-tile.is-hearth {visibility:visible}
+/* NIGHT-5-EMBERS-ON-FOOT: on foot and in a car the race heading ("THE LONG COLD · STEP n" over the place name) fills the left from 100 px
+   to about 155 px, so the plate stands under it. A talk draws no heading, so there the plate and the gate's chip stay under the logo. */
+.in-story-talk .world-hud-tile {top:70px}
 .in-story-talk:has(.story-stock) .world-hud-tile {display:none}
 .in-long-cold .story-stocks {left:30px;top:70px}
 .world-map-open .mission-pocket {display:none}

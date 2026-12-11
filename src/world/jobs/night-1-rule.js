@@ -161,10 +161,11 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
   const coolingFast = !step.reserveTrip && bogSeconds === 0 && pot.lumps > 0 && emberLoss(NIGHT_1_POT_RULE, {
     kmh: view.speedKmh ?? 0, safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, dt: 1}).total * 6 > 100 / 60;
+    difficulty: view.difficulty, coldFactor: step.coldFactor, roughFactor: step.roughFactor, dt: 1}).total * 6 > 100 / 60;
   const cooled = step.reserveTrip ? {pot, events: []} : coolNight1Pot(pot, {kmh: view.speedKmh ?? 0, lostKmh: Math.max(view.hitKmh ?? 0, view.night1SheetHit ?? 0),
     safeKmh: rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh,
-    difficulty: view.difficulty, severeHit: view.severeHit,
+    difficulty: view.difficulty, severeHit: view.severeHit, coldFactor: step.coldFactor, roughFactor: step.roughFactor,
+    ...(step.hitHeatScale !== undefined && {hitHeatScale: step.hitHeatScale}),
     ...(view.night1EastRiderHit && view.difficulty === 'easy' ? {
       hitHeatScale: NIGHT_1_ROAD_RISK.pursuit.easyHitHeatScale,
       hitHeatCap: NIGHT_1_ROAD_RISK.pursuit.hitHeatCap,
@@ -180,8 +181,8 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   pot = cooled.pot;
   const events = [...cooled.events, ...ash.events];
   if (pot.lumps < priorPot.lumps) {
-    const cause = ash.loss > 0 ? 'Ash knocked a lump out of the pot.'
-      : bogged ? 'The bog took a lump from the pot.'
+    const cause = ash.loss > 0 ? 'Falling ash put out a lump in the pot.'
+      : bogged ? 'A lump went grey while the car was stuck in the soft sand.'
         : view.night1SheetHit ? 'The door knocked a lump out of the pot.'
           : view.night1RiderHit ? 'A rider knocked a lump out of the pot.'
             : view.night1ScavengerGrabs?.length ? 'A scavenger shook a lump out of the pot.'

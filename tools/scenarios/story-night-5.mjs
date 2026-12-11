@@ -239,7 +239,7 @@ export async function run(context) {
       await context.waitFor(js(() => {
         const band = document.querySelector('.world-hud-tile.is-hearth');
         return band && getComputedStyle(band).visibility === 'visible' && getComputedStyle(band).display !== 'none' &&
-          /^EMBERS\s*2/.test(band.textContent) && band.textContent.endsWith('The Long Cold burns two.');
+          /^EMBERS\s*2/.test(band.textContent) && band.textContent.endsWith('Tonight the Long Cold burns two embers.');
       }), 'the hearth’s visible heat caption');
       await ready();
       await context.screenshot('the-long-cold-hearth');
@@ -280,7 +280,7 @@ export async function run(context) {
     await choose(key === 'four' ? "I'll carry it" : key === 'alone' ? 'Go home' : 'Take this ember');
     if (key === 'two') {
       await wait('bo', 'options');
-      await choose('No ember for Bo.');
+      await choose("I'm sorry, Bo, but I can't spare an ember tonight.");
     } else if (key === 'four') {
       await wait('bridge-road');
       await context.screenshot('ember-on-the-east-road');
@@ -305,13 +305,13 @@ export async function run(context) {
       await wait('furnace-arrives');
       await context.evaluate(js(briskWait, 'parley-offer'));
       await wait('parley-offer', 'options');
-      await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker-folk')?.visible === true", 'Old Smoke drawn');
+      await context.waitFor("window.__render.scene.getObjectByName('story-person-old-smoke')?.visible === true", 'Old Smoke drawn');
       if (key === 'four') {
         proofs.smoke = await see('smoke');
         assert.ok(proofs.smoke.seen && proofs.smoke.foot && proofs.smoke.furnace && !proofs.smoke.furnacesFiring);
         await context.screenshot('old-smoke-at-the-edge-of-the-light');
       }
-      await choose('Hear Old Smoke out.');
+      await choose('Listen to what Old Smoke has to say.');
       await wait('tower-ladder');
       await move();
       await wait('tower-view');
@@ -335,7 +335,7 @@ export async function run(context) {
       await wait('walk-hearth');
       await move();
       await openOptions('last-bill');
-      await choose('Refuse the bill.');
+      await choose('Refuse to pay, and fight.');
     }
     await wait(key === 'four' ? 'last-picture' : 'last-stand');
     const resultDuring = await context.evaluate(js(() => {
@@ -351,7 +351,7 @@ export async function run(context) {
       await openOptions('last-stand');
       if (key === 'two') await context.screenshot('choose-where-to-stand');
       const first = key === 'two' ? 'road' : 'town', other = first === 'road' ? 'town' : 'road';
-      await choose(first === 'road' ? 'Stand on the East Road.' : 'Stand in Tin Town.');
+      await choose(first === 'road' ? "I'll take the car and stop the furnace on the East Road." : "I'll stay on foot and hold the lamps in Tin Town.");
       await wait('last-' + first);
       proofs[key][first] = await context.evaluate(js(reachBattleEnd, first, key === 'two'));
       await wait('last-' + other);
@@ -364,11 +364,11 @@ export async function run(context) {
         }), 'furnace doors open');
         await context.screenshot('the-open-furnace');
         await openOptions('his-fire');
-        await choose('Leave it lit');
+        await choose('Leave his fire burning');
       }
       if (key === 'kiln') {
         await openOptions('his-fire');
-        await choose("Bank it into Tin Town's kiln.");
+        await choose("Take his fire home, and bank it in Tin Town's kiln.");
       }
     }
     const ending = {four: 'shared-fire', two: 'friends', none: 'cold-town', kiln: 'cold-night', alone: 'alone'}[key];
@@ -396,6 +396,10 @@ export async function run(context) {
     if (ending === 'cold-night') {
       await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'story-wrap')
         .filter(wrap => wrap.visible).length === 3), 'three people wrapped in blankets');
+      // NIGHT-5-LAST-NIGHT-MENDS: at Auntie Solder's first line the hearth is cold (hearthColdNow), then lit from Cinder's line; check both.
+      assert.deepEqual(await context.evaluate(js(hearthFire)), {pot: true, flames: false, glow: false, wraps: 3, caption: null},
+        'at Auntie Solder\'s first line the hearth is cold: no flame, no glow');
+      await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'Forge flame').some(flame => flame.visible)), 'the hearth lit from Cinder\'s line'); // same final picture as before
       proofs[key].picture = await context.evaluate(js(hearthFire));
       assert.deepEqual(proofs[key].picture, {pot: true, flames: true, glow: true, wraps: 3, caption: null});
     }

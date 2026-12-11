@@ -196,3 +196,321 @@ being told, and the cold-town ending contradicts itself on screen.
 No file under `src` or `tools` changed in this round, so no suite was run for it beyond the board and hygiene suites that
 read the new cards and the sheet (see the run log line for their result). The round merges `integration/wasteland` with one
 conflict in the run log, mended by keeping both lines.
+
+## Round 4: the Day 4 raid drive after DAY-4-RAID-STALLS, and a partial Night 5 look (9 December 2026)
+
+### How it was played
+
+On `origin/integration/wasteland` with batch 15 in. `tools/hand-drive.mjs` in a visible Chrome, the hunting raid (eight arrivals)
+twice and once more with a frame recorder, to the dawn result and 24 s after. Other sessions' tests and browser scenarios were
+running on the laptop. `hand-drive.mjs raid` no longer started the raid: the job now needs the `scablands-runs` switch since
+`story-everburn` was retired (mended in the tool's usage lines).
+
+### What the raid shows now
+
+- **Gone:** no shader build and no change in the number of lights from the first raider to the results; the lights swap at the
+  end without a link; nothing the game computes took more than 50 ms in the step; no error in the page; each arrival, lamp,
+  ember and the results is clean of the old 0.5 to 18 s stalls.
+- **Still there, known:** the job's start (a gap of 0.9 to 1.4 s at 5 to 7 s) and Rook's first sight (a 500 to 560 ms gap at about
+  160 s). Both are DAY-4-JOB-START-STALL.
+- **New, not cured:** bursts of 100 to 290 ms between frames at the same moments in every drive (about 49 s, 73 to 87 s,
+  145 to 153 s after the start, with a handful of 70 to 125 ms frames through the raid). Timing the render call showed
+  `renderer.render` itself taking 125 to 290 ms at 79 to 87 s and 145 to 153 s; at 49 s and 73 s nothing in the game or the
+  render call was over 40 ms. The same times came up with the town switch off, so it is not that. Not measured on a quiet laptop.
+
+### Night 5 (played the same day, once a way was found to move talks on)
+
+**How.** `hand-drive.mjs` with `hidden-road`, `story-choices`, `story-night-5`, `story-day-4`, `crew-gear`, `ash-vehicles`. The tool
+could not move a talk on (an Enter through it landed on the pause screen and once restarted the job), so a talk was moved on by an
+Enter key event sent to the page, and a choice by clicking its button, in an eval that lets the game run. On-foot "reach" steps were
+done by placing the fighter on the marker. The bridge road was driven (a steering loop reading the route's points), after a first
+pass that missed one point; the East Road was driven only as far as the falling-behind test; the cold road's last markers were
+driven. The branch: the peace talks to the parley, "Get off my road", "Stand on the East Road", the last night's town raid, the
+cold road, the cold-town ending.
+
+**Seen and good**
+- The EMBERS tile clears the logo and shrinks to "EMBERS 2" in a talk; at the ending it is gone and nothing covers the page.
+- The bridge road is about 1.4 km, 35 s at speed. Clinker's pot-light shows as a warm point on the horizon from far off, so the
+  road has a goal. Clinker's scene on the bridge, lit by the pot, is among the best in the game.
+- East Road: the caption says "Follow Big Bess. Ram the glowing door, or shoot it while it glows." Driving 330 m ahead of her, the
+  subtitle "Moss: Bess is falling behind, so get back to her before the furnace finds her." comes up and the marker moves to her.
+- The cold-town ending reads "What people remember: You have 1 ember and 0 gas in store. That is enough for 1 night." under "The
+  cold town", with a low fire in the hearth and the town standing round it. The 30 embers beside a bonfire are gone.
+
+**Not played:** the ambush riders and the riders-on-Bess lines, breaking the furnace door, the "his fire" choice, the whole cold
+road at speed, the buggies (none met), the other endings, the ending pages' names, and Medium. The last night's town raid was left
+to run to dawn without a hand on it.
+
+### Faults for cards
+
+| Card | What |
+| --- | --- |
+| DAY-4-RAID-RENDER-BURSTS | The 100 to 290 ms frames inside the raid, with `renderer.render` the slow call; measure on a quiet laptop with a GPU profile and find what is drawn at those moments |
+| HAND-DRIVE-TALKS | A way to move a story talk on and to answer its choices from the tool, so a chapter can be played past its talks; Enter on the pause screen can start the job again |
+| NIGHT-5-SCREENS (small) | On foot and in the car the EMBERS tile covers the line "THE LONG COLD, STEP n" above "THE SCABLANDS" (seen at steps 3, 7 and 25); the step number is the job's internal count and means nothing to a player |
+| NIGHT-5-BRIDGE-WEDGE | A car that misses one bridge-road marker gets no cue, can overshoot the end at 190 km/h and wedge in the girder trusses (0 to 4 km/h); reverse, boost and R did not free it, and the step cannot finish until the missed marker is driven back to |
+
+
+## Round 5: Day 4 played again on integration 6f6d4e493 (9 December 2026)
+
+### How it was played
+
+`hand-drive.mjs` with the new `see`, `talk:next` and `talk:pick:N` steps (lane/HAND-DRIVE-TALKS), flags `hidden-road`,
+`story-choices`, `story-day-3`, `story-day-4`, `crew-gear`, `scablands-runs`, on batch 18 (Day 4's ships and screens in). Six
+sittings of the day, each from the gate: the ships outing (twice driven the whole road, three times placed near the end),
+the girders outing (the whole road out and back, then the crane), and the rule, the raid and the pie to the result page.
+Every talk was moved on and every choice answered with the game's own keys; the one thing done by state was placing a
+vehicle (the flatbed at the forge ring, and the car near the ships, which tests nothing: see below).
+
+### Seen and good
+
+- The gate, Dot, the school (both answers), Odessa, the wood pile, the outing choice, the tower site and the keeper read
+  well; the choices never cover the speakers at the hearth rule (Auntie Solder sitting at about 28 percent across and Cinder at
+  about 15, both whole), which is what DAY-4-SCREENS set out to mend.
+- The crane's lines name the keys ("Press F to hook the tower frame.", "Hold → to swing ...", "Hold ↑ / W to raise ...") and the
+  tower stands under its hook in the middle of the picture with the three watchers apart. With real keys the frame hooked,
+  swung, rose and stood, and the day moved on to the kiln.
+- The girders outing: the flatbed shows its load ("360 kg on the bed"), the girders lie on the bed, and "Hold still while the
+  four girders are loaded" then "Take all four girders to the forge. Drive slowly over rough ground." read clearly.
+- The result page for the ships route reads "The pot did not reach the ships." among six plain lines.
+
+### Faults for cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-POT-TIGHT | The ships outing is hardly deliverable on Medium. The pot has two lumps and the outing is kept only if both are alight at the ships. The road is 7.2 km; at the car's natural 170 to 230 km/h it takes about 3.5 minutes, and a lump gives 100 heat at 0.33 a second, so about 70 is left at arrival, but one bump costs 24 (seen at 146 km/h at x 5283, z -1478) and driving off the road costs more; in the drive that kept to the road the first lump was out about 85 percent of the way and the outing was lost. Driving at the pot's own 65 km/h takes 6.6 minutes, longer than a lump lasts, so the caption's "about five minutes" invites the slow way and the slow way cannot win. The player is not told which speed to hold, or that one bump matters. Not seen because of this: the ships talk (ships-thanks), the surround and the breakout. |
+| DAY-4-ROAD-BEND | The ships road turns about 90 degrees near x 1250, z -2050 with no sign before it; at 190 km/h the car runs wide into rough ground (heat goes at once). A player cannot know the bend is there. |
+| DAY-4-FORGE-APPROACH | The flatbed coming in from the Boneyard road through the gate wedges against the shacks about 36 m short of the forge ring: the straight way is closed by stilt houses and the open way round is not signed. About 15 minutes of driving by hand did not reach the ring (south side, north side and reversing out each ended against a shack or the hearth buildings). Placing the truck on the ring let the crane step go on. Not proven unreachable. |
+| DAY-4-LOADING-FACES-WRECK | The Boneyard loading ring puts the truck nose to a wrecked plane's body, so the loaded truck starts out pinned (1 km/h) with the exit behind it; the player has to find reverse. A line or a turned ring would do. |
+| HAND-DRIVE-PLACEMENT | Placing the car by state registers as a hit: the pot lost a lump at once (joltCount 1) after each placement near the ships, so a placed arrival tests nothing. A note for any hand drive. |
+| DAY-4-RULE-LIGHT | The hearth rule's scene is lit as full day (pale sky, no dusk colour) though the stage says dusk, and the raid's first picture a moment later is sunset: the two do not match. |
+| DAY-4-STEP-NUMBER | The kicker "WORD GETS ROUND · STEP 36" is the job's internal count and shows on the result page, as "THE LONG COLD · STEP n" did on Night 5. Part of NIGHT-5-EMBERS-ON-FOOT's fix should cover the shared line. |
+
+### Not played
+
+The ships talk, surround and breakout (see the first fault), the gas runs, the mesa, the friend, the other tower sites and
+keepers, and both Easy and Hard.
+
+### Verdict
+
+The talks, choices, crane and results are in good order. The outings are not: the ships outing cannot be delivered by the
+natural way of driving and the girders outing wedges short of its end, so a player is likely to lose both, and neither shows
+why.
+
+
+## Round 6: Night 5's last night, the East Road to the endings (10 December 2026)
+
+### How it was played
+
+On the QA page's default difficulty, which is Easy (`DEFAULT_CPU_DIFFICULTY` in `src/config.js`; only the named-raid start in the tool sets Medium), in the hand-drive tool's visible Chrome on a private port, with the walk and talk steps from HAND-DRIVE-WALK-ROUTE
+and real key presses for the car and the fighter. The bridge road was driven under 120 km/h. Night 5 was played from the hearth
+once; the later runs jumped to the last night by calling `enterLastNight(night5Midnight(chapter), job)` from the page (the
+hearth set to two burned, the pot delivered), which put the chapter at "last-stand" with the same lines and choices.
+
+### Seen and good
+
+- The three ambush groups on the East Road came out one after another (`night-5-road-riders-0`, `-1`, `-2`) and each was run
+  down by driving at it. The riders-on-Bess lines were said (the step's `ridersSaid` held all three groups), but the caption
+  shows for 2.2 s and was not caught on screen, so its wording was not read.
+- The furnace's door cue shows in the middle of the picture ("<< LEFT DOOR OPENING"). With the car taken to the glowing door's
+  spot at about 80 km/h the door broke and the furnace stopped (see the fault below about how many doors that took).
+- With the furnace stopped, the "his fire" talk came after the town fight: Old Smoke's "Well, it's all yours now, everything I
+  kept." with three choices (bank it into the kiln, leave it lit and leave it his, put it out). Banking it gave the ending card
+  "A cold night" (30 embers in store) after Auntie Solder's and Cinder's lines.
+- With Old Smoke let in (set on the chapter before the jump, not played through the tower), the last night went straight to "Shared fire": Old Smoke asleep on Auntie Solder's stool, the hearth lit, the card
+  reading "2 embers and 0 gas in store".
+- The Tin Town raid lost with the furnace still rolling went straight to the cold road ("Take the last ember to the Walkers'
+  camp.") with the ember in the pot, and no "his fire" talk, as the rules say.
+
+### Faults for cards
+
+| Card | What the player meets |
+|---|---|
+| NIGHT-5-FURNACE-ONE-DOOR | Withdrawn. The furnace stopped after one door because the drive ran on Easy, whose battle needs one door (`doorsToStop` easy 1, medium 3, hard 3). Not a fault. The Night 5 drives of this round were Easy, not Medium, and need playing again on Medium. |
+| NIGHT-5-RAID-STANDERS | In the Tin Town raid on Medium (on Easy) the lamps went from three lit to one in about 15 seconds, and Ash Men that stopped 35 to 60 m out (one stood at 5985.5, -37.0 for the rest of the fight) neither came in nor left, so the fight ran to its 300 second dawn timer with six of them alive. The player cannot finish the raid by driving them off, and cannot tell why it is going on. |
+| NIGHT-5-POCKET | A fighter chasing an Ash Man ended in a dead-end between buildings at about 6002.6, -6.4: the way out is east only, and the walk step reported "every way is closed by a drawn shape" to places west and north of it. Worth a look at the stilt houses and fence there for a gap the outlines close by mistake. |
+| NIGHT-5-OVERRUN-WALL | A car driven well ahead of Big Bess to the end of the road meets Tin Town's east wall at the road's end and cannot be turned round without a long three-point turn: the wall runs along the road and there is no room to turn. Bess then rests and restarts at the far end of the road, so the player drives back about 1.5 km. A turning place at the road's end, or the "get back to her" line sooner, would help. |
+| NIGHT-5-COLD-NIGHT-PICTURE | The first picture of the "cold night" ending has the hearth burning brightly behind Auntie Solder while she says "with the hearth out and all of us wrapped in blankets"; Cinder's next line says the fire was carried over from the kiln. The picture is a line ahead of the words. |
+
+### Not played
+
+The friends and alone endings (both need the Tin Town raid won, which was not managed), "leave his fire" and "put it out",
+the cold town ending with the toll paid twice, the cold road to its end, the tunnel and favour variants, Easy and Hard. The
+riders-on-Bess caption was not read on screen.
+
+### Tools
+
+- `tools/hand-drive-talk.mjs`: a speech box that is not drawn is no longer read (at "his fire" the hidden box kept the last
+  line while the choices were up). Test added in `tools/test-hand-drive.mjs`.
+- `tools/hand-drive-walk.mjs`: `walk:marker` uses the step's own place when the marker is not drawn yet (the first moments of a
+  step). Test added in `tools/test-hand-drive-walk.mjs`.
+
+## Round 7: Day 4's ships and girders outings and Night 5's East Road, all on Medium (10 December 2026)
+
+### How it was played
+
+`hand-drive.mjs` on a clean merge of integration batches 24 and 25, flags `hidden-road`, `story-choices`, `story-day-4` or
+`story-night-5`, `crew-gear`. Every drive began from the chapter's own start on Medium, with `cpuDifficulty` set to medium
+before the chapter started and read back from the game (`medium medium`) each time, because the QA page's default is Easy.
+The roads were driven by a script that steers at the step's path points and presses the real arrow keys; a per-frame logger
+recorded every frame where speed fell by more than 8 km/h.
+
+### Ember left at the ships (Day 4, 9.27 km road)
+
+| Cap | Result |
+|---|---|
+| 100 km/h | Arrived with both lumps and 9.3 ember (one hit of 27 heat on the way). The car then ran on past the ring and was stopped by a drop from 56 to 6 km/h in one 38 ms frame, which cost the second lump: "The pot did not reach the ships." |
+| 120 km/h | Two runs. One lost a lump at the ridge top (two hits of 27 heat, ember 78 to 18) and reached the ships with one lump and 41 ember: lost. The other had both lumps and 16.7 ember 266 m from the end and was lost the same way as the 100 run. |
+| 110 km/h | Both lumps, no hits, delivered (ember 44 at 1.5 km out, falling about 1.5 a second while the car ran over 88 km/h; the arrival reading was not taken). |
+| 140 km/h (drove 100 to 170, no hard braking, rolled to a stop inside the ring) | Both lumps, 23 ember, no hits at all: delivered, and the ships talk read "two embers have come ashore at last". |
+
+No careful drive arrived with a lump and more than half its ember spare (the cleanest arrivals were 23 at 140 km/h and about
+36 at 100 km/h once its one hit is taken out), so the pot does not look too loose. Over about 88 km/h the pot loses heat
+quickly ("Slow down. The pot is losing heat at this speed."). Delivery needs both lumps alight when the car stops inside the
+ring (speed under 1 km/h), and a stop that sheds more than 8 km/h in a frame counts as a hit.
+
+### Seen and good
+
+- The Day 4 heading reads "WORD GETS ROUND" in the drive, the kiln talk, the rule talk and the raid, with no "STEP n".
+- The sharp-bend word came on the radio 420 to 450 m before the bend at 100 to 128 km/h: "Imre on the radio: There is a
+  sharp bend ahead. Slow down before you take it." At 150 km/h the first sighting was about 280 m out.
+- The light stayed at dusk from the kiln talk through the rule talk, its reply and the raid (sunset sky, fire in the yard);
+  it did not return to day. The light over the kiln count and the ships talk was not photographed.
+- The Boneyard loading ring is clear: the nearest wreck box edge is about 37 m from the pile (ring radius 12), the loaded
+  flatbed faces open ground, "360 kg on the bed" shows and the truck was never pinned there.
+- A loaded flatbed drove from the Boneyard to the forge ring: a girder fell off about 1.1 km short at x 5487, z 1015 at 38 to
+  55 km/h ("A girder fell off. Go back and stop beside it to load it again.", "270 kg on the bed. 90 kg lost.", a
+  DROPPED GIRDER marker), and the truck reached the forge ring (3 m from its middle at 6020, 16) by a straight line from the gate.
+- The Night 5 heading reads "THE LONG COLD" with the EMBERS plate under the SCABLANDS title.
+- Night 5 from the hearth, on Medium: the last night's furnace needs 3 doors (read from the furnace's battle, `doorsToStop`
+  3), as the Medium rule says. The ships talk for a delivered outing runs straight into the day's kiln talk.
+- The riders-on-Bess line was read on screen from the HUD while driving at 78 km/h: "Moss: There are riders on Bess, so drive
+  at them before they burn her down." A later line read "Moss: More riders are on Bess, so drive at them." and another
+  "Moss: Bess is falling behind, so get back to her before the furnace finds her." No still was taken.
+
+### Faults and open questions for cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-RING-STOP (to judge) | The ships step ends only when the car stops inside the ring, and a drop of 50 km/h in one frame (56 to 6 km/h at about x -75, z -4260, 38 ms) took 27 heat and the second lump, so a car that arrived with both lumps was lost at the ring. Nothing was found there to cause it (no solid within 60 m, ground gradient 0.16 against a limit of 0.3). It may be the brake alone; a gentle stop (the 140 km/h run) delivered. Worth deciding whether the arrival stop should count as a hit. |
+| DAY-4-RIDGE-JOLT (corrected in round 8) | The hits at the ridge top (path points 28 to 34) were the ambush riders, not the road or my steering: see round 8. The line saying the car had left the road was a guess, and it was wrong. |
+| DAY-4-GATE-CORNER-PIN | The loaded flatbed coming in from the Boneyard was pinned for about 40 s against the fence at the gate's corner at x 5986, z 71 (61 m from the forge ring) until backed out; from x 5985, z 87 a straight line reached the ring, with one 4 s pin at x 5995, z 71. |
+| DAY-4-GIRDER-SHED | A girder fell off at 38 to 55 km/h on the way back (x 5487, z 1015), a pace the caption's "drive slowly" would call slow. The loss itself is by design; whether 38 km/h is too fast, or the script's steering caused it, was not settled. |
+| NIGHT-5-KICKER-DOT | The heading reads "THE LONG COLD ·" with a lone dot after it, where "· STEP n" used to be. |
+| NIGHT-5-BRIDGE-END-AT-SPEED | The bridge road's last marker lies 56 m into the 176 m deck and its radius (12 m) covers the whole deck width, so a car at 190 km/h crosses it before it can reach a truss, and the step ends while the car is still doing 189 km/h; the "bridge talk" came up with the car still at that speed. The trusses are met only in the first 44 m of the deck. |
+
+### Not played
+
+The trusses at 190 km/h (shallow and steep entries), the missed marker, R from a stuck car (the bridge road gives no chance:
+see above; the R line needs six seconds of accelerator at under 8 km/h on a Night 5 road step), the furnace fight (the car
+followed Bess and the furnace but did not time the door: `fights.road.stopped` stayed false and the night went to the Tin Town
+raid), the endings, the ships surround and breakout (they come only when two riders box a stopped car near the ships), the
+gas runs, Easy and Hard.
+
+### Tools
+
+None changed. Scratch scripts, pictures and the log files were removed.
+
+## Round 8: Day 4's ships ambush, surround and breakout on Medium (10 December 2026)
+
+### How it was played
+
+The same set-up as round 7 on a lane merged with integration at 728c17499 (the Night 5 mends are not on integration yet:
+`NIGHT-5-LAST-NIGHT-MENDS` is still building on its cloud branch, so Night 5 was not played this round). Medium, read back
+as `medium medium` before each start. Three drives of the Day 4 ships road to the ridge top, at about 110 km/h to path point 27
+and then at 35 to 60 km/h, with a per-frame log of both ambush riders' distance and the pot's lumps, ember and hit count.
+
+### What the ridge top is
+
+Two Ash riders wait for the ships drive at x 4133, z -2991 and x 4185, z -2873, 129 m apart and either side of path points 29 to
+32. A rider starts to charge only when the car is within 120 m of it, at 18 m/s (65 km/h). That explains round 7's hits:
+a car that passes at about 60 to 120 km/h is caught by a rider closing from the side (one 24 to 27 heat hit at 60 km/h this
+round, none at 110 and 140 km/h when the riders were left behind). So the ridge-top hits were the riders, as the
+ambush is meant to be, and the corrected card row above stands.
+
+### The surround was not reachable
+
+Aim: stop with both riders close and be boxed in (the rule needs two riders within 22 m of a car under 8 km/h for 3.5 seconds in
+a row), then play "ships-surround" and the breakout.
+
+| Try | What happened |
+|---|---|
+| Stopped short of the ridge | One rider charged and rammed the car three times in about 25 seconds (each ram 27 heat, about a quarter of the ember in a lump); the second rider never came, because it was 229 m away, outside its 120 m wake-up. |
+| Crept on until both rode in | Both were charging, but the pot died (lump lost, then the last lump) inside a further 10 seconds, before the outing could be boxed: the game went to the kiln count with the mark `day-4/ships-pot-lost`. |
+| Stopped midway between the riders from a fresh start | Both charged, but they took turns: while one rammed and pulled back to about 36 to 40 m, the other waited at that distance and came in only after the first had left. Over about 28 seconds of game time (five rams after the first hit, one lump lost, 12.9 ember left on the last lump) the two were never inside 22 m together, so `boxed` stayed at 0 and the surround never began. |
+
+So with riders that ram and pull back in turn, the surround as written does not seem reachable on Medium, and the pot is
+gone in about 25 seconds of standing still. The surround and the breakout were not played: their talks and scenes were not seen.
+
+### What was seen on the screen
+
+The HUD line stayed "Take the pot to the ships. Its fire lasts about thirteen minutes." through every ram. No other line was
+caught in the HUD while the riders charged; the radio and the sound were not checked. A ram that costs a lump gave no extra
+words that I read.
+
+### Faults and cards
+
+| Card | What the player meets |
+|---|---|
+| DAY-4-SHIPS-SURROUND-UNREACHABLE | Two Ash riders ram a stopped car in turn, so they are never both inside 22 m for 3.5 s; the pot dies first. Either the rule (`stepDay4ShipsRule`, 22 m and 3.5 s) or the riders' turn-taking needs to change, or the surround is dead code on Medium. Judge before adding a test that only fakes both riders near. |
+| DAY-4-SHIPS-RIDERS-SILENT (to judge) | While the riders charge and ram nothing on the HUD says who or why; the line stays the pot's. Whether a word on the radio is wanted is a design question, not a fault. |
+
+### Not played
+
+Night 5's furnace fight, the raid after it and the endings (the mends are not merged), the ships surround and breakout, the
+190 km/h trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy and Hard.
+
+### Tools
+
+None changed.
+
+## Round 9: Night 5's last night on Medium after the mends (10 December 2026)
+
+### How it was played
+
+On a lane merged with Tamsin's `integration-agent` at 68825f015 (batch 29: NIGHT-5-LAST-NIGHT-MENDS and its look sheet; that
+merge was not yet on `origin/integration/wasteland`). Medium, read back as `medium medium` before the start. The last night was
+entered by calling `enterLastNight(night5Midnight(chapter), job)` from the page with the hearth at two burned and the pot
+delivered (as in round 6), then "Stand on the East Road". The road was driven by a script that reads the car's real pose and
+the furnace's position every 300 ms and presses the arrow keys. The raid was entered by switching the chapter's step to
+`last-town` (the tool's own look-step trick); the fighter stood still for it.
+
+### Check results
+
+| Check | Result |
+|---|---|
+| (3) Moss repeats "go back to her" every 20 s | **Passed.** With the car standing 1,020 m ahead of Bess the HUD showed "Moss: You are a long way ahead of Bess, so turn round and go back to her." at 3, 46, 65 and 85 seconds (about 19 to 20 s apart, each lasting one to three seconds), the gap closing from 1,020 m to 587 m. Bess's burning and a restart of the step came between 3 s and 26 s, which is why the call at 26 s was a new one. The first call's distance (300 m) was not tried; the gap was always over 580 m. |
+| (2) The Tin Town raid ends, "N Ash Men left" | **Passed, with the fighter standing still.** The card read "9 embers in the store · 0 of 5 lamps lit · 8 Ash Men left", the count fell 8, 7, 6, 5, 4, 3, 2, 1 and "0 Ash Men left · Dawn is close." after 155 seconds, with the store down to 1 ember and no lamp lit (none was lit by me). Ash Men did not stand off for ever. Auntie Solder "banks the hearth", said "Two families walked out at dawn. They took the East Road.", and the game went on to the road. What the men did (charged or left) was not watched, only the count, and 2 to 4 actors stayed in play throughout. |
+| (1) The furnace fight, three doors rammed | **Not done.** See below. |
+| (4) Endings, cold-night hearth | **Not reached**, because the furnace was not stopped and the cold road was not driven. |
+
+### The furnace fight: what the three tries showed
+
+The furnace appeared about 40 m behind a car that was following Bess, in its "stoke" phase (door left). Door cycle read from
+the furnace: stoke 4 s, glow 4.5 s, shut 3 s, the left door first. It moved at about 20 to 25 m/s (about 72 to 90 km/h, measured
+from its position between bursts) and Bess at about 16 to 20 m/s when it was behind her. With the furnace on her, Bess went from
+100 to 0 in about 20 to 45 seconds, and a lost Bess restarted the step with Bess and the furnace put back along the road and the
+car left where it stood.
+
+1. I raced ahead and was 245 m in front of the furnace by the time it ran: Bess burned out.
+2. I tried to let it come past and sat in front of it at its own speed, so it never caught me: Bess burned out and the step restarted.
+3. From a fresh start I stood 1,000 m ahead and let it come: the furnace and Bess ran toward me, Bess burned out again, and the step restarted.
+
+My driving script never got the car alongside the glowing door, so no ram was tried. The failure is the script's and mine, not
+yet the game's. The question to settle by a better hand drive is whether the first door can be rammed in the first glow
+while Bess is still alive on Medium. After the first door the furnace bolts away from her, so that is the only moment
+that counts. This was not established.
+
+### Faults and cards
+
+None new. The raid and Moss checks passed. Ash Men standing off was not tested with a fighter that moves, so the card
+NIGHT-5-RAID-STANDERS stays for someone who plays the raid on foot.
+
+### Not played
+
+The furnace door fight, the endings and the cold-night hearth, the cold road, the raid with a moving fighter and the lamps, the
+trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy and Hard.
+
+### Tools
+
+None changed.

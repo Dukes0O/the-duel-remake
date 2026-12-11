@@ -79,16 +79,9 @@ with at most six build lanes across all lines, no more than three course lanes.
 Cards name shared locks; cards with the same lock never build at once.
 Test runs use at most four jobs. Lanes may link node_modules only to integration.
 
-A frozen clean lane needs one targeted lane run, production build and one clear
-review. Merge it immediately; unrelated green lanes do not wait in a queue.
-A conflict-free union does not rerun the gate. A real conflict returns to the
-lane for its fix and one fresh targeted lane/build plus review.
-
-Use tools/integrate-lane.mjs with the explicit evidence packet described in
-CODEX_PLAYBOOK section 7. It merges source, writes one run-log sentence from
-actual evidence, refreshes STATUS and commits shared metadata immediately.
-Board, inbox and STATUS must never remain dirty on integration. The Director
-supplies those decisions; the integrator does not invent card closures.
+`docs/HOW_WE_WORK.md` sections 3 and 4 say what a lane runs before it is merged, which checks run on the merged
+result, what the merge commit message carries and what happens to the change note and the card's file. Board, inbox
+and STATUS must never remain dirty on integration. The Director supplies those decisions.
 
 Full tier, frames, combat balance --check (current rules) and browser scenarios run
 as the full check, once a day, on a copy of one commit, so builders keep merging
@@ -108,26 +101,19 @@ writes about 4 GB): the tool stops, leaves one line in
 first while other clean merges continue. What a release needs is the release gate in `docs/HOW_WE_WORK.md` section 6 (rule 19).
 Do not claim an unmeasured check passed.
 
-## Recycling completed lanes on Windows
+## Removing a finished lane on Windows
 
-Only the caller's explicitly proven newly created lane from this run is eligible.
-Retained lanes, Kyle's branches and unknown folders stay. The cleanup receipt
-names the exact lane/branch, current run ID and creation time. The checkout
-must be clean and its commit fully merged. Cleanup is opt-in in the integrator;
-default integration leaves the lane intact.
+`docs/HOW_WE_WORK.md` section 8 says when a lane's folder and branch go: `git worktree remove`, never forced, then the
+branch, and never a branch Kyle created. A lane often links `node_modules` to the integration folder's copy. Unlink it
+first, because Git cleanup once followed such a link into the shared packages (24 September):
 
-Before recycling, validate the absolute node_modules junction path inside that
-exact lane and its target inside integration. Remove only the junction with
-PowerShell Remove-Item -LiteralPath, without -Recurse, and verify integration's
-target remains. Move the checkout to Windows Recycle Bin, with no permanent
-recursive-delete fallback. Run git worktree prune --dry-run --verbose --expire now;
-only that missing registration may appear before running the prune. Then use
-git branch -d on the fully merged codex branch. Stop on any unexpected path,
-registration, unlink or Git result; never force cleanup or prune other lanes.
-
-Git cleanup followed a junction into shared dependencies on 24 September.
-Detaching and checking the link before recycling prevents a repeat. Do not use
-git worktree remove as a substitute for this Recycle Bin policy.
+1. Check that the lane's `node_modules` is a link and where it points: `(Get-Item <lane>\node_modules).LinkType`
+   and `.Target`. The target must be the integration folder's `node_modules`.
+2. Remove only the link, without `-Recurse`: `Remove-Item -LiteralPath <lane>\node_modules`. Windows PowerShell 5 may
+   instead ask about child items, or stop because it cannot ask. Do not agree: run
+   `[IO.Directory]::Delete('<lane>\node_modules')`, which deletes the link and nothing behind it.
+3. Check that the link is gone and that the integration folder still holds `node_modules\three\package.json`.
+4. Run `git worktree remove <lane>`. Stop on any unexpected path or Git result.
 
 ## Release
 

@@ -2806,7 +2806,7 @@ check('first visit: silence waits until dark and Finch explains the drain', () =
   assert.equal(dark.waitSeconds, 0);
   assert(dark.requests.some(row => row.type === 'threadFootPosition'));
   assert(dark.requests.some(row => row.speaker === 'finch' && row.text?.includes('The grating by the pen is up.')));
-  assert.equal(dark.state.townVisit.notice.bell.prompt, 'Go down the drain by the pen. Keep out of sight.');
+  assert.equal(dark.state.townVisit.notice.bell.prompt, 'Go down the drain by the pen, and keep out of sight.');
   const drain = f.tick({fighter: {position: world(36, 79, town.floor - 4)}});
   assert.equal(drain.state.townVisit.notice.bell.prompt, undefined);
 });

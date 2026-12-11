@@ -2,7 +2,7 @@
 
 Start with [AGENTS.md](../AGENTS.md), then [SPEC.md](../SPEC.md) section 0.
 The spec settles game rules. [Next run](board/next-run.md) gives the current
-development plan. [Board](board/board.yaml) assigns files and records card state.
+development plan. [Board](board/board.yaml) assigns files and records card state; the ids of closed cards are in [board/completed.txt](board/completed.txt).
 [STATUS](board/STATUS.md) reports the last observed build, tests, lanes and
 sizes. A status snapshot applies only to its stated commit.
 
@@ -44,7 +44,7 @@ choose which one to read; they do not override the spec or current board.
 - `docs/story/under-the-wall.md`: the tunnel raid under an enemy's wall and the open town inside it, for later in the story (design, 29 November 2026).
 - [Save points](SAVE_POINTS.md): open-land progress, payment and return rules.
 - `docs/MISSION_BOARD.md`: the board in Tin Town that shows what he could do next, what each is worth, a few at a time
-- `docs/WASTELAND_TOWN.md`: Wasteland Tycoon, the town screen, whose development has ended. `docs/story/the-long-dry.md`: the map of every Wasteland story. `docs/story/open-scablands.md`: the open Scablands, with people, buildings, skirmishes, hidden camps and storylines written as data. `docs/story/five-cold-nights.md`: the current story, a story of choices in place of the Everburn (Nights 1 and 2 are built; its switches are still `dev`).
+- `docs/WASTELAND_TOWN.md`: Wasteland Tycoon, the town screen, which has been removed (its saved town records are still read). `docs/story/the-long-dry.md`: the map of every Wasteland story. `docs/story/open-scablands.md`: the open Scablands, with people, buildings, skirmishes, hidden camps and storylines written as data. `docs/story/five-cold-nights.md`: the current story, a story of choices in place of the Everburn (Nights 1 and 2 are built; its switches are still `dev`).
 | Course and car packets | Staged line packets (`docs/FACTORY.md` section 3): [Eifel Crown](courses/eifel-crown.md) (the full treatment), [Kogane Pass](courses/kogane-pass.md) (new mountain pass), [Nissan Skyline GT-R R34](cars/nissan-skyline-gtr-r34.md) (new shop car) |
 | Phase 4 racing | [Grand Circuits](CIRCUITS.md): new tracks, full-field Grand Prix racing, snow, pit stops and the Summit Run, settled for build |
 | Hidden underwater world | [The Deep](THE_DEEP.md): kelp, reefs, sea life, and the story of the lost Falcone Sirena (raise it, restore it, race the Coast Cup) |
@@ -57,7 +57,7 @@ choose which one to read; they do not override the spec or current board.
 | Crew on foot | [Crew](CREW.md): signature gear, boarding and computer crews, settled for build |
 | Crashes and the Titan | [Crash physics](CRASH_PHYSICS.md), [Muddy Hollow](MUDDY_HOLLOW.md): the monster truck playground |
 | Career and vehicles | [Progression](PROGRESSION_V2.md), [unlocks](UNLOCK_VEHICLES.md), [classic vehicles](CLASSIC_VEHICLES.md), [drivers](DRIVERS.md), [earned cars and medal sheets](EARNED_CARS.md), [ghosts](GHOSTS.md) |
-| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md) |
+| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md), [the cue sheet](audio/cue-sheet.md) |
 
 ## Evidence and history
 

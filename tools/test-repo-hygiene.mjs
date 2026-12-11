@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { DONE, OPEN, parseBoard } from './board.mjs';
+import { COMPLETED_FILE, DONE, OPEN, parseBoard } from './board.mjs';
 
 const PROJECT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DEFAULT_TARGETS = Object.freeze({
@@ -78,7 +78,8 @@ function boardDocumentFailures(root, files) {
   if (!documents.length) return [];
   const boardPath = 'docs/board/board.yaml';
   if (!existsSync(join(root, boardPath))) return [boardPath + ': missing board for checking card files and change notes'];
-  const cards = parseBoard(readFileSync(join(root, boardPath), 'utf8'));
+  const completedPath = join(root, COMPLETED_FILE);
+  const cards = parseBoard(readFileSync(join(root, boardPath), 'utf8'), {completedText: existsSync(completedPath) ? readFileSync(completedPath, 'utf8') : ''});
   const completed = new Set(cards.completed);
   const active = new Set();
   for (const card of cards) {
@@ -146,6 +147,7 @@ export function inspectRepository(root = PROJECT_ROOT, files = projectFiles(root
       name === 'docs/board/looks/people-photos/night-2-wim.jpg' ||
       name === 'docs/board/looks/people-photos/night-2-main.jpg' ||
       name === 'docs/board/looks/people-photos/night-2-walkers.jpg' ||
+      name === 'docs/board/looks/people-photos/later-nights.jpg' ||
       name === 'docs/board/looks/story-people/body-fix-round-1.jpg' ||
       /^docs\/board\/looks\/people\/[a-z0-9]+(?:-[a-z0-9]+)*\.sheet\.jpg$/.test(name) ||
       // PEOPLE-TRIAL: one camera-stand sheet for each subject (clinker.jpg), today's body beside the trial bodies.

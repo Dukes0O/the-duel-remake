@@ -8,17 +8,20 @@ import {canUseFrom} from './steps/reach.js';
 export const TOWN_RAID = Object.freeze({
   seconds: 240, warningSeconds: 20, quietSeconds: 4, wallToll: 2, fighters: [4, 6, 8, 10],
   entrySpacing: 34, lastArrival: 136, lightRange: 34, exitReach: 2.5, retreatSeconds: 9,
+  // NIGHT-5-LAST-NIGHT-MENDS: a man who has stood in one place this long with nothing thrown, struck or worked (a body between him
+  // and his lamp, a lamp he cannot reach) first comes in for the player and, if he stands off again, rides away.
+  standoffSeconds: 20, chargeSeconds: 14, standoffRadius: 2.5,
 });
 
 export const TOWN_RAID_LINES = Object.freeze({
   dusk: {speaker: 'Cinder', text: "They'll come tonight, because they always come the night before a hard cold. How many lamps do you want lit?"},
-  scout: {speaker: 'Cinder', text: 'They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper watch on our fence the night the Walkers came, were they?'},
+  scout: {speaker: 'Cinder', text: 'They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper watch on our fence the night the Walkers came, did they?'},
   dace: {speaker: 'Auntie Solder', text: "That's the salt boy up there, the one you sent away. He's pointing at something. He's pointing at my pump."},
   paths: {speaker: 'Cinder', text: "They're coming in by the footpaths, and only the salt people knew those paths. You'll remember which salt people you turned away from the gate."},
   walkers: {speaker: 'Rell', text: "We'll look after that lamp. You mind the rest."},
   offer: {speaker: 'Clinker', text: "There's no need for all this. You pay, don't you? Throw two embers over the wall, and we'll all go home to bed."},
-  families: {speaker: 'Auntie Solder', text: 'Two families walked out at dawn. They took the East Road.'},
-  tower: {speaker: 'Auntie Solder', text: 'Nobody was keeping the tower. The Ash Men burned it.'},
+  families: {speaker: 'Auntie Solder', text: "Every lamp was dark at dawn, and two families decided that our fire won't hold. They walked out by the East Road."},
+  tower: {speaker: 'Auntie Solder', text: 'Nobody was keeping watch in the tower, so the Ash Men burned it down.'},
 });
 
 export function townRaidSize(feud, earlyRaid = false) {
@@ -34,11 +37,11 @@ const theNearest = (point, places) => places.reduce((best, place) =>
 const litLamps = (step, state) => step.places.filter(lamp => state.lamps[lamp.id]);
 const hearthLit = state => state.hearthSmothered !== true;
 const lastAid = {
-  'boy-pump': {speaker: "Clinker's boy", text: 'You asked me. So I fetched a brand and put the pump lamp back.'},
+  'boy-pump': {speaker: "Clinker's boy", text: 'You asked me questions at the gate, and nobody at home ever asks me anything. So I fetched a brand and lit the pump lamp again.'},
   'boy-gate': {speaker: 'Auntie Solder', text: "The boy's opened the west gate from the inside."},
-  'dace-lamp': {speaker: 'Dace', text: 'I have a brand. I can put this lamp back.'},
-  'last-favour': {speaker: 'Rell', text: 'That pays what we owe you. We came through the west side.'},
-  'families-fence': {speaker: 'Auntie Solder', text: 'Six people with pans and poles. Look at him go.'},
+  'dace-lamp': {speaker: 'Dace', text: "I've got a brand, so I'll light this lamp again."},
+  'last-favour': {speaker: 'Rell', text: 'We came in through the west side, behind the raiders. That pays what we owe you.'},
+  'families-fence': {speaker: 'Auntie Solder', text: 'That raider has just met six people with pans and poles. Look at him go!'},
 };
 const aided = (id, place, cue) => ({...say(lastAid[id], place, cue), id});
 
@@ -145,6 +148,7 @@ function startClosing(step, next, outcome, events) {
 }
 
 function chooseTarget(step, next, man, actor, fighter) {
+  if (man.charging && fighter?.position) return fighter.position;
   const lamps = litLamps(step, next);
   if (step.lastNight && hearthLit(next) && (!lamps.length || man.kind === 'ash-smotherer')) return step.hearth;
   if (lamps.length) {
@@ -200,6 +204,7 @@ function runFighters(step, next, view, dt, events, requests) {
 
   for (const actor of boys) {
     const man = next.roster[actor.id];
+    if (man.phase === 'in') watchStandoff(next, man, actor, fight, events, dt);
     if (step.lastNight && hearthLit(next) && man.phase === 'in' && man.kind === 'ash-smotherer') {
       if (canUseFrom(actor.position, step.hearth, 2, view.walkingGrid)) {
         next.hearthWork = (next.hearthWork ?? 0) + dt;
@@ -241,6 +246,28 @@ function runFighters(step, next, view, dt, events, requests) {
     }
   }
   return fight;
+}
+
+// A man who throws, winds up a blow or is mid-throw is fighting. One who has not moved from his place for standoffSeconds is
+// standing off: he comes in for the player, and if that stalls too he turns for the gate like a man driven out.
+function watchStandoff(next, man, actor, fight, events, dt) {
+  const fighting = fight.state.men[actor.id]?.ash || fight.state.men[actor.id]?.strike !== null ||
+    fight.events.some(event => event.id === actor.id && (event.type === 'ashThrow' || event.type === 'footStrikeWindup'));
+  const here = {x: actor.position.x, z: actor.position.z};
+  if (fighting || !man.anchor || footFightGap(here, man.anchor) > TOWN_RAID.standoffRadius) {
+    man.anchor = here;
+    man.standSeconds = 0;
+    return;
+  }
+  man.standSeconds += dt;
+  if (man.standSeconds + 1e-9 < (man.charging ? TOWN_RAID.chargeSeconds : TOWN_RAID.standoffSeconds)) return;
+  man.anchor = here;
+  man.standSeconds = 0;
+  if (!man.charging) man.charging = true;
+  else {
+    man.phase = 'turned';
+    events.push({type: 'raidStandoffEnds', id: actor.id, position: here});
+  }
 }
 
 function walkOff(step, next, view, requests) {

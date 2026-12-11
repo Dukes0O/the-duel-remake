@@ -102,6 +102,13 @@ test('every dawn page has the panel, and the ending lines say whether the bridge
   // NIGHT-5-SCREENS: the Long Cold's dawn page pins the ending's name above the picture.
   assert.match(night2DawnMarkup({remembered: 'x', page, night: 5}, escapeHTML), /story-dawn story-dawn-page night-five-dawn/);
   assert.doesNotMatch(night2DawnMarkup({remembered: 'x', page, night: 4}, escapeHTML), /night-five-dawn/, 'other nights keep the note in the stack');
+  // NIGHT-5-ENDING-PAGES: the ending's name is the page's title and "What people remember" the small label over the count.
+  const ending = night2DawnMarkup({remembered: 'Shared fire', page, night: 5}, escapeHTML);
+  assert.match(ending, /<h3 id="ledger-title">Shared fire<\/h3><p class="ledger-label">What people remember<\/p>/);
+  assert.doesNotMatch(ending, /story-dawn-note/, 'the name is the title, not a second note');
+  const other = night2DawnMarkup({remembered: 'x', page, night: 4}, escapeHTML);
+  assert.match(other, /<h3 id="ledger-title">What people remember<\/h3>/);
+  assert.match(other, /story-dawn-note/, 'other nights keep the name as a note');
   const css = readFileSync(new URL('../src/story/talk-view.css', import.meta.url), 'utf8');
   assert.match(css, /\.story-dawn-page \.story-ledger, \.yard-home-panel\.story-replay\.story-tin-ledger \{/);
   assert.match(css, /body:has\(\.story-dawn-page\) \.story-talk \{ display: none \}/);
@@ -224,4 +231,37 @@ test('Rell stands beside Cinder at the kiln in the towed ending', () => {
     assert.equal(stepId(), 'kiln');
     assert(worldJob().job.steps[worldJob().job.stepIndex].scene.lines.some(line => line.speaker === 'rell'), 'and speaks there');
   });
+});
+
+// DAY-4-LIGHT-AND-STEP: no story heading shows the job's internal step number ("WORD GETS ROUND · STEP 36").
+import {arenaHud, worldJobHeading} from '../src/screen-arena.js';
+import {day4Job} from '../src/world/jobs/day-4.js';
+import {night1Job} from '../src/world/jobs/night-1.js';
+import {night2Job} from '../src/world/jobs/night-2.js';
+import {night5Job} from '../src/world/jobs/night-5.js';
+test('no story heading shows a step number, at any step of Day 3 or Day 4', () => {
+  const world = newWorld({seed: 37, night: 4, embers: 9});
+  for (const job of [day3Job(37, {world}), day4Job(37, {world})]) {
+    for (let stepIndex = 0; stepIndex < job.steps.length; stepIndex++) {
+      const hud = arenaHud({stageTimeSec: 0, arena: {mode: 'world-job', phase: 'running',
+        worldJob: {definition: job, job: {...job, stepIndex, stepState: {}}}}});
+      const heading = worldJobHeading(hud);
+      assert.equal(heading, job.name.toUpperCase());
+      assert.doesNotMatch(heading, /STEP|\d/i, `${job.id} step ${stepIndex} heading: ${heading}`);
+    }
+  }
+  // NIGHT-5-DOT-AND-BRIDGE-END: no heading ends (or begins) in a separator, for every story night and day, at every step; the map's
+  // heading and the corner's are the same line.
+  for (const job of [night1Job(37), night2Job(37), night5Job(37, {world: newWorld({seed: 37, night: 5, embers: 2})}), day3Job(37, {world}), day4Job(37, {world})]) {
+    for (let stepIndex = 0; stepIndex < job.steps.length; stepIndex++) {
+      const hud = arenaHud({stageTimeSec: 0, arena: {mode: 'world-job', phase: 'running',
+        worldJob: {definition: job, job: {...job, stepIndex, stepState: {}}}}});
+      const heading = worldJobHeading(hud);
+      assert.match(heading, /^[A-Z]/, `${job.id} step ${stepIndex} heading starts with a letter: "${heading}"`);
+      assert.match(heading, /[A-Z]$/, `${job.id} step ${stepIndex} heading ends with a letter, not a separator: "${heading}"`);
+      assert.equal(heading, job.name.toUpperCase().trim(), `${job.id} step ${stepIndex}`);
+    }
+  }
+  const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(hud, /STEP\s*\$\{|STEP '\s*\+/, 'the HUD builds no heading from a step count');
 });

@@ -60,7 +60,7 @@ const boatLamp = {id: 'ships-watch-lamp', position: {...night2Point(shipsAt.x + 
 // is seen from behind the car, looking along the way at the middle of the three hulls, narrowed (`fov`) and turned down
 // `down` radians, so that the ships stand above the radio's panel instead of behind it.
 export const DAY_3_SHIPS_CAMERA = Object.freeze({back: 10, up: 4.5, fov: 24, down: 6 * Math.PI / 180});
-const shipsCamera = start => {
+export const shipsCamera = start => {
   const middle = LAND.at('ships-in-sand', 0, 25), length = Math.hypot(middle.x - start.x, middle.z - start.z);
   const dx = (middle.x - start.x) / length, dz = (middle.z - start.z) / length, {back, up, fov, down} = DAY_3_SHIPS_CAMERA;
   const position = night2Point(start.x - dx * back, start.z - dz * back);
@@ -387,7 +387,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     startLineId: 'day-3-loaded', what: "A scout is counting Bess's gas. Stop him, or stay with her."});
   const scout = day3Scout(well.path.map(row => row.position), 36, bridgeAt);
   const wellRoad = {...well, day3Scout: scout, ...day3SecondRider(scout)};
-  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the plate to Tin Town's gate."});
+  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the open ground to Tin Town's gate."});
   const plateRoad = {...plate, plate: {bumps: plateBumpMetres(pathLength(plate.path.map(row => row.position)))}};
   // The road home: the longer one, with riders at the bend, when the scout got home; the clear one when he was stopped.
   const homeRoad = {...gasRoad('road-home', 'home', 'kiln-count', base, {what: 'Keep the riders off Bess and bring her to Tin Town.'}),
@@ -403,7 +403,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
       'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
-      'day-3-recovered': 'Moss: Back on the road behind Bess.',
+      'day-3-recovered': "Moss: You're back on the road, just behind Bess.",
     },
     steps: [
       talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',

@@ -59,14 +59,6 @@ export function furnaceGlassRound(land = LAND) {
     land.between(mark.from, mark.to, mark.share, 0, -mark.north));
 }
 
-const platesGlassRound = furnaceGlassRound();
-// Every view reads the same job clock, including while paused. No view owns time.
-export function hotDeliveryGlass(worldJob) {
-  if (worldJob?.definition?.id !== 'everburn-hot-delivery' ||
-      worldJob.job?.done || worldJob.settled) return null;
-  return glassOnRound(platesGlassRound, worldJob.clockSec ?? 0);
-}
-
 export function glassOnRound(points, clockSeconds) {
   if (points.length < 2) throw new RangeError('The glass needs a closed round.');
   const lengths = points.map((point, index) => {

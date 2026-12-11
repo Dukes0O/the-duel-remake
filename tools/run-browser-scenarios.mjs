@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gate } from './laptop-turn.mjs';
 import { buildQaBundle, removeQaBundle, evidenceOutputDir, resolveEvidenceDir } from './browser-harness.mjs';
 
 export const PROJECT_ROOT = resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -51,8 +52,6 @@ export const SCENARIO_AREAS = [
     'src/arena/modes/road-riders.js', 'src/arena/arena-tell-view.js', 'src/world/brand-ash-view.js']},
   {prefixes:['arena-'], paths:['src/arena/','src/arena-props.js','src/screen-arena.js']},
   {prefixes:['arsenal-'], paths:['src/arsenal/']},
-  // WEAPON-WATER-CANNON: the water cannon's scenario also guards the Armory's town gear and the town's Fire Station read.
-  {prefixes:['arsenal-water-cannon'], paths:['src/weapon-upgrades.js','src/screen-armory.js','src/town/town-gear.js']},
   {prefixes:['crew-'], paths:['src/crew-gear/','src/crew.js','src/crew-ui.js']},
   {prefixes:['warlord-'], paths:['src/warlords/','src/warlords.js','src/warlord-cards.js','src/arena/warlord-settlement.js']},
   {prefixes:['control-course-yard'], paths:['src/control-courses.js','src/control-course-view.js','src/app.js',
@@ -103,6 +102,8 @@ export const SCENARIO_AREAS = [
   // NIGHTS-THINGS: each of the card's things is pictured when its file or the shared look stand changes.
   {prefixes:['look-furnace-open'], paths:['src/world/furnace-open-look.js','tools/nights-things-stand.mjs','tools/scenarios/look-furnace-open.mjs']},
   {prefixes:['look-furnace-chase'], paths:['src/world/furnace-fight-look.js','src/world/scablands-scene.js','tools/scenarios/look-furnace-chase.mjs']},
+  {prefixes:['look-day-4-bedding'], paths:['src/world/day-4-look.js','src/world/day-4-tower-look.js','tools/scenarios/look-day-4-bedding.mjs']},
+  {prefixes:['look-night-2-gate-salt'], paths:['src/world/night-2-look.js','tools/scenarios/look-night-2-gate-salt.mjs']},
   {prefixes:['look-wash-sand'], paths:['src/world/night-1-wash.js','tools/scenarios/look-wash-sand.mjs']},
   {prefixes:['look-watchtower'], paths:['src/world/watchtower-look.js','src/world/day-4-look.js','src/world/forge-look.js','src/world/furnace-open-look.js',
     'tools/nights-things-stand.mjs','tools/scenarios/look-watchtower.mjs']},
@@ -138,7 +139,7 @@ export const SCENARIO_AREAS = [
   {prefixes:['arcade-pad'], paths:['src/arcade/cabinet-screen.js','src/input-contexts.js','src/controller-layout.js',
     'src/story/talk-view.js','tools/pretend-pads.mjs']},
   // ARCADE-CABINET-1: every game in the arcade's registry, opened alone and checked against docs/ARCADE.md's contract.
-  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js',
+  {prefixes:['arcade-games'], paths:['arcade/','tools/arcade-pages.mjs','tools/arcade-check.html','tools/arcade-check.js','tools/arcade-picture.mjs',
     'src/arcade/']},
   {prefixes:['look-bus-ring'], paths:['src/world/open/looks/bus-ring-look.js','tools/open-look-stand.js']},
   {prefixes:['look-radio-hill'], paths:['src/world/open/looks/radio-hill-look.js','tools/open-look-stand.js']},
@@ -154,12 +155,6 @@ export const SCENARIO_AREAS = [
     'src/world/open/sawpit-map.js','src/world/world-hud.js','src/screen-hud.js','src/world/story-people-view.js']},
   {prefixes:['look-dace'], paths:['src/world/open/looks/dace-goes-looking-look.js','src/world/open/looks/dace-pickup-look.js',
     'src/world/open/looks/dace-sites-look.js','src/world/open/looks/dace-look-kit.js','tools/open-look-stand.js']},
-  // TOWN-HAUL-LOAD-LOOK and TOWN-FIRE-STREAM-LOOK: look scenarios of the town's work trucks, run when their drawing changes.
-  {prefixes:['look-haul-load'], paths:['src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js']},
-  {prefixes:['look-fire-stream'], paths:['src/arsenal/water-stream-view.js','src/vehicles/view/work-vehicle-view.js']},
-  // TOWN-JOBS-2-LOOK: the town jobs' wrecks, fence bundles, towed van, fuel bowser and Rats' flatbed.
-  {prefixes:['look-town-jobs'], paths:['src/town/view/town-job-things-view.js','src/town/view/town-job-trucks.js',
-    'src/vehicles/view/haul-load-look.js','src/vehicles/view/work-vehicle-view.js','src/world/jobs/town-jobs.js']},
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
@@ -464,7 +459,7 @@ export const QUIET_SCENARIOS = Object.freeze([
 ]);
 
 // QA-NIGHT-TIMING-ALONE: these frame-time scenarios belong to the night's frame stage, which refuses to start with
-// company and runs headed, one at a time (AGENTS rule 8). The browser stage's --all and --changed-since leave them
+// company and runs headed, one at a time (AGENTS rule 8). The browser stage's --all leaves them
 // out; --scenarios still runs them by name. This is the one list of the names.
 export const FRAME_STAGE_SCENARIOS = Object.freeze(['deep-frames', 'convoy-frames', 'fire-view']);
 const TIMING_ONLY_SCENARIOS = Object.freeze(['deep-frames', 'frame-pacing', 'tremblant-snow', 'tremblant-views', 'convoy-frames', 'fire-view']);
@@ -474,7 +469,7 @@ export function parseSuiteArguments(args) {
   const seen = new Set();
   for (let index = 0; index < args.length; index++) {
     const flag = args[index];
-    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--changed-since', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
+    if (!['--all', '--scenarios', '--jobs', '--output-dir', '--timing-only', '--headed', '--list', '--first', '--stop-at'].includes(flag) || seen.has(flag))
       throw Error('Unknown or repeated browser suite option: ' + flag);
     seen.add(flag);
     if (flag === '--all') {options.all = true; continue;}
@@ -487,7 +482,6 @@ export function parseSuiteArguments(args) {
       if (!/^[1-4]$/.test(value)) throw Error('--jobs must be a whole number from 1 to 4.');
       options.jobs = Number(value);
     } else if (flag === '--output-dir') options.outputDir = value;
-    else if (flag === '--changed-since') options.changedSince = value;
     else if (flag === '--stop-at') {
       // QA-NIGHT-TIME-LIMIT: no scene starts at or after this time; scenes already running finish.
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))
@@ -506,7 +500,7 @@ export function parseSuiteArguments(args) {
       options.names = names;
     }
   }
-  if ([options.all, !!options.names, !!options.changedSince].filter(Boolean).length !== 1)
+  if ([options.all, !!options.names].filter(Boolean).length !== 1)
     throw Error('Usage: node tools/run-browser-scenarios.mjs --all|--scenarios NAMES [--jobs 1..4] [--output-dir .evidence/PATH]');
   if (options.timingOnly) {
     if (!options.names || options.names.some(name => !TIMING_ONLY_SCENARIOS.includes(name)))
@@ -557,30 +551,28 @@ export async function main(args = process.argv.slice(2), {
 } = {}) {
   const options = parseSuiteArguments(args);
   const found = await discover({includeManual: !!options.names});
-  // --all and --changed-since leave the frame stage's scenarios out; naming them with --scenarios still runs them. --all also
-  // leaves out the picture-only scenarios; --changed-since keeps them so that their own changed files can pick them.
-  const discovered = options.names ? found : found.filter(name => !FRAME_STAGE_SCENARIOS.includes(name) &&
-    !(options.all && PICTURE_ONLY_SCENARIOS.includes(name)));
-  const selection = options.changedSince ? await changedSelection(discovered, options.changedSince) : null;
-  const picked = options.names ?? (selection ? selection.map(row => row.name) : discovered);
-  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. Like --all, the other
-  // two picks drop the frame stage's scenes, which the frame stage runs alone.
-  const first = (options.first ?? []).filter(name => options.names || !(FRAME_STAGE_SCENARIOS.includes(name) ||
-    (options.all && PICTURE_ONLY_SCENARIOS.includes(name))));
+  // --all leaves out the frame stage's scenarios, which that stage runs alone, and the picture-only scenarios.
+  // Naming any of them with --scenarios still runs it.
+  const leftOut = name => FRAME_STAGE_SCENARIOS.includes(name) || PICTURE_ONLY_SCENARIOS.includes(name);
+  const discovered = options.names ? found : found.filter(name => !leftOut(name));
+  const picked = options.names ?? discovered;
+  // QA-NIGHT-TIME-LIMIT: --first names run before the rest and join the pick without a repeat. With --all, a name
+  // that --all leaves out is dropped here too.
+  const first = (options.first ?? []).filter(name => options.names || !leftOut(name));
   for (const name of first) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     throw Error('Unknown scenario: ' + name);
   const selected = [...first, ...picked.filter(name => !first.includes(name))];
   if (options.list) {
-    for (const name of selected) log(`${name}: ${selection?.find(row => row.name === name)?.reason ?? (options.all ? 'all scenarios' : 'explicitly selected')}`);
+    for (const name of selected) log(`${name}: ${options.all ? 'all scenarios' : 'explicitly selected'}`);
     log(`Selected ${selected.length}; left for Saturday ${discovered.length - selected.length}.`);
     return 0;
   }
   for (const name of selected) if (!discovered.includes(name) && !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     throw Error('Unknown scenario: ' + name);
   const names = selected.filter(name => !Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name));
-  const delegatedNames = (options.names || options.changedSince) ? selected.filter(name => Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
+  const delegatedNames = options.names ? selected.filter(name => Object.hasOwn(WRAPPER_ONLY_SCENARIOS, name))
     : Object.keys(WRAPPER_ONLY_SCENARIOS);
-  if (!names.length && !delegatedNames.length && !options.changedSince) throw Error('No named browser scenarios were found.');
+  if (!names.length && !delegatedNames.length) throw Error('No named browser scenarios were found.');
   const delegations = delegatedNames.map(name => ({name, passed: null, status: 'run by its wrapper',
     wrapper: WRAPPER_ONLY_SCENARIOS[name], exitCode: null, evidenceDir: null, reportPath: null,
     screenshots: [], warnings: null, issues: null, error: null}));
@@ -659,6 +651,14 @@ export async function main(args = process.argv.slice(2), {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  main().then(code => { process.exitCode = code; })
-    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; });
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  // LAPTOP-TURNS: takes a heavy-job turn that uses a browser (docs/FACTORY.md section 8): an ordinary turn of 20 minutes, or, for frame
+  // timing (--timing-only) and long runs, an approved booking (--booking <n>). --no-turn skips it inside a job that holds a turn.
+  const raw = process.argv.slice(2), who = 'run-browser-scenarios-' + process.pid;
+  let held;
+  try { held = await gate(who, raw, {skip: raw.includes('--list'), browser: true, minutes: raw.includes('--all') ? 60 : 20, alone: raw.includes('--timing-only'), exempt: process.env.LAPTOP_TURN_EXEMPT === '1'}); }
+  catch (cause) { console.error('Browser scenario suite: ' + cause.message); process.exit(2); }
+  main(held.args).then(code => { process.exitCode = code; })
+    .catch(error => { console.error(`Browser scenario suite: ${error.message}`); process.exitCode = 2; })
+    .finally(() => held.done());
+}

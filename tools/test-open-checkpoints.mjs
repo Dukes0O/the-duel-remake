@@ -10,8 +10,6 @@ import {worldPose} from '../src/arena/arena-floor.js';
 import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {GAS_RUN_ROADS, fieldBattleJob, gasRunJob} from '../src/world/jobs/gas-run.js';
 import {night2Job} from '../src/world/jobs/night-2.js';
-import {openTownJobs, townJobDefinition} from '../src/world/jobs/town-jobs.js';
-import {createTown} from '../src/town/town-state.js';
 import {LAND, createLand, movedTable} from '../src/world/scablands-names.js';
 import {ROAD_NET, onRoadPoints} from '../src/world/scablands-road.js';
 import {beginOpenLand, holdOpenLand, releaseOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -68,14 +66,9 @@ assert(gap(buildCheckpoints(moved).find(row => row.id === mall.id).position, mal
 }
 
 {
-  const town = createTown(4, 'Memory town');
-  town.story = {facts:{wellBuilt:true, salvageDelivered:true, soupBuilt:true, latrineBuilt:true, winterPassed:true},
-    completed:{'town.act1.salvage':true, 'town.act1.winter':true}};
-  const townJobs = openTownJobs(town).map(({id}) => townJobDefinition(town, id));
-  assert(townJobs.length);
   const jobs = [night2Job(4), night2Job(4, {washFight:true}),
     ...GAS_RUN_ROADS.map(road => gasRunJob({road})), fieldBattleJob({runs:4}),
-    ...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS, ...townJobs];
+    ...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS];
   for (const job of jobs) {
     assert.deepEqual(holdsOfJob(job), USUAL_HOLDS, job.id);
     assert(isHeld(beginOpenLand({...job, open:{world:original()}}).holds, 'checkpoints'), job.id);

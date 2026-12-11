@@ -53,6 +53,7 @@ export const BRAND_RULE = Object.freeze({
   ashYieldDegrees: 60,
   ashBackStepShare: 0.5,
   alleyCellMetres: 2,
+  alleyFinerGrids: 2,
   alleySampleMetres: 0.25,
   alleyReachMetres: 0.5,
   alleyRepathMetres: 4,
@@ -108,10 +109,10 @@ export function brandThiefPose(step, state) {
 }
 
 export const BRAND_LINES = Object.freeze({
-  lamps: "Auntie Solder: The fire is in. Now the lamps. Three of them, dark a year.",
+  lamps: "Auntie Solder: The fire is in the hearth. Now light the lamps. There are three of them, and they have been dark for a year.",
   alleys: "Auntie Solder: You can't get that car down my alleys. You've legs, haven't you?",
   brand: `Cinder: Hold ${controlKey('car', 'interact')} to step out. Take a brand from the hearth.`,
-  awake: 'Auntie Solder: Three lamps. Now we can see how bad it is.',
+  awake: "Auntie Solder: That's three lamps lit. Now we can see how bad it is.",
   thief: "Auntie Solder: Thief! He's got my bellows!",
   wallFirst: "Auntie Solder: One's over the wall!",
   wallSecond: 'Auntie Solder: Two more over the wall!',
@@ -314,7 +315,7 @@ export function stepBrand(step, state, view, dt) {
     const last = lamps.find(lamp => lamp.id === state.lastLamp);
     const place = view.difficulty === 'easy' && last ? last : step.hearth;
     if (!state.brandKnockdown) {
-      const text = place === step.hearth ? 'Down. Returning to the hearth.' : 'Down. Returning to the lamp.';
+      const text = place === step.hearth ? 'Down you go, back to the hearth.' : 'Down you go, back to the lamp.';
       next.returnNotice = {text, remaining:captionSeconds(text)};
       if (ash?.health === 0 || (step.townEnding && view.fighter?.knockedDown))
         requests.push({type: 'holdBrandRecovery', seconds: next.returnNotice.remaining});

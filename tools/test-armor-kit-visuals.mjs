@@ -30,54 +30,155 @@ function fixture() {
   return {actors, vehicles, duel, meshes};
 }
 
+// A stand-in for a fitted kit file: the groups the game switches, with one surface in each plate.
+function fittedKit() {
+  const scene = new THREE.Group();
+  const add = (parent, name, node = new THREE.Group()) => { node.name = name; parent.add(node); return node; };
+  const scrapper = add(scene, 'kit-scrapper');
+  add(scrapper, 'kit-bull-bar');
+  for (let part = 0; part < 4; part++)
+    add(add(scrapper, `kit-plate-${part}`), 'plating', new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+  const raider = add(scene, 'kit-raider');
+  for (const name of ['kit-cage', 'kit-saw-0', 'kit-saw-1', 'kit-turret-mount']) add(raider, name);
+  const warlord = add(scene, 'kit-warlord');
+  for (const name of ['kit-crown', 'kit-full-plating', 'kit-warlord-mount']) add(warlord, name);
+  return {scene};
+}
+const tick = () => new Promise(done => setImmediate(done));
+// A piece shows only when it and every parent are visible.
+const seen = node => { for (let n = node; n; n = n.parent) if (!n.visible) return false; return !!node; };
+const drawn = root => { let count = 0; root.traverse(node => { if (node.isMesh && seen(node)) count++; }); return count; };
+async function warningsWhile(work) {
+  const original = console.warn, said = [];
+  console.warn = message => said.push(String(message));
+  try { await work(); } finally { console.warn = original; }
+  return said;
+}
+async function loaded(kits, duel, meshes) {
+  kits.update(duel, meshes);
+  await tick();
+  kits.update(duel, meshes);
+}
+
 test('the Ash Men vehicles wear no generic kit and ask for no kit file (ASH-VEHICLES-FIXES)', async () => {
   const registry = createVehicleAttachmentRegistry(), asked = [];
-  const kits = createArmorKitMeshes(registry, {loadKitAsset: car => { asked.push(car); return Promise.reject(Error('no file')); }});
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: async car => { asked.push(car); return fittedKit(); }});
   const {actors, vehicles, duel, meshes} = fixture();
-  // A piece shows only when it and every parent up to its vehicle are visible.
-  const shown = (car, node) => { for (let n = node; n && n !== car; n = n.parent) if (!n.visible) return false; return !!node; };
   try {
     vehicles[1].userData.vehicleKey = 'ash-raider-buggy';
     vehicles[2].userData.vehicleKey = 'ash-ember-hauler';
     actors[1].combatArmorKit = 'raider';
-    kits.update(duel, meshes, true);
-    await new Promise(done => setTimeout(done, 0));
-    for (const index of [1, 2]) for (const name of ['bull-bar', 'plate-0-0', 'hood-plate', 'stack-0', 'cage-0'])
-      assert.equal(shown(vehicles[index], vehicles[index].getObjectByName(`armor-kit-${index}-${name}`)), false, name + ' on an Ash vehicle');
+    await loaded(kits, duel, meshes);
+    for (const index of [1, 2])
+      assert.equal(vehicles[index].getObjectByName('authored-kit'), undefined, 'no kit on an Ash vehicle');
     assert.deepEqual(asked.filter(car => car.startsWith('ash-')), [], 'no kit file is asked for an Ash vehicle');
-    assert.ok(vehicles[3].getObjectByName('armor-kit-3-plate-0-0')?.visible, 'an ordinary car keeps its kit');
+    assert.ok(seen(vehicles[3].getObjectByName('kit-plate-0')), 'an ordinary car keeps its kit');
   } finally {
-    kits.dispose?.();
+    kits.dispose();
   }
 });
 
-test('four socket-mounted kits lose plates and show tiers without changing armor', () => {
+test('a kit that is still loading draws nothing on the car and drops no plate', () => {
   const registry = createVehicleAttachmentRegistry();
-  const kits = createArmorKitMeshes(registry);
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: () => new Promise(() => {})});
+  const {actors, vehicles, duel, meshes} = fixture();
+  try {
+    duel.state.combatArmorKit = 'warlord';
+    kits.update(duel, meshes);
+    actors[1].armor = duel.state.armor = 5;
+    kits.update(duel, meshes);
+    for (const car of vehicles) assert.equal(drawn(car), 0);
+    assert.equal(drawn(kits.group), 0);
+    assert.equal(registry.size, 0);
+  } finally {
+    kits.dispose();
+  }
+});
+
+test('kit loads start before the countdown ends, from the car names alone (ARMOR-KIT-COUNTDOWN-LOAD)', async () => {
+  const asked = [];
+  const registry = createVehicleAttachmentRegistry();
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: car => { asked.push(car); return Promise.resolve(fittedKit()); }});
+  const {duel, meshes, vehicles} = fixture();
+  try {
+    duel.state.status = 'countdown';
+    duel.state.countdown = 3;
+    duel.state.combatArmorKit = 'warlord';
+    // Before any car exists, and before the countdown has begun to run.
+    kits.preload(duel, ['falcone_f42', 'falcone_f42', 'falcone_f42', 'falcone_f42']);
+    assert.deepEqual(asked, ['falcone_f42'], 'one request, shared by the four cars');
+    for (const car of vehicles) assert.equal(drawn(car), 0);
+    await tick();
+    // The first frame that has the cars: the file is already in hand, so the kit fits on the next turn, not a load later.
+    kits.update(duel, meshes);
+    assert.deepEqual(asked, ['falcone_f42'], 'the cars ask for no second copy');
+    await tick();
+    kits.update(duel, meshes);
+    assert.ok(vehicles.every(car => drawn(car) > 0), 'every car wears its kit while the countdown still shows 3');
+    assert.equal(duel.state.countdown, 3);
+    // It asks only what the cars would ask: nothing in a menu, an ordinary race, or for the Ash Men's vehicles.
+    for (const [change, cars] of [[state => { state.status = 'menu'; }, ['falcone_f42']],
+      [state => { state.wastelandGateDiscovered = false; }, ['falcone_f42']], [() => {}, ['ash-ember-hauler', 'ash-scout-bike', null]]]) {
+      const before = asked.length, other = fixture(), probe = createArmorKitMeshes(createVehicleAttachmentRegistry(),
+        {loadKitAsset: car => { asked.push(car); return Promise.resolve(fittedKit()); }});
+      try { change(other.duel.state); probe.preload(other.duel, cars); assert.equal(asked.length, before, `asked for ${cars}`); }
+      finally { probe.dispose(); }
+    }
+  } finally {
+    kits.dispose();
+  }
+});
+
+test('a kit file that fails draws nothing and is reported once', async () => {
+  for (const [load, words] of [[async () => { throw Error('404 Not Found'); }, /falcone_f42\.glb did not load: 404 Not Found/],
+    [async () => ({}), /falcone_f42\.glb could not be fitted: the file holds no model/]]) {
+    const registry = createVehicleAttachmentRegistry(), kits = createArmorKitMeshes(registry, {loadKitAsset: load});
+    const {vehicles, duel, meshes} = fixture();
+    try {
+      duel.state.combatArmorKit = 'warlord';
+      const said = await warningsWhile(async () => {
+        await loaded(kits, duel, meshes);
+        duel.state.armor = 5;
+        await loaded(kits, duel, meshes);
+      });
+      for (const car of vehicles) assert.equal(drawn(car), 0);
+      assert.equal(drawn(kits.group), 0);
+      assert.equal(registry.size, 0);
+      assert.equal(said.length, 1, 'four cars share one file, so one report: ' + said.join(' | '));
+      assert.match(said[0], words);
+    } finally {
+      kits.dispose();
+    }
+  }
+});
+
+test('four fitted kits lose plates and show tiers without changing armor', async () => {
+  const registry = createVehicleAttachmentRegistry();
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: async () => fittedKit()});
   const {actors, vehicles, duel, meshes} = fixture();
   try {
     duel.state.combatArmorKit = 'scrapper';
-    kits.update(duel, meshes, true);
-    assert.equal(registry.size, 20);
+    await loaded(kits, duel, meshes);
+    assert.equal(registry.size, 4);
     vehicles.forEach((car, index) => {
-      assert.ok(car.getObjectByName(`armor-kit-${index}-bull-bar`));
-      assert.ok(car.getObjectByName(`armor-kit-${index}-plate-0-0`)?.visible);
+      assert.equal(car.getObjectByName('authored-kit')?.userData.kitActor, index);
+      assert.ok(seen(car.getObjectByName('kit-plate-0')));
     });
     assert.equal(duel.state.armor, 100);
     actors[0].armor = 70;
     duel.state.armor = 70;
-    kits.update(duel, meshes, true);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-plate-0-0').visible, false);
-    assert.equal(kits.group.getObjectByName('armor-kit-0-loose-0').visible, true);
+    kits.update(duel, meshes);
+    assert.equal(seen(vehicles[0].getObjectByName('kit-plate-0')), false);
+    assert.equal(drawn(kits.group.getObjectByName('armor-kit-0-loose-0')), 1, 'the fitted plate itself flies off');
     assert.equal(duel.state.armor, 70);
     actors[1].combatArmorKit = 'raider';
     actors[2].combatArmorKit = 'warlord';
-    kits.update(duel, meshes, true);
-    assert.ok(vehicles[1].getObjectByName('armor-kit-1-cage-0').visible);
-    assert.ok(vehicles[2].getObjectByName('armor-kit-2-crown-0').visible);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-crown-0').visible, false);
+    kits.update(duel, meshes);
+    assert.ok(seen(vehicles[1].getObjectByName('kit-cage')));
+    assert.ok(seen(vehicles[2].getObjectByName('kit-crown')));
+    assert.equal(seen(vehicles[0].getObjectByName('kit-crown')), false);
     duel.state.stageTimeSec = 3;
-    kits.update(duel, meshes, true);
+    kits.update(duel, meshes);
     assert.equal(kits.group.getObjectByName('armor-kit-0-loose-0').visible, false);
   } finally {
     kits.dispose();
@@ -85,36 +186,37 @@ test('four socket-mounted kits lose plates and show tiers without changing armor
   assert.equal(registry.size, 0);
 });
 
-test('stock player has no kit plates while CPU cars keep their authored Scrapper look', () => {
+test('stock player has no kit plates while CPU cars keep their authored Scrapper look', async () => {
   const registry = createVehicleAttachmentRegistry();
-  const kits = createArmorKitMeshes(registry);
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: async () => fittedKit()});
   const {vehicles, duel, meshes} = fixture();
   try {
-    kits.update(duel, meshes, true);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-front').visible, false);
-    assert.equal(vehicles[1].getObjectByName('armor-kit-1-front').visible, true);
+    await loaded(kits, duel, meshes);
+    assert.equal(seen(vehicles[0].getObjectByName('authored-kit')), false);
+    assert.equal(seen(vehicles[1].getObjectByName('kit-plate-0')), true);
     duel.state.combatArmorKit = 'raider';
-    kits.update(duel, meshes, true);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-front').visible, true);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-cage-0').visible, true);
+    kits.update(duel, meshes);
+    assert.equal(seen(vehicles[0].getObjectByName('kit-plate-0')), true);
+    assert.equal(seen(vehicles[0].getObjectByName('kit-cage')), true);
   } finally {
     kits.dispose();
   }
 });
 
-test('undiscovered and ordinary races leave kits unmounted', () => {
-  const registry = createVehicleAttachmentRegistry();
-  const kits = createArmorKitMeshes(registry);
+test('undiscovered and ordinary races leave kits unmounted and ask for no file', async () => {
+  const registry = createVehicleAttachmentRegistry(), asked = [];
+  const kits = createArmorKitMeshes(registry, {loadKitAsset: async car => { asked.push(car); return fittedKit(); }});
   const {vehicles, duel, meshes} = fixture();
   try {
     duel.state.wastelandGateDiscovered = false;
-    kits.update(duel, meshes, false);
+    await loaded(kits, duel, meshes);
     assert.equal(registry.size, 0);
-    assert.equal(vehicles[0].getObjectByName('armor-kit-0-bull-bar'), undefined);
+    assert.equal(vehicles[0].getObjectByName('authored-kit'), undefined);
     duel.state.wastelandGateDiscovered = true;
     duel.state.mode = 'duel';
-    kits.update(duel, meshes, false);
+    await loaded(kits, duel, meshes);
     assert.equal(registry.size, 0);
+    assert.deepEqual(asked, []);
   } finally {
     kits.dispose();
   }

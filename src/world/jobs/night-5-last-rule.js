@@ -1,3 +1,4 @@
+import {takeMarkers} from './night-5-markers.js';
 import {applyChoice, bankHearth, FEUD_WORDS, ledgerPageData} from '../../story/ledger.js';
 import {night5FireRule} from './night-5-rule.js';
 import {townRaidEffects} from './town-raid-rule.js';
@@ -175,8 +176,7 @@ export function stepNight5Escape(step, state, view, dt) {
   if (!car || view.onFoot) return {state, complete: false};
   const threats = (view.actors ?? []).filter(actor => actor.id.startsWith('last-lump-rider-') &&
     actor.health !== 0 && Math.hypot(at(actor).x - car.x, at(actor).z - car.z) < 18);
-  const checkpoint = step.path[reached];
-  if (checkpoint && Math.hypot(at(checkpoint).x - car.x, at(checkpoint).z - car.z) <= checkpoint.radius) reached++;
+  reached = takeMarkers(step.path, reached, car, {defaultRadius: 0}).reached;
   const blocked = (state.blocked ?? 0) + dt;
   const stopped = !step.breakingOut && threats.length > 0 && Math.abs(view.speedKmh ?? 0) < 6;
   const requests = [{type: 'marker', place: step.path[reached] ?? step.path.at(-1)}];

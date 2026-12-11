@@ -72,11 +72,7 @@ export function queuePersonInjury(duel, hit) {
 function everburnAppointment(world) {
   const step = world.job?.steps[world.job.stepIndex];
   let id, position, faces;
-  if (world.definition.id === 'everburn-hot-delivery' && step?.pickup) {
-    id = 'cinder';
-    position = (step.pickup.figure ?? step.pickup.place).position;
-    faces = step.carStart;
-  } else if (world.definition.id === 'everburn-get-out-and-walk' && step?.auntie) {
+  if (world.definition.id === 'everburn-get-out-and-walk' && step?.auntie) {
     id = 'auntie-solder';
     position = step.auntie.position;
     faces = step.meeting.position;

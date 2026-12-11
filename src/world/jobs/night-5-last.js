@@ -32,12 +32,18 @@ const turn = (point, heading, side, forward) => night2Point(
 const near = (point, x, z) => night2Point(point.x + x, point.z + z);
 const pose = (position, target) => ({...position, heading: facing(position, target)});
 const person = (id, position, yaw, extra = {}) => ({id, position, yaw, ...extra});
-const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {figure: 'clinker-folk', action});
-const boy = (position, yaw, action) => person('clinkers-boy', position, yaw, {figure: 'tin-child', action});
+const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {action});
+const boy = (position, yaw, action) => person('clinkers-boy', position, yaw, {action});
 const stage = (positions, footStart = null, carStart = null, resetActors = true) => ({positions, footStart, carStart, resetActors});
 const talk = (id, scene, then, extra = {}) => ({id, kind: 'talk', scene, then, ...extra});
 const cut = (position, target, fov = 51) => ({position, target, fov, keepFrame: true});
 const lamp = (point, intensity = 25) => ({...raise(point, 1.3), intensity});
+// NIGHT-5-ENDING-PAGES: a view from `eye` (at `eyeHeight`) aimed so that the ground at `subject` falls a little below the middle of the picture. The ending's panel
+// takes the lower third of the screen, so the people, the pot and the fire stand in the upper part, above it, whole.
+const lowFrame = (eye, subject, eyeHeight = 1.6, fov = 51) => {
+  const d = Math.hypot(subject.x - eye.x, subject.z - eye.z), pitch = Math.atan2(eyeHeight, d) - 1.5 * Math.PI / 180;
+  return cut(raise(eye, eyeHeight), raise(subject, eyeHeight - d * Math.tan(pitch)), fov);
+};
 const cue = (job, id, key, position) => job.requests.push({type: 'chapterCue', id, cue: key, position});
 const cinder = () => person('cinder', near(hearth, -1, 2.4), Math.PI);
 const auntie = () => person('auntie-solder', near(hearth, 1.1, 1.8), Math.PI);
@@ -70,10 +76,11 @@ function atGateOffer(walking = false) {
 }
 
 // NIGHT-5-ROADS: Moss talks the East Road. Each line is one whole sentence with one job (Kyle's rule for spoken lines).
-export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', ridersLineId: 'night-5-road-riders-on-bess',
+export const ROAD_WATCH = Object.freeze({behindLineId: 'night-5-road-behind', behindAgainLineId: 'night-5-road-behind-again', ridersLineId: 'night-5-road-riders-on-bess',
   ridersAgainLineId: 'night-5-road-riders-on-bess-again'});
 export const ROAD_WATCH_CAPTIONS = Object.freeze({
   [ROAD_WATCH.behindLineId]: 'Moss: Bess is falling behind, so get back to her before the furnace finds her.',
+  [ROAD_WATCH.behindAgainLineId]: 'Moss: You are a long way ahead of Bess, so turn round and go back to her.',
   [ROAD_WATCH.ridersLineId]: 'Moss: There are riders on Bess, so drive at them before they burn her down.',
   [ROAD_WATCH.ridersAgainLineId]: 'Moss: More riders are on Bess, so drive at them.',
 });
@@ -149,6 +156,17 @@ const havens = () => ({
   yard: {name: 'the Scrapdome yard', point: NIGHT_1_SITES.yard.position, person: 'cinder'},
 });
 
+// NIGHT-5-LAST-NIGHT-MENDS item 5: a cold night's first picture is a line ahead of its words if the hearth burns while Auntie Solder says it
+// is out. A picture may name the line the hearth is lit from (`hearthLitFromLine`, counted from 1 as the talk shows its lines); before it, and
+// on a still that has no lines, the hearth is cold ash with only the pot's glow, and once the talk is over it is lit.
+export const COLD_HEARTH_LIGHT = 3;
+export function hearthColdNow(step, job) {
+  const from = step?.hearthLitFromLine;
+  if (!from || job?.done) return false;
+  const screen = job?.stepState?.screen;
+  return !screen || (screen.history?.length ?? 0) < from;
+}
+
 // NIGHT-5-COLD-ENDING: the pot's glow for what it holds. One lump is a dull red; a full store is as bright as the kiln.
 export const potGlow = count => Math.min(.92, .2 + .28 * (count - 1));
 // NIGHT-5-COLD-ENDING round 5: the light the pot throws on the ground follows its count. One ember is a small, dim red glow just round
@@ -202,15 +220,15 @@ function coldEscape(chapter) {
 // NIGHT-5-COLD-ENDING round 3: "The cold town" card stands on the cold town itself, the dead hearth in Tin Town with Auntie
 // Solder beside it and the pot as the count leaves it (the same picture as the ending's own opening still, at night).
 function coldCard(chapter) {
-  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.55, 1.9);
+  const count = coldRoadEmbers(chapter), spot = near(hearth, -1.5, 1.4);
   return {id: 'cold-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
     what: 'The hearth stays cold tonight.', pot: spot, potHeat: potGlow(count), potEmbers: count, sceneLight: potLight(spot, count), deadHearth: true,
-    // The result panel sits over the middle of the screen, so the picture is framed low and wide: the hearth, Auntie Solder and the
+    // The result panel sits in the lower third (NIGHT-5-ENDING-PAGES), so the picture is framed high: the hearth, Auntie Solder and the
     // pot all stand in the lower half, under it, with Auntie and the pot to one side so that the hearth's grate of ash is in the open.
-    camera: cut(raise(near(hearth, 2.2, 8.4), 2.0), raise(near(hearth, .6, 1.2), 3.0), 44),
+    camera: lowFrame(near(hearth, 2.2, 10.2), near(hearth, .6, 1.2), 2.0, 44),
     // Tin Town's hearth and shacks are drawn only while the car is near them, so the car comes back to the town too, parked behind
     // the camera (as at the arrival).
-    chapterStage: stage([person('auntie-solder', near(hearth, -2.6, 1.6), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
+    chapterStage: stage([person('auntie-solder', near(hearth, -2.7, 1.5), .2)], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 // Once the pot is handed down, only Cinder's kept-back ember goes on: the rest of the road and its arrival say so.
@@ -256,11 +274,11 @@ function endingPicture(chapter) {
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
   const fire = coldTown ? {deadHearth: true, pot: near(point, .2, 1.6), potHeat: potGlow(coldRoadEmbers(chapter)), potEmbers: coldRoadEmbers(chapter)}
-    : coldNight ? {hearthEmbers: 2, pot: near(point, -.4, .55), potHeat: .92}
+    : coldNight ? {hearthEmbers: 2, hearthLitFromLine: 2, pot: near(point, -.4, .55), potHeat: .92}
     : {hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0)};
-  return talk('last-picture', scene, next, {...fire,
+  return talk('last-picture', scene, next, {...fire, ...(coldNight && {greyDawn: true}),
     sceneLight: coldTown ? potLight(near(point, .2, 1.6), coldRoadEmbers(chapter)) : lamp(hearth, coldNight ? 12 : 25),
-    camera: cut(raise(listener, 1.58), raise(point, 1.13)),
+    camera: lowFrame(listener, point, 1.58),
     dawnLamps: coldTown || coldNight ? [] : TOWN_RAID_SITES.places.map(lamp => lamp.id),
     // Tin Town's hearth, its flames and its shacks are drawn and run only while the car is near the town. After the road fight the
     // car is out on the East Road, so the lit hearth of a cold night showed its pot and glow but never a flame. The car comes back
@@ -277,9 +295,19 @@ function sharedRoad() {
       const spot = near(point, (index - 1) * 1.65, -2.8 - index * 1.2);
       return person(id, spot, heading, {action: 'walk', path: [near(spot, 0, 24)]});
     }), boy(near(point, 2.4, -2), heading - 2.4, 'stand')];
-  return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'done', seconds: 5,
+  return {id: 'shared-road', kind: 'night-5-action', action: 'still', then: 'shared-card', seconds: 5,
     stationary: true, dawnLamps: TOWN_RAID_SITES.places.map(lamp => lamp.id), camera: cut(raise(near(point, 3, -6), 1.67), raise(point, 1.15)),
     chapterStage: stage(cast)};
+}
+
+// NIGHT-5-ENDING-PAGES: "Shared fire" ends on the shared fire itself, not on the road the town's guests leave by: the lit hearth with Auntie
+// Solder and Old Smoke asleep on his stool in its light. The result panel sits in the lower third, so the picture is framed high: the people and
+// the fire stand in the upper two thirds. The car is parked behind the camera, as at the cold card, because the hearth is drawn only near it.
+function sharedCard(chapter) {
+  return {id: 'shared-card', kind: 'night-5-action', action: 'still', stationary: true, then: 'done', seconds: 1,
+    what: 'The fire is shared.', hearthEmbers: Math.max(2, chapter.ledger?.stocks?.embers ?? 0), sceneLight: lamp(hearth, 25),
+    camera: lowFrame(near(hearth, 1.6, 7.2), near(hearth, -.2, 1.2), 1.7, 50),
+    chapterStage: stage([auntie(), {...oldSmoke(near(hearth, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}], null, pose(near(hearth, 5.6, 17), hearth))};
 }
 
 function hisFire(road) {
@@ -366,7 +394,7 @@ function ending(chapter, job) {
     for (const row of coldEscape(chapter)) put(job, row);
     cue(job, 'long-cold-hearth-out', 'story.hearth.out', hearth);
   }
-  if (chapter.lastNight.ending === 'shared-fire') put(job, sharedRoad());
+  if (chapter.lastNight.ending === 'shared-fire') { put(job, sharedRoad()); put(job, sharedCard(chapter)); }
   if (coldTown) go(job, 'last-picture');
   else {
     put(job, {...picture, id: 'last-dawn', kind: 'night-5-action', action: 'still', then: 'last-picture',

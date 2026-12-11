@@ -68,9 +68,9 @@ import {createShowBoard} from './show-board-client.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, recoverNight5Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
-import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
+import {emberBattleOpen, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
 import {night2Banked} from './world/jobs/night-2.js';
 import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
@@ -311,8 +311,6 @@ export class App {
       if(event.arenaResult)this._settleArenaResult(event.arenaResult,state);
       if(event.arenaResult)this._waterArenaSettled(state); // WATER-HOOKS: Vesper speaks after the Baron falls
       if(this.cameraMode==='hood'&&state.arena?.worldJob?.vehicle)this.cameraMode='chase';
-      if(event.gameover&&['town-drive','town-job'].includes(state.arena?.worldJob?.definition?.kind))cleanupWorldJobLoan(this.duel);
-      if(event.arenaResult&&state.arena?.worldJob?.definition?.kind==='town-job')void this._townJob?.settle(state.arena.worldJob); // TOWN-HAUL-JOB
       if (event.peopleHarmExile?.ejected) {
         const arena = state.arena, run = this.runId;
         queueMicrotask(() => {
@@ -610,7 +608,6 @@ export class App {
       for (const event of this.fightStop.afterSounds.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
     }) ?? seconds;
     if (seconds <= 1e-10) return;
-    this._townJobFrame(seconds);
     this._stepAccumulator += seconds;
     while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP) {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
@@ -724,12 +721,6 @@ export class App {
 
   // Leaving a world job that is still in play, from the pause screen's BACK TO THE YARD: the game's own resume clears the pause, then the job
   // ends as left (nothing is paid) and its results screen, with TRY AGAIN and BACK TO THE YARD, shows at once.
-  // One press of BACK TO THE YARD ends a town drive and reaches the yard (a town drive has no result page worth reading).
-  leaveTownDrive(){
-    const state=this.duel.state;
-    if(state.arena?.worldJob?.definition?.kind!=='town-drive'||state.status==='arena_result'||!this.leaveWorldJob())return false;
-    return this.returnToYard();
-  }
   leaveWorldJob(){
     const state=this.duel.state;
     if(state.arena?.mode!=='world-job'||state.status==='arena_result')return false;
@@ -909,7 +900,6 @@ export class App {
         !this._settleArenaResult({result}, state)) return false;
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
-    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
     if(definition.farSide===true)return this.startFarSideVisit(); // FAR-REGION
     return this._story.retryEmberJob(definition);
   }
@@ -931,9 +921,6 @@ export class App {
       return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
     if (chapterById(definition.id)) return this._story.restartChapter(definition, restartOwner);
     if (definition.run === true) return this.gasRun(definition.road, restartOwner);
-    if (definition.kind === 'town-drive') return this._startTownDriveLayout(definition.layout, definition.seed, restartOwner);
-    if (definition.kind === 'town-job')
-      return this._townJob ? this.startTownJob(this._townJob.town, definition.id, {restartOwner}) : false;
     return this._story.retryEmberJob(definition, restartOwner);
   }
 
@@ -2072,134 +2059,6 @@ export class App {
     if (this._switches().enabled('far-side-open') !== true) return false;
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
   }
-  async startTownDrive(town) {
-    if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
-    const {createTownWorld} = await import('./town/town-world.js');
-    return this._startTownDriveLayout(createTownWorld(town), town.seed ?? 0);
-  }
-  async _startTownDriveLayout(layout, seed, restartOwner = null) {
-    const stateAtRequest = this.duel.state, arenaAtRequest = stateAtRequest.arena;
-    const {setScablandsTownLayout, clearScablandsTownLayout} = await import('./world/scablands-ground.js');
-    if (this.duel.state !== stateAtRequest || this.duel.state.arena !== arenaAtRequest) return false;
-    setScablandsTownLayout(layout);
-    const job = {id: 'town-drive', kind: 'town-drive', seed, steps: [], layout};
-    if (this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner})) return true;
-    clearScablandsTownLayout();
-    return false;
-  }
-
-  // The town must already be saved by the Workshop screen. A failed profile
-  // write leaves its completed car available to collect again.
-  async collectTownCar(town, carId) {
-    const playerId = this.player?.id;
-    const {collectWorkshopCar} = await import('./town/town-workshop.js');
-    if (this.player?.id !== playerId) return {ok: false, message: 'Choose your own town again.'};
-    this._refreshPlayer();
-    const previous = this.profile;
-    const result = collectWorkshopCar(previous, town, carId, {playerId,
-      enabled: this._switches().enabled('wasteland-cars') && this._switches().enabled('wasteland-town')});
-    if (!result.ok || !result.changed) return result;
-    this.profile = result.profile;
-    if (!this._saveShopProfile(previous)) return {ok: false, message: 'The car could not be saved yet. It is still ready at the Workshop.'};
-    this.duel.emit({garage: true});
-    this._storyBonus();
-    return result;
-  }
-  // HELI-RUSTWALL: FLY from the town's finished Helipad. The Scablands is loaded as the town's drive loads it (so it is drawn
-  // with the town on it), then the helicopter visit runs there with the land handed to the session as plain inputs. What the
-  // visit does goes back to the town as commands, and the town is saved when the visit ends.
-  async startTownHeli(town, {departureRecord,onRefused} = {}) {
-    if(this._switches().enabled('wasteland-town')!==true||!this.heliAvailable()||!town||!this.isYardHomeActive())return false;
-    const playerId=this.player.id;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
-      {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./machines/work/town-commands.js'),import('./town/town-page-store.js')]);
-    let record;
-    try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
-    catch(error){
-      if(this.player.id===playerId&&this.isYardHomeActive())onRefused?.(error?.message||'Your saved town could not be opened for this flight.');
-      return false;
-    }
-    if(this.player.id!==playerId||!this.isYardHomeActive())return false;
-    const refusal=townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons});
-    if(refusal){onRefused?.(refusal);return false;}
-    const layout=createTownWorld(town);
-    setScablandsTownLayout(layout);
-    const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
-    this._townHeli={town,commands:events=>{for(const command of townHeli.townCommandsForHeliEvents(events))dispatchTownCommand(town,command);},
-      save:()=>saveTownAfterFlight(town,{playerId,record}),clear:clearScablandsTownLayout};
-    const st=this.duel.state;
-    st.status='menu';
-    if(this.visitHeli({scablands:townHeli.scablandsHeliInputs(town)}))return true;
-    this._townHeli=null;this.returnToMenu();clearScablandsTownLayout();
-    return false;
-  }
-  // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
-  // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
-  // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused, restartOwner = null} = {}) {
-    const arena=this.duel.state.arena;
-    const refuse=message=>{
-      if(previousJob)previousJob.townRetryMessage=message;
-      else onRefused?.(message);
-      return false;
-    };
-    if(this._switches().enabled('wasteland-town')!==true||!town)return refuse('This town job is unavailable.');
-    if(!this.isYardHomeActive()&&!arena)return refuse('Return to the yard before starting a town job.');
-    const previousRun=this._townJob, playerId=this.player.id;
-    const stillCurrent=()=>this.player.id===playerId && this.duel.state.arena===arena &&
-      (previousJob ? previousRun && this._townJob===previousRun && arena?.worldJob===previousJob : arena || this.isYardHomeActive());
-    const [{townJobDefinition,createTownJobRun,townJobStaleMessage},{setScablandsTownLayout,clearScablandsTownLayout},
-      {loadTownForDriveRetry,saveTownFromDrive},{StaleTownSaveError}]=await Promise.all([
-      import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js'),import('./town/town-store.js')]);
-    if(!stillCurrent())return false;
-    let saveGuard=departureRecord ? {town,record:departureRecord} : undefined;
-    if(previousJob){
-      const save=await (previousRun.settlement??previousRun.settle(previousJob));
-      if(!stillCurrent())return false;
-      // A temporary write failure still has unsaved work and the guard for that snapshot.
-      saveGuard=save.saved || save.stale || previousJob.townSaveStale ? undefined : previousRun.saveGuard;
-    }
-    if(previousJob||!saveGuard){
-      try { saveGuard=await loadTownForDriveRetry(town.id,playerId,saveGuard); }
-      catch(error){
-        if(!stillCurrent())return false;
-        const refusal='Your saved town could not be opened for this run.';
-        if(previousJob&&error instanceof StaleTownSaveError){
-          previousJob.townSaveStale=true;
-          previousJob.townSaveMessage=()=>townJobStaleMessage(error);
-          delete previousJob.townRetryMessage;
-          return false;
-        }
-        return refuse(previousJob ? error?.message || refusal : refusal);
-      }
-      if(!stillCurrent())return false;
-      town=saveGuard.town;
-    }
-    // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
-    // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
-    const profile = restartOwner?.profile ?? this.profile;
-    const ember=emberOf(profile);
-    const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
-      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(profile)}});
-    if(!job)return refuse('This job is no longer open in your saved town.');
-    setScablandsTownLayout(job.layout);
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job,restartOwner})){
-      clearScablandsTownLayout();
-      return refuse('This town job could not start.');
-    }
-    const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
-      save:(target,reason)=>saveTownFromDrive(target,reason,{playerId,saveGuard})});
-    return true;
-  }
-  _townJobFrame(seconds){
-    const state=this.duel.state,run=this._townJob;
-    if(!run||state.arena?.worldJob?.definition?.kind!=='town-job'||state.status!=='racing'||state.paused||state.arena.result)return;
-    const radio=run.frame(seconds);
-    if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
-  }
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
     replaceOpenRun = false, restartOwner = null, exileCar}) {
     const state = this.duel.state;
@@ -2317,9 +2176,6 @@ export class App {
     this._cancelStoryThanks();
     this.heliSession = null; this.heliMapOpen = false; // MAP-VIEW
     const left = session.leave();
-    // HELI-RUSTWALL: the visit's last word to the town (the fire still burning, the map seen), then the town is saved.
-    const town = this._townHeli;
-    if (town) { this._townHeli = null; town.commands(session.takeEvents()); town.clear(); void town.save().catch(error => console.error('The town could not be saved after the flight:', error)); }
     const spent = left.credits - (this._heliCreditsAtStart ?? left.credits);
     this.profile = {...this.profile, credits: Math.max(0, this.profile.credits + spent), ...(left.heli ? {heli: left.heli} : {}), ...(left.lab ? {lab: left.lab} : {}), ...(left.story ? {story: left.story} : {})};
     this._saveProfile();
@@ -2463,7 +2319,6 @@ export class App {
       if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
       this._story.heliEvent(event);
     }
-    this._townHeli?.commands(events);
     if (events.length) this.heliLog = [...this.heliLog, ...events].slice(-40);
     if (events.length) this.duel.emit({heli: true});
   }
@@ -3055,11 +2910,9 @@ export class App {
     this._resetKeyboardInput();
     const st = this.duel.state;
     this._bowl.flushSchoolOnMenuReturn(st);
-    if(st.arena?.worldJob?.definition?.kind==='town-job')void this._townJob?.settle(st.arena.worldJob); // TOWN-HAUL-JOB: every way out saves the town
     cleanupWorldJobLoan(this.duel);
     this.duel.clearDeep();this.deepAudio.stop();
     const heliLanding = this._heliLandingChoice();
-    const townFlight = !!this._townHeli; // HELI-RUSTWALL: a flight from the town's Helipad ends in the yard, as a town drive does
     this._leaveHeli();
     if (st.heliVisit) st.heliVisit = null;
     st.paused = false; st.status = 'menu'; st.boosting = false;
@@ -3083,7 +2936,6 @@ export class App {
     this.duel.emit({ menu: true });
     if (storyGreeting) this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
     this._bowl.finishMenuReturn();
-    if (townFlight) this.visitWasteland();
   }
   get footCameraMode() {
     return wastelandRulesActive(this.duel.state) && this._footCameraMode === 'overhead'
@@ -3159,7 +3011,7 @@ export class App {
     }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
-    if (action === 'deep-ping' && (recoverNight1Bridge(this.duel) || recoverDay3Road(this.duel))) return;
+    if (action === 'deep-ping' && (recoverNight1Bridge(this.duel) || recoverDay3Road(this.duel) || recoverNight5Road(this.duel))) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();

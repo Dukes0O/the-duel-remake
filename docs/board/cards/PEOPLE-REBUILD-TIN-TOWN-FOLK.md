@@ -15,3 +15,9 @@ A batch of `PEOPLE-REBUILD-OWN-BODIES` (findings P2 and P3). The cook, the porte
 `scablands_folk_body.py` too, with their rows in `test-blender-output.mjs`.
 
 **Checks:** as `PEOPLE-REBUILD-OPEN-FIGURES`.
+
+## Note from the Director, 10 December 2026
+
+The four families in Day 4's queue and on Night 5's fence (People's motion, DAY-4-BEDDING) wear Walker bodies and
+Wim's body with coat shades of their own, because no unnamed body fitted. When the cook, porter and child are rebuilt
+here, move the four families onto those bodies and recheck their sheet at the nearest camera.

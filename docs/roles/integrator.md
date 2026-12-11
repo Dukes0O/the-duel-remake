@@ -8,7 +8,8 @@
 - Merge ready cards in batches with the checks of rule 12, rerunning a cloud card's suites on the laptop.
 - Mend small faults; send larger ones back to the line.
 - Close each card in its merge commit.
-- Send each look sheet to the look judge. Record its verdict as given.
+- Send each look sheet to the look judge. Its verdict is on `origin/c/look-verdicts`: merge that branch into each
+  batch that carries a look sheet, instead of copying the verdict by hand.
 
 **Never.**
 - Run the whole lane tier at a merge (rules 12 and 23).

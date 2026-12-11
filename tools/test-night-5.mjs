@@ -240,9 +240,9 @@ for (const [id, prefix] of [
   ['ash-took-fire', "That's your fire burning"],
   ['school-sent-away', 'You sent the school away'],
   ['dace-sent-away', 'You sent a salt boy'],
-  ['rule-fire-for-tin-town', 'Fire for Tin Town'],
-  ['rule-fire-for-work', 'Fire for work'],
-  ['rule-fire-for-anyone', 'Fire for anyone'],
+  ['rule-fire-for-tin-town', 'Your rule is fire for Tin Town'],
+  ['rule-fire-for-work', 'Your rule is fire for work'],
+  ['rule-fire-for-anyone', 'Your rule is fire for anyone'],
 ]) {
   assert.ok(night5ParleyMemories(world([mark(id)])).some(line => line.words.startsWith(prefix)), id);
   assert.ok(!night5ParleyMemories(world()).some(line => line.words.startsWith(prefix)), id);
