@@ -1431,6 +1431,20 @@ tasks:
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
 
+  - id: ARCADE-THE-DERRICK
+    title: "The arcade's fourth game: The Derrick, a climb up a broken oil derrick past rolled tyres, with the mechanics of the 1981 girder-climbing machine and screens of our own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "backlog"
+    claimed_by: "Soren (arcade lead), laptop session, after the arcade batch merges and the Preview play of the three games is done"
+    needs: []
+    locks: [arcade-the-derrick]
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-THE-DERRICK.md"
+
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
     owner: "claude-cloud"
