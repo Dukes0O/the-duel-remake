@@ -1317,7 +1317,7 @@ tasks:
     details: "docs/board/cards/CAR-RECIPE.md"
 
   - id: CAR-METHOD-TRIAL
-    title: "Real cars stall at a low score: build the Boss 429's front three-quarter by the loft and by carving from photographs, judged blind"
+    title: "The Boss 429 carved from one consistent ring of generated pictures, each with a fitted camera (the loft is dropped)"
     owner: "claude"
     model: "opus"
     cloud: "no"
