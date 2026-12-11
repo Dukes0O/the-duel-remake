@@ -44,14 +44,18 @@ at a2021c8ab).
 - Rell and Tally's warnings take the side from where the player faces as each man sets out, as the camera shows it.
 
 **Checks** on `136cb120f9`, which holds `integration/wasteland` at `1771807bbf`. The lane tier (`--tier lane --since
-origin/integration/wasteland`), with the four guards among its 99 suites: 97 pass. `test-full-check` fails on its Windows
-copy test, which needs `pwsh` and is not on this machine; it failed the same way on the first OPEN-T-ROAD. Run again on its
-own, `test-browser-scenarios` passes (36): in the lane it failed only because a scratch scenario of mine was in
-`tools/scenarios` at the time. The five suites the lane leaves to the night (`test-night-2`, `test-radio-home`, `test-radio-holdout-home`, `test-convoy-tanker-art`, `test-arena-shove`) are running. `node tools/thread-crossings.mjs --check`: no faults.
-`npm run build`: passes.
+origin/integration/wasteland`) ran 99 suites, the four guards among them, and 97 passed. `test-full-check` fails on its
+Windows copy test, which needs `pwsh`, and this machine has none. It failed the same way on the first OPEN-T-ROAD.
+`test-browser-scenarios` failed in the lane only because a scratch scenario of mine was in `tools/scenarios` at the
+time, and it passes (36) run again without it. Of the five suites the lane leaves to the night, `test-night-2`,
+`test-radio-home`, `test-radio-holdout-home` and `test-arena-shove` pass. `test-convoy-tanker-art` cannot run here,
+because it reads the art library from the laptop's own folder. `node tools/thread-crossings.mjs --check` finds no
+faults, and `npm run build` passes.
 
 Browser scenarios (headless Chromium with software drawing): `open-rolling-roadblock`, `open-ash-wagon` and
-`open-ash-wagon-stand` pass. `open-long-haul` is still being run: it timed out once alone and passed twice beside another run.
+`open-ash-wagon-stand` pass. `open-long-haul` passed twice while another browser ran beside it, and three times out of
+three it timed out waiting for a mission when it ran alone. On `integration/wasteland` at `1771807bbf` it does the same:
+it passed twice beside another run and timed out alone. So this card did not cause it, and it is listed below.
 
 **Pictures at the player's camera** (scratch scenarios, not committed):
 - Item 2: Sump's rider at the bend, a man in a poncho and hat, with the talk box's tag reading SUMP'S RIDER and its tail
@@ -77,6 +81,9 @@ jam's time for a plain, scouted and alerted run, and the wrecks drawn as two car
 - The Road Rats on foot at the axle draw with the Ash raider body, as every defence's men do. This came before the card.
   It belongs with the people rebuild or a card of its own.
 - The toll's wreckage gate still draws as squashed heaps.
+- `open-long-haul` times out waiting for a mission when it runs alone in the cloud, on integration as well as here. It
+  passes when another browser run shares the machine, so it looks like a timing fault in the scenario or its harness.
+  It needs a card.
 
 **For Claude to run.**
 - A hand drive of the refused run's stand at the axle and the wagon's stand at the camp on Medium with a real mouse.

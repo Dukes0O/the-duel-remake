@@ -35,8 +35,10 @@ export async function run(context) {
   await wait('choose', "I'll stand here with you");
   await evaluate('advance', .5);
   await wait('mission', id + '/defend');
-  // Out to the head of the ruts, facing the dark the Ash Men walk in from.
+  // Out to the head of the ruts, then a step down the road, facing the dark the first man walks in from.
   await walk(ruts);
+  const road = point('camp-road'), out = Math.hypot(road.x - ruts.x, road.z - ruts.z);
+  await walk({x: ruts.x + (road.x - ruts.x) / out * 2, z: ruts.z + (road.z - ruts.z) / out * 2});
   await evaluate('advance', 2);
   await context.screenshot('ash-wagon-ash-men-walk-in-with-lamps');
   // The man on the road sets out 4 s in and walks the 40 m to the ruts in about 11 s (OPEN-T-ROAD-SECOND-DRIVE).
