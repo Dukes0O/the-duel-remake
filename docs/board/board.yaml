@@ -1016,19 +1016,6 @@ tasks:
     locks: []
     details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
 
-  - id: VEHICLE-LOAD-NO-HANG
-    title: "A vehicle model that fails to load freezes the game behind PREPARING THE ROAD: retry, then a stand-in"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 11 December 2026, line Road storylines, on branch cloud/VEHICLE-LOAD-NO-HANG"
-    needs: []
-    locks: []
-    details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
-
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
     owner: "claude"
@@ -1067,19 +1054,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
-
-  - id: LOOK-IRON-LINE-DUSK
-    title: "look-iron-line times out on integration waiting for dusk at the dam's lake bed (null count)"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LOOK-IRON-LINE-DUSK"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
 
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
@@ -1214,6 +1188,18 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
+
+  - id: LOOK-SCENES-CAMERA-SETTLE
+    title: "Look scenes measure while the chase camera is still easing into place: let it settle first, in every scene"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: [LOOK-GIRDER-MEN-SACK]
+    locks: []
+    details: "docs/board/cards/LOOK-SCENES-CAMERA-SETTLE.md"
 
   - id: F42-COLLISION-BOX
     title: "The F42 and the Banshee have collision boxes bigger than the drawn cars: fit each to its car"
@@ -1353,6 +1339,19 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
+
+  - id: CAR-METHOD-TRIAL
+    title: "Real cars stall at a low score: build the Boss 429's front three-quarter by the loft and by carving from photographs, judged blind"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line CAR-RECIPE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-METHOD-TRIAL.md"
 
   - id: WHEEL-COURSES
     title: "One or two new courses made for the wheel, with long fast corners and hard braking points, by 25 December"
