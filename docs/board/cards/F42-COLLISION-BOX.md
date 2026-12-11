@@ -9,3 +9,7 @@ before-and-after picture of the moment it differs, for the Director's rule 18 re
 boxes the same way and report any that are off by more than 10 cm, without changing them.
 
 Checks: the four guards (the replays move, reviewed), the vehicle and armour-kit suites, drive-through, the build.
+
+**Also the Banshee** (the CAR-RECIPE line, 11 December 2026): its race box is 2.26 by 5.10 m, against the real Boss
+429's 1.81 by 4.76 m, about 22 cm too wide on each side. The Boss is drawn at its factory size, so fit the Banshee's box
+to the drawn car in the same change, with its replay changes listed the same way.
