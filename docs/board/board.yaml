@@ -320,10 +320,13 @@ tasks:
   # The open Scablands (docs/story/open-scablands.md, section 22), cut by STORY-OPEN-WORLD on 21 November 2026. Listed after Show Night, which comes first (Kyle, 20 November 2026).
   - id: WASTE-CARS-IN-CHASES
     title: "Which story jobs the Workshop's slow trucks may drive (a Bully cannot catch Old Smoke)"
-    owner: "claude"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Workshop cars, on branch cloud/WASTE-CARS-IN-CHASES"
     waiting_on: "kyle"
     needs: []
     locks: []
@@ -882,12 +885,13 @@ tasks:
 
   - id: SCABLANDS-LAND-REST
     title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
-    owner: "claude"
+    owner: "claude-cloud"
     model: "fable"
-    cloud: "no"
+    cloud: "yes"
     lane: "ART"
     size: "L"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
     needs: []
     locks: []
     details: "docs/board/cards/SCABLANDS-LAND-REST.md"
@@ -916,6 +920,19 @@ tasks:
     needs: [LANE-TIER-DEEP]
     locks: [tools-saves]
     details: "docs/board/cards/BULLETIN-TIDY.md"
+
+  - id: RAIDER-RUN-PICKUPS-MISSED
+    title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
+    needs: []
+    locks: [arcade-raider-run]
+    details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
