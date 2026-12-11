@@ -812,7 +812,11 @@ function hangMittens(figure) {
 // neck and head drop the chin to the chest, the upper arms hang closer to the body and the forearms lie along the
 // thighs, turned in so the hands rest together in the lap.
 const STOOL_SLEEP = Object.freeze({chest: .28, lean: .06, neck: .36, head: .34, tilt: .12, arm: .2, armIn: .12, forearm: -.2,
-  forearmIn: .34});
+  forearmIn: .34, slightForearm: .7, slightForearmIn: .3});
+// How slight a body is, from 0 (shoulders .95 of the usual width or broader) to 1 (.88, Dace's): a slight sleeper's
+// forearms open further so his hands come down onto his thighs and together in his lap, where a broad or heavy one's
+// stay higher, on his belly (PEOPLE-ASLEEP-POSE, round 2).
+const slightness = width => Math.min(1, Math.max(0, (.95 - width) / .07));
 
 // The line of families' bedding (PEOPLE-REBUILD-LATER-NIGHTS), built in code and bound to the body as it stands at rest,
 // so it moves with the joint it rests on: the man's rolled mattress across his right shoulder, the woman's cloth bundle
@@ -1026,8 +1030,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     poseBone(joints['upper_arm' + side], swing * (.31 + .19 * running) * (1 - push) -
       .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
       -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
-    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep + STOOL_SLEEP.forearm * stoolSleep -
-      .69 * running - .5 * gestureSide, 0, -sign * ((sign < 0 ? .34 : .25) * lyingSleep + STOOL_SLEEP.forearmIn * stoolSleep));
+    const slight = slightness(profile.width);
+    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep +
+      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide, 0,
+      -sign * ((sign < 0 ? .34 : .25) * lyingSleep + (STOOL_SLEEP.forearmIn + STOOL_SLEEP.slightForearmIn * slight) * stoolSleep));
   }
   if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') poseFamily(figure, person.id);
   if (wave || person.action === 'wave') {
