@@ -18,3 +18,13 @@ What the runs show:
   mend: it should use the presentation second like the rest) or find the commit. The 300-pixel need stays and the bodies stay solid.
 
 This commit only makes the scene's failure message say how many pixels were dropped as moving, how many are strong, and where.
+
+Further runs (21:56 to 22:05, same machine, headless), with extra counting added and then taken out again:
+
+- The shot that fails moves: `day-3-driver-seat-50` (283, 279), then `day-3-driver-seat-75` (2 pixels, the sack's box a thin band at the horizon,
+  66 pixels moving), then `day-3-sack-over-bess` (the shadow on her tank, 57 pixels with 32 of them by chance, 30 needed). A cause that
+  only touched the driver's seat could not do that. The whole scene is noisy between two renders of the same frame, and which shot falls under its
+  need depends on the run.
+- Not the sack's own clock, and no wall-clock use was found in `gas-load-view.js` (the ash-falling code). The thing that differs between two
+  renders still has to be found: the next run should dump the two grabs' differing pixels as pictures for one shot and look at what is drawn there.
+- Whether the machine's load changes the noise is unknown; the Integrator's 1 and 161 and my 283, 12, 279 and 2 are all on a laptop shared with other jobs.
