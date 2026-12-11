@@ -1,10 +1,10 @@
-// WATCHER-WAKE-BOOKINGS (tools/watcher-checks.mjs), and the booking's session field in tools/laptop-turn.mjs.
+// WATCHER-WAKE-BOOKINGS and WATCHER-READY-NOT-MERGED (tools/watcher-checks.mjs), and the booking's session field in tools/laptop-turn.mjs.
 import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {director, request, readState, SEAT_LINES} from './laptop-turn.mjs';
-import {bookingSession, bookingWakes, lapsedBookings} from './watcher-checks.mjs';
+import {bookingSession, bookingWakes, lapsedBookings, readyNotMerged} from './watcher-checks.mjs';
 
 const MIN = 60000, now = Date.UTC(2026, 11, 11, 12, 0);
 const sessions = {'Play-tester': 'local_play', 'Tools and saves': 'local_tools', Integrator: 'local_integ'};
@@ -51,5 +51,16 @@ check(bookingWakes(state({requests: [row(1, 'nobody', 5)]}), {now, sessions})[0]
 // A lapsed booking goes to the Director once, naming the seat and the session.
 const lapsed = lapsedBookings(state({requests: [row(22, 'claude-day3-burn', -90, {status: 'lapsed'}), row(23, 'play-tester', 5)]}), {sessions, director: 'local_dir'});
 check(lapsed.length === 1 && lapsed[0].to === 'local_dir' && /booking 22 \(claude-day3-burn/.test(lapsed[0].text), 'a lapsed booking is reported to the Director with its seat');
+
+// Ready and not merged.
+const tip = hours => ({branch: 'codex/X', card: 'X', sha: 'a'.repeat(40), status: 'ready to merge', tipAt: now - hours * 3600000, merged: false});
+const found = hours => readyNotMerged([tip(hours)], state(), {now, director: 'local_dir'});
+check(found(2.9).length === 0, 'a ready branch under 3 hours is not reported');
+check(found(3.1).length === 1 && /X on codex\/X/.test(found(3.1)[0].text) && /Nobody has booked it/.test(found(3.1)[0].text), 'past 3 hours it is reported, naming the card, branch and wait');
+check(found(5)[0].key === `ready-unmerged:codex/X:${'a'.repeat(40)}`, 'the key is the branch and the tip, so it goes once per tip');
+check(readyNotMerged([{...tip(5), merged: true}], state(), {now, director: 'd'}).length === 0, 'a merged branch is not reported');
+check(readyNotMerged([{...tip(5), status: 'building'}], state(), {now, director: 'd'}).length === 0, 'a branch not marked ready is not reported');
+const booked = readyNotMerged([tip(5)], state({requests: [row(9, 'integrator', 30, {job: 'Batch: X and Y'})]}), {now, director: 'd'});
+check(/is booked \(booking 9, integrator\)/.test(booked[0].text), 'a card a booking names is reported as booked, not as waiting');
 
 console.log(`watcher checks ok: ${checks} checks`);
