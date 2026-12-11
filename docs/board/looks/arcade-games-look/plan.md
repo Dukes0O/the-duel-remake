@@ -30,6 +30,11 @@ only what the player sees.
 - `look-5.jpg` and `look-6.jpg`: round 2. The raiders' shots on each of the four lands, the two salt moments of
   round 1 again, and a wreck burning on the salt and on the Wash. Beside each pair, one raider's shot (or the wreck's
   fire) is cut out at full size, before over after. Drawn with `node tools/arcade-look/trial.mjs raider --set shots`.
+- `look-7.jpg` and `look-8.jpg`: Junk Giant with its sky, light and street built in the game, six moments. Left, the
+  game before the scene called the look (commit `cf69b92f3`). Right, the game on this branch. The last moment shows
+  the bonus day's sky over day 1's buildings, because the scripted players do not reach day 4. Drawn with
+  `node tools/arcade-look/trial.mjs giant --only 1,2,3,6,7,8`; moments 4 and 5 of that page lay the plan for the
+  Giant's back over the game, and are not part of what is built.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
@@ -204,17 +209,23 @@ throw a beam along the road, and red lamps behind. The helicopter's searchlight 
 
 ### What it costs
 
-| | Today | With the look, in the test |
-|---|---|---|
-| Draw calls a picture | 159 to 303 | 193 to 356 (33 to 54 more) |
-| Triangles a picture | 190,000 to 389,000 | about 3,500 to 6,000 more |
-| The look's own work each frame | | 0.2 ms at most |
+The sky, light and street as built, measured on the laptop's graphics card in the six pictures of `look-7.jpg` and
+`look-8.jpg`, while other sessions' jobs were running:
 
-Most of the added draw calls are the lamp posts and the Giant's pack, which the test builds from separate pieces. The
-build joins the posts into one piece and the pack into three, which brings the addition to about 20. Junk Giant was
-close to its floor before this card (the Integrator saw 54.4 frames a second once), so the build measures frame time
-before and after in the real game and gives up the junk along the kerb first, then the lamp posts' shadows, if the
-floor is at risk.
+| | Before | With the look |
+|---|---|---|
+| Draw calls a picture | 200 to 303 | 210 to 312 (9 or 10 more) |
+| Triangles a picture | 275,000 to 389,000 | about 3,600 to 4,100 more |
+| The scene's own work each frame, middle value | 3.1 to 4.3 ms | 3.6 to 4.7 ms |
+| The same, 95 frames in 100 under | 5.1 to 7.0 ms | 5.6 to 7.0 ms |
+| The game ready to play after it opens | about 1.4 seconds | about 2.1 seconds |
+
+The lamp posts are joined into two pieces (their iron and their glass). In the real game, with the Arcade line's
+roof blow merged beside the look in a scratch copy, the browser check `arcade-games` passed without a window on a
+busy laptop: Junk Giant at 56.3 frames a second, its own work under 5.4 ms in 95 of 100 frames, ready in 3.1 seconds.
+Junk Giant has little room above its floor of 55 (the Integrator saw 54.4 once before this card). If the floor is
+ever at risk, the junk along the kerb goes first, then the lamp posts' shadows. The Giant's pack, when it is built,
+is joined into three pieces.
 
 ## The order of work once a lock is free
 
