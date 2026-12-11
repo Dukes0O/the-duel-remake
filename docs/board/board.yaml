@@ -1040,6 +1040,56 @@ tasks:
     locks: []
     details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
 
+  - id: LAPTOP-TURNS-PATH
+    title: "One schedule file for every shell: PowerShell and Bash saw two different copies"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-PATH"
+    needs: []
+    locks: [tools-saves]
+    details: "docs/board/cards/LAPTOP-TURNS-PATH.md"
+
+  - id: VEHICLE-LOAD-NO-HANG
+    title: "A vehicle model that fails to load freezes the game behind PREPARING THE ROAD: retry, then a stand-in"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
+
+  - id: PEOPLE-ASLEEP-POSE
+    title: "Every sleeper raises both hands to the face: rest the hands in the lap, chin down"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-ASLEEP-POSE.md"
+
+  - id: LOOK-GIRDER-MEN-SACK
+    title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
