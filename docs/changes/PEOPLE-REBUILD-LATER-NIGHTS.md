@@ -1,12 +1,12 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 4b (Old Smoke round 2, his collar on the furnace's step); parts 1 to 4 (Clinker's boy,
-Bo, Miss Quill, Old Smoke) are with the integrator. The card stays open.
+Status: ready to merge, part 5a (the line of families: their bodies, bedding and Day 4's queue); parts 1 to 4b
+(Clinker's boy, Bo, Miss Quill, Old Smoke) are with the integrator. The card stays open.
 
-Where I am (10 December 2026, late evening): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look
-judge has passed all four. The line of four families waits on the Director's choice of bodies for them (the card says
-"from the bodies that exist", and none fits as it is); then Clinker sitting. `PEOPLE-ASLEEP-POSE`, given to this line,
-is built on this lane meanwhile, with its own change note. Nothing is half-built.
+Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
+has passed all four. The line of families is built for Day 4 (part 5a) and waits for the look judge; Night 5's fence
+(part 5b) comes next, then Clinker sitting. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
+half-built.
 
 ## Clinker's boy
 
@@ -155,6 +155,60 @@ is built on this lane meanwhile, with its own change note. Nothing is half-built
   `round-2.jpg` with `round-2-review.md`.
 - **Look done**: the look judge passed round 2 (verdict at d3a94660d on `c/look-verdicts`): his collar on the step 5, by
   day 5. Asleep on the stool his hands came up before his face; that is the shared asleep pose, now `PEOPLE-ASLEEP-POSE`.
+
+## The line of families (design, settled before the code)
+
+The Director's choice, 10 December 2026 (option A): four families of their own, the same four in Day 4's queue and on
+Night 5's fence, so a player who saw them queue knows them two nights later. The card says "from the bodies that exist";
+none fits as it is, so each wears a Walker body (or Wim's, for the child) in a look of its own, as walkers 5 to 8 do,
+with its own coat shade, and carries bedding built in code. When the Tin Town folk are rebuilt from photographs
+(`PEOPLE-REBUILD-TIN-TOWN-FOLK`), the families can move onto those bodies.
+
+| Who | Id | Body, face | Bedding, built in code |
+| --- | --- | --- | --- |
+| A man | `day-4-family-1` | walker 1's body, its second face (walker 5's) | A rolled mattress on his right shoulder, his right hand up on it |
+| A woman | `day-4-family-2` | walker 2's body, its first face | A cloth bundle on her left hip under her arm, a pan hanging from her right hand |
+| An old woman | `day-4-family-3` | walker 4's body, its first face (silver hair) | A blanket round her shoulders, held shut in front |
+| A child | `day-4-family-4` | Wim's body | Holding the man's left hand |
+
+- The faces repeat the Walkers' only where a face cannot be read: Day 4's queue camera stands 13 to 20 m from them, its
+  school camera 6 to 8 m. The look sheet shows their faces from the school camera, the nearest, for the look judge.
+- The rule that nobody else wears a Walker's carved face (`bodyIdFor` in `src/world/cast.js`, checked in
+  `tools/test-walker-looks.mjs` on a stallholder and Captain Imre) is unchanged: the families borrow no Walker's
+  figure; they have looks of their own, entered by id, as the eight walkers have.
+- Wim's body carries no garment mark, so the child's coat shade takes every point not carried by the head, neck or
+  hands.
+- In this part: the four bodies, their bedding and Day 4's queue as a group. Next part: Night 5's fence (the same
+  four in place of walkers 1 to 4; the tin cook and porter keep their places, so six still stand), the watch with pans
+  and poles, and the group's shuffle and walk.
+
+## The line of families, part 5a: what changed
+
+- `src/world/cast.js`: the four have profiles of their own and `FAMILY_BODIES` names each one's body file, so each is
+  drawn from its own entry and none is in `CAST_STAND_INS`.
+- `src/world/story-people-view.js`: each has a look in `WALKER_LOOKS` with a coat shade of its own (`tone`). Wim's body
+  has no garment mark, so the view marks as coat every point not carried by the head, neck or hands
+  (`clothesMarks`). `addFamilyBedding` builds the bedding from shapes and binds each piece to the joint it rests on
+  (sizes and colours in `FAMILY_BEDDING`); `FAMILY_POSES` sets the arms that carry it while each stands or walks.
+- `src/world/jobs/day-4.js`: the four no longer borrow Moss's, Dot's, Cinder's and Odessa's figures; they stand as one
+  group at the queue's end, the child at the man's left hand.
+- `tools/test-walker-looks.mjs`: new checks, added below the old ones (no old assertion changed): each family is drawn
+  from its own body at both levels, with that body's face pictures, its coat shade on coat points only, and its
+  bedding bound to a joint.
+- `tools/scenarios/people-stand/families.mjs`: the camera stand for the sheet.
+
+## Checks (the line of families, on this lane, with integration merged at 1e8d30e48)
+
+- 28 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks` (with the new checks), `test-day-4`,
+  `test-day-3-screens`, `test-open-long-haul`, `test-open-state`, `test-story-people`, `test-people-whole`,
+  `test-people-motion`, `test-people-bodies`, `test-night-5`, `test-night-5-last`, `test-night-2`, `test-open-routines`,
+  `test-crew-motion`, `test-review-evidence`, `test-repo-hygiene` and their matches. `npm run build` passed.
+- Scenes passed: `story-day-4` (the families in the queue, each as itself), `story-night-5`, `people-ground`.
+- After the scene showed the woman standing on one of the queue's own bedrolls (`src/world/day-4-look.js`), she moved
+  half a metre to stand clear of it; `story-day-4`, `test-day-4` and `test-walker-looks` passed again.
+- `tools/scenarios/story-day-4.mjs`: one check changed. It counted Odessa's figure twice, because the child stood in
+  her figure; it now asks for Odessa once and for each of the four families drawn as itself, which is stricter.
+- Look: `docs/board/looks/people-later-nights-families/round-1.jpg`, with its review note.
 
 ## Checks (Old Smoke, on this lane)
 
