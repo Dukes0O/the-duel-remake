@@ -7,6 +7,7 @@
 - The people kit: `tools/blender/people-*.py`, `src/onfoot-figures.js` and the motion code.
 - Finish each round yourself at the nearest camera the player uses before the look judge sees it (`docs/ART_LINE.md`
   step 9).
+- Send sheets to the look judge only. The look judge decides what Kyle sees.
 
 **Memory.** What this seat learns lives in the repository, not in a session: methods and faults go into
 `docs/ART_LINE.md` ("A person on a jointed base body" and "What to watch for") in the same commit as the fix. A new

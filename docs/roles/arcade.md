@@ -10,6 +10,7 @@ cabinets, its high scores and the list of games still to make.
   characters, art and sound (`docs/ARCADE.md`).
 - Finish each game yourself by playing it with the keyboard and with the wheel and joystick before the look judge
   sees it (`docs/ART_LINE.md` step 9).
+- Send sheets to the look judge only. The look judge decides what Kyle sees.
 - The arcade's cloud lines: their hand-backs and questions come to this seat first, then to the director.
 
 **Memory.** What this seat learns lives in `docs/ARCADE.md` and `docs/arcade-*.md`, in the same commit as the change.
