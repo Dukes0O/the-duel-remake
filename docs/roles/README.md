@@ -21,8 +21,9 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
 the sheet's heading. A staff session's title is its seat name, then its role in brackets, such as "Juno (director)" (Kyle, 11 December
 2026). The three specialist seats (people, cars, sound, Kyle, 11 December 2026) keep what they learn in their documents, so a
-new session in the seat starts where the last stopped. A contractor has no seat name: its title is its role, then its current work, such as "Sound: story sound, then
-the cue sheet". A seat name is never a name used in the game. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
+new session in the seat starts where the last stopped. A contractor has a first name too, but no seat: its title is "<name> (contractor): <what it is doing>", such as
+"Ansel (contractor): tools and saves". The director gives the name when the session starts, a name not used before
+for a session. A seat name is never a name used in the game. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
 messaging other staff.
 
 **Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
