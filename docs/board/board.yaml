@@ -1301,9 +1301,8 @@ tasks:
     cloud: "yes"
     lane: "RACE"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 8 December 2026, on branch cloud/WHEEL-COURSES"
-    waiting_on: "claude"
     needs: []
     locks: []
     details: "docs/board/cards/WHEEL-COURSES.md"
