@@ -345,9 +345,9 @@ const search = {
 // mission's line with `moment: 'begin'` is said as the fight begins, and as each man sets out the line for where he is
 // from the way the player faces (`moment: 'coming-ahead'`, 'coming-left', 'coming-right' or 'coming-behind'). With no
 // `setOutSeconds` every man sets out at once and nothing more is said, as before.
-// A man within 30 degrees of where the player faces is coming straight at the player, and one more than 135 degrees
-// round is behind. Any other man is on the player's left or right.
-const SET_OUT_NEAR = 10, AHEAD_DEGREES = 30, BEHIND_DEGREES = 135;
+// A man within 15 degrees of where the player faces is coming straight at the player, and one more than 135 degrees
+// round is behind. Any other man is on the player's left or right: on screen he is off to that side.
+const SET_OUT_NEAR = 10, AHEAD_DEGREES = 15, BEHIND_DEGREES = 135;
 export function comingFrom(fighter, man) {
   const position = fighter?.position ?? fighter, yaw = fighter?.yaw ?? 0, there = man?.position ?? man;
   const dx = there.x - position.x, dz = there.z - position.z;

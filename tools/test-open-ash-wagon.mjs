@@ -230,6 +230,10 @@ const waveAtRuts = wave(standing, {position: ruts, yaw: facingRoad});
 assert.deepEqual(waveAtRuts.setOut, {[roadMan]: 4, [defence.id + '/0']: 12, [defence.id + '/2']: 20});
 assert.deepEqual(waveAtRuts.warnings, [rellSays('coming-ahead'), rellSays('coming-right'), rellSays('coming-left')],
   'facing down the road, the first man is ahead and the other two come from each side');
+const byRellFacingRoad = Math.atan2(homes[roadMan].x - rell.x, homes[roadMan].z - rell.z);
+assert.deepEqual(wave(standing, {position: rell, yaw: byRellFacingRoad}).warnings,
+  [rellSays('coming-ahead'), rellSays('coming-right'), rellSays('coming-left')],
+  'from beside Rell, the two out in the dark are off to each side of the screen, not straight ahead');
 const backToRoad = wave(standing, {position: ruts, yaw: facingRoad + Math.PI}, 5);
 assert.deepEqual(backToRoad.warnings, [rellSays('coming-behind')], 'with the road behind the player, Rell says so');
 const sideMan = homes[defence.id + '/2'];

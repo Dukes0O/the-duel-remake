@@ -12,7 +12,7 @@ at a2021c8ab).
    waiting man stands at his entry with his lamp lit and gets no order to walk. He sets out sooner if he is hurt or the
    player comes within 10 m of him. At the axle the two riders set out at 4 s and 16 s, and Tally says, as she starts,
    "Two of them have left their buggies, one on each side of the road. Keep them away from me while I work." As each
-   one sets out she says where he is coming from, as the player stands: straight at you (within 30 degrees), on your
+   one sets out she says where he is coming from, as the player stands: straight at you (within 15 degrees), on your
    left, on your right, or up behind you (more than 135 degrees round).
 2. *Tally and Sump's rider.* Both were drawn, but with Walker 7's and Walker 2's old drawings, and their speech anchors
    kept those figures' names. The talk looks up its speaker's head by the speaker's own name, so it never found them and
