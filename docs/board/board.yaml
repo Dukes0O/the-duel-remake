@@ -1225,7 +1225,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 11 December 2026, line Arcade, on branch cloud/RAID-START-PROMPT"
     needs: [RAID-AND-RACE-SIGNALS]
     locks: []
@@ -1610,32 +1610,6 @@ tasks:
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
 
   # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: DAY-4-SHIPS
-    title: "Day 4's ships outing: say the fire runs down, give the arrival a moment, and stop pointing at a car 7 km away"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "ready"
-    lane: "SIM"
-    size: "S"
-    needs: []
-    locks: [story-day-4]
-    flag: "story-day-4"
-    details: "docs/board/cards/DAY-4-SHIPS.md"
-
-  - id: DAY-4-SCREENS
-    title: "Day 4's screens: the rule's choices stop covering the speakers, the crane names its keys, the tower stands under its hook"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "ready"
-    lane: "UI"
-    size: "S"
-    needs: []
-    locks: [story-day-4]
-    flag: "story-day-4"
-    details: "docs/board/cards/DAY-4-SCREENS.md"
-
   - id: NIGHT-5-ROADS
     title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
     owner: "claude-cloud"
