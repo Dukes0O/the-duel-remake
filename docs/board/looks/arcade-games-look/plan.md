@@ -14,8 +14,11 @@ tracers on the salt 5) and wants nothing more for Raider Run.
 
 **Junk Giant's sky, light and street are built in the game** (`arcade/games/junk-giant/look.js`, with `look-fx.js`
 beside it), on the Director's word of 10 December. The scene calls it in five places (nine lines of `scene.js`),
-none of them in a part the Arcade line's roof blow changes; the roof blow merges first and this look after it. The
-Giant's back (boiler and stacks) stays a plan until the roof blow has merged.
+none of them in a part the Arcade line's roof blow changes; the roof blow merges first and this look after it.
+
+**The Giant's pack and the monsters' light are built too** (10 December, after the Director's word that the roof blow
+had passed; the roof blow, `e4fe529d3`, is merged into this branch). The pack is in `monsters.js`; the air behind
+the buildings, the back light and the glow behind a monster are in `look.js`.
 
 The play does not change: every rule, number, hit box, save and word on the screen stays as it is. The card changes
 only what the player sees.
@@ -33,8 +36,8 @@ only what the player sees.
 - `look-7.jpg` and `look-8.jpg`: Junk Giant with its sky, light and street built in the game, six moments. Left, the
   game before the scene called the look (commit `cf69b92f3`). Right, the game on this branch. The last moment shows
   the bonus day's sky over day 1's buildings, because the scripted players do not reach day 4. Drawn with
-  `node tools/arcade-look/trial.mjs giant --only 1,2,3,6,7,8`; moments 4 and 5 of that page lay the plan for the
-  Giant's back over the game, and are not part of what is built. The look judge's verdict (c/look-verdicts cc108f93a):
+  `node tools/arcade-look/trial.mjs giant --only 1,2,3,6,7,8`; moments 4 and 5 of that page then laid a plan for the
+  Giant's back over the game, and were not part of what was built. The look judge's verdict (c/look-verdicts cc108f93a):
   merge, with a round 2 for the far smoke, which showed as a grid of dots.
 - `look-9.jpg` and `look-10.jpg`: round 2 of Junk Giant's skies. Left, round 1 (commit `1312733bd`); right, round 2.
   Under each picture the far smoke is cut out at full size. The smoke is now painted small and dark on a sheet of its
@@ -43,16 +46,20 @@ only what the player sees.
   round 1 to round 2: Tin Town 2.36 to 0.70 (the plain sky beside it 0.44), Ratchet's Wall 5.35 to 0.97 (0.27), the
   bonus day 3.64 to 1.37 (0.57). The bonus day's sky is also now a gold evening under green-blue, because the judge
   found its first colours close to Ratchet's red sunset. Drawn with
-  `node tools/arcade-look/trial.mjs giant --set smoke --before 1312733bd`.
+  `node tools/arcade-look/trial.mjs giant --set smoke --before 1312733bd`. The look judge passed it (c/look-verdicts
+  7f3042b0e) and asked for a little more smoke at Ratchet's Wall, which is done.
+- `look-11.jpg` to `look-14.jpg`: the Giant's pack, and the monsters against the town. Seven moments. Left, this
+  branch with the roof blow merged and nothing else (commit `f6c814a57`); right, the branch now. Under each picture
+  the monster highest on a building is cut out at full size (under picture 5, the middle of the close view). The
+  measures are under "How far the monsters stand out" below. Drawn with
+  `node tools/arcade-look/trial.mjs giant --set walls --before f6c814a57`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
 moment of the same go.
 
-The pictures come from pages under `tools/arcade-look/`. Junk Giant's page loads the game's own scene and rules
-without changing them, and lays the new look over the scene from outside. Raider Run's page stands two copies of the
-game side by side: the game's files as they were at the older commit, read from git, and the game as it is in this
-folder. To draw them again (a browser job, so each run takes a laptop turn by itself, about two minutes):
+The pictures come from pages under `tools/arcade-look/`. Each game's page stands two copies of the game side by
+side: the game's files as they were at an older commit, read from git, and the game as it is in this folder. To draw them again (a browser job, so each run takes a laptop turn by itself, about two minutes):
 
 ```
 node tools/arcade-look/trial.mjs raider
@@ -63,8 +70,8 @@ Full-size pictures and the cost of each land in `.evidence/arcade-games-look/`, 
 
 When a game's look is built, its code moves from `tools/arcade-look/` into that game's folder. Raider Run's is now in
 `arcade/games/raider-run/` (`look.js`, `ground.js`, `look-fx.js`). Junk Giant's sky, light and street are in
-`arcade/games/junk-giant/` (`look.js`, `look-fx.js`). `tools/arcade-look/` keeps the picture runner, the two
-games' before-and-after pages and the plan for the Giant's back (`giant-look.js`).
+`arcade/games/junk-giant/` (`look.js`, `look-fx.js`), and the Giant's pack is in that game's `monsters.js`.
+`tools/arcade-look/` keeps the picture runner and the two games' before-and-after pages.
 
 ## Raider Run
 
@@ -187,9 +194,19 @@ clouds and the sun low over the hills; the Dead Mall under a hard blue noon with
 sunset; the Boneyard under a pale green-gold sky (painted, not yet pictured, because its first day is a bonus day).
 Far smoke rises from the town and a few birds cross.
 
-**Light and air.** A warmer, stronger sun and a cooler light from the sky, so lit sides and shaded sides part. A light
-from behind picks out roofs and shoulders. Haze thickens with distance, so the far hills go pale and the buildings in
-play stand in front of the town behind them.
+**Light and air.** A warmer, stronger sun and a cooler light from the sky, so lit sides and shaded sides part. Haze
+thickens with distance, so the far hills go pale.
+
+**What sets the monsters apart from the town** (the look judge's point on `look-7` and `look-8`: the monsters read no
+better than before). Three things, each place with its own colours:
+
+- A sheet of air stands just behind the buildings in play and tints the ground, the town and the hills beyond it:
+  darker and cooler at the dusk places, paler by day. The buildings in play and the monsters on them stay in the
+  full light. The sky is drawn after this sheet, so the air never dulls the sky.
+- The light from behind comes from the side where the place's painted sun stands, low, and catches the sun-side edges
+  of roofs, walls and monsters.
+- A soft warm glow sits in the air behind a monster's chest wherever a building stands behind him. On a roof he
+  stands against the sky and has none.
 
 **The street.** Old asphalt with a worn double line, patches, cracks, tyre marks and drain covers; paving slabs under
 the buildings; a kerb on the near side with low junk along it (drums, tyres, crates, a hydrant), kept lower than a car.
@@ -200,9 +217,12 @@ pavement under it.
 soot above the window. When a building comes down, dust rolls out along the street both ways and sheets of the
 building fly and land.
 
-**The Giant.** A boiler is strapped to his back, in his own rusted steel: a firebox door that glows at its slits, a red
-valve wheel, hoses to his shoulders and two stacks that rise over them and smoke. Picture 4 shows him at the play
-camera, facing the wall; picture 5 shows the same close up. The pack is picture only; his hit box does not change.
+**The Giant.** A boiler is strapped to his back, in his own rusted steel: a domed top, iron bands, a firebox door with
+three glowing bars, a red valve wheel, a pressure gauge, a hose to each shoulder and two stacks that rise above his
+head and smoke (Kyle, 10 December, on the stacks above his head: "those are fine"). The firebox throws a glow that
+shows only from behind him. The player sees the pack whenever he climbs, because on a wall he faces the wall. In
+`look-12.jpg`, picture 4 shows him at the play camera and picture 5 the same close up. The pack is picture only; his
+hit box does not change.
 
 **Everything else that moves.** A soft shadow under each monster and dust at its feet when it walks. Headlamps that
 throw a beam along the road, and red lamps behind. The helicopter's searchlight finds the nearer monster. Shots glow.
@@ -215,6 +235,35 @@ throw a beam along the road, and red lamps behind. The helicopter's searchlight 
   at a glance which windows are worth a punch. Walkers get a small shadow.
 - **The fires** are soft shapes in these pictures. The build draws them as tongues of flame that move.
 - **The bonus day** gets a sky of its own, as it has today.
+
+### How far the monsters stand out
+
+Measured on the pictures of `look-11` to `look-14` at full size. The page draws each picture a second time without
+the monsters; the pixels that differ are the monster. "Apart" is how far the monster's mean colour is from the mean
+colour of what surrounds him, and "edge" is the mean change in colour across his outline; both are out of 441, and a
+larger number stands out more. Before is commit `f6c814a57`.
+
+| Moment | Monster | Apart, before to after | Edge, before to after |
+|---|---|---|---|
+| 1 Tin Town | Big Henny on a building | 62.8 to 106.4 | 61.1 to 103.5 |
+| 1 Tin Town | The Giant on a building | 46.3 to 81.6 | 49.5 to 81.4 |
+| 2 Tin Town, a building coming down | The Giant in the street | 65.4 to 80.3 | 67.9 to 76.4 |
+| 2 Tin Town, a building coming down | Big Henny in the street | 70.7 to 75.8 | 93.2 to 86.7 |
+| 4 The Giant climbing | The Giant on a building | 65.9 to 96.3 | 63.7 to 83.4 |
+| 6 The Dead Mall | The Giant on a building | 126.0 to 184.7 | 98.9 to 155.3 |
+| 6 The Dead Mall | Big Henny on a building | 96.3 to 147.2 | 145.4 to 179.0 |
+| 7 Ratchet's Wall | The Giant on a roof, against the sky | 90.5 to 83.0 | 90.8 to 94.7 |
+| 8 The bonus day | The Giant on a building | 115.2 to 127.7 | 76.3 to 106.9 |
+| 8 The bonus day | Big Henny on a building | 109.4 to 124.5 | 82.8 to 106.9 |
+
+Two rows do not rise. On a roof at Ratchet's Wall the Giant stands against the sky, which the sheet of air leaves
+alone, and the back light now lights him in the sunset's own orange, so his colour is a little nearer the sky's; his
+outline is unchanged. In the dust of a falling building Big Henny's outline measures a little lower. The same moment
+measured a few points differently from run to run, because sparks, smoke and dust fall differently each time.
+
+One thing found while building it: the game draws nothing below the ground (so a falling building sinks out of
+sight), and that includes the sky's sheet. The sky must stand nearer than the ground's far edge, or the line where the
+sky is cut off shows as a dark bar at the horizon.
 
 ### What it costs
 
@@ -233,8 +282,29 @@ The lamp posts are joined into two pieces (their iron and their glass). In the r
 roof blow merged beside the look in a scratch copy, the browser check `arcade-games` passed without a window on a
 busy laptop: Junk Giant at 56.3 frames a second, its own work under 5.4 ms in 95 of 100 frames, ready in 3.1 seconds.
 Junk Giant has little room above its floor of 55 (the Integrator saw 54.4 once before this card). If the floor is
-ever at risk, the junk along the kerb goes first, then the lamp posts' shadows. The Giant's pack, when it is built,
-is joined into three pieces.
+ever at risk, the junk along the kerb goes first, then the lamp posts' shadows.
+
+The Giant's pack and the monsters' light, measured the same way in the seven pictures of `look-11` to `look-14`
+(before is `f6c814a57`, which already holds the sky, light and street):
+
+| | Before | With the pack and the light |
+|---|---|---|
+| Draw calls a picture | 171 to 310 | 4 to 6 more |
+| Triangles a picture | 206,000 to 355,000 | about 2,100 to 2,200 more |
+| The scene's own work each frame, middle value | 1.8 to 3.0 ms | 2.0 to 3.3 ms |
+| The whole frame to the end of its drawing, middle value (four pictures) | 5.1 to 5.6 ms | 5.3 to 5.8 ms |
+
+The pack is joined into three pieces, one for each material, and its firebox glow is a fourth. The scene's own flat
+sky, road, kerb and road line, which the look had only hidden, are removed from `scene.js`, with the scene's table of
+sky colours and `skyTexture` in `textures.js`.
+
+In the real game (this branch at `3278526d3` with the scene mend `f59553a47` merged beside it in a scratch copy,
+which is deleted), the browser check `arcade-games` passed without a window: Hold the Wall 56.6 frames a second;
+Junk Giant 56.7, its own work under 3 ms in 95 of 100 frames, ready in 2.6 seconds; Raider Run 56.6, its own work
+under 4.6 ms, ready in 1.9 seconds. Two runs earlier the same evening did not pass, on a laptop at about 60 per cent
+load from other sessions' jobs: Hold the Wall at 53 frames a second in one (this line's own suites were running beside
+it) and Junk Giant at 49.1 in the other. The side-by-side timing above says the pack and the light add about 0.2 ms
+to a frame of 5.5 ms, which cannot account for that; the run with a window on a laptop alone is still owed.
 
 ## The order of work once a lock is free
 
@@ -261,3 +331,10 @@ Neither touches `rules.js`.
   The look judge's view agreed. Kyle saw both choices the same day and said: "those are fine".
 - The Giant's stacks rise a little above his head. **Decided by the Director, 10 December: the stacks stay above his
   head**, because his back is what the player sees on every wall and it needs the outline. Kyle: "those are fine".
+- The look judge said merge for the sky, light and street (c/look-verdicts cc108f93a) and passed the far smoke's
+  round 2 (7f3042b0e). The Director then said the roof blow had passed and gave this line the Giant's body and pack:
+  the roof blow (`e4fe529d3`) is merged into this branch, the pack is built, and the monsters are set apart from
+  the town (`look-11.jpg` to `look-14.jpg`, for the look judge). Everything merges together in the arcade batch
+  of 11 December, the roof blow first.
+- Still not built, from "Not in the pictures yet": the warm light in windows with people in them, the walkers'
+  shadows, and fires drawn as moving tongues of flame.

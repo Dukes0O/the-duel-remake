@@ -38,7 +38,12 @@ note is `docs/changes/ARCADE-GAMES-LOOK.md`.
 Ratchet's Wall and stacks above the Giant's head (10 December; Kyle saw the choices and said "those are fine"). The
 look is in `arcade/games/junk-giant/look.js` and `look-fx.js`, called from nine lines of `scene.js` that the roof
 blow does not change. The look judge said merge (c/look-verdicts cc108f93a) and asked a round 2 for the far smoke,
-which is drawn (`look-9.jpg`, `look-10.jpg`). Merge order, by the Director: the roof blow first, then this look. The Giant's body, animation
-and stacks wait until the roof blow has merged; the plan's last section gives the order of work. The card stays
-open
-until then.
+which is drawn (`look-9.jpg`, `look-10.jpg`) and passed (7f3042b0e). Merge order, by the Director: the roof blow first, then this look.
+
+**The Giant's pack and the monsters' light are built** (`3278526d3`), after the Director's word that the roof blow had
+passed. The roof blow (`e4fe529d3`) is merged into this branch. The Giant carries a boiler with a firebox and two
+smoking stacks above his head; cooler, darker air behind the buildings in play, a back light from the sun's side and a
+glow behind each monster set the monsters apart from the town. Sheets `look-11.jpg` to `look-14.jpg` are with the
+look judge. The guards, the arcade suites and the build pass; the real scene passed without a window on a scratch copy
+with the scene mend. Everything merges in the arcade batch of 11 December. The card stays open until that merge
+and the look judge's score on the pack's sheets.
