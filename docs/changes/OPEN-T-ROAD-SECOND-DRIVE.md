@@ -13,7 +13,8 @@ at a2021c8ab).
    player comes within 10 m of him. At the axle the two riders set out at 4 s and 16 s, and Tally says, as she starts,
    "Two of them have left their buggies, one on each side of the road. Keep them away from me while I work." As each
    one sets out she says where he is coming from, as the player stands: straight at you (within 15 degrees), on your
-   left, on your right, or up behind you (more than 135 degrees round).
+   left, on your right, or up behind you (more than 135 degrees round). Each warning goes ahead of any other line on
+   screen, as a door hit's line does, so the talk's last lines cannot hide it.
 2. *Tally and Sump's rider.* Both were drawn, but with Walker 7's and Walker 2's old drawings, and their speech anchors
    kept those figures' names. The talk looks up its speaker's head by the speaker's own name, so it never found them and
    never framed them. `story-people-view.js` now names the anchor for the person.
@@ -41,7 +42,7 @@ at a2021c8ab).
 - The wait at the gap is shortened, not filled, because the card allows either and a shorter wait adds nothing new to
   learn.
 - The radio waits within 300 m rather than being cut, so the night mail's call is not lost, only heard later.
-- Rell and Tally's warnings take the side from where the player faces as each man sets out, as the camera shows it.
+- Rell's and Tally's warnings take the side from where the player faces as each man sets out, as the camera shows it.
 
 **Checks** on `136cb120f9`, which holds `integration/wasteland` at `1771807bbf`. The lane tier (`--tier lane --since
 origin/integration/wasteland`) ran 99 suites, the four guards among them, and 97 passed. `test-full-check` fails on its
@@ -53,9 +54,11 @@ because it reads the art library from the laptop's own folder. `node tools/threa
 faults, and `npm run build` passes.
 
 Browser scenarios (headless Chromium with software drawing): `open-rolling-roadblock`, `open-ash-wagon` and
-`open-ash-wagon-stand` pass. `open-long-haul` passed twice while another browser ran beside it, and three times out of
-three it timed out waiting for a mission when it ran alone. On `integration/wasteland` at `1771807bbf` it does the same:
-it passed twice beside another run and timed out alone. So this card did not cause it, and it is listed below.
+`open-ash-wagon-stand` pass. With the men now coming one at a time, the stand's last picture shows the road man at the
+edge of the frame as he strikes, as the camera faces one of the side men. `open-long-haul` passed twice while another
+browser ran beside it, and four times out of four it timed out waiting for a mission when it ran alone. On
+`integration/wasteland` at `1771807bbf` it does the same: it passed twice beside another run and timed out alone. So
+this card did not cause it, and it is listed below.
 
 **Pictures at the player's camera** (scratch scenarios, not committed):
 - Item 2: Sump's rider at the bend, a man in a poncho and hat, with the talk box's tag reading SUMP'S RIDER and its tail
@@ -67,7 +70,7 @@ it passed twice beside another run and timed out alone. So this card did not cau
 - Item 5: at the camp at dark, Rell's first warning, then "straight at you" for the road man, "on your right" and "on
   your left" for the two side men, whose lamps show at the left and right of the screen. Close up, an Ash Man is a
   person in a leather coat, goggles and a hood. Standing still without fighting, the player kept 110 health until the
-  first man arrived about 16 s in, had 57 at 20 s and 4 at 24 s, when the second man joined. Before the change all
+  first man arrived about 16 s in. It had 57 at 20 s, and 4 at 24 s with the second man beside the first. Before the change all
   three came together and took 110 to 4 in about 3 s. No radio line showed through the stand.
 
 **Changed assertions.** `test-thread-shape`: long-haul lines 47 to 52 and ash-wagon lines 24 to 29 (the new warning
@@ -87,4 +90,4 @@ jam's time for a plain, scouted and alerted run, and the wrecks drawn as two car
 
 **For Claude to run.**
 - A hand drive of the refused run's stand at the axle and the wagon's stand at the camp on Medium with a real mouse.
-- The browser scenarios `open-long-haul`, `open-rolling-roadblock`, `open-ash-wagon` and `open-ash-wagon-stand`.
+- `open-long-haul` on the laptop, to see whether it times out there too.
