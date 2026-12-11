@@ -786,6 +786,12 @@ function hangMittens(figure) {
   }
 }
 
+// Asleep on a stool, added to the seated pose (radians): the chest slumps forward and leans a little to one side, the
+// neck and head drop the chin to the chest, the upper arms hang closer to the body and the forearms lie along the
+// thighs, turned in so the hands rest together in the lap.
+const STOOL_SLEEP = Object.freeze({chest: .28, lean: .06, neck: .36, head: .34, tilt: .12, arm: .2, armIn: .12, forearm: -.2,
+  forearmIn: .34});
+
 function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
   const {root, joints, facing, model} = figure, profile = STORY_FIGURES[person.figure ?? person.id];
   // Wim also appears in the older fence scene. Only the open land changes her rest.
@@ -815,6 +821,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const flatSleep = (openResident || person.id === 'clinker') && !seatedSleep;
   const sideRest = flatSleep ? sleep : 0;
   const campSleep = flatSleep || seatedSleep ? 0 : sleep;
+  // Asleep on a stool the body slumps forward, the chin drops to the chest and the hands rest in the lap
+  // (PEOPLE-ASLEEP-POSE: the look judge found the lying sleepers' arms, bent up by the face, read on a stool as hands
+  // rubbing the eyes). Asleep lying down, the hands stay by the head.
+  const stoolSleep = seatedSleep ? sleep : 0, lyingSleep = sleep - stoolSleep;
   // The legs are drawn from where the feet are (fitLegs), except while the person lies or sleeps, or climbs, when the
   // old pose holds them and the lowest boot is put on the ground.
   const feet = sideRest <= .0001 && sleep < .02 && !person.homeSneak?.climb;
@@ -837,11 +847,12 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // Each leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
   const turn = pelvisTurn.setFromEuler(angles.set(0, hipTurn, hipRoll));
   const hips = legLine.copy(turn).invert();
-  poseBone(joints.chest, .17 * running + (push * .12 + sit * .06 - sleep * .28) * (1 - running) + .011 * breath,
-    -.07 * stride + .06 * gesture, .017 * settle + .28 * sleep);
-  poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * sleep, facing.headYaw * .68 - .10 * sleep);
-  poseBone(joints.head, .035 * gesture * Math.sin(clock * 3.1) + .38 * sleep,
-    facing.headYaw * .32 - .10 * sleep, .33 * sleep);
+  poseBone(joints.chest, .17 * running + (push * .12 + sit * .06 - lyingSleep * .28 + stoolSleep * STOOL_SLEEP.chest) *
+    (1 - running) + .011 * breath, -.07 * stride + .06 * gesture, .017 * settle + .28 * lyingSleep + STOOL_SLEEP.lean * stoolSleep);
+  poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * lyingSleep + STOOL_SLEEP.neck * stoolSleep,
+    facing.headYaw * .68 - .10 * sleep);
+  poseBone(joints.head, .035 * gesture * Math.sin(clock * 3.1) + .38 * lyingSleep + STOOL_SLEEP.head * stoolSleep,
+    facing.headYaw * .32 - .10 * sleep, .33 * lyingSleep + STOOL_SLEEP.tilt * stoolSleep);
   let drop = 0;
   if (gait) {
     // The hips come down to sit, run a little low, and rise and fall over each running step.
@@ -862,9 +873,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (.31 + .19 * running) * (1 - push) -
-      .68 * push - .43 * sit - .23 * gestureSide, 0, -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * sleep));
-    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - .69 * running - .5 * gestureSide,
-      0, -sign * (sign < 0 ? .34 : .25) * sleep);
+      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
+      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
+    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep + STOOL_SLEEP.forearm * stoolSleep -
+      .69 * running - .5 * gestureSide, 0, -sign * ((sign < 0 ? .34 : .25) * lyingSleep + STOOL_SLEEP.forearmIn * stoolSleep));
   }
   if (wave || person.action === 'wave') {
     poseBone(joints.upper_armR, -.65, 0, -.95);
