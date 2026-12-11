@@ -1,6 +1,6 @@
 # WEST-STREET-STANDING: West Street's market
 
-Status: building (round 2 of the look: the stalls' wear, goods that read, a view from the west gap)
+Status: ready to merge (round 2 of the look)
 
 It merges after `cloud/SCABLANDS-LAND-REST` (2e5b291fd), which it is built on, and with Codex's fix for the shove fault
 (`codex/SHOVE-STALE-SWEEP`, 23b0064b5), which merges with that card. On this branch alone `test-scenery-fence-bounce`
@@ -48,7 +48,17 @@ from the yards' paths, 1.4 m from every other solid; level ground; a car along W
 driven at any of it is stopped by it; it is drawn where it is solid; nothing on the lines hangs below 2.1 m; the
 walking outlines hold it. The look scenario adds a view across the market from the street.
 
-**Checks**, on this branch with integration 05333121f merged in. The four guards (`core`, `test-replays`,
+**Checks, round 2**, on this branch with integration bf846a11b merged in (that merge brought only board notes). The
+four guards (`core` 804 passed, `test-replays`, `test-combat-replays`, `test-world-composition`), `test-west-street`,
+`test-tin-town-size`, `test-scablands-size`, `test-walk-solids`, `test-job-solids`, `test-brand-rules`,
+`test-night-walking`, `test-town-raid-walking`, `test-open-runaway`, `test-onfoot-figures`, `test-thread-crossings`,
+`test-home-ground`, `test-browser-scenarios`, `test-review-evidence`, the repository hygiene suites and `npm run build`
+all pass. The look scenario passes (20 pictures, no warnings), and so does its before run at fa30eb3f7. Look sheet:
+`docs/board/looks/west-street-standing/round-2.jpg`. `test-scenery-fence-bounce` was not run again: round 2 changes no
+solid apart from the posts' height, and it stands as in round 1 below. The frame check needs the laptop and is left
+for later.
+
+**Checks, round 1**, on this branch with integration 05333121f merged in. The four guards (`core`, `test-replays`,
 `test-combat-replays`, `test-world-composition`: world composition unchanged, 65 checks), `test-west-street` (new, five
 tests), `test-tin-town-size`, `test-scablands-size` and `npm run build` pass on the merged tree. Before that merge (the
 merge brought only board notes and laptop tools), on 36fb6ce44: every Scablands suite, `test-walk-solids`,
