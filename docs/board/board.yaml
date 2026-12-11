@@ -1215,6 +1215,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
 
+  - id: LOOK-SCENES-CAMERA-SETTLE
+    title: "Look scenes measure while the chase camera is still easing into place: let it settle first, in every scene"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: [LOOK-GIRDER-MEN-SACK]
+    locks: []
+    details: "docs/board/cards/LOOK-SCENES-CAMERA-SETTLE.md"
+
   - id: F42-COLLISION-BOX
     title: "The F42 and the Banshee have collision boxes bigger than the drawn cars: fit each to its car"
     owner: "codex"
