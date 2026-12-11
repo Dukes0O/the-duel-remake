@@ -320,3 +320,21 @@ Stand: `tools/hand-drive-night5-stand.mjs` (new, worked first time): Night 5's f
 ## 19. Owed list: repeat of the stop about 100 m after The Brow (Skylark Downs)
 
 Runs after WHEEL-COURSES merges (night of 10 December). Repeat the drive that stopped about 100 m after The Brow. With each speed sample record: `state.stageCrashes`, `state.lastCrashReason`, `state.impactTimer`, the brake key (held or not), and any car within 20 m. Note whether the IMPACT callout showed. The answers to my earlier Skylark Downs questions are on the card, cloud/WHEEL-COURSES 17d57f62d, under "Claude answers, 10 December 2026".
+
+## 20. WALK-SOLIDS-HAND-WALKS and WALK-SOLIDS-REST, one more sitting (11 Dec, booking 76, memory-only, built preview server, Medium)
+
+Signed: Cyrus (K). Real W key, the sweep script (a copy that places the walker at the true ground height, because the old one put the walker at height 0, which only works on flat ground), and `walk:` from the hand-drive tool.
+
+**Verdict: no walker passed through anything swept. Nothing new to card from the walks.**
+
+- Tin Town from the Dead Mall side, with the town switches on (`town-world`, `town-outposts`, `look-deck-town`, open roam). The walker started on the road outside and walked to the gate by `walk:5974,69` (arrived, no stall). Then three sweeps: gate area 29 lines, whole town 27 lines from outside, town interior 37 lines starting inside (25 stopped on a wall or building, 12 walked free along streets and doorways). No step inside a drawn solid in any of them.
+- Town gate in the open-roam world: the gate is open there (the door leaf stands turned aside) and a walker goes straight through the opening (z 80 to z 41 in one `walk:` call). The shut door is not a walking solid in open roam at all. That looks intended (open roam never shuts it), but I could not confirm the intent from the card, so I name it here.
+- Town gate leaf in the Night 2 job (shut and open, set through the game's own gate call while the real Night 2 job ran on foot): shut, the walker stopped at z 62.6 against the leaf (picture `hand2-night2-gate-shut-stops-walker.jpg`); open, the walker passed to z 57.8 (`hand2-night2-gate-open-walker-passes.jpg`). Both in `docs/board/looks/walk-solids-hand-walks/`.
+- Ridge kit (the one place on the list not yet walked): 42 lines across a 5 m by 14 m footprint, 39 stopped, 3 walked beside it; none inside.
+
+**Not done, and why.**
+- Night 1's bridge kerbs, ash banks, barricades and braziers in the real job, and Night 1's gate door: they exist only after the car has driven the East Road to the bridge and the escape is lost. Jumping the job to that step by hand left the car in the yard (the map came up), so I stopped. These need a stand like the Night 5 one, or a drive to the bridge. `tools/test-walk-solids.mjs` already walks those lanes without a browser.
+- The shut gate in the Night 5 quiet stage (the only place the game sets the door shut outside Night 1 and 2).
+- Home Ground's kiosk and sawpit (need a timber run built into the save), the trench, Vane's depot, tank and fence in a town drive, the mission lookout (no walking cells of its own), the Scrapdome yard (does not stand in open roam), river crossings beyond the Girder Bridge, the Pipe and the Steps, which were swept in section 7.
+- Whether any solid lies where its picture draws it. A walk cannot tell that.
+
