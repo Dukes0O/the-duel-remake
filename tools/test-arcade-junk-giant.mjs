@@ -948,6 +948,13 @@ function GUARDRANGE() { return 130; }
     }
     check(boots >= 16 && overKnee >= 21 && overShoulder >= 3, `on the ${edge} edge, from behind, his boots are apart and his near fist is clear of his knee (boots ${boots.toFixed(1)} apart, fist ${overKnee.toFixed(1)} above the knee and ${overShoulder.toFixed(1)} above the shoulder)`);
     check(round, `on the ${edge} edge his far boot stands round the corner on the side wall and his near boot on the face`);
+    // ARCADE-GAMES-LOOK-2: the leg round the corner stands in the building's shadow, and has a little light of its own;
+    // the near leg has none, and in the street neither has.
+    const glow = leg => Math.max(...leg.lit.map(([material]) => material.emissive.r + material.emissive.g + material.emissive.b));
+    place(facing, 40);
+    check(glow(giant.legs[outer]) > .05 && glow(giant.legs[inner]) === 0, `on the ${edge} edge the leg round the corner has a little light of its own, and the near leg none`);
+    giant.pose({x: 0, h: 0, jump: 0, moving: 0, facing, roof: false, punch: 0, eat: 0, heldFor: 0, hurt: 0, stun: 0}, 0, false);
+    check(glow(giant.legs[0]) === 0 && glow(giant.legs[1]) === 0, `in the street, facing ${facing > 0 ? 'right' : 'left'}, neither leg has that light`);
   }
   // Holding someone on a wall, his left hand keeps them at his mouth.
   for (const facing of [1, -1]) {
