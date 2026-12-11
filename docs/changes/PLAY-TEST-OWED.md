@@ -275,3 +275,13 @@ Served with `npm run qa:build` and `vite preview` on my own port. The "PREPARING
 - Not driven: the board by day, the dusk stake, taking Parrot's deal in the race, and the parked cars at the Mall Road toll and the night mail. The race to win was driven once and lost by a wide margin (a wrong steering sign cost speed; the car's speed fell to 48 km/h while I held the up arrow after a turn, which I did not investigate).
 
 **ASH-VEHICLES with PEOPLE-REBUILD-ASH-RIDERS:** not driven. Its scenario stands on the Night 5 furnace-stop harness (`tools/nights-things-stand.mjs`), which I did not rebuild in the minutes left.
+
+## 16. For Kyle's own play: firing and aiming (needs a real mouse)
+
+The hand-drive tool's page cannot capture the mouse on foot ("Mouse capture unavailable"), so the hand flamer never fires and aim cannot be judged. These wait for Kyle at the laptop:
+1. The hand flamer: does it fire on a click, and do the two bursts read (OPEN-T-ROAD, wagon camp and hold-the-road).
+2. Aim fairness against the Ash Men at the wagon camp (110 to 26 health in about 2 seconds).
+3. HOME-SNEAKS: the latch case (arms at the latch), the lamplight turn-back, felling a sneak and taking the sack back, and guarding the greenhouse instead of staying at the fence.
+4. OPEN-T-ROAD: the Tally walk-off, the wagon tail leg and the roadblock failure side.
+
+Bookings 37 (Day 4, 22:15) and 38 (Ash vehicles, riders and sacks, 23:15) are set. The Night 5 stand script is `tools/hand-drive-night5-stand.mjs` in this lane, uncommitted until it has run once.
