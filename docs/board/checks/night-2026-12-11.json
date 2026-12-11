@@ -1,0 +1,405 @@
+{
+  "schema": 1,
+  "size": "partial",
+  "sizeLine": "Partial night: 1745 files changed, across 22 areas; 9 of 822 suites, 114 of 334 browser scenarios, frames left for Saturday (no frame pass is on record), combat balance run.",
+  "date": "2026-12-11",
+  "source": "b493b7f48890b1fbe5be8ad5a3af62416afabb23",
+  "started": "2026-12-11T11:00:01.323Z",
+  "status": "failed",
+  "sizeDetail": {
+    "base": "2b40a92738c7add69740b40e64bd101e978d5835",
+    "changedFiles": 1745,
+    "suites": {
+      "picked": 9,
+      "total": 822
+    },
+    "frames": {
+      "run": false,
+      "reusedFrom": null,
+      "note": "left for Saturday (no frame pass is on record)"
+    },
+    "combat": {
+      "run": true,
+      "note": "run"
+    },
+    "scenarios": {
+      "picked": 114,
+      "total": 334
+    }
+  },
+  "context": {
+    "operatorDeclaredIdleAwake": true,
+    "operatorDeclaredNoOtherGpuWorkload": true,
+    "displayPowerMeasured": false,
+    "processIsolationObserved": false
+  },
+  "stages": [
+    {
+      "id": "full",
+      "args": [
+        "tools/run-tests.mjs",
+        "--tier",
+        "night",
+        "--since",
+        "HEAD",
+        "--jobs",
+        "4",
+        "--keep-going",
+        "--also",
+        "tools/test-repo-hygiene.mjs",
+        "--json"
+      ],
+      "log": "C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.evidence/2026-12-11/FAC-03/night-zXR5Kv/full.log",
+      "started": "2026-12-11T11:00:09.180Z",
+      "passed": true,
+      "exitCode": 0,
+      "counts": {
+        "passed": 9,
+        "failed": 0,
+        "unrun": 0,
+        "total": 9
+      },
+      "failureNames": [],
+      "carried": {
+        "passed": [
+          "tools/test-repo-hygiene.mjs"
+        ],
+        "failed": []
+      },
+      "generatedReport": null,
+      "finished": "2026-12-11T11:07:01.238Z"
+    },
+    {
+      "id": "combat",
+      "args": [
+        "tools/combat-balance.mjs",
+        "--check"
+      ],
+      "log": "C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.evidence/2026-12-11/FAC-03/night-zXR5Kv/combat.log",
+      "started": "2026-12-11T11:07:01.238Z",
+      "passed": true,
+      "exitCode": 0,
+      "finished": "2026-12-11T11:12:57.836Z"
+    },
+    {
+      "id": "browser",
+      "args": [
+        "tools/run-browser-scenarios.mjs",
+        "--scenarios",
+        "lab-restore,open-home-ground,ships-decks,ski-drop-trip,ski-finish,ski-view,skyline-audio,story-day-3,story-day-3-mesa,story-day-4,story-kogane,story-ledger,story-night-2,story-night-5,story-people,story-plate-reference,story-talk,story-talk-look,team-room,team-room-photos,the-dig,tin-town-gate-road,tollkeeper,town-fire-save,town-haul-save,town-opens,track-review,tunnel-trial,vehicle-socket-poses,warlord-format,warlord-pay,warlord-reward,wasteland-beta,wasteland-career,weapon-audio,weapon-bar,wildlife-crossing,wildlife-hits,wildlife-plenty,wildlife-view,yard-home,open-apprentice-run,look-town-lamps,onfoot-camera-choice,open-home-ground-digger,open-home-sneaks,qualifying,arcade-games,arcade-pad,armor-kit-purchase,armor-kit-visuals,arms-skin-look,ash-ember-hauler,ash-scout-bike,audio-baseline,blackiron,bowl-fireworks,bowl-hud-layout,bowl-insane-look,bowl-night-pay,bowl-turns,car-whole-look,career-archive,career-archive-missing,career-backup,career-backup-failure,career-origin-missing,career-tab-isolation,career-writer-lock,cars-ground,circuit-skylark-views,controls-help,crew-fighters,deep-explorer,drive-lesson-run,earned-cars,far-rain,far-region,field-battle,grand-prix,grand-prix-pay,gunn,harm-car-bump,harm-mission-failed,harm-thrown-out,hidden-road,look-arcade-cabinet,look-bop-gun,look-bus-ring,look-dace,look-day-4-bedding,look-deck-town,look-fight-hit-feel,look-furnace-chase,look-furnace-open,look-girder-men,look-glasshouse,look-home-hens,look-iron-line,look-night-1-lamp,look-night-2-fight,look-night-2-gate-salt,look-radio-goods,look-radio-hill,look-ratchet-walks,look-rats-nest,look-store-robbed,look-taser,look-town-raid,look-wall-town-people,look-wash-sand,menus-by-wheel,night-1-look,open-find-camp,open-forge-shed,open-home-holdout,open-home-keepers,open-long-haul,people-ground,people-stand,pit-lane,preview-storage,raider-flight,raider-flight-seen,rigged-fighter,road-riders,run-gas,sal-art,scablands-hills,scablands-land,scablands-map,scablands-realism,scablands-regions,scablands-size,scablands-solid,scablands-things,skin-waste-look",
+        "--jobs",
+        "3",
+        "--output-dir",
+        "C:/Users/kyleb/.codex/worktrees/wasteland-integration/full-check-B5WDDR/source/.evidence/2026-12-11/FAC-03/night-zXR5Kv/browser",
+        "--stop-at",
+        "2026-12-11T12:30:01.323Z"
+      ],
+      "log": "C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.evidence/2026-12-11/FAC-03/night-zXR5Kv/browser.log",
+      "started": "2026-12-11T11:12:57.836Z",
+      "passed": false,
+      "exitCode": 1,
+      "counts": {
+        "passed": 128,
+        "failed": 9,
+        "total": 137,
+        "leftForSaturday": 204
+      },
+      "failureNames": [
+        "browser: the-dig",
+        "browser: arcade-games",
+        "browser: far-region",
+        "browser: harm-mission-failed",
+        "browser: harm-thrown-out",
+        "browser: look-deck-town",
+        "browser: look-girder-men",
+        "browser: look-iron-line",
+        "browser: look-wash-sand"
+      ],
+      "carried": {
+        "passed": [
+          "open-apprentice-run",
+          "look-town-lamps",
+          "onfoot-camera-choice",
+          "open-home-ground-digger",
+          "open-home-sneaks",
+          "qualifying"
+        ],
+        "failed": []
+      },
+      "passedNames": [
+        "lab-restore",
+        "open-home-ground",
+        "ships-decks",
+        "ski-drop-trip",
+        "ski-finish",
+        "ski-view",
+        "skyline-audio",
+        "story-day-3",
+        "story-day-3-mesa",
+        "story-day-4",
+        "story-kogane",
+        "story-ledger",
+        "story-night-2",
+        "story-night-5",
+        "story-people",
+        "story-plate-reference",
+        "story-talk",
+        "story-talk-look",
+        "team-room",
+        "team-room-photos",
+        "tin-town-gate-road",
+        "tollkeeper",
+        "town-fire-save",
+        "town-haul-save",
+        "town-opens",
+        "track-review",
+        "tunnel-trial",
+        "vehicle-socket-poses",
+        "warlord-format",
+        "warlord-pay",
+        "warlord-reward",
+        "wasteland-beta",
+        "wasteland-career",
+        "weapon-audio",
+        "weapon-bar",
+        "wildlife-crossing",
+        "wildlife-hits",
+        "wildlife-plenty",
+        "wildlife-view",
+        "yard-home",
+        "open-apprentice-run",
+        "look-town-lamps",
+        "onfoot-camera-choice",
+        "open-home-ground-digger",
+        "open-home-sneaks",
+        "qualifying",
+        "arcade-pad",
+        "armor-kit-purchase",
+        "armor-kit-visuals",
+        "arms-skin-look",
+        "ash-ember-hauler",
+        "ash-scout-bike",
+        "audio-baseline",
+        "blackiron",
+        "bowl-fireworks",
+        "bowl-hud-layout",
+        "bowl-insane-look",
+        "bowl-night-pay",
+        "bowl-turns",
+        "car-whole-look",
+        "career-archive",
+        "career-archive-missing",
+        "career-backup",
+        "career-backup-failure",
+        "career-origin-missing",
+        "career-tab-isolation",
+        "career-writer-lock",
+        "cars-ground",
+        "circuit-skylark-views",
+        "controls-help",
+        "crew-fighters",
+        "deep-explorer",
+        "drive-lesson-run",
+        "earned-cars",
+        "far-rain",
+        "field-battle",
+        "grand-prix",
+        "grand-prix-pay",
+        "gunn",
+        "harm-car-bump",
+        "hidden-road",
+        "look-arcade-cabinet",
+        "look-bop-gun",
+        "look-bus-ring",
+        "look-dace",
+        "look-day-4-bedding",
+        "look-fight-hit-feel",
+        "look-furnace-chase",
+        "look-furnace-open",
+        "look-glasshouse",
+        "look-home-hens",
+        "look-night-1-lamp",
+        "look-night-2-fight",
+        "look-night-2-gate-salt",
+        "look-radio-goods",
+        "look-radio-hill",
+        "look-ratchet-walks",
+        "look-rats-nest",
+        "look-store-robbed",
+        "look-taser",
+        "look-town-raid",
+        "look-wall-town-people",
+        "menus-by-wheel",
+        "night-1-look",
+        "open-find-camp",
+        "open-forge-shed",
+        "open-home-holdout",
+        "open-home-keepers",
+        "open-long-haul",
+        "people-ground",
+        "people-stand",
+        "pit-lane",
+        "preview-storage",
+        "raider-flight",
+        "raider-flight-seen",
+        "rigged-fighter",
+        "road-riders",
+        "run-gas",
+        "sal-art",
+        "scablands-hills",
+        "scablands-land",
+        "scablands-map",
+        "scablands-realism",
+        "scablands-regions",
+        "scablands-size",
+        "scablands-solid",
+        "scablands-things",
+        "skin-waste-look"
+      ],
+      "validatedFailures": [
+        "arcade-games",
+        "far-region",
+        "harm-mission-failed",
+        "harm-thrown-out",
+        "look-girder-men"
+      ],
+      "error": "Browser scenarios failed.",
+      "finished": "2026-12-11T12:26:36.825Z"
+    }
+  ],
+  "failures": [
+    {
+      "name": "browser: the-dig",
+      "error": "Timed out waiting for The Dig button without the town.",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: arcade-games",
+      "error": "raider-run: 54.7 frames a second while playing (sampled span 10.70 s over 586 frames, ready after 0.723s, recorder 0.72 to 11.44s after Space)",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: far-region",
+      "error": "Browser evaluation failed: Uncaught Error: Missing #wasteland-visit\n    at <anonymous>:3:58\n    at <anonymous>:5:3",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: harm-mission-failed",
+      "error": "Browser evaluation failed: Uncaught Error: Missing tin-cook\n    at <anonymous>:21:26\n    at <anonymous>:30:5",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: harm-thrown-out",
+      "error": "Browser evaluation failed: Uncaught Error: Missing native resident tin-cook\n    at begin (<anonymous>:22:23)\n    at <anonymous>:29:3",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: look-deck-town",
+      "error": "Timed out waiting for high drawing ready.",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: look-girder-men",
+      "error": "day-3-driver-seat-75: the sack and its trail from the car changes 0 pixels of the picture (0 by chance); at least 300 are needed",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: look-iron-line",
+      "error": "Timed out waiting for dusk dam-lake-bed.",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    },
+    {
+      "name": "browser: look-wash-sand",
+      "error": "Timed out waiting for Hollis note on the Story Wall.",
+      "firstMerge": null,
+      "attribution": "Unknown: no previous green night."
+    }
+  ],
+  "compaction": {
+    "status": "disabled",
+    "reason": "Separate Kyle authorization required; no history rewrite this run."
+  },
+  "push": {
+    "status": "disabled",
+    "reason": "--no-push; no push authorized this run."
+  },
+  "lastGreen": null,
+  "lastGreenNight": null,
+  "evidence": "C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.evidence/2026-12-11/FAC-03/night-zXR5Kv",
+  "stopAt": "2026-12-11T12:30:01.323Z",
+  "carriedOver": {
+    "from": "2026-12-08",
+    "names": [
+      "lab-restore",
+      "open-home-ground",
+      "ships-decks",
+      "ski-drop-trip",
+      "ski-finish",
+      "ski-view",
+      "skyline-audio",
+      "story-day-3",
+      "story-day-3-mesa",
+      "story-day-4",
+      "story-kogane",
+      "story-ledger",
+      "story-night-2",
+      "story-night-5",
+      "story-people",
+      "story-plate-reference",
+      "story-talk",
+      "story-talk-look",
+      "team-room",
+      "team-room-photos",
+      "the-dig",
+      "tin-town-gate-road",
+      "tollkeeper",
+      "town-fire-save",
+      "town-haul-save",
+      "town-opens",
+      "track-review",
+      "tunnel-trial",
+      "vehicle-socket-poses",
+      "warlord-format",
+      "warlord-pay",
+      "warlord-reward",
+      "wasteland-beta",
+      "wasteland-career",
+      "weapon-audio",
+      "weapon-bar",
+      "wildlife-crossing",
+      "wildlife-hits",
+      "wildlife-plenty",
+      "wildlife-view",
+      "yard-home"
+    ],
+    "failedScenes": [
+      "open-apprentice-run",
+      "look-town-lamps",
+      "onfoot-camera-choice",
+      "open-home-ground-digger",
+      "open-home-sneaks",
+      "qualifying"
+    ],
+    "failedSuites": [
+      "tools/test-repo-hygiene.mjs"
+    ]
+  },
+  "finished": "2026-12-11T12:26:38.812Z",
+  "nowPassing": [],
+  "publication": {
+    "status": "prepared",
+    "paths": [
+      "docs/board/checks/night-2026-12-11.json",
+      "docs/board/checks/night-2026-12-11.md",
+      "docs/board/STATUS.md"
+    ]
+  }
+}

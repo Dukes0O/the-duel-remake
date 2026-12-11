@@ -55,6 +55,7 @@ import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
 import {jobBodyOf} from '../../world/jobs/job-bodies.js';
+import {FURNACE_WORDS, FURNACE_WORDS_SECONDS, furnaceLostLateLines, furnaceRestLines} from '../../world/jobs/night-5-furnace-words.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
 import {TIN_TOWN_GATE} from '../../world/tin-town-gate.js';
@@ -1614,6 +1615,12 @@ const BATTLE_CUES = Object.freeze({stoke: 'arena.tell', doorOpen: 'gate.latch', 
 const BATTLE_LINES = Object.freeze({sighted: 'story.ember.moss.11', comesOut: 'story.ember.clinker.1', door: 'story.ember.clinker.2', cinders: 'story.ember.moss.12',
   dead: 'story.ember.cinder.25'});
 
+// NIGHT-5-FURNACE-WORDS: one of Moss's lines about the furnace fight, on the screen (the job's `captions` hold the words, night-5-furnace-words.js).
+function mossFurnaceLine(duel, worldJob, line, urgent = false) {
+  const text = captionFor(worldJob, line.id);
+  if (text) duel._storyCallout(text, line.seconds, urgent);
+}
+
 function handleBattleEvent(duel, worldJob, actor, event) {
   const furnace = actor.furnace;
   logFurnace(duel, worldJob, event);
@@ -1621,7 +1628,10 @@ function handleBattleEvent(duel, worldJob, actor, event) {
   if (cue) furnaceCue(duel, actor, cue, event.seconds ?? 0);
   if (event.type === 'stoke' && duel.state.cpuDifficulty === 'easy') duel._storyCallout(FURNACE_ARROWS[event.door] ?? '', event.seconds, true, true);
   else if (worldJob.job.steps[worldJob.job.stepIndex]?.id === 'last-road') {
-    if (event.type === 'comesOut') duel._storyCallout('The furnace is coming up behind Bess.', 3);
+    // NIGHT-5-FURNACE-WORDS: Moss says what the fight is for before it begins, and when the last door shuts on a furnace that has burned out.
+    if (event.type === 'comesOut') for (const id of [FURNACE_WORDS.outId, FURNACE_WORDS.stakesId]) mossFurnaceLine(duel, worldJob, {id, seconds: FURNACE_WORDS_SECONDS[id]});
+    if (event.type === 'doorSlam' && event.reason === 'missed')
+      for (const line of furnaceLostLateLines(furnace, worldJob.chapter?.lastNight?.first)) mossFurnaceLine(duel, worldJob, line, true);
     if (event.type === 'dead') duel._storyCallout('The furnace has stopped.', 3);
   } else if (event.type === 'comesOut') {
     // Moss sees it first, then Clinker speaks; the screen's caption queue shows both in order.
@@ -2643,8 +2653,8 @@ export function recoverDay3Road(duel) {
 
 // NIGHT-5-BRIDGE-WEDGE: R on one of Night 5's roads puts the car back on the road at the last marker it drove, facing along the road to the next,
 // upright and at rest. Before the first marker it is the first marker's place; on the road battle (Bess's route, no markers of its own) it is the
-// nearest point of her route to the car. Its armour is kept as it was. Offered after six seconds with the accelerator held and the car under 8 km/h (a stuck car creeps at 0 to 4).
-export const NIGHT_5_RECOVER = Object.freeze({slowKmh: 8, stillSeconds: 6});
+// nearest point of her route to the car. Its armour is kept as it was. Offered after six seconds with the accelerator held and the car not carried 2 m from where the count began (NIGHT-5-ROAD-STUCK: a car held against a rail bounces between 1 and 11 km/h, so a speed test restarted at every bounce and never offered it).
+export const NIGHT_5_RECOVER = Object.freeze({slowKmh: 8, stillSeconds: 6, stillMetres: 2});
 const night5Road = step => step?.kind === 'night-5-road' || step?.kind === 'night-5-escape' || step?.id === 'last-road';
 export function night5RecoverPlace(step, stepState, car) {
   const path = (step.path ?? []).map(point => point.position ?? point);
@@ -2676,13 +2686,23 @@ export function recoverNight5Road(duel) {
   duel.emit({recovered: true});
   return true;
 }
+// One step of the stuck count: two ways to be stuck, with the accelerator held for six seconds. Slow: under 8 km/h the whole time (a car creeping along a rail).
+// Still: not carried 2 m from the place the count began (the place moves with the car once it is carried that far). The second is the one a car held against
+// a rail meets: it bounces between 1 and 11 km/h, which restarts the first count at every bounce, and it goes nowhere.
+export function night5StillStep(still, car, driving, speedKmh, dt) {
+  const step = Math.max(0, dt);
+  if (!driving || !(Math.abs(speedKmh) < NIGHT_5_RECOVER.slowKmh)) still.slow = 0; else still.slow = (still.slow ?? 0) + step;
+  if (!driving || !still.at || Math.hypot(car.x - still.at.x, car.z - still.at.z) >= NIGHT_5_RECOVER.stillMetres) {
+    still.at = {x: car.x, z: car.z};
+    still.seconds = 0;
+  } else still.seconds += step;
+  return still.slow >= NIGHT_5_RECOVER.stillSeconds || still.seconds >= NIGHT_5_RECOVER.stillSeconds;
+}
 function watchNight5Car(duel, worldJob, dt) {
   const state = duel.state, step = worldJob.job.steps[worldJob.job.stepIndex];
   if (!night5Road(step) || state.onFoot) { worldJob.night5Still = null; worldJob.night5Lost = false; return; }
-  const driving = (state.input?.throttle ?? 0) > 0, slow = Math.abs(state.speedMph || 0) * 1.609344 < NIGHT_5_RECOVER.slowKmh;
-  const still = worldJob.night5Still ??= {seconds: 0};
-  if (driving && slow) still.seconds += Math.max(0, dt); else still.seconds = 0;
-  worldJob.night5Lost = still.seconds >= NIGHT_5_RECOVER.stillSeconds;
+  const still = worldJob.night5Still ??= {seconds: 0, slow: 0, at: null};
+  worldJob.night5Lost = night5StillStep(still, position(duel, state), (state.input?.throttle ?? 0) > 0, Math.abs(state.speedMph || 0) * 1.609344, dt);
 }
 
 // Whether the road's line offers the recover key: the car is down in the channel below the deck, far from Bess's road,
@@ -3671,6 +3691,13 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (event.type === 'rest' && (worldJob.definition.battle === true || currentStep?.furnaceActor?.battle)) {
       const hunter = worldJob.actors.find(actor => actor.furnace?.battle);
       if (hunter) furnaceRested(hunter.furnace);
+      // NIGHT-5-FURNACE-WORDS: how many falls Bess has left, and at once when the fire is lost.
+      if (hunter && currentStep?.id === 'last-road') {
+        const lines = furnaceRestLines(hunter.furnace, worldJob.chapter?.lastNight?.first);
+        const spent = hunter.furnace.spent;
+        for (const line of lines) mossFurnaceLine(duel, worldJob, line, true);
+        if (spent) furnaceCue(duel, hunter, 'world.brand.out', 0);
+      }
     }
     if (event.type === 'waveRestarted') {
       const step = next.steps[next.stepIndex];

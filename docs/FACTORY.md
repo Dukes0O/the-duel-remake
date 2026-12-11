@@ -303,19 +303,34 @@ A heavy job is a lane or full gate, a build, a balance run, a browser check,
 a hand drive or a Blender render. At most three run at once across every
 chat, and at most two of them use a browser or the graphics card (rule 7,
 Kyle, 10 December 2026). The Director keeps the laptop's schedule (Kyle, 10
-December 2026): no session books the laptop for itself.
+December 2026): no session books the laptop for itself. Since 11 December 2026
+(Kyle) the laptop runs as a queue: a job of 90 minutes or less that is not
+alone waits for the next free place and needs no booking; only longer jobs,
+alone jobs and hand plays are booked.
 
 **The command is `node tools/laptop-turn.mjs`** (LAPTOP-TURNS). It counts only the turns in its own file,
 `C:\Users\kyleb\.duel-laptop\schedule.json` (the home folder: every shell sees the same one; the old place, `%LOCALAPPDATA%`, was
 a different file for the Claude app's own sessions, LAPTOP-TURNS-PATH), so it works in a Codex lane too; the jobs a session starts without it are not seen.
 
-- `wait <who> <minutes> [--browser]` before a heavy job and `release <who>` after. It grants a short ordinary turn (20 minutes or
-  less, not alone; the Director sets the number) on the Director's standing approval, at once, when fewer than three turns are held
+- `wait <who> <minutes> [--browser]` before a heavy job and `release <who>` after. It grants an ordinary turn (90 minutes or
+  less since 11 December 2026, not alone; the Director sets the number) on the Director's standing approval, at once, when fewer than three turns are held
   (fewer than two for `--browser`: a browser, a hand drive, Blender or the graphics card) and no closed window or booked time is in the
   way. A job that would run into a closed window waits until it ends. One that is longer or alone is refused with the reason: it is a request.
 - `request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM]` files a request and prints its number. The
   Director approves it at a time, refuses it (with a reason) or assigns a time unasked. `wait <who> --booking <n>` waits for that
   time and takes the booking, with its own length and `--alone`.
+  `approve` and `assign` write the seat's line on the booking (`SEAT_LINES` in `tools/laptop-turn.mjs`), or the session when given
+  `--session <id>`; the Watcher (`tools/watcher-checks.mjs`, run by line-watch) wakes that session once, up to 35 minutes before its
+  time, to run `wait <seat> --booking <n>`, and tells the Director once of a booking that lapsed unused.
+- The doorbell (`tools/doorbell.mjs`, WATCHER-DOORBELL) is what wakes the Director when something happens, so nobody checks on a timer.
+  `doorbell watch` is a plain loop with no Claude in it; every 2 minutes it looks for a Codex lane whose log has ended, a branch with a new
+  push, a change note newly saying "ready to merge", a question file, a booking starting within 2 minutes, a booking that lapsed, a branch
+  waiting over 3 hours, and a free gap, and writes each finding once to `~/.duel-laptop/doorbell.jsonl`. `doorbell wait` blocks until a line
+  nobody has read exists, or a booking is 2 minutes away, then prints the lines and exits: the Director runs it as a background command, and
+  its exit wakes the Director with the list. A restart ends background commands, so the alarm clock stays as the fallback (hourly): it starts
+  `doorbell watch` if it is not running and reminds the Director to start `wait` again. Nothing is lost while nobody waits, because lines stay
+  until read (`doorbell read` also prints them). The first look only records the branches it sees, so nothing old rings. `doorbell ring <kind>
+  <words>` writes a line at once; a lane's run script can call it when the lane exits, but `watch` finds the exit within 2 minutes anyway.
 - Every HH:MM is the laptop's own (Windows') clock, which on 10 December 2026 read an hour ahead of Node's: the tool asks Windows for its
   offset.
 - `status` shows who holds what, who is waiting and why (a job waiting for a turn is listed until it starts or its process ends), the next

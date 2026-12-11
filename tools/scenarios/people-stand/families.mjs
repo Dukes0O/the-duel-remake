@@ -4,6 +4,9 @@
 // then from the chapter's own cameras placed as they stand to the gate: the school talk's camera, the nearest the game
 // puts to them (6 to 8 m), cut at full size from a 1920 by 1200 window so their faces are as many pixels as the player
 // sees. Between them, each load from 4 m, cut at full size about the load.
+// PEOPLE_FAMILIES_WATCH=1 photographs the same four on Night 5 instead: standing their watch as the fence's line stands
+// them (src/world/jobs/night-5-last.js), each one's pole or pan from 4 m, and the ending picture's camera at the hearth,
+// which is the nearest Night 5 puts to them (3 to 6 m), at full size.
 import {readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
@@ -21,6 +24,17 @@ const at = {x: home.x, y: home.y, z: home.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
 // Day 4's cameras as src/world/jobs/day-4.js places them from the gate: eye and look offsets and the view.
 const SCHOOL = {eye: [8.7, 2.7, 13], look: [1.1, 1.05, 7], fov: 48};
+// Night 5 (src/world/jobs/night-5-last.js). The fence's line: the families take its third to sixth places, 1.6 m apart
+// along the fence and a metre apart across it by turns, all facing along it. The hearth, when the town is held: the
+// four behind the others, and the ending picture's camera from the hearth point (lowFrame, eye height 1.58 m).
+const WATCH = process.env.PEOPLE_FAMILIES_WATCH === '1';
+const LINE = ['day-4-family-1', 'day-4-family-2', 'day-4-family-4', 'day-4-family-3'];
+const FENCE = LINE.map((id, k) => ({id, dx: (k - 1.5) * 1.6, dz: k % 2 - .5, yaw: Math.PI / 2, watch: 'fence'}));
+const HEARTH = ['day-4-family-1', 'day-4-family-4', 'day-4-family-3', 'day-4-family-2'].map((id, k) => ({id, dx: 2.9 - k * 1.45, dz: 3.8 + k % 2, yaw: Math.atan2(1.1 - (2.9 - k * 1.45), 1.8 - (3.8 + k % 2)), watch: 'ease'}));
+const HEARTH_CAMERA = (() => {
+  const d = Math.hypot(3.7, 7), pitch = Math.atan2(1.58, d) - 1.5 * Math.PI / 180;
+  return {eye: [3.7, 1.58, 7], look: [0, 1.58 - d * Math.tan(pitch), 0], fov: 51};
+})();
 
 function prepare(at, open, night2, talkPose, height) {
   const app = window.__qaApp, s = app.duel.state;
@@ -130,9 +144,14 @@ function shot(spec) {
   for (const id of q.ids) {
     const root = group.getObjectByName('story-person-' + id);
     root.traverse(n => { if (n.isSkinnedMesh) n.visible = q.level ? n.name.includes('-far') === (q.level === 'far') : n.visible; });
+    // `lift`: the stand raises the person onto a deck the game would raise the person onto (Clinker on the Girder
+    // Bridge, where the scene lifts him to the bridge's deck on Night 5).
+    if (q.lift) { root.position.y += q.lift; root.updateMatrixWorld(true); }
     feet.push(root.getWorldPosition(centre.clone()));
   }
-  centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += .8;
+  // `alone`: only the person whose load it is, so nobody else stands between the camera and that person.
+  const hidden = spec.alone ? q.ids.filter(id => id !== spec.load[0]).map(id => group.getObjectByName('story-person-' + id)) : [];
+  centre.set(0, 0, 0); for (const f of feet) centre.add(f); centre.multiplyScalar(1 / feet.length); centre.y += spec.height ?? .8;
   if (spec.load) {
     // About one load: the middle of that piece of bedding.
     const pieces = [];
@@ -156,6 +175,7 @@ function shot(spec) {
   let out = null;
   try {
     for (const car of cars) car.visible = false;
+    for (const root of hidden) root.visible = false;
     renderer.setRenderTarget(null);
     renderer.setPixelRatio(1);
     renderer.setSize(spec.window[0], spec.window[1], false);
@@ -172,12 +192,35 @@ function shot(spec) {
     out = {metres: feet.map(f => +camera.position.distanceTo(f).toFixed(1))};
   } finally {
     for (const car of cars) car.visible = true;
+    for (const root of hidden) root.visible = true;
     renderer.setSize(wide, tall, false); renderer.setPixelRatio(ratio);
     camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix();
     renderer.setRenderTarget(target);
   }
   window.familyLabel(spec.label + (out ? ' (' + Math.min(...out.metres) + ' to ' + Math.max(...out.metres) + ' m)' : ''), spec.x, spec.y);
   return out;
+}
+
+// The group walked on the spot: each person's walked distance runs on at `speed` while the person stays in place, so
+// the view walks them as the game draws a walk (at most a twentieth of a second a frame). After a second and a half
+// to settle, every `every`th frame is photographed.
+async function walkStrip(spec) {
+  const q = window.familyStand, people = q.w.storyPeople;
+  for (const person of people) { person.action = 'walk'; person.distance = person.distance ?? 0; }
+  let last = 0, frame = 0, taken = 0;
+  while (taken < spec.count) {
+    while (performance.now() - last < 52) await new Promise(resolve => setTimeout(resolve, 8));
+    last = performance.now();
+    for (const person of people) person.distance += spec.speed * .05;
+    q.api.renderFrame();
+    frame++;
+    if (frame >= 30 && (frame - 30) % spec.every === 0) {
+      window.familyShot({...spec.camera, x: taken * spec.camera.w, y: spec.y, label: 'Walking ' + (taken + 1)});
+      taken++;
+    }
+  }
+  for (const person of people) person.action = 'stand';
+  return frame;
 }
 
 function sheet() {
@@ -187,6 +230,97 @@ function sheet() {
     if (data.length * .75 < 500000) return data;
   }
   throw Error('The families\' sheet exceeds 500 KB');
+}
+
+// The page's functions, for another stand that photographs the same way (Clinker sitting, clinker.mjs).
+export const familyPage = {prepare, setPeople, loaded, settle, text, label, shot, sheet};
+
+// People for the stand from rows of {id, dx, dz, yaw, watch}, placed from a point.
+const standing = (rows, from) => createStoryPeople(rows.map(({id, dx, dz, yaw, watch}) =>
+  ({id, yaw, watch, position: {x: from.x + dx, y: from.y, z: from.z + dz}})));
+
+// Night 5: the watch on the fence, each pole or pan close, and the ending picture's camera at the hearth.
+async function watchSheet(context, call, spot) {
+  const report = {spot, shots: {}};
+  // How far the man's right palm is from his pole, and how far the pole's foot is from the ground he stands on.
+  report.pole = await call(() => {
+    const group = window.familyStand.api.scene.getObjectByName('Wasteland story people');
+    const root = group.getObjectByName('story-person-day-4-family-1');
+    let pole = null, hand = null, elbow = null;
+    root.traverse(n => {
+      if (n.name === 'day-4-family-1-bedding') pole = n;
+      const name = n.isBone ? n.name.replace(/_\d+$/, '').replace(/\./g, '') : '';
+      if (name === 'handR') hand = n.getWorldPosition(n.position.clone());
+      if (name === 'forearmR') elbow = n.getWorldPosition(n.position.clone());
+    });
+    const foot = pole.getWorldPosition(pole.position.clone());
+    return {handHeight: +(hand.y - root.position.y).toFixed(3), handFromPole: +Math.hypot(hand.x - foot.x, hand.z - foot.z).toFixed(3),
+      footBelowRoot: +(root.position.y - foot.y).toFixed(3), forearm: hand.clone().sub(elbow).toArray().map(v => +v.toFixed(3))};
+  });
+  await call(text, [process.env.PEOPLE_FAMILIES_ROUND ?? 'The line of families on Night 5: standing a watch on Tin Town\'s fence with a pole and pans'], 10, 28, 22, '#fff', true);
+  let y = 50;
+  await call(text, ['The watch as the fence stands them (in a file, facing along it), by day: front, three-quarter, side and back (the near level)'], 8, y + 16, 15);
+  y += 26;
+  await call(() => { window.familyStand.level = 'near'; });
+  for (const [i, [words, angle]] of [['front', Math.PI / 2], ['three-quarter', Math.PI / 2 - .75], ['side', 0], ['back', -Math.PI / 2]].entries())
+    report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, angle, distance: 6, rise: .5, fov: 40, window: [1200, 1200], scale: .6, label: words});
+  y += H + 8;
+  await call(text, ['Each alone from 4 m, cut at full size from a 1920 x 1200 window: the woman\'s pan held up, the woman from the front, the child\'s small pan, the man\'s pole'], 8, y + 16, 15);
+  y += 26;
+  for (const [i, [words, load, angle]] of [['the woman\'s pan', ['day-4-family-2', 0], 1.0], ['the woman from the front', ['day-4-family-2', 0], Math.PI / 2],
+    ['the child\'s pan', ['day-4-family-4', 0], 1.2], ['the man\'s pole', ['day-4-family-1', 0], 1.1]].entries())
+    report.shots[words] = await call(shot, {x: i * W, y, w: W, h: H, load, alone: true, angle, distance: 4, rise: .35, fov: 40, window: [1920, 1200], label: words});
+  // How far each pan's handle end is from the middle of the hand that holds it.
+  report.grips = await call(() => {
+    const group = window.familyStand.api.scene.getObjectByName('Wasteland story people'), out = {};
+    for (const id of ['day-4-family-2', 'day-4-family-4']) {
+      const root = group.getObjectByName('story-person-' + id);
+      let pan = null, body = null;
+      root.traverse(n => { if (n.name === id + '-bedding') pan = n; if (n.isSkinnedMesh && n.visible) body = n; });
+      const hand = body.skeleton.bones.findIndex(b => b.name.replace(/_\d+$/, '').replace(/\./g, '') === 'handR');
+      const {skinIndex, skinWeight} = body.geometry.attributes, p = pan.position.clone(), sum = p.clone().set(0, 0, 0);
+      let n = 0;
+      for (let i = 0; i < skinIndex.count; i++) if (skinIndex.getX(i) === hand && skinWeight.getX(i) > .8) { sum.add(body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld)); n++; }
+      sum.divideScalar(n);
+      pan.geometry.computeBoundingBox();
+      const end = pan.localToWorld(p.set(0, pan.geometry.boundingBox.max.y, 0));
+      out[id] = {endFromPalm: +end.distanceTo(sum).toFixed(3), handleUp: +pan.localToWorld(p.clone().set(0, -.1, 0)).sub(end).normalize().y.toFixed(2)};
+    }
+    return out;
+  });
+  y += H + 8;
+  // The hearth: the four behind the others, turned to Auntie Solder as a talk turns them, from the ending's camera.
+  const hearth = {x: spot.x - 1.2, y: spot.y, z: spot.z - 4.3};
+  await call(g => { window.familyStand.gate = g; }, hearth);
+  await call(setPeople, standing(HEARTH, hearth), LINE);
+  await context.waitFor(script(loaded), 'the families at the hearth', 30000);
+  await call(settle, 40);
+  await call(text, ['From the ending picture\'s camera at the hearth, the nearest Night 5 puts to them, cut at full size from a 1920 x 1200 window, and its whole view'], 8, y + 16, 15);
+  y += 26;
+  await call(() => { window.familyStand.level = null; });
+  report.shots.hearth = await call(shot, {...HEARTH_CAMERA, x: 0, y, w: 2 * W, h: H, window: [1920, 1200], label: 'Hearth camera, full size'});
+  report.shots.hearthWhole = await call(shot, {...HEARTH_CAMERA, x: 2 * W, y, w: 2 * W, h: H, window: [1920, 1200], scale: .55, label: 'The same, the whole view'});
+  y += H + 8;
+  // By day with their bedding, as Day 4's queue groups them: the group walking, three moments 0.2 s apart.
+  const gate = NIGHT_2_SITES.gateOutside.position;
+  const rows = day4QueuePeople({families: true}).filter(p => p.id.startsWith('day-4-family-'));
+  const here = {x: spot.x, y: spot.y, z: spot.z - 11.8};
+  await call(setPeople, createStoryPeople(rows.map(p => ({...p, position: {x: here.x + p.position.x - gate.x, y: spot.y, z: here.z + p.position.z - gate.z}}))), rows.map(p => p.id));
+  await context.waitFor(script(loaded), 'the families with their bedding', 30000);
+  await call(settle, 20);
+  await call(text, ['By day with their bedding: the group walking at 1 m/s (on the spot, as the game draws a walk), every 0.2 s; and the watch on the real screen'], 8, y + 16, 15);
+  y += 26;
+  await context.evaluate('window.familyShot = ' + shot.toString());
+  await call(() => { window.familyStand.level = 'near'; });
+  report.walk = await call(walkStrip, {speed: 1, every: 4, count: 3, y,
+    camera: {w: W, h: H, angle: .95, distance: 5.2, rise: .4, fov: 40, window: [1200, 1200], scale: .6}});
+  await call(() => { window.familyStand.level = null; });
+  const jpg = await call(sheet);
+  const path = join(context.outputDir, 'families-watch.jpg');
+  await writeFile(path, Buffer.from(jpg, 'base64'));
+  context.screenshots.push(path);
+  await writeFile(join(context.outputDir, 'families-watch-measures.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log('families watch: ' + JSON.stringify(report));
 }
 
 export async function familiesStand(context) {
@@ -202,7 +336,7 @@ export async function familiesStand(context) {
   job.steps = [start, ...job.steps.filter(s => s !== start)];
   await call(job => { if (!window.__qaApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job})) throw Error('World job did not start'); }, job);
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'on foot in the Scablands', 120000);
-  const height = 50 + 3 * (26 + H + 8) + 10;
+  const height = 50 + (WATCH ? 4 : 3) * (26 + H + 8) + 10;
   await call(prepare, at, beginOpenLand({open: {world: newWorld({seed: 29})}}), createNight2({seed: 29}), '() => null', height);
   await context.evaluate('window.familyLabel = ' + label.toString());
   const spot = await call(clearGround, {x: home.x, z: home.z});
@@ -210,13 +344,14 @@ export async function familiesStand(context) {
   const gate = NIGHT_2_SITES.gateOutside.position;
   const rows = day4QueuePeople({families: true}).filter(p => p.id.startsWith('day-4-family-'));
   const here = {x: spot.x, y: spot.y, z: spot.z - 11.8};
-  const people = createStoryPeople(rows.map(p => ({...p, position: {x: here.x + p.position.x - gate.x, y: spot.y, z: here.z + p.position.z - gate.z}})));
+  const people = WATCH ? standing(FENCE, spot)
+    : createStoryPeople(rows.map(p => ({...p, position: {x: here.x + p.position.x - gate.x, y: spot.y, z: here.z + p.position.z - gate.z}})));
   await call((ids, g) => { window.familyStand.gate = g; }, null, here);
-  await call(setPeople, people, rows.map(p => p.id));
+  await call(setPeople, people, WATCH ? LINE : rows.map(p => p.id));
   await context.waitFor(script(loaded), 'the families', 30000);
   await call(settle, 60);
   // How far the child's right hand is from the man's left, which it holds.
-  const hands = await call(() => {
+  const hands = WATCH ? null : await call(() => {
     const group = window.familyStand.api.scene.getObjectByName('Wasteland story people');
     const hand = (id, name) => { let p = null; group.getObjectByName('story-person-' + id).traverse(n => { if (!p && n.isBone && n.name.replace(/_\d+$/, '').replace(/\./g, '') === name) p = n.getWorldPosition(n.position.clone()); }); return p; };
     const man = hand('day-4-family-1', 'handL'), child = hand('day-4-family-4', 'handR');
@@ -227,6 +362,7 @@ export async function familiesStand(context) {
       manRightHandFromShoulder: rel('day-4-family-1', 'handR', 'upper_armR'),
       womanHandsFromPelvis: [rel('day-4-family-2', 'handL', 'pelvis'), rel('day-4-family-2', 'handR', 'pelvis')]};
   });
+  if (WATCH) return watchSheet(context, call, spot);
   const report = {spot, hands, shots: {}};
   await call(text, [process.env.PEOPLE_FAMILIES_ROUND ?? 'The line of families, round 2: their bedding redrawn (ticking, wool, check cloth and sooty iron)'], 10, 28, 22, '#fff', true);
   let y = 50;

@@ -65,7 +65,7 @@ const TASK_CAST = {
 
 export function createStoryPeople(placements) {
   const cast = [], ids = new Set();
-  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap, lookAt} of placements) {
+  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap, lookAt, watch} of placements) {
     if (!Object.hasOwn(STORY_FIGURES, figure) || ids.has(id))
       throw new Error('Unknown or repeated story figure: ' + id);
     if (![position?.x, position?.y, position?.z, yaw].every(Number.isFinite))
@@ -77,6 +77,9 @@ export function createStoryPeople(placements) {
     if (framePartner) person.framePartner = framePartner;
     // A blanket over the shoulders (src/world/story-wrap.js names the colours), for someone who stands still and listens.
     if (typeof wrap === 'string') person.wrap = wrap;
+    // Standing a watch (the line of families on Night 5): the view gives a pole or a pan in place of bedding, held
+    // ready on the fence ('fence') or lowered afterwards ('ease').
+    if (watch === 'fence' || watch === 'ease') person.watch = watch;
     // A place this person keeps looking at whoever speaks: the head turns to it and the body stays as placed (Bo looks
     // at the player's car and not at the person speaking, PEOPLE-REBUILD-LATER-NIGHTS).
     if (Number.isFinite(lookAt?.x) && Number.isFinite(lookAt?.z)) person.lookAt = {x: lookAt.x, z: lookAt.z};

@@ -18,8 +18,29 @@ const town = LAND.at('tin-town');
 const forge = night2Point(6013, 10);
 const store = locate('day-4-girder-yard', 'Forge yard', night2Point(6017, 18));
 // DAY-4-ROAD-AND-RINGS: the loading ring stood 3.6 m from the plane wreck on the road's far side, so a truck that stopped in it faced the
-// wreck and had to find reverse. It stands 40 m back along the road now (36 m from every wreck), on open ground the truck turns in.
-const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', LAND.at('boneyard', 48, -16));
+// wreck and had to find reverse. It stood 40 m back along the road after that, and still arrived heading at the wreck's nose, so a plain
+// W after loading ran the truck into the fuselage (the play-tester, 10 December 2026).
+// DAY-4-PILE-AND-PROMPTS: the road now stops short of the wrecks and turns round in a bay on its open side: it runs on 24 m, swings 38 m
+// across to the east and comes back 20 m, so the truck reaches the pile heading up the road, towards home, with 60 m or more of open
+// ground on every side. The wrecks are not moved and stay solid.
+export const PILE_BAY = Object.freeze({roadBack: 75, along: 24, across: 38, back: 20, mouth: 8});
+function boneyardBay() {
+  const tinRoad = [...ROAD_NET.road('tin-road').points].reverse();
+  const gateRoad = ROAD_NET.road('east-road').points;
+  const turn = nearestOnLine(gateRoad, tinRoad[0].x, tinRoad[0].z).along;
+  const road = [...sliceLine(gateRoad, turn, pathLength(gateRoad)).reverse(), ...tinRoad];
+  const roadEnd = sliceLine(road, 0, pathLength(road) - PILE_BAY.roadBack);
+  const end = roadEnd.at(-1), before = roadEnd.at(-2);
+  const length = Math.hypot(end.x - before.x, end.z - before.z);
+  const ahead = {x: (end.x - before.x) / length, z: (end.z - before.z) / length};
+  // The bay opens to the road's east side, the open one: the wrecks stand to the west and south of the road's end.
+  const east = {x: ahead.z, z: -ahead.x};
+  const at = (along, across) => ({x: end.x + ahead.x * along + east.x * across, z: end.z + ahead.z * along + east.z * across});
+  const mouth = at(PILE_BAY.along, PILE_BAY.mouth), far = at(PILE_BAY.along, PILE_BAY.across);
+  return {roadEnd, bay: [mouth, far], pile: at(PILE_BAY.along - PILE_BAY.back, PILE_BAY.across)};
+}
+const BAY = boneyardBay();
+const pile = locate('day-4-girder-pile', 'Girders at the Boneyard', BAY.pile);
 export const DAY_4_TOWER_PLACES = Object.freeze({
   'tower-west-fence': locate('tower-west-fence', 'The open west fence', night2Point(5939, 21)),
   'tower-wash': locate('tower-wash', 'The Wash', LAND.at('the-wash', 35, 30)),
@@ -161,18 +182,19 @@ function stepDay4ShipsRule(step, state, view, dt) {
 
 export const GATE_PASS_METRES = 10;
 export function day4GirdersStep() {
-  const tinRoad = [...ROAD_NET.road('tin-road').points].reverse();
-  const gateRoad = ROAD_NET.road('east-road').points;
-  const turn = nearestOnLine(gateRoad, tinRoad[0].x, tinRoad[0].z).along;
-  const towardBoneyard = pathRows([...sliceLine(gateRoad, turn, pathLength(gateRoad)).reverse(), ...tinRoad, pile.position],
-    'Boneyard road', 105);
+  const roadRows = pathRows(BAY.roadEnd, 'Boneyard road', 105);
   // DAY-4-ARRIVAL-AND-GATE: on the way home this point (22 m inside the gate) shows the truck the way through. It once passed at
   // 24 m, with the truck still at the gate's mouth, and the marker then swung to the forge ring and drew a 6.5 m flatbed across the
   // gate's east post. Passed at 10 m, the truck is 12 m inside, tail clear of the gate, before it turns for the ring.
-  towardBoneyard[0] = {...towardBoneyard[0], radius: GATE_PASS_METRES};
+  roadRows[0] = {...roadRows[0], radius: GATE_PASS_METRES};
+  const bayRows = BAY.bay.map((point, index) => locate('Boneyard road/bay-' + index, 'Boneyard road', point, 24));
+  const pileRow = locate('Boneyard road/pile', 'Boneyard road', pile.position, 36);
+  const towardBoneyard = [...roadRows, ...bayRows, pileRow];
+  // Home, the marker leads from the pile straight up the road, not back round the bay's turn. The road's last point lies beside the bay.
+  const towardHome = [pileRow, ...roadRows.slice(0, -1).reverse()];
   const start = {...escortCarStart(towardBoneyard, -15, 5), ...night2Point(town.x - 25, town.z + 120)};
   return {id: 'haul-girders', kind: 'day-4-girders', then: 'raise-tower', what: 'Drive the flatbed to the Boneyard.',
-    pile, drop: store, path: towardBoneyard, maxKg: HOME_BUILDS.tower.kg, chapterStage: driveStage(start, 'flatbed')};
+    pile, drop: store, path: towardBoneyard, home: towardHome, maxKg: HOME_BUILDS.tower.kg, chapterStage: driveStage(start, 'flatbed')};
 }
 
 // DAY-4-HAUL-MARKER: the marker shows the road point after the one nearest the truck, never one behind the point it
@@ -247,7 +269,7 @@ export function stepDay4Girders(step, state, view, dt) {
     events.push({type: 'day4GirdersLost', wrecked: view.combatWrecking === true});
     return {state: next, complete: true, events, goto: 'kiln-count'};
   }
-  const route = picked < GIRDER_COUNT ? step.path : [...step.path].reverse();
+  const route = picked < GIRDER_COUNT ? step.path : step.home ?? [...step.path].reverse();
   if ((state.picked ?? 0) < GIRDER_COUNT && picked === GIRDER_COUNT) index = 0;
   index = routeIndex(route, index, here);
   // On the way out the road ends at the pile itself, so its last point already shows the pile by name.

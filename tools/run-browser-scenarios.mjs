@@ -316,6 +316,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['titan-handling'], paths:['src/circuit-intel/','src/offroad-physics.js']},
   {prefixes:['ufo-jump'], paths:['src/jump-height.js']},
   {prefixes:['vehicle-socket-poses'], paths:['src/vehicle-sockets.js','src/vehicle-attachments.js','src/vehicle-assets.js']},
+  // VEHICLE-LOAD-NO-HANG: a race against a rival whose model fails to load must lift the veil and run.
+  {prefixes:['vehicle-load-no-hang'], paths:['src/render3d.js','src/vehicle-load-gate.js','src/vehicle-assets.js','src/hero-vehicle.js','src/screen-readiness.js']},
   {prefixes:['wasteland-beta','wasteland-career'], paths:['src/wasteland-access.js','src/wasteland-career.js','src/wasteland-progress.js','src/screen-menu.js','src/screen-results.js']},
   {prefixes:['water-road'], paths:['src/story/water-chapters.js','src/story/water-easy.js','src/story/water-lines.js','src/story/water-road.js','src/story/water-save.js','src/story/water-ui.js','src/screen-yard-home.js']},
   {prefixes:['weapon-bar'], paths:['src/combat-hud.js','src/screen-hud.js','src/weapon-upgrades.js','src/combat-weapons.js']},

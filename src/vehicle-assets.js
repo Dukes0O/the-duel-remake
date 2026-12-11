@@ -22,6 +22,10 @@ import {isTownJobTruck} from './vehicles/view/town-job-trucks.js';
 // A pending or failed import never substitutes an earlier coupe silhouette.
 export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, loadSkyline = loadSkylineVehicle, loadHero = loadHeroVehicle, loadSpeirling = loadSpeirlingVehicle, loadWreck = loadSirenaWreck, flags = featureFlags } = {}) {
   const wasteland = new Map();
+  // VEHICLE-LOAD-NO-HANG: why the last load of each model failed, so the renderer can say so when it draws a stand-in.
+  const errors = new Map();
+  const slot = (key, options) => usesWastelandModel(key) ? key : isWreck(key, options) ? 'sea-wreck' : source(key);
+  const failure = (name, error) => { errors.set(name, error); return false; };
   let skyline, skylinePending, skylineFailed = false;
   let hero, pending, failed = false;
   let speirling, fanPending, fanFailed = false;
@@ -60,7 +64,7 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
       entry.pending = Promise.resolve().then(() => loadWasteland(key)).then(factory => {
         if (typeof factory !== 'function') throw new TypeError('Workshop asset did not return a model factory.');
         entry.factory = factory; return true;
-      }).catch(() => {entry.failed = true; return false;}).finally(() => {entry.pending = null;});
+      }).catch(error => {entry.failed = true; return failure(key, error);}).finally(() => {entry.pending = null;});
       return entry.pending;
     }
     if (source(key) === 'skyline') {
@@ -71,7 +75,7 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
       skylinePending = Promise.resolve().then(loadSkyline).then(factory => {
         if (typeof factory !== 'function') throw new TypeError('Skyline asset did not return a model factory.');
         skyline = factory; return true;
-      }).catch(() => { skylineFailed = true; return false; }).finally(() => { skylinePending = null; });
+      }).catch(error => { skylineFailed = true; return failure('skyline', error); }).finally(() => { skylinePending = null; });
       return skylinePending;
     }
     if (isWreck(key, {finish})) {
@@ -82,7 +86,7 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
       wreckPending = Promise.resolve().then(loadWreck).then(factory => {
         if (typeof factory !== 'function') throw Error('Sea wreck did not return a factory.');
         wreck = factory; return true;
-      }).catch(() => {wreckFailed = true; return false;}).finally(() => {wreckPending = null;});
+      }).catch(error => {wreckFailed = true; return failure('sea-wreck', error);}).finally(() => {wreckPending = null;});
       return wreckPending;
     }
     if (source(key) === 'speirling') {
@@ -93,7 +97,7 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
       fanPending = Promise.resolve().then(loadSpeirling).then(factory => {
         if (typeof factory !== 'function') throw new TypeError('Speirling asset did not return a model factory.');
         speirling = factory; return true;
-      }).catch(() => { fanFailed = true; return false; }).finally(() => { fanPending = null; });
+      }).catch(error => { fanFailed = true; return failure('speirling', error); }).finally(() => { fanPending = null; });
       return fanPending;
     }
     if (source(key) !== 'licensed') return Promise.resolve(status(key) === 'ready');
@@ -104,7 +108,7 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
     pending = Promise.resolve().then(loadHero).then(factory => {
       if (typeof factory !== 'function') throw new TypeError('Vehicle asset did not return a model factory.');
       hero = factory; return true;
-    }).catch(() => { failed = true; return false; }).finally(() => { pending = null; });
+    }).catch(error => { failed = true; return failure('licensed', error); }).finally(() => { pending = null; });
     return pending;
   }
   function create(key, options = {}) {
@@ -121,5 +125,12 @@ export function createVehicleAssets({ loadWasteland = loadWastelandVehicle, load
     vehicle.userData.vehicleSource = source(key);
     return vehicle;
   }
-  return { source, status, load, create };
+  // The reason the model's last load failed, while it is failed. A model switched off or unknown has no file to fail.
+  function error(key, options) {
+    if (status(key, options) !== 'error') return null;
+    if (usesWastelandModel(key) ? !modelEnabled(key) : !source(key)) return 'its model is switched off or unknown';
+    const cause = errors.get(slot(key, options));
+    return cause ? String(cause.message || cause) : 'its model did not load';
+  }
+  return { source, status, load, create, error };
 }

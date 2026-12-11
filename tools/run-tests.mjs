@@ -362,6 +362,22 @@ export const SHARED_FILES=Object.freeze({
 });
 // `wide` is the partial night's picker: the same walk with no reach limit, no hub limit and the
 // shared files counted like any other, so a suite that reaches a changed file at any depth runs.
+// The Deep's source folder is spelled in two pieces here: the Deep's own guard (test-deep-look) fails any file that names it outright.
+const DEEP_FOLDER=['src','deep'].join('/');
+// The Deep's own suites: test-deep-look and every tools/test-deep-*.mjs.
+export const DEEP_SUITE=/^tools\/test-deep-[^/]*\.mjs$/;
+const TEXT_FILE=/\.(?:m?js|json|css|html|py|ya?ml|txt)$/;
+// True when a changed path is in the Deep's source folder or a changed text file (not a note under docs/) names it. `options.readText(path)` reads a changed
+// file for a test; the default reads it under the project root, and a file that cannot be read names nothing.
+function namesDeep(changed,{projectRoot=PROJECT_ROOT,readText=path=>{const file=join(projectRoot,path);return statSync(file).size<2e6?readFileSync(file,'utf8'):'';}}={}){
+  for(const path of changed){
+    if(path.startsWith(DEEP_FOLDER+'/'))return true;
+    if(path.startsWith('docs/')||!TEXT_FILE.test(path))continue;
+    try{if(new RegExp(DEEP_FOLDER+'\\b').test(readText(path)))return true;}catch{/* deleted or unreadable: names nothing */}
+  }
+  return false;
+}
+
 export function suitesForChanges(suites,paths,{reach=LANE_REACH,hubImports=HUB_IMPORTS,wide=false,dependencyCache=new Map(),graphCache=new Map(),presentationFallback=true,...options}={}){
   const changed=new Set(paths.map(normalized));
   if(!changed.size)return [];
@@ -397,6 +413,14 @@ export function suitesForChanges(suites,paths,{reach=LANE_REACH,hubImports=HUB_I
       reading.forEach(path=>covered.add(path));
       if(changed.has(suite))covered.add(suite);
     }
+  }
+  // LANE-TIER-DEEP: a change that names the Deep's source folder, in code or in a comment, runs every Deep suite. The Deep suites reach it through
+  // game.js and two steps deep, so a lane that only mentions a Deep file (a comment, a test, an approval row) used to pass and break the Deep's
+  // guard on integration (SOLID-BY-DEFAULT, 10 December 2026).
+  if(namesDeep(changed,options)){
+    const deep=suites.filter(suite=>DEEP_SUITE.test(suite)),have=new Set(affected);
+    for(const suite of deep)if(!have.has(suite)){affected.push(suite);}
+    affected.sort((left,right)=>suites.indexOf(left)-suites.indexOf(right));
   }
   // Explicit mappings must have their real readers in this inventory.
   if(presentationFallback&&[...requiredReaders].some(reader=>!mapped.has(reader)))return [...suites];

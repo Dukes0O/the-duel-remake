@@ -211,6 +211,35 @@ for (const [id, file] of Object.entries(FAMILY_BODIES)) {
     families++;
   }
 }
+// Night 5 (PEOPLE-REBUILD-LATER-NIGHTS, part 5b): standing a watch, each of the four has one thing in place of the
+// day's load: the man a pole that stands on the ground beside him, the woman her pan, the child a small pan, and the
+// old woman her blanket. A dressed figure may draw 8,000 triangles and a body takes up to 6,500, so a load has 1,500.
+let watches = 0;
+for (const id of Object.keys(FAMILY_BODIES)) for (const watch of ['fence', 'ease']) {
+  const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}, watch}])[0];
+  assert.equal(person.watch, watch, id + ' is told it stands a watch');
+  const {view, mesh} = await worn(person);
+  const things = [];
+  view.group.traverse(node => { if (node.name === id + '-bedding') things.push(node); });
+  assert.equal(things.length, 1, id + ' on watch has one thing');
+  const [thing] = things, triangles = (thing.geometry.index?.count ?? thing.geometry.attributes.position.count) / 3;
+  assert.ok(thing.material.map?.image?.data?.length > 0 && thing.material.bumpMap, id + ' on watch: its thing has a drawn picture');
+  assert.ok(triangles <= 1500, id + ' on watch: its thing has ' + triangles + ' triangles');
+  assert.ok((mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3 + triangles <= 8000, id + ' on watch stays within 8,000 triangles');
+  if (id === 'day-4-family-1') {
+    // The pole stands on the ground he stands on, upright, within reach of his right hand.
+    const root = view.group.getObjectByName('story-person-' + id);
+    assert.equal(thing.parent, root, 'the pole stands with him, not on a joint');
+    assert.equal(thing.position.y, 0, 'the pole\'s foot is on the ground');
+    const hand = new THREE.Vector3();
+    root.traverse(node => { if (node.isBone && node.name.replace(/_\d+$/, '').replace(/\./g, '') === 'handR') node.getWorldPosition(hand); });
+    root.worldToLocal(hand);
+    const apart = Math.hypot(hand.x - thing.position.x, hand.z - thing.position.z);
+    assert.ok(apart < .12 && hand.y > .9 && hand.y < 1.5, 'his right hand is on the pole (' + apart.toFixed(3) + ' m from it, ' + hand.y.toFixed(2) + ' m up)');
+  } else assert.ok(thing.parent?.isBone, id + ' on watch: its thing moves with a joint');
+  view.dispose();
+  watches++;
+}
 console.log('Walker looks: both levels of all four bodies carry the second face and the garment mark; ' + cases.length +
   ' looks change only head points and marked points; the four families (' + families +
-  ' levels) wear their own bodies, coat shades and bedding.');
+  ' levels) wear their own bodies, coat shades and bedding, and on watch (' + watches + ' cases) each has its pole, pan or blanket.');
