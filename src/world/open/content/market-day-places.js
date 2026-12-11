@@ -32,7 +32,7 @@ export const MARKET_HOME = Object.freeze({
 // Like the lookout cast, these named people can reuse figures already in the game.
 export const MARKET_FIGURES = Object.freeze({
   dot: 'dot', gasket: 'walker-6', lug: 'road-rat-lamp',
-  'captain-imre': 'walker-4', 'old-smoke': 'clinker-folk', 'mrs-vane': 'walker-4', 'mr-penny': 'walker-8',
+  'captain-imre': 'walker-4', 'old-smoke': 'old-smoke', 'mrs-vane': 'walker-4', 'mr-penny': 'walker-8',
 });
 
 export const MARKET_GUESTS = Object.freeze(['first', 'second', 'third']);

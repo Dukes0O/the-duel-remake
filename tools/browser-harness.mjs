@@ -566,5 +566,13 @@ export async function main(args = process.argv.slice(2)) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main().then(code => { process.exitCode = code; }).catch(error => { console.error(`Browser harness: ${error.message}`); process.exitCode = 2; });
+  // LAPTOP-TURNS-GAPS: started directly, a harness run takes a browser turn like every other heavy job (docs/FACTORY.md section 8). A run
+  // started by a job that holds a turn inherits it; --no-turn skips it.
+  const { gate } = await import('./laptop-turn.mjs');
+  const raw = process.argv.slice(2);
+  let held;
+  try { held = await gate('browser-harness-' + process.pid, raw, { skip: raw.includes('--help') || raw.includes('-h'), browser: true, minutes: 20, exempt: process.env.LAPTOP_TURN_EXEMPT === '1' }); }
+  catch (cause) { console.error('Browser harness: ' + cause.message); process.exit(2); }
+  main(held.args).then(code => { process.exitCode = code; }).catch(error => { console.error(`Browser harness: ${error.message}`); process.exitCode = 2; })
+    .finally(() => held.done());
 }

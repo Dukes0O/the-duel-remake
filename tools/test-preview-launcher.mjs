@@ -241,7 +241,7 @@ check('operations guide documents the playtest launcher', () => {
     'operations guide must describe the seeded Titan unlock');
 });
 check('preview acceptance follows its open or completed card state', () => {
-  const cards = parseBoard(board);
+  const cards = parseBoard(board, {completedText: source(rootFile('docs/board/completed.txt'))});
   const card = cards.find(item => item.id === 'PREVIEW-LAUNCHER');
   if (cards.completed.has('PREVIEW-LAUNCHER')) {
     assert.equal(card, undefined, 'a finished preview card leaves the open board');

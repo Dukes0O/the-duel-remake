@@ -196,6 +196,10 @@ arcade's own switch, `tin-town-arcade`, still decides whether there is an arcade
 2. Make the folder `arcade/games/<game-id>/`: `index.html` that loads one module from the folder, the rules in a pure
    file (no DOM, no Three.js) so a headless suite can test them, and a page file that draws, plays sounds and talks to
    the cabinet. Hold the Wall (`arcade/games/hold-the-wall/`) is the pattern: `rules.js`, `screen.js` and `main.js`.
+   Every sound has one job, and the job gives it a seat in the mix (`docs/audio/cue-sheet.md` section 1): write a cue
+   with the kit's `sound(seat, parts, {gap})`, and the kit sets its level, what gives way to it and how often it may
+   repeat. The page plays it with `page.play(cue, {pitch, db})`, keeps a repeating one going with `page.hold(cue, on)`
+   and sets the tune with `page.music(tune)` (`arcade/kit/beeps.js` explains each).
 3. Add its line to `arcade/registry.js`, with `reach: 'preview'`. Nothing else changes: the builds, the cabinet, its
    model, its board and the checks all read the registry.
 4. Write the game's own headless suite for its rules (`tools/test-arcade-<game-id>.mjs`).

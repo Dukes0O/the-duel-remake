@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseBoard } from './board.mjs';
+import { COMPLETED_FILE, parseBoard } from './board.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const LINES = {
@@ -28,7 +28,8 @@ export function stampLine(args, { root = ROOT, log = console.log } = {}) {
   const packet = `${line.folder}/${id}.md`;
   const boardPath = resolve(root, 'docs/board/board.yaml');
   const boardText = readFileSync(boardPath, 'utf8');
-  const board = parseBoard(boardText);
+  const completedPath = resolve(root, COMPLETED_FILE);
+  const board = parseBoard(boardText, {completedText: existsSync(completedPath) ? readFileSync(completedPath, 'utf8') : ''});
   const known = new Set([...board.map(card => card.id), ...board.completed]);
   const factory = readFileSync(resolve(root, 'docs/FACTORY.md'), 'utf8');
   const stageId = stage => `${id.toUpperCase()}-${line.prefix}${stage}`;

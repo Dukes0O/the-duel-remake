@@ -32,7 +32,7 @@ const turn = (point, heading, side, forward) => night2Point(
 const near = (point, x, z) => night2Point(point.x + x, point.z + z);
 const pose = (position, target) => ({...position, heading: facing(position, target)});
 const person = (id, position, yaw, extra = {}) => ({id, position, yaw, ...extra});
-const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {figure: 'clinker-folk', action});
+const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {action});
 const boy = (position, yaw, action) => person('clinkers-boy', position, yaw, {action});
 const stage = (positions, footStart = null, carStart = null, resetActors = true) => ({positions, footStart, carStart, resetActors});
 const talk = (id, scene, then, extra = {}) => ({id, kind: 'talk', scene, then, ...extra});

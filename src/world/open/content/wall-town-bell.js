@@ -9,7 +9,7 @@ export const SUMP_CHAIN_TAG = 'You paid Chain two scrap at my front gate, the sa
 export const SUMP_SHRUG = 'Sump shrugs and takes his chair away.';
 export const RANSOM_CAR_NEWS = "Tin Town's people drove your car home when they paid for you.";
 export const PEN_DRAIN_LINE = 'The grating by the pen is up. Go down into the drain and keep your head low, and it will take you out under the south rim.';
-export const PEN_DRAIN_PROMPT = 'Go down the drain by the pen. Keep out of sight.';
+export const PEN_DRAIN_PROMPT = 'Go down the drain by the pen, and keep out of sight.';
 export const SUMP_PUMPKIN = "Wait a moment, because I know you. You're the pumpkin, aren't you? I've been telling people about that pumpkin for weeks, and it turns out that I waved it through my own gate.";
 
 export const SUMP_QUESTIONS = {
@@ -18,15 +18,15 @@ export const SUMP_QUESTIONS = {
   tunnel: ['What would you do with a tunnel?', "A tunnel is only a door that's lying down. If it had Tin Town at one end and me at the other, nobody would have to get shot at in the middle. I could sell tyres through it."],
 };
 export const SUMP_ENDINGS = {
-  ransom: ["Send to Tin Town. They'll pay."],
+  ransom: ["Send word to Tin Town, and my people will pay you."],
   tunnel: ['Keep the tunnel. Put a gate on it and trade through it.', "I'll shake hands on that, then. I never thought I'd be going into business with a hole in the ground. Tell your people that the gate has prices on it now, and that nobody will be hitting them over the head."],
   silence: ['Say nothing'],
-  fireworks: ["I'll buy the fireworks. Fair price.", "You want to buy them? I've been frightened of that box for six years, and nobody has ever once offered me money for it. Take the lot. I'll have the lads carry them for you, at arm's length."],
+  fireworks: ["I'll buy the fireworks from you at a fair price.", "You want to buy them? I've been frightened of that box for six years, and nobody has ever once offered me money for it. Take the lot. I'll have the lads carry them for you, at arm's length."],
 };
 
 export const SPANNER_LIST = [
-  'The Show Night box and the Whistler. The Bowl.',
-  "Marigold's cart, its glass and the marked crate. The Glasshouse.",
-  'The marked road crate. Mall Road.',
-  'The tin panels and the eggs. Your fence.',
+  'The Show Night box and the Whistler were taken from the Bowl.',
+  "Marigold's cart, its glass and the marked crate were taken from the Glasshouse.",
+  'The marked road crate was taken on the Mall Road.',
+  'The tin panels and the eggs were taken from your fence.',
 ];
