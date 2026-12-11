@@ -27,8 +27,10 @@ import {createScene} from '/arcade/games/junk-giant/scene.js';
 import {createHud} from '/arcade/games/junk-giant/hud.js';
 import {createBot} from '/tools/junk-giant-bot.mjs';
 const scene = createScene(window, document), hud = createHud(document);
+console.log('preparing');
 await scene.prepare();
 await scene.assets.all();
+console.log('prepared at ' + Math.round(performance.now()) + ' ms');
 const none = {move: 0, climb: 0, punch: false, jump: false};
 const look = {initials: 'KYL', high: 20000};
 // A go played by the scripted players. The second drops in a second after the day opens.
@@ -75,10 +77,79 @@ const ALL_SHOTS = [
   ['The Junk Giant punching', () => moment(12, (go, events) => go.monsters[0].punch > .08 && go.monsters[0].h > 20 && events.some(e => e.type === 'smash' || e.type === 'hole'), {second: false})],
   ['The Junk Giant hit', () => moment(5, go => go.monsters[0].state === 'walk' && go.monsters[0].hurt > .12 && Math.floor(go.seconds * 16) % 2 === 0, {second: false, limit: 60 * 600})],
 ];
+// ARCADE-JUNK-GIANT-CLIMB (LOOK_SET=climb): staged goes of the Junk Giant alone, driven by set inputs through the real
+// rules, for the look judge's list: the first day's keys and first hint; a strip of one go taking hold at a building's
+// left edge, climbing, standing on the roof, walking across and climbing down the right edge; the two refusals; each
+// punch close; and a building after one wall's worth of punches.
+const press = (extra) => ({...none, ...extra});
+function staged(seed, script, {banner = false} = {}) {
+  const go = R.newGo(seed), giant = go.monsters[0];
+  if (!banner) { go.phaseSeconds = 0; R.stepGo(go, [none, none]); }
+  // The helicopters and trucks stay away, so nothing but the climb is in the picture.
+  go.timers.heli = go.timers.truck = 1e9;
+  let events = [], note = '';
+  const tower = go.towers[0], [left, right] = R.holdsOf(tower);
+  // Drawn once, at the moment, with the last second's events (the software renderer here is slow): the pose comes
+  // from the go and the glass and dust from the events.
+  const step = input => {
+    giant.health = R.HEALTH.max;
+    go.shots.length = 0;
+    events.push(...R.stepGo(go, [input, none]));
+    if (events.length > 200) events = events.slice(-100);
+  };
+  const api = {
+    go, giant, tower, left, right,
+    run(input, seconds) { const n = Math.round(seconds / R.STEP_SECONDS); for (let i = 0; i < n; i++) step(input); return api; },
+    until(input, test, limit = 60 * 30) { for (let i = 0; i < limit && !test(go); i++) step(input); if (!test(go)) throw new Error('never came'); return api; },
+    note(text) { note = text; return api; },
+  };
+  script(api);
+  scene.frame(go, events, go.seconds - .05, performance.now());
+  return [go, note];
+}
+const fistRow = g => Math.floor((g.h + g.jump + R.MONSTER.fistY) / R.SQUARE);
+// The go's first building, to its left hold, up to the row given.
+const toLeft = (s, row = 6) => s.until(press({move: 1}), () => s.giant.x >= s.left.x - 2).run(press({climb: 1}), .05)
+  .until(press({climb: 1}), () => fistRow(s.giant) >= row);
+const toRoof = s => toLeft(s).until(press({climb: 1}), () => s.giant.roof).run(none, .3);
+const punchNow = s => s.run(press({punch: true}), .06);
+// The strip holds the camera on the building, so the giant moves through it from picture to picture.
+const STRIP = {distance: 470, turn: 0, dy: 30, at: 'tower'};
+const CLIMB_SEED = 11;
+const CLIMB_SHOTS = [
+  ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
+  ['First seconds: the first hint', () => staged(CLIMB_SEED, s => s.run(none, 2))],
+  ['Strip 1: takes hold at the left edge', () => staged(CLIMB_SEED, s => s.until(press({move: 1}), () => s.giant.x >= s.left.x - 2).run(press({climb: 1}), .3)), STRIP],
+  ['Strip 2: climbs straight up', () => staged(CLIMB_SEED, s => toLeft(s, 9)), STRIP],
+  ['Strip 3: up at the top, onto the roof', () => staged(CLIMB_SEED, toRoof), STRIP],
+  ['Strip 4: walks across the roof', () => staged(CLIMB_SEED, s => toRoof(s).run(press({move: 1}), .3)), STRIP],
+  ['Strip 5: over the far end onto the right edge', () => staged(CLIMB_SEED, s => toRoof(s).until(press({move: 1}), () => !s.giant.roof).run(none, .2)), STRIP],
+  ['Strip 6: climbs down the right edge', () => staged(CLIMB_SEED, s => toRoof(s).until(press({move: 1}), () => !s.giant.roof).run(press({climb: -1}), 1.1)), STRIP],
+  ['Refused: left and right on the wall', () => staged(CLIMB_SEED, s => { toLeft(s, 7); const x = s.giant.x;
+    s.run(press({move: 1}), 1).run(press({move: -1}), .6); s.note('x ' + x.toFixed(1) + ' before, ' + s.giant.x.toFixed(1) + ' after 1.6 s pressed'); }), {distance: 300, turn: 0, dy: 10}],
+  ['Refused: up in front of the middle', () => staged(CLIMB_SEED, s => { s.until(press({move: 1}), () => s.giant.x >= s.tower.left + s.tower.cols * 5);
+    s.run(press({climb: 1}), 1); s.note('h ' + s.giant.h + ' after 1 s of up'); }), {distance: 300, turn: 0, dy: 10}],
+  ['Punch at the left edge', () => staged(CLIMB_SEED, s => punchNow(toLeft(s, 7))), {distance: 250, turn: 0, dy: 6}],
+  ['Punch at the right edge', () => staged(CLIMB_SEED, s => { s.giant.x = s.right.x + 30; s.until(press({move: -1}), () => s.giant.x <= s.right.x + 2)
+    .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= 7); punchNow(s); }), {distance: 250, turn: 0, dy: 6}],
+  ['Punch down from the roof', () => staged(CLIMB_SEED, s => { toRoof(s).run(press({move: 1}), .25); punchNow(s); }), {distance: 250, turn: 0, dy: -6}],
+  ['Punch on the street, facing right', () => staged(CLIMB_SEED, s => { s.until(press({move: 1}), () => s.giant.x >= s.tower.left + 15 - R.MONSTER.reach); punchNow(s); }), {distance: 230, turn: 0, dy: 2}],
+  ['Punch on the street, facing left', () => staged(CLIMB_SEED, s => { s.giant.x = R.towerRight(s.tower) + 30; s.until(press({move: -1}), () => s.giant.x <= R.towerRight(s.tower) - 15 + R.MONSTER.reach); punchNow(s); }), {distance: 230, turn: 0, dy: 2}],
+  ["One wall's worth of punches from the left edge", () => staged(CLIMB_SEED, s => {
+    s.until(press({move: 1}), () => s.giant.x >= s.left.x - 2).run(press({climb: 1}), .05);
+    let punches = 0;
+    for (let row = 3; row < s.tower.rows && s.tower.state === 'standing'; row++) {
+      s.until(press({climb: 1}), () => fistRow(s.giant) >= row || s.giant.h >= R.reachHeight(s.tower) - .01);
+      for (let i = 0; i < 12 && s.tower.state === 'standing' && R.punchTarget(s.go, s.giant); i++) { s.run(press({punch: true}), .05).run(none, .25); punches++; }
+    }
+    s.note(punches + ' punches: ' + s.tower.holes + ' holes of ' + s.tower.need + ', ' + s.tower.state);
+  }), {distance: 330, turn: .2, dy: 0, at: 'tower'}],
+];
+const SET = ${JSON.stringify(process.env.LOOK_SET ?? '')};
 // Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
 // LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
-const SHOTS = ALL_SHOTS.filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
 const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;
@@ -88,14 +159,21 @@ out.fillStyle = '#18141c'; out.fillRect(0, 0, sheet.width, sheet.height);
 const gl = scene.renderer.domElement, full = document.createElement('canvas');
 full.width = ${WIDTH}; full.height = ${HEIGHT};
 const frames = [], failures = [], costs = [];
-for (const [i, [name, make, close]] of SHOTS.entries()) {
+for (let [i, [name, make, close]] of SHOTS.entries()) {
   const x = gap + (i % COLS) * (w + gap), y = gap + Math.floor(i / COLS) * (h + bar + gap);
   try {
-    const go = make();
-    if (close != null) {
+    console.log('shot ' + (i + 1) + ' ' + name + ' at ' + Math.round(performance.now()) + ' ms');
+    let go = make(), note = '';
+    if (Array.isArray(go)) [go, note] = go;
+    if (typeof close === 'number') {
       const m = go.monsters[close];
       scene.closeUp({x: m.x + m.facing * 10, y: m.h + m.jump + 40, distance: 180, turn: m.facing * -.3});
+    } else if (close) {
+      const m = go.monsters[0], t = go.towers[0];
+      const x = close.at === 'tower' ? t.left + t.cols * R.SQUARE / 2 : m.x, y = close.at === 'tower' ? t.rows * R.SQUARE / 2 + close.dy : m.h + m.jump + 30 + close.dy;
+      scene.closeUp({x, y, distance: close.distance, turn: close.turn});
     }
+    if (note) name = name + ' (' + note + ')';
     const start = performance.now();
     scene.frame(go, [], go.seconds, start);
     const ms = performance.now() - start;
@@ -109,6 +187,7 @@ for (const [i, [name, make, close]] of SHOTS.entries()) {
     out.drawImage(full, x, y + bar, w, h);
     costs.push({name, ms: Math.round(ms * 10) / 10, calls: stats.calls, triangles: stats.triangles, day: go.day, place: go.plan.place});
     if (close != null) scene.closeUp(null);
+    costs[costs.length - 1].note = note;
   } catch (error) { failures.push(name + ': ' + error.message); frames.push(null); }
   out.fillStyle = '#f2e6c8'; out.font = Math.round(26 * SCALE + 8) + 'px sans-serif';
   out.fillText((i + 1) + '  ' + name, x, y + bar - 10);
@@ -119,6 +198,7 @@ while (data.length * .75 > 490000 && quality > .3) { quality -= .03; data = shee
 window.__done = {sheet: data, quality, frames, failures, costs};
 </script>`;
 
+if (process.env.LOOK_DUMP) { writeFileSync(process.env.LOOK_DUMP, page); process.exit(0); }
 const types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json'};
 const server = createServer((request, response) => {
   let path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
@@ -136,8 +216,11 @@ try {
   const tab = await browser.newPage({viewport: {width: WIDTH, height: HEIGHT}, deviceScaleFactor: 1});
   const problems = [];
   tab.on('pageerror', error => problems.push(error.message));
+  if (process.env.LOOK_TRACE) { tab.on('console', message => console.log('  page: ' + message.text())); tab.on('pageerror', error => console.log('  page error: ' + error.message)); }
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-  await tab.waitForFunction('window.__done', null, {timeout: 1800000});
+  // A page that fails to load says so at once rather than after the half-hour wait.
+  const broken = new Promise((_, fail) => tab.on('pageerror', error => fail(error)));
+  await Promise.race([tab.waitForFunction('window.__done', null, {timeout: 1800000}), broken]);
   const done = await tab.evaluate('window.__done');
   mkdirSync(dirname(output), {recursive: true});
   const jpeg = data => Buffer.from(data.split(',')[1], 'base64');
