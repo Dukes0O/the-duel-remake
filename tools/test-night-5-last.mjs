@@ -233,6 +233,14 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     assert.ok(run.rows['last-picture'].dawnLamps.length > 0, ending + ' is lit at dawn');
     assert.equal(run.state.page.embers, run.state.ledger.stocks.embers);
   }
+  // PEOPLE-REBUILD-LATER-NIGHTS: when the line of families stood the fence, the line stands behind the others at the
+  // hearth with its pole and pans lowered; when it did not, Tin Town's cook and porter and two Walkers stand there.
+  const behind = run => run.rows['last-picture'].chapterStage.positions.slice(-4).map(row => row.id + (row.watch ? ' ' + row.watch : ''));
+  const withLine = drive({effects: [...allies, mark('rule-fire-for-anyone')]});
+  assert.equal(withLine.state.lastNight.ending, 'friends');
+  assert.equal(withLine.state.lastNight.aid.families, true);
+  assert.deepEqual(behind(withLine), ['day-4-family-1 ease', 'day-4-family-4 ease', 'day-4-family-3 ease', 'day-4-family-2 ease']);
+  assert.deepEqual(behind(drive({effects: allies})), ['tin-cook', 'tin-porter', 'walker-1', 'walker-2']);
 }
 
 {

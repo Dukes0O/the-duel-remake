@@ -319,6 +319,15 @@ a different file for the Claude app's own sessions, LAPTOP-TURNS-PATH), so it wo
   `approve` and `assign` write the seat's line on the booking (`SEAT_LINES` in `tools/laptop-turn.mjs`), or the session when given
   `--session <id>`; the Watcher (`tools/watcher-checks.mjs`, run by line-watch) wakes that session once, up to 35 minutes before its
   time, to run `wait <seat> --booking <n>`, and tells the Director once of a booking that lapsed unused.
+- The doorbell (`tools/doorbell.mjs`, WATCHER-DOORBELL) is what wakes the Director when something happens, so nobody checks on a timer.
+  `doorbell watch` is a plain loop with no Claude in it; every 2 minutes it looks for a Codex lane whose log has ended, a branch with a new
+  push, a change note newly saying "ready to merge", a question file, a booking starting within 2 minutes, a booking that lapsed, a branch
+  waiting over 3 hours, and a free gap, and writes each finding once to `~/.duel-laptop/doorbell.jsonl`. `doorbell wait` blocks until a line
+  nobody has read exists, or a booking is 2 minutes away, then prints the lines and exits: the Director runs it as a background command, and
+  its exit wakes the Director with the list. A restart ends background commands, so the alarm clock stays as the fallback (hourly): it starts
+  `doorbell watch` if it is not running and reminds the Director to start `wait` again. Nothing is lost while nobody waits, because lines stay
+  until read (`doorbell read` also prints them). The first look only records the branches it sees, so nothing old rings. `doorbell ring <kind>
+  <words>` writes a line at once; a lane's run script can call it when the lane exits, but `watch` finds the exit within 2 minutes anyway.
 - Every HH:MM is the laptop's own (Windows') clock, which on 10 December 2026 read an hour ahead of Node's: the tool asks Windows for its
   offset.
 - `status` shows who holds what, who is waiting and why (a job waiting for a turn is listed until it starts or its process ends), the next

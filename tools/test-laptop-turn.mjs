@@ -215,6 +215,26 @@ try {
   assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
   assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
   assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
+  // Two started bookings must not wait on each other: bookings 59 and 60 (both browser) with one browser place left, as on 11 December 2026.
+  {
+    const when = 1000 * 60 * 60 * 10, booked = (n, who) => ({n, who, job: 'j', minutes: 45, status: 'approved', at: when - 8 * 60000, browser: true});
+    const stuck = {standing: 20, closed: [], turns: [{who: 'peoples-motion', since: when - 17 * 60000, minutes: 20, browser: true}],
+      requests: [booked(59, 'integrator'), booked(60, 'claude-day3-burn')]};
+    const first = decideStart(stuck, {who: 'integrator', booking: 59, now: when}), second = decideStart(stuck, {who: 'claude-day3-burn', booking: 60, now: when});
+    assert.equal(first.ok, true, 'the booking that ranks first is granted: ' + first.why);
+    assert.equal(second.ok, false); assert.match(second.why, /2 jobs already use a browser/, 'the other waits for the browser place, not for a booking that waits for it');
+    const taken = {...stuck, turns: [...stuck.turns, {who: 'integrator', since: when, minutes: 45, browser: true}], requests: [{...stuck.requests[0], status: 'taken'}, stuck.requests[1]]};
+    assert.equal(decideStart(taken, {who: 'claude-day3-burn', booking: 60, now: when}).ok, false, 'with the first one running, the second still waits for a free browser place');
+    const freed = {...taken, turns: [taken.turns[1]]};
+    assert.equal(decideStart(freed, {who: 'claude-day3-burn', booking: 60, now: when}).ok, true, 'and is granted when the other turn ends');
+    // A job with no booking still waits behind both started bookings (it counts them all).
+    const plain = decideStart({...stuck, turns: []}, {who: 'run-tests-1', minutes: 20, now: when});
+    assert.equal(plain.ok, true, 'two started bookings and no turn leave a third place to a plain job');
+    const full = decideStart({...stuck, requests: [...stuck.requests, booked(61, 'third')]}, {who: 'run-tests-2', minutes: 20, now: when});
+    assert.equal(full.ok, false); assert.match(full.why, /4 heavy jobs are held \(the limit is 3\)/);
+    // Equal times rank by number, so the later number never goes first.
+    assert.equal(decideStart({...stuck, requests: [booked(60, 'claude-day3-burn'), booked(59, 'integrator')]}, {who: 'claude-day3-burn', booking: 60, now: when}).ok, false);
+  }
   // LAPTOP-TURNS-GAPS: a job waiting for a turn shows in status and leaves it when it starts; renew keeps a turn that is making progress.
 {
   reset();

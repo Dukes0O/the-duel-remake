@@ -116,19 +116,7 @@ function createLongColdView(group) {
   const pot = createLoosePot();
   pot.visible = false;
   group.add(pot);
-  const blanketGeometry = new THREE.BufferGeometry();
-  blanketGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
-    -.24, .15, .42, -.32, .50, .18, -.28, .43, -.19,
-    .31, .08, .53, .27, .51, .21, .34, .53, -.22,
-    1.14, .09, .52, 1.09, .37, .23, 1.04, .22, -.12,
-  ], 3));
-  blanketGeometry.setIndex([0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7]);
-  blanketGeometry.computeVertexNormals();
-  const blanket = new THREE.Mesh(blanketGeometry,
-    new THREE.MeshStandardMaterial({color: 0x625340, roughness: 1, side: THREE.DoubleSide}));
-  blanket.name = "Clinker's sack blanket";
-  blanket.visible = false;
-  group.add(blanket);
+  // Clinker's blanket of sacks is drawn on Clinker himself, draped over him as he sits (sack-blanket.js).
   const lamp = new THREE.PointLight(0xffb168, 0, 17, 2);
   lamp.name = 'Long Cold near light';
   group.add(lamp);
@@ -161,12 +149,6 @@ function createLongColdView(group) {
         pot.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
         pot.userData.update(clock, chapter.potHeat ?? .92, chapter.potEmbers ?? undefined);
       }
-      blanket.visible = !!chapter?.blanket;
-      if (blanket.visible) {
-        const {x, y, z, yaw} = chapter.blanket;
-        blanket.position.set(x, deckAt ? deckAt(x, z) + .03 : y, z);
-        blanket.rotation.y = yaw;
-      }
       lamp.visible = !!chapter?.sceneLight;
       if (lamp.visible) {
         const {x, y, z, intensity, color, distance} = chapter.sceneLight;
@@ -183,8 +165,6 @@ function createLongColdView(group) {
       for (const {sprite} of lights.values()) sprite.material.dispose();
       halo.dispose();
       pot.traverse(node => { node.geometry?.dispose(); node.material?.dispose(); });
-      blanketGeometry.dispose();
-      blanket.material.dispose();
       lamp.dispose();
     },
   };
