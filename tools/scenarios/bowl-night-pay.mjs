@@ -79,9 +79,21 @@ export const page = {
   ready: `(() => !!window.__qaApp && !!Object.getOwnPropertyDescriptor(window, 'localStorage')?.value && window.name.startsWith('__duel_qa_tab_v2:'))()`,
   enter: `(() => { const app = window.__qaApp; app.stop();
     if (!app.addPlayer('Show Night test').ok) throw Error('Could not create the memory-only player');
+    // Show Night opens with the Wasteland's gate (SHOW-NIGHT-EGG-LOCK).
+    app.profile = {...app.profile, wasteland: {...app.profile.wasteland, discoveredGate: true}};
+    if (!app._saveProfile()) throw Error('Could not save the memory-only player');
     app.advance(1); app.onFrame?.(app.duel.state); return true; })()`,
   menuButton: `(() => { const button = document.querySelector('#show-night-visit'); return !!button && !button.hidden; })()`,
   frame: `(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))()`,
+  // BOWL-SHOW-3-ROUND-2: a look picture shows what the player sees, so the test panel and the "Test driver active" badge
+  // are hidden first. The badge covered the results card's "NIGHT 1 WON", and the panel a third of the picture.
+  clean: `(() => { if (!document.getElementById('look-clean')) {
+      const style = document.createElement('style'); style.id = 'look-clean'; style.textContent = '.qa-temporary-saves{display:none !important}';
+      document.head.append(style); }
+    for (const node of document.querySelectorAll('body *')) {
+      if (node.children.length === 0 && /test driver active/i.test(node.textContent || '')) (node.closest('button, div, span') || node).style.display = 'none';
+    }
+    return true; })()`,
   // BOWL-MENU-FRAME: the game's own render loop, as a player has it (page.enter stops it), for the menu frames.
   live: `(() => { window.__qaApp.start(); return true; })()`,
   idle: `(() => { window.__qaApp.stop(); return true; })()`,

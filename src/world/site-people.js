@@ -5,7 +5,7 @@ import {campPeople} from './open/content/people-sites.js';
 import {flagPeople} from './open/content/somebody-elses-flag-places.js';
 import {hasSiteServices, sitePosition} from './open/site-rule.js';
 import {stageOf} from './open/open-record.js';
-import {advanceOutpostCast} from '../town/outpost-people.js';
+import {advanceOutpostCast} from './neighbours/outpost-people.js';
 
 const nearby = (here, at) => Math.hypot(here.x-at.x,here.z-at.z) < 100;
 

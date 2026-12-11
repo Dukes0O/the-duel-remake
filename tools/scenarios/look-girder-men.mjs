@@ -336,7 +336,7 @@ function bridgeSpecimen(elapsed) {
 
 async function nightOne(context, snapshots) {
   const oven = NIGHT_1_SITES.oven.position;
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices&harness=story-talk');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices&harness=story-talk');
   await context.waitFor('!!window.__qaApp?.visualReady && !!window.__render', 'memory-only menu', 90000);
   // The same start as tools/scenarios/night-1-look.mjs: the yard, then Night 1 begun at Dot's oven.
   const definition = night1Job(29);
@@ -462,7 +462,7 @@ async function dayThree(context, snapshots) {
   await waitStep('meet-bridge', 'lines');
   await advance('meet-bridge', 3);
   await waitStep('meet-bridge', 'options');
-  await context.evaluate(story('choose', 'Refuse, and fight Bess across.'));
+  await context.evaluate(story('choose', 'Refuse the toll, and fight to get Bess across the bridge.'));
   await context.waitFor(js(roadReady, 'road-bridge'), 'Bess at the fought bridge', 90000);
   await call(context, hidePanels);
   await context.evaluate("window.__qaApp.setGraphicsQuality('high')");
@@ -474,7 +474,7 @@ async function dayThree(context, snapshots) {
   const men = (await call(context, menFrame)).men;
   if (men.length !== 4 || men.some(man => !Number.isFinite(man.along))) throw Error('Day 3 needs four men placed along her road: ' + JSON.stringify(men));
   const man = men.reduce((best, item) => Math.abs(item.along - 600) < Math.abs(best.along - 600) ? item : best);
-  const speed = 30 / 3.6, guess = 1.2, sackMetres = man.along - 2 - speed * (GIRDER_MEN.release + guess);
+  const speed = 30 / 3.6, guess = 2, sackMetres = man.along - 2 - speed * (GIRDER_MEN.release + guess);
   const pose = values => call(context, poseDay3, {sackMetres, ...values});
   // First, the throw's own length, read from the drawing: the sack is counted and his arm is going back.
   await pose({metres: sackMetres, since: 0});

@@ -98,10 +98,16 @@ export async function run(context) {
   await context.screenshot('day-3-clinker');
   await advance('meet-bridge', 3);
   await waitStep('meet-bridge', 'options');
-  await choose('Pay. Cinder');
+  await choose('Pay the toll.');
   await advance('toll-grey', 1);
   await waitRoad('road-bridge');
   await endRoad();
+  // DAY-3-SCOUT: the well road's scout was left alone, so Moss calls before the road home (the paid bridge's line first).
+  await waitStep('home-radio', 'lines');
+  await context.screenshot('day-3-home-radio');
+  await advance('home-radio', 4);
+  await waitStep('home-radio', 'options');
+  await choose('Keep to the road.');
   await waitRoad('road-home');
   await endRoad();
   await waitStep('kiln-count');

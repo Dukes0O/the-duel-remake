@@ -8,7 +8,7 @@ import {worldHudModel} from '../src/world/world-hud.js';
 import {worldReturnNotice} from '../src/screen-hud.js';
 import {captionSeconds} from '../src/story/caption-queue.js';
 import {arenaHud, arenaResultsScreen} from '../src/screen-arena.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, REMADE_EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './fixtures/everburn-parts.mjs';
 import {stepWorldJob} from '../src/arena/modes/world-job.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
 import {FOOT_FIGHT_RULE as FIGHT} from '../src/world/jobs/foot-fight-rule.js';
@@ -16,7 +16,7 @@ import {FOOT_FIGHT_RULE as FIGHT} from '../src/world/jobs/foot-fight-rule.js';
 const dt = 1 / 120;
 for (const job of [...EVERBURN_JOBS, ...EVERBURN_SIDE_JOBS]) for (const step of job.steps)
   assert.match(step.what, /^[A-Z].*[.!?]$/, `${job.id} has a whole-sentence step line`);
-const flags = {'hidden-road': true, 'story-everburn': true, arsenal: true, 'arsenal-wave3': true};
+const flags = {'hidden-road': true, 'scablands-runs': true, arsenal: true, 'arsenal-wave3': true};
 const values = new Map();
 globalThis.localStorage = {
   getItem: key => values.get(String(key)) ?? null,
@@ -36,9 +36,7 @@ globalThis.cancelAnimationFrame ??= () => {};
   const state=app.duel.state;state.status='exploring';state.playerId=app.player.id;
   state.hiddenRoadJourney={id:'test-yard',phase:'arrived',departed:true};state.wastelandGateDiscovered=true;
   assert.equal(app.isYardHomeActive(),true,'fixture is the real arrived yard state');
-  assert.equal(app.everburnStep('read'),true,'Hollis\'s note starts the story');
-  assert.equal(app.everburnStep('get-out-and-walk'),false,'locked job refuses direct App action');
-  assert.equal(app.everburnStep('hot-delivery'),true,'open job starts through the App arena action');
+  assert.ok(app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:EVERBURN_JOBS[0]}),'a job starts through the App arena action');
   assert.equal(app.duel.state.arena.mode,'world-job');
   assert.equal(app.duel.state.arena.venueId,'scablands');
   assert.equal(app.duel.state.arena.worldJob.definition.id,'everburn-hot-delivery');
@@ -62,24 +60,15 @@ globalThis.cancelAnimationFrame ??= () => {};
   finishArenaEvent(app.duel,'job-complete','player');
   const result=arena.result,paid=app.profile.wasteland.scrap;
   assert.equal(result.settlementSaved,true,'finished job settles through the shared Wasteland save helper');
-  assert.equal(result.emberJob,'hot-delivery','finished job records the WW-SAVE story mark');
-  assert.equal(app.profile.story.ember.jobs.includes('hot-delivery'),true);
+  assert.equal(result.emberJob,undefined,'a finished job of the retired Everburn records no story mark');
+  assert.equal(app.profile.story?.ember?.jobs?.includes('hot-delivery')??false,false);
   const wonScreen=arenaResultsScreen(app.duel.state,{metric:(label,value)=>`<m>${label}:${value}</m>`,action:(label,verb,primary=false)=>`<button data-action="${verb}"${primary?' data-primary="true"':''}>${label}</button>`,escapeHTML:String});
   assert.equal(wonScreen.eyebrow,'THE EVERBURN','won job results identify the story');
   assert.equal(wonScreen.title,'HOT DELIVERY','won job results use the job name');
   assert.match(wonScreen.description,/A live ember\./,'results use the existing story completion line');
   assert.match(wonScreen.metrics,/SCRAP EARNED/,'won job results show scrap');
   assert.doesNotMatch(wonScreen.metrics,/HOLD|WRECKS|PLACE/,'world job results omit arena metrics');
-  // The checked evening now offers job 2 as the next primary action.
-  assert.match(wonScreen.actions,/NEXT JOB: LIGHT THE TOWN/,'first win names the remade next job');
-  assert.match(wonScreen.actions,/data-action="ember-next-job" data-primary="true"/,'next job is the primary wired action');
-  // Keep proving that an unremade job cannot be offered.
-  const remadeIndex=REMADE_EVERBURN_JOBS.indexOf(EVERBURN_JOBS[1].id);
-  REMADE_EVERBURN_JOBS.splice(remadeIndex,1);
-  try {
-    const lockedScreen=arenaResultsScreen(app.duel.state,{metric:()=>'',action:label=>label,escapeHTML:String});
-    assert.doesNotMatch(lockedScreen.actions,/NEXT JOB/,'an unremade next job stays locked');
-  } finally { REMADE_EVERBURN_JOBS.splice(remadeIndex,0,EVERBURN_JOBS[1].id); }
+  assert.doesNotMatch(wonScreen.actions,/NEXT JOB|ember-next-job/,'no job follows it');
   const failedScreen=arenaResultsScreen({...app.duel.state,arena:{...arena,result:{winnerId:'raiders',reason:'job-failed'},worldJob:arena.worldJob}},
     {metric:(label,value)=>`<m>${label}:${value}</m>`,action:(label,verb,primary=false)=>`<button data-action="${verb}"${primary?' data-primary="true"':''}>${label}</button>`,escapeHTML:String});
   assert.match(failedScreen.actions,/TRY AGAIN/,'failed job offers a retry');
@@ -405,7 +394,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   const place = (id, x) => ({id, position: {x, y: 0, z: 0}});
   const lamps = [place('pump', 20), place('tower', 40), place('mast', 60)];
   const {app} = start({job: {id: 'test-brand-ending', captions: {
-    'brand.awake': 'Auntie Solder: Three lamps. Now we can see how bad it is.',
+    'brand.awake': "Auntie Solder: That's three lamps lit. Now we can see how bad it is.",
     'brand.thief': "Auntie Solder: Thief! He's got my bellows!",
   }, steps: [{kind: 'onfoot', brand: true, townEnding: true,
     hearth: place('hearth', 0), places: lamps}]}});
@@ -445,7 +434,7 @@ for (const exit of ['win', 'fail', 'quit to menu', 'leave during pause']) {
   assert.equal(worldJob.brandResult.brandsUsed, 2);
   assert.equal(worldJob.brandResult.pay, 70);
   assert.equal(worldJob.brandResult.sentence, 'You lit the town with two brands.');
-  assert.equal(captions.filter(text => text.includes('Three lamps.')).length, 1);
+  assert.equal(captions.filter(text => text.includes('three lamps lit.')).length, 1);
   assert.equal(captions.filter(text => text.includes('Thief!')).length, 1);
   assert.equal(tells.filter(tell => tell.cue === 'world.town.wake').length, 1);
   app.returnToMenu(); app.dispose?.();

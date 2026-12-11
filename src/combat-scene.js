@@ -780,7 +780,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
       rig.shield.visible = visible && (index ? index === 1 ? c.rivalShield : actor.combatShield : c.shield) > 0;
       if (rig.shield.visible) rig.shield.rotation.y = s.stageTimeSec * 2;
     });
-    armorKits.update(duel, vehicles, useAtlas);
+    armorKits.update(duel, vehicles);
     if (!active) return;
     pickups.forEach(({
       g,box,halo,armorCross,weaponTip
@@ -1025,6 +1025,7 @@ export function createCombatScene(attachments = createVehicleAttachmentRegistry(
     onFootFigures,
     update,
     detachVehicle,
+    preloadArmorKits: (duel, carKeys) => armorKits.preload(duel, carKeys),
     prepareSmokeCamera,
     dispose(){
       flightGlow.dispose();

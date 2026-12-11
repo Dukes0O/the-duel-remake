@@ -1,9 +1,13 @@
-# WHEEL-COURSES: Skylark Downs, rounds 1 to 3
+# WHEEL-COURSES: Skylark Downs, rounds 1 to 5
+
+Status: ready to merge
 
 Claude, cloud lane, 8 and 9 December 2026. Branch `cloud/WHEEL-COURSES`. The design is settled on the card
 (`docs/board/cards/WHEEL-COURSES.md`, "Design"), and the card now carries the built numbers. Round 1 built the course;
 round 2 (below, after round 1's checks) gave it its own land, after the independent verdict on round 1; round 3
-(after round 2) shaped the land beyond the road, after the director's verdict on round 2.
+(after round 2) shaped the land beyond the road, after the director's verdict on round 2; round 4 (after round 3)
+grew the Beacon hedge from beech and planted mature beeches, after the director's verdict on round 3; round 5 (after
+round 4) gave the beeches a beech's rounded dome, after the director's verdict on round 4.
 
 ## What was built
 
@@ -213,7 +217,7 @@ they were. All of it is in. The test driver's three laps take the same time with
 
 ### Checks and results (round 3)
 
-**Status: ready to merge.** All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
+Ready to merge then. All on `ea9b924d8`, with `integration/wasteland` at `f43331503` merged in (it already
 holds rounds 1 and 2).
 
 - **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 216 suites picked, 213 pass.
@@ -247,10 +251,218 @@ holds rounds 1 and 2).
   (Ardennes Forest 820 and 471, Kogane Pass 755 and 484). A far wall piece beyond 160 m is drawn with the kit's own
   low-detail model (146 triangles).
 
+## Round 4: the Beacon hedge and the mature beeches
+
+The director passed round 3 (`30ce05efa`) to merge in the integration session's next batch, with the card left open
+for the director's hand drive, and asked for a small round 4 on the same branch. The hedge on the left of the road at
+Beacon read as a flat, bright green box: make it a ragged beech hedge with an uneven top, gaps and darker shade at its
+foot, or take it out. The trees on the downs were small and sparse for beech country: add mature beech clumps of 15 to
+25 m on some swells and along a wall or two, kept off the racing line's sight lines into each braking point. The road,
+the lap and the replays stay unchanged. Both are in; the hedge stays, grown from beech.
+
+### What changed
+
+- **Mature trees placed one by one** (`scenery.mature: {clear, trees: [{s, lateral, scale, angle, clear}]}` on a
+  course, planted in `src/track-script-course.js`, a new option no other course sets): each tree at its own scale, on
+  the drawn ground. A tree is planted only where it stands at least `clear` (its own, or the list's) beyond the edge
+  of the road nearest it on the course being built, so on a road built backwards from the same list it can never land
+  on or beside the road. They are planted after every other tree and draw nothing from the random streams, so every
+  other tree stands where it did. A course whose beeches reach its far forest (`beech.farForest`, only Skylark Downs)
+  makes each one a beech at its own scale, wherever it stands (`src/vegetation.js`); on any other course they would be
+  drawn as the far forest's firs.
+- **35 mature beeches on Skylark Downs**, 16.2 to 24.8 m tall (the Ardennes beech kit is 7.477 m tall at scale 1,
+  measured from its file): seven clumps of three or four on the crests of the swells 15 m high and more that stand
+  120 to 600 m from the road, the tallest near the middle; and ten along the far wall beyond Dew Pond, one every 50 to
+  65 m, 5 m to one side or the other, some places left open. Each stands 80 m or more beyond every road edge (the
+  nearest 149 m), 160 m or more on the inside of a corner, outside the clear stretches, 3 m or more from a far wall's
+  line, 8 m or more from the next, and clear of the sight lines into every corner: every line from the road's centre
+  over the 300 m before a corner to its centre through the corner's first 150 m passes the crown (which reaches 0.69
+  of the tree's height from the trunk) by the road's widest half-width and 4 m more, so a line from anywhere across
+  the road clears it too.
+- **The Beacon hedge grown from beech.** The hedge on the left of the last 150 m of Mast Rise is 44 small beeches of
+  the same kit, 3.4 to 4.3 m tall and 2.6 m apart with their crowns touching, so the top runs ragged and leafy, over
+  a dark, solid base of the hedge kit 1.5 to 1.7 m high that hides the stems and is the shade at its foot (darker
+  than any hedge on the Hedgerows, each 4 m piece its own height). About one tree in eight is missing and a gateway
+  opens every 100 m. Below it, from the end of Long Acre, a drystone wall carries the field edge on. The base is
+  solid, as the old hedge was, so a car that leaves the road there meets the same kind of barrier at the same place.
+  The Hedgerows keep round 2's hedges.
+- **Within the beech budget.** 436 beeches in all (83 near the road, 274 in the far groves, 35 mature and 44 in the
+  hedge), inside the range round 2's test holds this course to (300 to 450, Eifel Crown's tested range is 150 to 450),
+  so the drawing cost stays where theirs is. Round 4's first draft had 500; the wall line along a second far wall
+  went, and the hedge was kept to the stretch a driver looks along into Beacon.
+- **The look sheet compares rounds.** `SKYLARK_LOOK_BEFORE=<folder>` and `SKYLARK_LOOK_BEFORE_LABEL` put an earlier
+  round's Beacon and Dew Pond pictures on the left of this round's, from the same place on the same lap.
+- **Checks added** to `tools/test-circuit-skylark.mjs`, two new tests. The first: every mature beech 15 to 25 m tall
+  by the kit's measured height, a beech at its own size, 80 m or more beyond the nearest edge (160 m inside a
+  corner), at least six clumps of three or more on land the swells raise 8 m or more, eight or more beside a far
+  wall; then the sight lines, read from the racing line itself and not from the road the course used to place the
+  trees: for each of its 19 braking points (where its speed falls from the highest before a corner to the lowest in
+  it), every line of sight from the racing line over the 300 m before the braking point to the racing line between
+  the braking point and the slowest place passes 2 m or more clear of every crown, measured with the crown's real
+  reach from the kit's file (3,968 lines; the nearest crown stands 142 m clear); every mature tree planted on the
+  layout suite's reverse stands as far out as its list asks; and the test driver's lap times the same with and
+  without the mature trees. The second checks the hedge: its beeches beside the rise on the field edge, each a
+  beech, 3 to 5 m and of different sizes; single trees missing and a gateway; a solid base darker than any Hedgerows
+  hedge, varying in height and running where the trees do; and the wall below it. The round 2 hedge check for single
+  missing pieces now reads the Hedgerows' hedges, on both sides, where the hedge kit still stands; the far land test
+  reads the far forest's trees as before, and the mature trees have their own test.
+
+### What differs from the request
+
+- The mature beeches stand where the swells crown 250 m and more from the road, so from the four camera places the
+  nearest is 247 m off (Dew Pond) and they read on the sheet as tall trees on the rises and the skyline, not big trees
+  close by. Two higher swells crown within 30 m of the road, at Hilltop and Hedgerow 4, where an old tree would stand
+  at the edge of a corner; the round's own rule keeps every mature tree 80 m out.
+- "Along a wall or two": one wall, the far wall beyond Dew Pond. A second line of ten along the wall west of The Drop
+  took the beech count past 450, and the hedge needed those trees more.
+- From the top of Mast Rise the nearest clumps lie 370 m off and behind the crest, so the Beacon frame shows the hedge
+  and none of the new trees.
+
+### Checks and results (round 4)
+
+Ready to merge then. All on `8f26fda61` (round 4 at `8381af5d7` with `integration/wasteland` at `904728e5c`
+merged in; round 3 is not in integration yet, so this branch carries rounds 3 and 4).
+
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 220 suites picked, 217 pass.
+  The three that fail need Kyle's laptop and fail before they check anything, as in rounds 2 and 3: `test-full-check`
+  (`spawnSync pwsh ENOENT`), `test-salt-flats-art` (Blender at its Windows path) and `test-salt-flats` (the art
+  library at its Windows path). Among the 217: `test-circuit-skylark`, `test-circuits` (the hand-run check),
+  `test-course-kit`, `test-feature-flags`, `test-preview-launcher`, `test-track-kits` (Skylark's 3,072 drawn
+  placements validated, 436 of them beeches), `test-track-script`, `test-reference-laps`, `test-vegetation-cells`,
+  `test-circuit-ardennes`, `test-circuit-eifel` and `test-world-composition`.
+- **The four guards** (`node tools/run-tests.mjs --jobs 4 --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass (core 804 checks, replays 306, combat replays 12,
+  world composition 65). Every existing course replays byte for byte the same, and no world signature was made again.
+- **Left to the night by the tier, run by hand on the same head:** `test-circuit-layouts` 19 of 19 (Skylark's reverse
+  drive keeps round 3's lap times, 85.7, 80.6 and 80.6 s), `test-terrain` passes, `test-grand-prix-existing` passes
+  (11,774 checks), `test-opponents` passes (404 checks across 31 courses). Left to the night, not run here and
+  unrelated to this card's files: `test-arena-shove` (picked by the sheet scenario's file), `test-convoy-tanker-art`,
+  `test-first-person-cloth`, `test-first-person-polish`, `test-rustwall-p2`.
+- `npm run build`: passes.
+- `tools/test-circuit-skylark.mjs`: 14 of 14. A child's pace on Easy: 346.1 s (118.1, 114.0, 114.0), no crash, no
+  reset, never off the road or in the air. The test driver: 237.8 s, best lap 77.2 s, flights over The Brow 0.53 s
+  and Mast Rise 0.48 s. All the same as rounds 1 to 3.
+- Field check (`LINE_SKILL=.95 node tools/test-circuit-skylark.mjs --pace easy|medium|hard`, six seeded eight-car
+  races a level): passes at every level. Every car finishes, and no computer car crashes on its own. Contacts between
+  cars: Easy 0, Medium 0, Hard 4, the same as rounds 2 and 3.
+- Browser scenario `circuit-skylark-views`: passes, 4 pictures, 0 warnings, 0 errors, the first lap clean in 87.9 s.
+  The sheet `docs/board/looks/wheel-courses/round-4.jpg` was published by the harness with `SKYLARK_LOOK_ROUND=4` and
+  `SKYLARK_LOOK_BEFORE` set to round 3's pictures (rendered on `c40a6cff9`, whose forward world is round 3's), with
+  `round-4-review.md` beside it.
+- Cost: 2,636 kit rows and 436 beeches drawn (round 3: 2,630 and 357), up to 316 obstacles in one contact query, 142.5
+  on average (round 3: 307 and 139; Ardennes Forest 820 and 471).
+
+## Round 5: the beeches' shape
+
+The director passed round 4 (`d937e0a45`) and asked for a small round 5: from every camera place the mature beeches
+read as flat-topped umbrella trees, like acacias on a savanna, not English beeches. Give them a beech's shape, a tall,
+full, rounded dome about two thirds as broad as the tree is tall, dense and dark green, with the crown coming well
+down the trunk on the clumps' outer trees; keep every distance rule; and show on the sheet a zoomed crop of a clump
+beside a reference of a mature beech from the art we have. Our art holds no photograph of a beech, so the reference is
+a drawn proportion guide labelled "drawn guide, not a photograph" (the question and the pick were in
+`docs/board/questions/WHEEL-COURSES.md`; the director confirmed the pick, and the answer is on the card under "Claude
+answers, 9 December 2026"). The status line now stands first under this page's title.
+
+### What changed
+
+- **A beech's dome** (`matureBeechCrown` in `src/vegetation.js`), built from the beech kit's own leaf sprays and
+  bark colour: rounded masses of leaves, one on top, four over the shoulders, five round the middle and five low
+  down, so the outline billows; a dark heart in each mass and a dark core between them, so the crown is dense and no
+  sky shows through its middle; cards of the kit's leaf sprays over every mass, each facing out of it and lit as part
+  of its mass and of the whole dome. It stands as tall as the kit beech at the same scale (7.477 m at scale 1), is
+  0.72 of its height across one way and 0.70 the other, rounds off to the top and is as full halfway up as at its
+  widest. `low` brings the leaves down to 0.06 of the height; `high` starts them at 0.26, over a short grey trunk. The leaves take a greyer green than the kit's bright summer tint and the heart is darker than
+  either, so the crown reads deep and dark green.
+- **Which trees.** Every mature beech (35, `crown` on each in `src/circuits/skylark-downs.js`): `high` on a clump's
+  middle tree, `low` on its outer trees and on half the wall's trees. And every beech of the groves (357), because the
+  umbrellas seen from the Brow and from Beacon were not the clumps but the groves' kit beeches, 9 to 22 m tall, whose
+  young kit crown reads as an umbrella at any size: on a course with `beech.domes` (only Skylark Downs) each grove
+  beech is drawn as a `low` dome at the size the kit's beech had there. The 44 small beeches of the Beacon hedge stay
+  the kit's. Ardennes Forest and Eifel Crown have no `domes` and no `crown`, so their beeches are the kit's as before.
+- **Two builds.** The full build (1,772 triangles for `low`, 1,440 for `high`) draws the mature beeches and the 83
+  grove beeches near the road, and casts its shadow as the near firs do. The light build draws the 274 beeches of the
+  far groves, which stand 113 to 579 m from the road: the same outline (within 8 %) from fewer, larger cards over a
+  lumpy core, 408 triangles, within the kit beech's own 436.
+- **Cost.** The domes come to 316,904 triangles in 88 draws (two a 400 m cell: the trunk and heart as one
+  vertex-coloured body, and the leaves on the kit's leaf sprays). Round 4 drew the same 392 trees as kit beeches at
+  436 triangles each within 160 m of the camera and 224 beyond, so about 88,000 to 171,000. For comparison, Ardennes
+  Forest's far firs alone are 2,182 at 196 triangles, about 428,000, the cut that brought that course inside its High
+  frame limit. The beech kit is still loaded for its leaves; nothing new is downloaded.
+- **Every distance rule kept.** No tree moved and none was added or taken away: the same 609 trees stand where round 4
+  put them, with the same obstacles, so the lap, the contact queries and the replays are unchanged. The sight-line
+  rule is still measured with the kit beech's crown, which reaches 0.69 of the height from the trunk; a dome reaches
+  0.38.
+- **The look sheet** opens with a zoomed crop of a clump beside the drawn guide. The scenario drives through Long
+  Acre until a clump of three or more old beeches stands whole in the frame within 520 m with no other tree in front
+  of it (the only such place on the lap), then draws that frame again with the camera showing only the part round the
+  clump, at the frame's full size (`setViewOffset`), and reads it back in the same task, before the page's next frame.
+- **Checks added** to `tools/test-circuit-skylark.mjs`. A new test measures the dome as drawn: as tall as the kit at
+  the same scale; 0.62 to 0.76 of its height across, both ways; as full halfway up as 85 % of its widest and at most
+  60 % of it in the top tenth (an umbrella fails both); reaching less far than the kit's crown; the heart covering the
+  middle half of its breadth from just above the foot to near the top, seen from the front and from the side; the
+  `low` crown from at most 0.15 of the height and the `high` from 0.2 to 0.35; the light build within 10 % of the
+  full build's outline and within the kit's triangles; every tree but the middle one of each clump `low`; every grove
+  beech a dome and the hedge the kit's, and none on Ardennes or Eifel; and, from the world drawn with the real kit
+  files, every dome drawn once in its own form and build at its own place and size, two draws a cell, the leaves the
+  kit's own sprays and cut-out, the heart darker than the kit's leaves, shadows from the full build only. The mature
+  test now checks each tree is an old beech's dome 15 to 25 m tall by the dome's own measured top, and that the dome
+  reaches less far than the kit crown its sight lines are measured with. The downs test counts the hedge's kit
+  beeches and the domes together (436, unchanged) and holds every one beyond 16 m of the edge.
+
+### What differs from the request
+
+- The request named the mature beeches; this round also turns every grove beech into a dome, because those were the
+  umbrella trees in the Brow and Beacon frames (the clumps show only at Dew Pond). Without them the round would not do
+  what it asked from every camera place.
+- The reference is a drawn proportion guide, not a photograph (above).
+- The light build, seen as close as the sheet's crop shows the clump (about 48 m at 10 times), shows its dark core
+  between the cards; in the game the nearest far grove beech stands 113 m from the road, where it reads as a rounded
+  crown. The sheet's clump is the one clump on the lap with no tree in front of it, 497 m off; nearer clumps stand
+  behind the groves.
+
+### Checks and results (round 5)
+
+Ready to merge. All on `1eb2ae075` (round 5 at `332a73da2` with `integration/wasteland` at `1c2e89da4` merged in).
+
+- **Lane tier** (`node tools/run-tests.mjs --tier lane --changed --jobs 4 --keep-going`): 81 suites picked, 80 pass.
+  The one that fails, `test-full-check` (`spawnSync pwsh ENOENT`), needs Kyle's laptop and fails before it checks
+  anything, as in rounds 2 to 4. Among the 80: `test-circuit-skylark`, `test-circuits` (the hand-run check),
+  `test-course-kit`, `test-feature-flags`, `test-preview-launcher`, `test-track-kits` (Skylark's 2,680 drawn kit
+  placements validated: the domes are not kit rows, so the count falls from round 4's 3,072 by the 392 grove beeches),
+  `test-reference-laps`, `test-vegetation-cells`, `test-circuit-ardennes`, `test-circuit-eifel`,
+  `test-terrain-preload` and `test-world-composition`.
+- **The four guards** (`node tools/run-tests.mjs --jobs 4 --filter core --filter test-replays --filter
+  test-combat-replays --filter test-world-composition`): 4 of 4 pass (replays 306 checks, combat replays 12, world
+  composition 65). Every existing course replays byte for byte the same, and no world signature was made again.
+- **Left to the night by the tier, run by hand on the same head:** `test-circuit-layouts` 19 of 19 (Skylark's reverse
+  drive keeps its lap times, 85.7, 80.6 and 80.6 s, no crash, no reset), `test-opponents` passes (404 checks across
+  31 courses), and, for the terrain beside the trees, `test-terrain` (6,996,711 checks), `test-terrain-style`,
+  `test-terrain-bounce` and `test-grand-prix-existing` (11,774 checks) pass. Left to the night, not run here and
+  unrelated to this card's files: `test-arena-shove` (picked by the sheet scenario's file), `test-convoy-tanker-art`,
+  `test-first-person-cloth` and `test-first-person-polish` (picked by the round 4 review's file).
+- `npm run build`: passes.
+- `tools/test-circuit-skylark.mjs`: 15 of 15 ("domes: 35 old beeches, 83 near the road, 274 in the far groves; 88
+  draws"). A child's pace on Easy: 346.1 s (118.1, 114.0, 114.0), no crash, no reset, never off the road or in the
+  air. The test driver: 237.8 s, best lap 77.2 s, flights over The Brow 0.53 s and Mast Rise 0.48 s. All the same as
+  rounds 1 to 4.
+- Field check (`LINE_SKILL=.95 node tools/test-circuit-skylark.mjs --pace easy|medium|hard`, six seeded eight-car
+  races a level): passes at every level. Every car finishes, and no computer car crashes on its own. Contacts between
+  cars: Easy 0, Medium 0, Hard 4, the same as rounds 2 to 4.
+- Browser scenario `circuit-skylark-views`: passes, 4 pictures and the clump crop, 0 warnings, 0 errors, the first lap
+  clean in 87.9 s. The sheet `docs/board/looks/wheel-courses/round-5.jpg` was published by the harness with
+  `SKYLARK_LOOK_ROUND=5`, `SKYLARK_LOOK_BEFORE` set to round 4's pictures and `SKYLARK_LOOK_COMPARE=brow,dew-pond,beacon`
+  (a new setting naming the frames set beside their round 4 pictures; it defaults to round 4's pair), with
+  `round-5-review.md` beside it. That run is the check of the scenario's last change, which came after the lane tier.
+- **Cost, as above:** 316,904 triangles for the 392 domes in 88 draws, against about 88,000 to 171,000 for the same
+  trees as kit beeches in round 4; Ardennes Forest's far firs alone are about 428,000.
+
 ## Left for later cards
 
-- A hedge kit with a ragged outline, so a hedge seen close reads as grown, not clipped (round 2's hedge uses the
-  existing kit with its own heights, shades and gaps).
+- A hedge kit with a ragged outline, so a hedge seen close reads as grown, not clipped. The Hedgerows' hedges use
+  the existing kit with their own heights, shades and gaps; the Beacon hedge is grown from small beeches (round 4).
+- A reverse variant of a course with `scenery.mature` (`src/circuit-variants.js`) would read the trees' places along
+  the reversed road unmapped; the `clear` rule keeps them off it, but a real reverse of Skylark Downs should map them
+  as it maps the kit rows. No such variant exists.
 - THE DUEL said twice at the start of 13 released circuits (Tremblant Woods, Harbour Lights, Panorama Ridge, Ardennes
   Forest, Kogane Pass and their snow, dusk, night and reverse versions) and of Eifel Crown: each draws the red banner
   over its start gantry kit. `finishBanner: false` turns it off per course; doing that for released courses changes

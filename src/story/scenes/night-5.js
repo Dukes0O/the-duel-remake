@@ -35,6 +35,7 @@ export function night5Gate(state) {
   const {ledger, bo} = state;
   const embers = ledger.stocks.embers;
   return {
+    actionsFirst: true,
     lines: [
       boy("I'm not a raider, and I haven't got anything on me. Look."),
       boy("My dad is Clinker. He's lying on the bridge and he can't get up. He's cold right through, and he keeps saying he's fine."),
@@ -74,8 +75,8 @@ export function night5Gate(state) {
 
 export function night5Bo(embers) {
   return {choices: [
-    ...(embers > 0 ? [choice('give-bo-ember', 'Give Bo an ember.', {plain: price(embers, -1)})] : []),
-    choice('no-ember-for-bo', 'No ember for Bo.'),
+    ...(embers > 0 ? [choice('give-bo-ember', 'Here is an ember for the school, Bo.', {plain: price(embers, -1)})] : []),
+    choice('no-ember-for-bo', "I'm sorry, Bo, but I can't spare an ember tonight."),
   ], stocks: {embers}};
 }
 
@@ -91,7 +92,7 @@ export const NIGHT_5_DOT = scene(line('dot', "I'll let the oven burn low for a n
 export function night5OneShort(state) {
   const embers = state.ledger.stocks.embers;
   const labels = {'borrow-dot': 'Ask Dot for an ember.', 'borrow-ships': 'Ask the ships for an ember.',
-    'ask-rell': 'Ask Rell for help.', 'call-favour': 'Call in the favour owed.'};
+    'ask-rell': 'Ask Rell for help.', 'call-favour': 'Call in the favour you are owed.'};
   return {choices: [...night5Lenders(state).map(row => choice(row.id, labels[row.id],
     row.ember ? {plain: price(embers, +1)} : {})),
   choice('light-long-cold-hearth', embers > 0 ? 'Put the embers on the hearth.' : 'Go to the hearth.')],
@@ -103,9 +104,9 @@ const PARLEY_MEMORIES = [
   ['ash-took-fire', "That's your fire burning in my furnace, from the bridge. It burns well, and you carried it here nicely for me."],
   ['school-sent-away', 'You sent the school away, and I took it in. Now forty children say the fire is mine, and they say it very nicely.'],
   ['dace-sent-away', "You sent a salt boy off into the dark, and he came to me. He's good with a sack of ash, so thank you for him."],
-  ['rule-fire-for-tin-town', "Fire for Tin Town. That's my rule too, only your furnace is smaller."],
-  ['rule-fire-for-work', 'Fire for work. So you sell your fire, then. I understand selling.'],
-  ['rule-fire-for-anyone', "Fire for anyone. I didn't think anybody really did that. I thought it was just something people said."],
+  ['rule-fire-for-tin-town', "Your rule is fire for Tin Town. That's my rule too, only your furnace is smaller."],
+  ['rule-fire-for-work', 'Your rule is fire for work, so you sell your fire. I understand selling.'],
+  ['rule-fire-for-anyone', "Your rule is fire for anyone. I didn't think anybody really did that. I thought it was only something people said."],
 ];
 
 export function night5ParleyMemories(world) {
@@ -120,7 +121,7 @@ export function night5ParleyMemories(world) {
     ...(scouts.some(id => ledger.marks.includes(id)) ? [{...NIGHT_2_LATER.unseenScout, radio: true}] : [])];
 }
 
-export const NIGHT_5_PARLEY_OFFER = {choices: [choice('accept-parley', 'Hear Old Smoke out.'),
+export const NIGHT_5_PARLEY_OFFER = {choices: [choice('accept-parley', 'Listen to what Old Smoke has to say.'),
   choice('refuse-parley', 'Get off my road.')]};
 
 export function night5Parley(world) {
@@ -150,39 +151,62 @@ export function night5Tower(state) {
 export const NIGHT_5_LAST_SCENES = Object.freeze({
   stand: {
     lines: [cinder("That furnace has to be stopped out on the road, by car, and these lamps have to be held on foot. You can't do both, so who is going to hold the one you leave?")],
-    choices: [choice('stand-on-road', 'Stand on the East Road.'), choice('stand-in-town', 'Stand in Tin Town.')],
+    choices: [choice('stand-on-road', "I'll take the car and stop the furnace on the East Road."), choice('stand-in-town', "I'll stay on foot and hold the lamps in Tin Town.")],
   },
   bill: {
     lines: [smoke("I don't need to fight anyone who pays. I only need to send the bill, and the bill is everything in your store. Then I'll turn round and go home.", radio)],
-    choices: [choice('pay-for-peace', 'Hand over the store.'), choice('refuse-last-toll', 'Refuse the bill.')],
+    choices: [choice('pay-for-peace', 'Hand over every ember in the store.'), choice('refuse-last-toll', 'Refuse to pay, and fight.')],
   },
   fire: {
     lines: [smoke("Well, it's all yours now, everything I kept. Go on, then. Let's see what kind of keeper you are.")],
-    choices: [choice('bank-his-fire', "Bank it into Tin Town's kiln."), choice('leave-his-fire', 'Leave it lit, and leave it his.'),
-      choice('put-out-his-fire', 'Put it out.')],
+    choices: [choice('bank-his-fire', "Take his fire home, and bank it in Tin Town's kiln."), choice('leave-his-fire', 'Leave his fire burning, and leave it his.'),
+      choice('put-out-his-fire', 'Put his fire out.')],
   },
   'leave-his-fire': scene(line('you', "Keep your fire. Come and ask us when you're ready.")),
   'put-out-his-fire': scene(smoke("It's gone grey."), smoke('There you are. I knew you were like me underneath.')),
   friends: scene(auntie("I'm not cooking for all of these people. Well, I'm cooking for most of them. Sit down, whoever you are.")),
   alone: scene(auntie("Well, we're still here."), auntie("It's very tidy, isn't it, with just us left.")),
   'shared-fire': scene(auntie("Old Smoke is asleep on my stool. Nobody wake him up, because I want to see his face when he wakes.")),
-  'cold-town': scene(auntie("Take the last ember and go wherever somebody will have you. We'll still be here. We'll be cold, but we'll be here.")),
-  surround: {
-    lines: [clinker('Put the lump down, and drive on.')],
-    choices: [choice('hand-down-last-lump', 'Hand down the last lump.'), choice('drive-last-lump', 'Drive on with the lump.')],
-  },
-  reserve: scene(cinder('I kept one back. We still have one to carry.')),
+  reserve: scene(cinder('I kept one ember back, as I always do, so we still have one to carry.')),
 });
+
+// NIGHT-5-COLD-ENDING: the cold endings name the store's true count, in words.
+const SMALL = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+export const countWords = count => count < 20 ? SMALL[count]
+  : count < 100 ? TENS[Math.floor(count / 10)] + (count % 10 ? '-' + SMALL[count % 10] : '') : String(count);
+// What the pot holds on the cold road, as the caption and the lines say it: one is the last ember.
+export const potEmbers = count => count > 1 ? "the town's " + countWords(count) + ' embers' : 'the last ember';
+
+// The cold town: the hearth is out and nothing was banked, so the pot carries the store out to a friend.
+export const night5ColdTown = count => scene(auntie('Take ' + potEmbers(count) +
+  " and go wherever somebody will have you. We'll still be here. We'll be cold, but we'll be here."));
+
+// A cold night: the hearth was lost, but the furnace's fire is banked in the kiln, and Cinder lights the hearth from it at dawn.
+export const night5ColdNight = count => scene(
+  auntie('That was one cold night, with the hearth out and all of us wrapped in blankets, but the town got through it.'),
+  cinder("I've carried fire over from the kiln to light the hearth again, and there's enough banked in there for " +
+    countWords(count) + (count === 1 ? ' night.' : ' nights.')));
+
+// Riders stop the car on the cold road. With more than one ember in it, Clinker asks for the pot.
+export const night5Surround = count => count > 1 ? {
+  lines: [clinker('Put the pot down, and drive on.')],
+  choices: [choice('hand-down-last-lump', 'Hand down the pot.'), choice('drive-last-lump', 'Drive on with the pot.')],
+} : {
+  lines: [clinker('Put the lump down, and drive on.')],
+  choices: [choice('hand-down-last-lump', 'Hand down the last lump.'), choice('drive-last-lump', 'Drive on with the lump.')],
+};
 
 export function night5LastAidLines(aid, midnight) {
   return [
     ...(aid.bess ? [line('moss', "Bess has her plate on now, so at last the old tank is good for something besides going slowly.", radio)] : []),
     ...(aid.walkers ? [line('rell', "We'll look after the lamps on the other side.", radio)] : []),
-    ...(aid.ships ? [line('captain-imre', 'The watch sees his furnace on the East Road. A minute yet before he comes into sight.', radio)] : []),
-    ...(aid.tunnel === 'friends' ? [cinder('Our friends are through the tunnel. They came up behind the furnace.', radio)] : []),
+    ...(aid.ships ? [line('captain-imre', 'This is the Deck Folk, reporting. The watch can see his furnace on the East Road, and it will be a minute before you can see it yourself.', radio)] : []),
+    ...(aid.tunnel === 'friends' ? [cinder('Our friends have come through the tunnel, and they are behind the furnace now.', radio)] : []),
     ...(aid.tunnel === 'ash-men' ? [cinder('The Ash Men have come up through your tunnel.', radio)] : []),
     ...(aid.families ? [auntie('The families are on the fence. They brought their pans and poles.', radio)] : []),
-    ...(aid.favour ? [line('rell', 'You can call in that favour when you need us. We will come through the west side.', radio)] : []),
+    ...(aid.favour ? [line('rell', "Call in that favour whenever you need us, and we'll come in through the west side.", radio)] : []),
     ...(midnight.boyAtMidnight === 'open-west-gate' ? [auntie("The boy's opened the west gate from the inside.", radio)] : []),
   ];
 }

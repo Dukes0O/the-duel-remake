@@ -13,6 +13,8 @@ const ledgers = {
     mark('ash-raid-lamp/4/pump'), mark('ash-raid-lamp/4/forge-yard'), mark('ash-raid-lamp/4/night-1-gate-lamp'),
     word('walkers', 'Friendly'), word('deck-folk', 'Sworn')],
   none: [],
+  // NIGHT-5-COLD-ENDING: the night of `none`, with the furnace stopped and its fire banked after the hearth is lost.
+  kiln: [],
   alone: [mark('paid-ash-toll'), mark('paid-over-wall')],
 };
 const ledger = key => applyChoice(createLedger({seed: 37, night: 5, embers: 2}),
@@ -43,7 +45,7 @@ const finishRoad = () => {
   const app = window.__qaApp, {duel} = app, {state, course} = duel;
   const world = state.arena.worldJob, step = world.job.steps[world.job.stepIndex];
   if (step.id !== 'bridge-road' || state.onFoot || world.actors.length) throw Error('The quiet bridge drive did not start in the car.');
-  const visited = [];
+  const expected = step.path.map(marker => marker.id), visited = [];
   app.stop();
   try {
     for (const marker of step.path) {
@@ -57,7 +59,7 @@ const finishRoad = () => {
     }
   } finally { app.start(); }
   if (world.job.steps[world.job.stepIndex].id !== 'bridge-talk') throw Error('The road did not reach Clinker.');
-  return visited;
+  return {expected, visited};
 };
 
 const briskWait = until => {
@@ -92,7 +94,11 @@ const visual = key => {
   if (key === 'gate') return {
     boys: world.storyPeople.filter(person => ['bo', 'clinkers-boy'].includes(person.id)).map(person => person.id),
     seen: ['clinkers-boy', 'bo'].filter(id => rendered(namedPerson(id))),
-    stock: document.querySelector('.world-hud-dawn-line')?.textContent,
+    // NIGHT-5-SCREENS: the gate shows the talk's own embers chip, in the plate's place under the logo, not on it.
+    stock: document.querySelector('.story-stock')?.textContent,
+    stockAt: (rect => rect && [Math.round(rect.left), Math.round(rect.top)])(document.querySelector('.story-stock')?.getBoundingClientRect()),
+    logoBottom: Math.round(document.querySelector('.wordmark')?.getBoundingClientRect().bottom ?? 0),
+    tileShown: [...document.querySelectorAll('.world-hud-tile')].some(node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility === 'visible'),
     nameplate: document.querySelector('.story-speaker')?.textContent,
     nameCase: getComputedStyle(document.querySelector('.story-speaker')).textTransform,
   };
@@ -197,7 +203,7 @@ const completeEscape = () => {
 const savedResult = () => {
   const app = window.__qaApp, result = app.duel.state.arena.result;
   const stored = app.profile.story['night-5'];
-  return {night: app.profile.story.ledger.night, ending: stored?.endings[0], choices: stored?.choices.length,
+  return {night: app.profile.story.ledger.night, embers: app.profile.story.ledger.stocks.embers, ending: stored?.endings[0], choices: stored?.choices.length,
     ledger: Boolean(result.night2Page), everburn: app.profile.story.everburn ?? null};
 };
 
@@ -221,7 +227,7 @@ export async function run(context) {
   const ready = () => context.waitFor("window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'",
     'Scablands art ready', 120000);
   const proofs = {};
-  const cases = ['four', 'two', 'none', 'alone'];
+  const cases = ['four', 'two', 'none', 'kiln', 'alone'];
   const selected = process.env.DUEL_NIGHT5_CASE?.split(',') ?? cases;
   if (selected.some(key => !cases.includes(key))) throw new Error('Unknown Night 5 scenario case');
   for (const key of selected) {
@@ -231,9 +237,9 @@ export async function run(context) {
     if (key === 'four') {
       await wait('hearth', 'lines');
       await context.waitFor(js(() => {
-        const band = document.querySelector('.world-hud-line.is-long-cold-hearth .world-hud-dawn-line');
-        return band && getComputedStyle(band).visibility === 'visible' &&
-          band.textContent === 'EMBERS 2\nThe Long Cold burns two.';
+        const band = document.querySelector('.world-hud-tile.is-hearth');
+        return band && getComputedStyle(band).visibility === 'visible' && getComputedStyle(band).display !== 'none' &&
+          /^EMBERS\s*2/.test(band.textContent) && band.textContent.endsWith('Tonight the Long Cold burns two embers.');
       }), 'the hearth’s visible heat caption');
       await ready();
       await context.screenshot('the-long-cold-hearth');
@@ -255,7 +261,9 @@ export async function run(context) {
       assert.deepEqual(gate.seen, wanted);
       assert.equal(gate.nameplate, "Clinker's boy");
       assert.equal(gate.nameCase, 'none');
-      assert.match(gate.stock, /EMBERS 2\nThe Long Cold burns two\./);
+      assert.match(gate.stock, /embers\s*2/i, 'the gate shows its embers chip');
+      assert.ok(gate.stockAt[1] >= gate.logoBottom + 4, 'the chip stands under the logo, not on it: ' + gate.stockAt + ' logo bottom ' + gate.logoBottom);
+      assert.equal(gate.tileShown, false, 'the plate gives way to the chip: one embers tile, not two');
       proofs.gate = gate;
       await context.screenshot('two-boys-at-the-gate');
     }
@@ -272,12 +280,14 @@ export async function run(context) {
     await choose(key === 'four' ? "I'll carry it" : key === 'alone' ? 'Go home' : 'Take this ember');
     if (key === 'two') {
       await wait('bo', 'options');
-      await choose('No ember for Bo.');
+      await choose("I'm sorry, Bo, but I can't spare an ember tonight.");
     } else if (key === 'four') {
       await wait('bridge-road');
       await context.screenshot('ember-on-the-east-road');
       proofs.road = await context.evaluate(js(finishRoad));
-      assert.ok(proofs.road.length >= 20);
+      // Every marker of the road's own path is driven, counted from the road's data, so a later change to the road cannot slip under a number.
+      assert.ok(proofs.road.expected.length > 0);
+      assert.deepEqual(proofs.road.visited, proofs.road.expected);
       await wait('bridge-talk', 'lines');
       await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker')?.visible === true", 'Clinker drawn');
       proofs.bridge = await see('bridge');
@@ -288,24 +298,24 @@ export async function run(context) {
     if (key !== 'alone') {
       await wait('walk-hearth');
       await move();
-      if (key !== 'none') {
+      if (key !== 'none' && key !== 'kiln') {
         await wait('one-short', 'options');
         await choose(key === 'four' ? 'Ask Dot' : 'Ask the ships');
       }
       await wait('furnace-arrives');
       await context.evaluate(js(briskWait, 'parley-offer'));
       await wait('parley-offer', 'options');
-      await context.waitFor("window.__render.scene.getObjectByName('story-person-clinker-folk')?.visible === true", 'Old Smoke drawn');
+      await context.waitFor("window.__render.scene.getObjectByName('story-person-old-smoke')?.visible === true", 'Old Smoke drawn');
       if (key === 'four') {
         proofs.smoke = await see('smoke');
         assert.ok(proofs.smoke.seen && proofs.smoke.foot && proofs.smoke.furnace && !proofs.smoke.furnacesFiring);
         await context.screenshot('old-smoke-at-the-edge-of-the-light');
       }
-      await choose('Hear Old Smoke out.');
+      await choose('Listen to what Old Smoke has to say.');
       await wait('tower-ladder');
       await move();
       await wait('tower-view');
-      const expected = {four: ['dot', 'school', 'ships', 'walkers'], two: ['ships', 'walkers'], none: []}[key];
+      const expected = {four: ['dot', 'school', 'ships', 'walkers'], two: ['ships', 'walkers'], none: [], kiln: []}[key];
       await context.waitFor(js(ids => {
         const {scene} = window.__render;
         return ids.every(id => scene.getObjectByName('Long Cold fire / ' + id)?.visible);
@@ -325,7 +335,7 @@ export async function run(context) {
       await wait('walk-hearth');
       await move();
       await openOptions('last-bill');
-      await choose('Refuse the bill.');
+      await choose('Refuse to pay, and fight.');
     }
     await wait(key === 'four' ? 'last-picture' : 'last-stand');
     const resultDuring = await context.evaluate(js(() => {
@@ -341,11 +351,11 @@ export async function run(context) {
       await openOptions('last-stand');
       if (key === 'two') await context.screenshot('choose-where-to-stand');
       const first = key === 'two' ? 'road' : 'town', other = first === 'road' ? 'town' : 'road';
-      await choose(first === 'road' ? 'Stand on the East Road.' : 'Stand in Tin Town.');
+      await choose(first === 'road' ? "I'll take the car and stop the furnace on the East Road." : "I'll stay on foot and hold the lamps in Tin Town.");
       await wait('last-' + first);
       proofs[key][first] = await context.evaluate(js(reachBattleEnd, first, key === 'two'));
       await wait('last-' + other);
-      proofs[key][other] = await context.evaluate(js(reachBattleEnd, other, false));
+      proofs[key][other] = await context.evaluate(js(reachBattleEnd, other, key === 'kiln'));
       if (key === 'two') {
         await wait('his-fire', 'lines');
         await context.waitFor(js(() => {
@@ -354,20 +364,45 @@ export async function run(context) {
         }), 'furnace doors open');
         await context.screenshot('the-open-furnace');
         await openOptions('his-fire');
-        await choose('Leave it lit');
+        await choose('Leave his fire burning');
+      }
+      if (key === 'kiln') {
+        await openOptions('his-fire');
+        await choose("Take his fire home, and bank it in Tin Town's kiln.");
       }
     }
-    const ending = {four: 'shared-fire', two: 'friends', none: 'cold-town', alone: 'alone'}[key];
+    const ending = {four: 'shared-fire', two: 'friends', none: 'cold-town', kiln: 'cold-night', alone: 'alone'}[key];
     await wait('last-picture', 'lines');
     assert.equal(await context.evaluate(js(() => window.__qaApp.duel.state.arena.worldJob.chapter.lastNight.ending)), ending);
     await context.waitFor(js(() => {
       const people = window.__render.scene.getObjectByName('Wasteland story people');
       return people?.visible && people.children.some(person => person.visible);
     }), 'ending cast drawn');
-    if (ending === 'cold-town') await context.waitFor(js(() => {
-      const pot = window.__render.scene.getObjectByName("Cinder's ember pot");
-      return pot?.visible && pot.parent?.visible;
-    }), 'the last lump on the car');
+    // NIGHT-5-COLD-ENDING: the cold town is a dead hearth with the pot glowing at Auntie's feet; a cold night is the hearth
+    // just lit from the kiln's pot with three of the town's people in blankets.
+    const hearthFire = () => {
+      const {scene} = window.__render, pot = scene.getObjectByName("Cinder's ember pot, off the car");
+      return {pot: pot?.visible === true, flames: scene.getObjectsByProperty('name', 'Forge flame').some(flame => flame.visible),
+        glow: scene.getObjectByName('Firelight at the forge mouth')?.visible === true,
+        wraps: scene.getObjectsByProperty('name', 'story-wrap').filter(wrap => wrap.visible && wrap.parent).length,
+        caption: window.__qaApp.duel.state.arena.worldJob.job.steps.find(row => row.id === 'cold-road')?.what ?? null};
+    };
+    if (ending === 'cold-town') {
+      await context.waitFor(js(() => window.__render.scene.getObjectByName("Cinder's ember pot, off the car")?.visible), 'the pot by the dead hearth');
+      proofs[key].picture = await context.evaluate(js(hearthFire));
+      assert.deepEqual(proofs[key].picture, {pot: true, flames: false, glow: false, wraps: 0,
+        caption: 'Take the last ember to the Scrapdome yard.'});
+    }
+    if (ending === 'cold-night') {
+      await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'story-wrap')
+        .filter(wrap => wrap.visible).length === 3), 'three people wrapped in blankets');
+      // NIGHT-5-LAST-NIGHT-MENDS: at Auntie Solder's first line the hearth is cold (hearthColdNow), then lit from Cinder's line; check both.
+      assert.deepEqual(await context.evaluate(js(hearthFire)), {pot: true, flames: false, glow: false, wraps: 3, caption: null},
+        'at Auntie Solder\'s first line the hearth is cold: no flame, no glow');
+      await context.waitFor(js(() => window.__render.scene.getObjectsByProperty('name', 'Forge flame').some(flame => flame.visible)), 'the hearth lit from Cinder\'s line'); // same final picture as before
+      proofs[key].picture = await context.evaluate(js(hearthFire));
+      assert.deepEqual(proofs[key].picture, {pot: true, flames: true, glow: true, wraps: 3, caption: null});
+    }
     await context.screenshot('ending-' + ending);
     if (ending === 'cold-town') {
       await wait('cold-road');
@@ -377,13 +412,14 @@ export async function run(context) {
     proofs[key].result = await context.evaluate(js(savedResult));
     assert.equal(proofs[key].result.night, 6);
     assert.equal(proofs[key].result.ending, ending);
+    if (key === 'kiln') assert.equal(proofs[key].result.embers, 30, 'the banked kiln holds thirty');
     assert.ok(proofs[key].result.ledger);
     assert.equal(proofs[key].result.everburn, null);
     if (key === 'alone') {
       await context.evaluate(js(() => window.__qaApp.night2Continue()));
       await context.waitFor(js(() => !!document.querySelector('[data-action="yard-cards"]')), 'the yard Story Wall button');
       await context.evaluate(js(() => document.querySelector('[data-action="yard-cards"]').click()));
-      const count = 'Endings found: 1 of 4. Choices seen: ' + proofs[key].result.choices + ' of 36.';
+      const count = 'Endings found: 1 of 5. Choices seen: ' + proofs[key].result.choices + ' of 36.';
       await context.waitFor(js(expected => {
         const panel = document.querySelector('.yard-home-content');
         if (!panel) return false;

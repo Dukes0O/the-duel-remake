@@ -22,7 +22,7 @@ import {createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
 import {sitePosition} from '../src/world/open/site-rule.js';
 import {sampleWorld} from '../src/world/open/samples.js';
-import {TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
+import {TOWN_GATE_GAP, TOWN_MARKET_TRACK} from '../src/world/open/content/wall-town-way-in.js';
 import {WALL_TOWN} from '../src/world/open/content/wall-town.js';
 import {CAMP_CRATES, KEPT_BUILDINGS, KEPT_CUES, stepWallTownKept, settleTownCounts, takeTownFirework,
   townDressShelter, townKeptWay, grantTownKeptAsk, WALL_ASKS_KEPT} from '../src/world/open/wall-town-kept-rule.js';
@@ -34,7 +34,8 @@ import {RATS_NEST_LAYOUT, ratsNestGround, buildRatsNest} from '../src/world/open
 import {buildWallTown} from '../src/world/open/looks/wall-town-look.js';
 import {pipeMouths} from '../src/world/open/pipe-rule.js';
 import {WALL_TOWN_PEOPLE, TOWN_PEOPLE_LIMIT, DISTRICT_SECONDS} from '../src/world/open/content/wall-town-people.js';
-import {wallTownSchedule, wallTownRows, wallTownGreeting, townBandPlaying, stepWallTownVisit, WALL_TOWN_CUES} from '../src/world/open/wall-town-people-rule.js';
+import {wallTownSchedule, wallTownRows, wallTownGreeting, townBandPlaying, stepWallTownVisit, WALL_TOWN_CUES, dunkChairPlace,
+  townDunkPostRequest, townSleepSeat} from '../src/world/open/wall-town-people-rule.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {homePart} from '../src/world/open/parts/home.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
@@ -1015,7 +1016,7 @@ check('a jacket, the right answer, a fizz and Dunk’s chair leave one lamp at d
   for (const choice of notice.choices) session = applyEffects(session, choice).world;
   context.world = session;
   assert.equal(session.open.wallTown.memories.spanner.word, 'The new lad');
-  const dunk = {id: 'dunk', awake: true, position: world(54, 39), task: 'sit'};
+  const dunk = {id: 'dunk', awake: true, position: world(55, 38.7), task: 'sit'};
   context.townPeople = [dunk];
   view.fighter.position = dunk.position;
   const visit = {notice: {...notice.state, inside: true}};
@@ -1672,7 +1673,7 @@ check('firecrackers draw everybody within thirty metres for twenty seconds', () 
 function checkRoundTwoMenus() {
 for (const [person, name, part, seconds, at] of [
   ['spanner', 'Spanner', 'day', 300, [93, 27]],
-  ['dunk', 'Dunk', 'dusk', DUSK_START, [54, 39]],
+  ['dunk', 'Dunk', 'dusk', DUSK_START, [55, 38.7]],
   ['sump', 'Sump', 'day', 540, [95, 31]],
 ]) check('round 2 shared kept menu: ' + person, () => {
   let session = sampleWorld('first-night'), state = peoplePart.begin();
@@ -2636,13 +2637,55 @@ check('first visit: Chain greets arrivals or walks them out before notice', () =
   }
 });
 
+// RATCHET-WALKS-OUTLINES, round 2: Dunk sleeps slumped in his chair, at his post, so his chair never moves. The drawing, the
+// walking outline and the car's box are one place at every part of day, and the chair's front edge stands well short of
+// the armoury door's open leaf, which is drawn at x 55.05 and ends at z 39.55 (wall-town-detail.js).
+check('Dunk’s chair stays at his post at every part of day: drawn, as a walking outline and as the car’s box', () => {
+  const at = dunkChairPlace(), routine = WALL_TOWN_PEOPLE.find(row => row.id === 'dunk').routine;
+  for (const part of ['day', 'dusk', 'dark']) assert.deepEqual(routine[part].at, routine.day.at, 'Dunk keeps one post at ' + part);
+  assert.equal(routine.dark.task, 'sleep');
+  assert.equal(townSleepSeat({id: 'dunk', task: 'sleep'}), 'stool', 'he sleeps in his chair');
+  assert.equal(townSleepSeat({id: 'dunk', task: 'sit'}), undefined);
+  assert.equal(townSleepSeat({id: 'chain', task: 'sleep'}), undefined, 'the others lie down');
+  assert(WALL_TOWN_PEOPLE.every(row => row.id === 'dunk' || !row.routine.dark.seat));
+  const middle = {x: origin.x + at.x, z: origin.z + at.z};
+  const look = buildWallTown(town); look.updateMatrixWorld(true);
+  const drawn = look.getObjectByName('Ratchet/Dunk-chair').getWorldPosition(new THREE.Vector3());
+  look.userData.dispose();
+  assert(Math.hypot(drawn.x - middle.x, drawn.z - middle.z) < 1e-6, 'the chair is drawn at its place');
+  const box = townDunkPostRequest(town).solids.find(row => row.id === 'ratchet/dunk-chair');
+  assert(Math.hypot(box.x - middle.x, box.z - middle.z) < .05, 'the car’s box stands at its place');
+  const outline = [...grid.walking.near(middle.x - 4, middle.z - 4, middle.x + 4, middle.z + 4, 0)]
+    .filter(row => row.walkState?.startsWith('dunk-chair'));
+  assert(outline.length > 0 && outline.every(row => row.walkState === 'dunk-chair'), 'one walking outline, none in the dark');
+  const bounds = outline.reduce((b, row) => ({x0: Math.min(b.x0, row.x - row.halfX), x1: Math.max(b.x1, row.x + row.halfX),
+    z0: Math.min(b.z0, row.z - row.halfZ), z1: Math.max(b.z1, row.z + row.halfZ)}), {x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9});
+  assert(bounds.x0 >= box.x - box.halfX - .05 && bounds.x1 <= box.x + box.halfX + .05 &&
+    bounds.z0 >= box.z - box.halfZ - .05 && bounds.z1 <= box.z + box.halfZ + .05, 'the outline lies inside the car’s box');
+  assert(Math.hypot((bounds.x0 + bounds.x1) / 2 - middle.x, (bounds.z0 + bounds.z1) / 2 - middle.z) < .1, 'and round the same middle');
+  assert(box.z + box.halfZ - origin.z < 39.55 - .5, 'the chair’s front edge is half a metre short of the open leaf');
+  // The car's box is sent once, with the lamp's, and never again: it does not move at dusk or dawn.
+  const sent = [];
+  for (const part of ['day', 'dusk', 'dark']) {
+    const f = bellFixFixture([-55, 29], part, false);
+    const first = f.tick({onFoot: false, carPosition: world(-55, 29)}).requests.filter(row => row.id === 'ratchet/dunk-post');
+    assert.equal(first.length, 1, part + ': sent on the first step');
+    assert.deepEqual(first[0].solids.map(row => row.id), ['ratchet/dunk-chair', 'ratchet/dunk-lamp']);
+    sent.push(first[0]);
+    assert.equal(f.tick({onFoot: false, carPosition: world(-55, 29)}).requests.filter(row => row.id === 'ratchet/dunk-post').length, 0, part + ': not again');
+  }
+  assert.deepEqual(sent[1], sent[0]); assert.deepEqual(sent[2], sent[0]);
+});
+
 check('first visit: a foot gap by day, and real car impacts at the gate and gap', () => {
   for (const part of ['day', 'dusk', 'dark']) {
     const f = bellFixFixture([], part, false);
     const out = f.tick({onFoot: false, carPosition: world(-55, 29)});
     const solid = out.requests.find(row => row.id === 'ratchet/gate-chain')?.solids[0];
     assert(solid, part + ' chain');
-    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 31.8 : 32.8))) < 1e-8);
+    // By day the chain's end stands the gate's gap short of the hut post (32.8). The gap was 1 m (end at 31.8) until
+    // RATCHET-WALKS-OUTLINES widened it to 1.2 m, so that a metre stays clear between the posts' steel bands.
+    assert(Math.abs(solid.z + solid.halfZ - (town.origin.z + (part === 'day' ? 32.8 - TOWN_GATE_GAP : 32.8))) < 1e-8);
   }
 
   const ringing = bellFixFixture([1, -24], 'day', false);
@@ -2763,7 +2806,7 @@ check('first visit: silence waits until dark and Finch explains the drain', () =
   assert.equal(dark.waitSeconds, 0);
   assert(dark.requests.some(row => row.type === 'threadFootPosition'));
   assert(dark.requests.some(row => row.speaker === 'finch' && row.text?.includes('The grating by the pen is up.')));
-  assert.equal(dark.state.townVisit.notice.bell.prompt, 'Go down the drain by the pen. Keep out of sight.');
+  assert.equal(dark.state.townVisit.notice.bell.prompt, 'Go down the drain by the pen, and keep out of sight.');
   const drain = f.tick({fighter: {position: world(36, 79, town.floor - 4)}});
   assert.equal(drain.state.townVisit.notice.bell.prompt, undefined);
 });

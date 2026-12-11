@@ -11,11 +11,8 @@ import {prepareVehicleGrounding} from '../src/vehicle-grounding.js';
 import {updateVehicleDamage} from '../src/vehicles.js';
 import {createMountedAsh} from '../src/world/ash-bodies.js';
 import {CARS} from '../src/config.js';
-import {WORKSHOP_CARS} from '../src/town/content/workshop-cars.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
-import {createWorldJob, initializeWorldJob, stepWorldJob} from '../src/arena/modes/world-job.js';
-import {scablandsSurfaceHeightAt, scablandsActorHeightAt} from '../src/world/scablands-ground.js';
-import {FURNACE_PATIENCE_SECONDS, FURNACE_SKYLINE, hotDeliveryGlass} from '../src/world/jobs/furnace-sightings.js';
+import {WORKSHOP_CARS} from '../src/vehicles/content/workshop-cars.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 
 globalThis.ProgressEvent ??= class {constructor(type, props) {Object.assign(this, {type}, props);}};
 const key = 'ash-ember-hauler';
@@ -221,36 +218,5 @@ for (const yaw of [0, 2.3]) {
   view.dispose();
 }
 
-// --- The furnace riders' rules are the same with the switch on or off:
-// the watch calls them, and they come down after the car for ten seconds.
-function chase(enabled) {
-  const definition = EVERBURN_JOBS[0], world = createWorldJob(definition);
-  const state = {arena: {worldJob: world}, weaponLoadout: [], s: 0, lateral: 0,
-    opponents: [], speedMph: 0, stageTimeSec: 0, input: {}, cpuDifficulty: 'medium'};
-  let car = {...hotDeliveryGlass(world)};
-  car.y = scablandsSurfaceHeightAt(car.x, car.z);
-  const duel = {state, seed: 19, featureFlags: {enabled: name => enabled && name === 'ash-vehicles'},
-    course: {def: {scablands: true}, nearest: () => ({s: 0, lateral: 0}), at: () => ({heading: 0}), worldAt: () => car},
-    emit: () => {}, _storyCallout: () => {}};
-  initializeWorldJob(duel, definition);
-  world.job.stepState = {loaded: true, ember: 100};
-  world.skylineSight = {seenSeconds: FURNACE_PATIENCE_SECONDS};
-  stepWorldJob(duel, 0);
-  car = {x: FURNACE_SKYLINE.x + 625 * Math.sin(Math.PI / 12), z: FURNACE_SKYLINE.z + 625 * Math.cos(Math.PI / 12)};
-  car.y = scablandsActorHeightAt(car.x, car.z);
-  const frames = [];
-  for (let i = 0; i < 100; i++) {
-    stepWorldJob(duel, .1);
-    frames.push(world.actors.filter(actor => actor.id.startsWith('furnace-rider-'))
-      .map(({renderCar, ...actor}) => ({renderCar, actor: JSON.stringify(actor)})));
-  }
-  return frames;
-}
-const on = chase(true), off = chase(false), first = on[0].map(r => JSON.parse(r.actor)), last = on.at(-1).map(r => JSON.parse(r.actor));
-assert.equal(last.length, 2);
-assert.ok(last.every((rider, i) => rider.pursuing && rider.position.y < first[i].position.y), 'the riders come down after the car');
-assert.ok(on.flat().every(r => r.renderCar === 'bully'));
-assert.ok(off.flat().every(r => r.renderCar === 'dusthawk_rally'));
-assert.deepEqual(on.map(frame => frame.map(r => r.actor)), off.map(frame => frame.map(r => r.actor)),
-  'every tenth of a second of the chase: places, speeds and health are unchanged');
+// The furnace riders' chase belonged to Hot Delivery's town setup and went with it (EVERBURN-REMOVE-LEFTOVERS).
 console.log('PASS ember hauler: world-only behind ash-vehicles, truck class, grounded on four tyres, private damage, night fire, seated driver and unchanged rules.');

@@ -17,6 +17,7 @@ const actionGroups = [
     steerLeft: 'Steer left', steerRight: 'Steer right', 'camera-cycle': 'Change camera',
     'weapon:ufo': 'Fire weapon 1', 'weapon:bomb': 'Fire weapon 2', 'weapon:crossbow': 'Fire weapon 3',
     'weapon:star': 'Fire weapon 4', 'shift-up': 'Shift up', 'shift-down': 'Shift down', interact: 'Use',
+    'tow-hook': 'Tow hook',
     pause: 'Pause', help: 'Show controls', restart: 'Restart', mute: 'Mute',
   }],
   ['On foot', 'foot', {
@@ -54,6 +55,11 @@ const actionGroups = [
     'machine-mode-toggle': 'Change machine mode', 'machine-switch': 'Change machine', 'camera-cycle': 'Change camera',
     'machine-send': 'Send the apprentice', 'machine-lever': 'Take or hand back the borer lever',
     'machine-home-job': 'Choose the Home Ground bucket job', interact: 'Step out of a borrowed rig', pause: 'Pause or leave The Dig',
+  }],
+  // PAD-ARCADE-AND-PAUSE: a go at an arcade cabinet in Tin Town.
+  ['Arcade cabinet', 'arcade', {
+    up: 'Move up', down: 'Move down', left: 'Move left', right: 'Move right', fire: 'Fire or start',
+    use: 'Second button', back: 'Leave before or after a go',
   }],
   ['Fire truck', 'firetruck', {
     throttle: 'Accelerate', brake: 'Brake', boost: 'Boost', steerLeft: 'Steer left', steerRight: 'Steer right',
@@ -103,7 +109,9 @@ export function practiceCourseLabel({id, name}, completed) {
   return completed.has(id) ? name + ' (Done)' : name;
 }
 
-export function mountControllerSetup(root, {controlCourses, startCourse, coursesAvailable = () => true} = {}) {
+export function mountControllerSetup(root, {controlCourses, startCourse, coursesAvailable = () => true, without = []} = {}) {
+  // `without` names jobs a switch has not turned on, so the lists leave them out.
+  const listed = actions.filter(action => !without.includes(action.id));
   let stored = migrateMachineInput();
   const doc = root.ownerDocument;
   const prompt = doc.createElement('aside');
@@ -195,7 +203,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
   for (const [group] of actionGroups) {
     const options = doc.createElement('optgroup');
     options.label = group;
-    for (const action of actions.filter(action => action.group === group)) {
+    for (const action of listed.filter(action => action.group === group)) {
       options.append(new Option(action.label, action.id));
     }
     actionSelect.append(options);
@@ -249,7 +257,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
       if (currentBinding(pad, id)) return true;
       const [context, name] = id.split('.');
       return name === 'pause' && availablePauseBinding(context, pad, bindings(pad));
-    });
+    }).filter(id => !without.includes(id));
     const withoutPause = pauseGaps();
     reportedPauseGaps = withoutPause.join(', ');
     const finished = missingJobs.length || withoutPause.length ? 'Setup finished.' : 'All set.';
@@ -365,14 +373,14 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
 
   function showExtra(pad) {
     capture = null;
-    const item = actions[extraIndex];
+    const item = listed[extraIndex];
     actionSelect.value = item.id;
     show(pad, 'extra', 'Confirm sets it. Back goes to the next. Hold Back for one second to finish.',
       item.group + ' · ' + item.label);
   }
 
   function nextExtra(pad) {
-    extraIndex = (extraIndex + 1) % actions.length;
+    extraIndex = (extraIndex + 1) % listed.length;
     showExtra(pad);
   }
 
@@ -613,7 +621,7 @@ export function mountControllerSetup(root, {controlCourses, startCourse, courses
       if (backPressed) dialog.close();
       else showExtra(pad);
     } else if (page === 'extra' && confirmPressed && !back) {
-      begin(actions[extraIndex].id, pad, 'extra');
+      begin(listed[extraIndex].id, pad, 'extra');
     }
   }
 

@@ -55,9 +55,12 @@ function options(scene, state, facts) {
   const known = new Set([...facts, ...state.asked]);
   const available = option => (option.needs ?? []).every(key => known.has(key));
   const questions = (scene.questions ?? []).filter(q => available(q));
-  return [...questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
-    ? {...option, disabled: 'You have already asked this.'} : option})),
-    ...(scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}))];
+  const asks = questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
+    ? {...option, disabled: 'You have already asked this.'} : option}));
+  const says = (scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}));
+  // NIGHT-5-SCREENS: a scene that sets `actionsFirst` lists what the player can do before the questions they can ask (the view
+  // groups them under "Choose what to do" and then "Ask"). Every other scene keeps its questions first.
+  return scene.actionsFirst ? [...says, ...asks] : [...asks, ...says];
 }
 
 // The scene writer assigns choice.plain from the ledger's plainStockChange. Rebuild the
@@ -102,9 +105,20 @@ export function amountPrice(prices, amount) {
   return total;
 }
 
+// DAY-3-SCREENS: who the question list asks. The one person who answers every question offered, or null when more than one
+// person answers them (the forge's questions go to Moss, Cinder, Rell and Odessa). The view heads the list "Ask" and that
+// name, or "Ask a question". With no answer written in the scene it says nothing, and the view keeps its old heading.
+function askedOf(questions) {
+  const people = new Set(questions.flatMap(question => (question.lines ?? []).map(line => line.speaker))
+    .filter(speaker => speaker && speaker !== 'you'));
+  return people.size ? people.size === 1 ? {askOf: [...people][0]} : {askOf: null} : {};
+}
+
 export function talkScreen(scene, state, facts = []) {
   const line = ['lines', 'answer'].includes(state.phase) ? state.history.at(-1) : null;
-  const choices = ['options', 'amounts'].includes(state.phase) ? options(scene, state, facts).map(({kind, option}, index) => ({
+  const offered = ['options', 'amounts'].includes(state.phase) ? options(scene, state, facts) : [];
+  const questions = offered.filter(({kind}) => kind === 'ask').map(({option}) => option);
+  const choices = offered.map(({kind, option}, index) => ({
     kind, ...(scene.questions?.some(q => q.needs?.length) || scene.choices?.some(c => c.needs?.length)
       ? {number: index + 1} : {}),
     words: option.words, thought: option.thought ?? null, plain: plainChange(option.plain),
@@ -112,8 +126,9 @@ export function talkScreen(scene, state, facts = []) {
     ...(Number.isInteger(option.danger) ? {danger: option.danger} : {}),
     ...(option.note ? {note: boardNote(option.note)} : {}),
     ...(option.disabled ? {disabled: option.disabled} : {}),
-  })) : [];
+  }));
   return {phase: state.phase, line, history: state.history.map(publicLine), options: choices,
+    ...askedOf(questions),
     ...(state.phase === 'amounts' ? {
       amounts: scene.amounts.map(({id, words, max, prices, pies}) => {
         const amount = state.amounts[id];

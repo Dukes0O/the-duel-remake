@@ -13,8 +13,8 @@ player when Tin Town reaches Family. It keeps scores and changes what a go costs
 
 - **A completely different game,** of another old arcade kind from the first cabinet's (if the first is a shooter,
   the second is a driving or a digging game), under ARCADE-CABINET-1's own rules: a game of our own on a Scablands
-  theme that copies no existing game's name, characters, pictures, sounds, levels or layout, and differs from the
-  best-known game of its kind in its theme and at least one central rule; drawn in code on the cabinet's screen; two to
+  theme that copies no existing game's name, characters, pictures, sounds, levels or layout, and keeps the mechanics of
+  the old game it follows (docs/ARCADE.md); drawn in code on the cabinet's screen; two to
   five minutes a go; easy to start and hard to master; the keyboard, and the joystick through the same controls.
 - **The game is chosen on this card's first commit,** after the first cabinet has been played, so it is chosen
   knowing what Gratian liked. That choice is written under "Design" before any code.

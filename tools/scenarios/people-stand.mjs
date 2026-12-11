@@ -17,14 +17,14 @@ import {newWorld} from '../../src/world/open/open-record.js';
 import {beginOpenLand} from '../../src/world/open/open-land.js';
 import {SIGNATURE_GEAR} from '../../src/crew-gear/gear.js';
 import {CREW, VESPER} from '../../src/crew.js';
-import {OUTPOSTS_WORLD} from '../../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../../src/world/neighbours/content/outposts-world.js';
 import {PEOPLE, LIGHTS_CAST, DRY_PUMP_CAST, TOLL_CAST} from '../../src/world/open/content/people.js';
 import {WALL_TOWN_PEOPLE} from '../../src/world/open/content/wall-town-people.js';
 import {MARKET_FIGURES} from '../../src/world/open/content/market-day-places.js';
 import {SAWPIT_PEOPLE} from '../../src/world/open/content/home-timber.js';
 import {RAIDOUT_FRIENDS} from '../../src/world/open/content/home-raidout.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../../src/world/open/content/people-town.js';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 const phases = [0, .25, .5, .75, 1];
 const crew = new Set([...Object.keys(CREW), VESPER.id]);
@@ -718,6 +718,12 @@ export async function run(context) {
   if (process.env.PEOPLE_STAND==='rell' && process.env.PEOPLE_STAND_TRIAL==='rell') return (await import('./people-stand/rell.mjs')).rellStand(context);
   if (process.env.PEOPLE_STAND==='dace' && process.env.PEOPLE_STAND_TRIAL==='dace') return (await import('./people-stand/dace.mjs')).daceStand(context);
   if (process.env.PEOPLE_STAND==='moss' && process.env.PEOPLE_STAND_TRIAL==='moss') return (await import('./people-stand/moss.mjs')).mossStand(context);
+  if (process.env.PEOPLE_STAND==='clinkers-boy' && process.env.PEOPLE_STAND_TRIAL==='clinkers-boy') return (await import('./people-stand/clinkers-boy.mjs')).boyStand(context);
+  if (process.env.PEOPLE_STAND==='bo' && process.env.PEOPLE_STAND_TRIAL==='bo') return (await import('./people-stand/bo.mjs')).boStand(context);
+  if (process.env.PEOPLE_STAND==='miss-quill' && process.env.PEOPLE_STAND_TRIAL==='miss-quill') return (await import('./people-stand/miss-quill.mjs')).quillStand(context);
+  if (process.env.PEOPLE_STAND==='families' && process.env.PEOPLE_STAND_TRIAL==='families') return (await import('./people-stand/families.mjs')).familiesStand(context);
+  if (process.env.PEOPLE_STAND==='asleep' && process.env.PEOPLE_STAND_TRIAL==='asleep') return (await import('./people-stand/asleep.mjs')).asleepStand(context);
+  if (process.env.PEOPLE_STAND==='old-smoke' && process.env.PEOPLE_STAND_TRIAL==='old-smoke') return (await import('./people-stand/old-smoke.mjs')).smokeStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers') return (await import('./people-stand/walkers.mjs')).walkersStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2');
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers-2-body-4') return (await import('./people-stand/walkers.mjs')).walkersStand(context, 'walkers-2-body-4');
@@ -773,7 +779,7 @@ export async function run(context) {
   await context.command('Emulation.setDeviceMetricsOverride',{width:800,height:540,deviceScaleFactor:1,mobile:false});
   async function startScene(belt) {
     const beltFlag = belt ? ',belt' : '';
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,warlord-cards'+beltFlag+'&harness=story-people&p4-kits-native=1');
     await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only game menu',90000);
     await call(yard.prepare);
     await context.waitFor(script(yard.yard),'yard',60000);

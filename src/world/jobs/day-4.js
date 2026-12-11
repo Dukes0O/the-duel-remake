@@ -1,14 +1,14 @@
 import {applyChoice, hearthHeatNeeded, ledgerPageData} from '../../story/ledger.js';
 import {day4Dot, day4DotReply, day4FriendScene, day4Gate, day4Kiln, day4Odessa, day4OutingScene, day4Pie,
   day4PlateLine, day4RaidIntro, day4Rule, day4RuleReply, day4School, day4SchoolRefusal, day4Ships,
-  day4ShipsBroken, day4ShipsSurround, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
-import {advanceFordGuide, day3Job, day3Riders} from './day-3.js';
+  day4ShipsBroken, day4ShipsSurround, day4ShipsThanks, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
+import {advanceFordGuide, day3Job, day3Riders, shipsCamera} from './day-3.js';
 import {day3HasWatch, day3RaidCount} from './day-3-rule.js';
-import {pathLength} from '../scablands-ways.js';
+import {pathLength, sliceLine} from '../scablands-ways.js';
 import {applyDay4Raid, finishDay4, prepareDay4Evening} from './day-4-close.js';
 import {createDay4, day4Friends, day4Promise, day4TowerKeepers, answerDay4, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing} from './day-4-rule.js';
-import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsStep} from './day-4-outing.js';
+import {day4CraneStep, day4GasRoad, day4GirdersStep, day4ShipsPot, day4ShipsStep, SHIPS_RING_BACK} from './day-4-outing.js';
 import {answerMesaRadio, MESA_RADIO_ID, MESA_RESERVE_GAS_LOSS, mesaRescueEffects, mesaTunnelSegments, mesaTrouble,
   pendingMesaAnswer, settleMesaAtDusk} from './day-3-mesa-rule.js';
 import {mesaRadioScene} from './day-3-mesa.js';
@@ -26,6 +26,9 @@ const at = (point, dx, dz) => night2Point(point.x + dx, point.z + dz);
 const person = (id, point, dx, dz, extra = {}) => ({id, position: at(point, dx, dz), yaw: 0, ...extra});
 const stage = (point, positions, light = 'day') => ({footStart: {...point, heading: Math.PI},
   vehicle: null, positions, light, resetActors: true});
+// DAY-4-LIGHT-AND-STEP: the kiln's count, the rule at the hearth and the raid's call are at dusk, and the raid after them is lit as
+// dusk, so these steps are lit as dusk from their first frame on (the renderer reads `evening`).
+const DUSK = Object.freeze({evening: 1});
 const talk = (id, scene, then, properties = {}) => ({id, kind: 'talk', scene, then, ...properties});
 const action = (id, then, properties = {}) => talk(id, null, then, properties);
 const cameraAt = (point, eye, look, fov) => ({
@@ -38,7 +41,10 @@ const queueCamera = cameraAt(gate, [13, 5, 26], [0, 1.6, 9], 54);
 const dotCamera = cameraAt(gate, [-7.2, 2.8, 14.4], [4.8, .1, 10.1], 47);
 const schoolCamera = cameraAt(gate, [8.7, 2.7, 13], [1.1, 1.05, 7], 48);
 const kilnCamera = cameraAt(kiln, [6.5, 2.35, 10], [.8, 1.35, 2.4], 51);
-const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [.7, 1.1, -.6], 49);
+// DAY-4-SCREENS: the rule's choices fill the screen from its third to its right edge, so the hearth camera looks across the
+// hearth and the two who talk stand in the left third: Auntie Solder at about 27 percent across, Cinder at about 15.
+const hearthCamera = cameraAt(hearth, [-5, 2.9, 6.7], [3.35, 1.1, 2.63], 52);
+export const DAY_4_HEARTH_CAMERA = hearthCamera;
 
 export const day4FirstScene = () => gate;
 
@@ -76,13 +82,17 @@ export function day4QueuePeople(queue) {
     person('auntie-solder', gate, -2.1, -2), person('cinder', gate, 2.1, -2),
     person('odessa', gate, -2.6, 4.7),
     ...(queue.dot ? [person('dot', gate, 1.8, 4.2)] : []),
-    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6, {figure: 'walker-6'}),
-      person('bo', gate, .9, 7.2, {figure: 'wim'})] : []),
+    ...(queue.school ? [person('miss-quill', gate, 2.1, 6.6),
+      // Bo looks at the player's car, in its place at the gate, and not at whoever speaks.
+      person('bo', gate, .9, 7.2, {lookAt: NIGHT_2_SITES.car})] : []),
+    // The line of families (PEOPLE-REBUILD-LATER-NIGHTS) stands as one group at the queue's end, each on a body of
+    // its own with its bedding: the man with his mattress, the child at his left hand, the woman with her bundle and
+    // pan, and the old woman in her blanket behind them.
     ...(queue.families ? [
-      person('day-4-family-1', gate, 1.2, 10, {figure: 'moss'}),
-      person('day-4-family-2', gate, 2.5, 12.2, {figure: 'dot'}),
-      person('day-4-family-3', gate, 1.8, 15.2, {figure: 'cinder'}),
-      person('day-4-family-4', gate, 3.2, 17.5, {figure: 'odessa'}),
+      person('day-4-family-1', gate, 1.6, 11.2),
+      person('day-4-family-4', gate, .97, 11.2),
+      person('day-4-family-2', gate, 3.2, 11.3),
+      person('day-4-family-3', gate, 2.3, 12.7),
     ] : []),
   ];
 }
@@ -217,15 +227,18 @@ function gasPick(ledger) {
     choices: roads.map(([id, words]) => ({id, words}))};
 }
 
-function prepareStep(worldJob, chapter, upcoming, next) {
+function prepareStep(worldJob, chapter, upcoming, next, difficulty) {
   const {id} = upcoming;
+  if (id === 'ships-drive' || id === 'ships-breakout') return {...upcoming, ...day4ShipsPot(difficulty)};
   if (Object.hasOwn(asks, id)) return {...upcoming, scene: asks[id](chapter)};
   if (id === 'ships-surround') return {...upcoming, scene: day4ShipsSurround(chapter.roadFriend)};
   if (id === 'tower-site') return {...upcoming, scene: day4TowerSite(chapter.ledger)};
   if (id === 'tower-keeper') return {...upcoming, scene: day4TowerKeeper(chapter.ledger)};
   if (id === 'gas-pick') return {...upcoming, scene: gasPick(chapter.ledger)};
   if (id === 'rule-reply') return {...upcoming, scene: day4RuleReply(chapter.rule)};
-  if (id === 'kiln-count') return {...upcoming, embers: chapter.gas?.baked ?? 0};
+  // DAY-4-SHIPS: the cut from the ships brings the car home with the player, to the car's place at Tin Town's gate.
+  if (id === 'kiln-count') return {...upcoming, embers: chapter.gas?.baked ?? 0,
+    ...(chapter.outing === 'ships' && {chapterStage: {...upcoming.chapterStage, carStart: NIGHT_2_SITES.car}})};
   if (id === 'kiln') return {...upcoming, scene: day4Kiln(chapter.gas, hearthHeatNeeded(chapter.ledger)),
     then: chapter.ledger.marks.includes('imre-promise-broken') ? 'ships-broken' : 'rule'};
   if (id === 'pie') return {...upcoming, scene: day4Pie(chapter.ledger)};
@@ -287,7 +300,7 @@ function resumeMesa(worldJob, chapter, previous, next) {
   return chapter;
 }
 
-function advanceDay4(worldJob, previous, next) {
+function advanceDay4(worldJob, previous, next, {difficulty = 'medium'} = {}) {
   const step = worldJob.job.steps[previous];
   let chapter = worldJob.chapter;
   const selected = next.events.find(event => event.type === 'talkChoice')?.id;
@@ -324,7 +337,7 @@ function advanceDay4(worldJob, previous, next) {
     let upcoming = next.steps[next.stepIndex];
     const returningFromMesa = step.id === 'mesa-interrupt';
     if (upcoming.id === 'kiln-count') chapter = prepareDay4Evening(chapter, {holds: worldJob.open?.holds});
-    if (!returningFromMesa) upcoming = prepareStep(worldJob, chapter, upcoming, next);
+    if (!returningFromMesa) upcoming = prepareStep(worldJob, chapter, upcoming, next, difficulty);
     replaceStep(next, upcoming.id, upcoming);
     if (upcoming.kind === 'day-3-road') chapter = {...chapter, activeGas: upcoming.id};
     if (upcoming.chapterStage) chapter = {...chapter, night: upcoming.chapterStage.light === 'dark'};
@@ -373,13 +386,23 @@ function copiedGasSteps(base, ledger) {
     copy('home', 'kiln-count'), day4TunnelGasStep(ledger)];
 }
 
+// DAY-4-SHIPS: Imre's thanks looks at the ships from the road's last 34 m, the ring's edge, as Day 3's ships talk does.
+// DAY-4-ARRIVAL-AND-GATE: the road now stops SHIPS_RING_BACK metres short of where it did, so the camera keeps its old place, 34 m
+// short of the old end: a point 4 m past the new one along the road's last stretch. (From 90 m the hull drew as a black wall.)
+function shipsThanksCamera(ships) {
+  const points = ships.path.map(row => row.position), end = pathLength(points);
+  const last = points.at(-1), before = sliceLine(points, end - 1, end - .99)[0], run = Math.hypot(last.x - before.x, last.z - before.z) || 1;
+  const ahead = SHIPS_RING_BACK - 34;
+  return shipsCamera({x: last.x + (last.x - before.x) / run * ahead, z: last.z + (last.z - before.z) / run * ahead});
+}
+
 export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
   const chapter = createDay4(world), {ledger, queue} = chapter;
   const day3 = day3Job(seed, {world, snapshot});
   const atGate = stage(at(gate, 0, 21), day4QueuePeople(queue), 'dawn');
   const atKiln = stage(at(kiln, 3.8, 6.3), [person('cinder', kiln, 1.5, 3.9, {yaw: .76})], 'dusk');
   const atHearth = stage(at(hearth, 1, 2), [person('auntie-solder', hearth, 1, 0, {action: 'sit'}),
-    person('cinder', hearth, -2, 0)], 'dusk');
+    person('cinder', hearth, -.8, 0)], 'dusk');
   const ships = day4ShipsStep(ledger);
   return {id: ID, seed: ledger.seed, name: 'Word gets round', startsAtOnce: true, escortTruck: 'big-bess',
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle, captions: day3.captions,
@@ -392,18 +415,18 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       action('odessa', 'woodpile'), action('woodpile', day4Promise(ledger, IMRE_PROMISE) ? 'ships-radio' : 'outing'),
       talk('ships-radio', day4Ships, 'outing'), action('outing', 'kiln-count'),
       action('tower-site', 'tower-keeper'), action('tower-keeper', 'haul-girders'), action('friend', 'kiln-count'),
-      ships,
+      ships, talk('ships-thanks', day4ShipsThanks, 'kiln-count', {sceneCamera: shipsThanksCamera(ships)}),
       action('ships-surround', 'kiln-count', {potOnCar: true}),
       {...ships, id: 'ships-breakout', breakingOut: true, chapterStage: null},
       day4GirdersStep(), day4CraneStep(), action('gas-pick', 'day-4-gas-well'),
       ...copiedGasSteps(day3, ledger),
       action('mesa-interrupt', 'kiln-count'),
       {id: 'kiln-count', kind: 'day-3-kiln', then: 'kiln', what: 'Watch Cinder count the embers.', stationary: true,
-        seconds: 3.5, chapterStage: atKiln, sceneCamera: kilnCamera},
-      action('kiln', 'rule'), talk('ships-broken', day4ShipsBroken, 'rule'),
-      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera}),
-      action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera}),
-      talk('raid-intro', day4RaidIntro, 'town-raid', {sceneCamera: hearthCamera}),
+        seconds: 3.5, chapterStage: atKiln, sceneCamera: kilnCamera, ...DUSK},
+      action('kiln', 'rule', DUSK), talk('ships-broken', day4ShipsBroken, 'rule', DUSK),
+      talk('rule', day4Rule, 'rule-reply', {chapterStage: atHearth, sceneCamera: hearthCamera, ...DUSK}),
+      action('rule-reply', 'raid-intro', {sceneCamera: hearthCamera, ...DUSK}),
+      talk('raid-intro', day4RaidIntro, 'town-raid', {sceneCamera: hearthCamera, ...DUSK}),
       {...townRaidStep({ledger}), then: 'done'},
       talk('mesa-captured-word', {lines: [{speaker: 'auntie-solder', radio: true,
         words: "The Ash Men have our apprentice and Mabel. We'll have to go and get them."}]}, 'done'),

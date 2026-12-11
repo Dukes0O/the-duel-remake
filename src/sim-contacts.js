@@ -15,6 +15,7 @@ import {combatContactCleared, combatCrashThresholdMph, combatFrontSpikes,
 import { breakableScenery, roadsideScenery, roadsideTrafficDecision, sceneryIdentity,
   trafficDestruction } from './destructibles.js';
 import { GLANCING_WALL_NORMAL_FRACTION, clamp, freshDamageZones } from './sim-common.js';
+const RAIL_SLIDE_INCOMING = Math.sin(50 * Math.PI / 180), RAIL_SLIDE_SHED = .1;
 import {applyArmorDamage, applyRamArmorDamage, applySceneryArmorDamage, combatArmorEnabled, combatShielded} from './combat-armor.js';
 import {wastelandRulesActive} from './wasteland-access.js';
 import {arenaDamageBlocked, combatOwnerId} from './combat-teams.js';
@@ -616,7 +617,9 @@ export function _staticContacts(car, player, journeyColliders = null) {
       const clearsWall = (car.airborne || car.prevAirHeight > 0) && feet >= top;
       const gate = outsideGateAt(exterior, this.course.phase(rimS));
       const shut = shutters?.some(shutter => shutter.gateName === gate?.name);
-      if (!clearsWall && (!gate || shut)) {
+      const ramp = this.course.features.bowl.crowdRamp;
+      const up = ramp && Math.abs(this.course.phase(rimS) - ramp.s) <= ramp.halfWidth;
+      if (!clearsWall && !up && (!gate || shut)) {
         const yaw = this.course.at(rimS).heading, nx = -Math.cos(yaw), nz = Math.sin(yaw);
         const wrongFace = first?.obstacle.arenaWall && first.obstacle.off === exterior.wall &&
           first.nx * nx + first.nz * nz < .5;
@@ -670,7 +673,11 @@ export function _staticContacts(car, player, journeyColliders = null) {
     const velocityX = Math.sin(travelHeading) * car.speedMph * DRIVE.mphToWorld + Math.cos(roadHeading) * (car.pushVelocity || 0) + Math.sin(roadHeading) * alongPush;
     const velocityZ = Math.cos(travelHeading) * car.speedMph * DRIVE.mphToWorld - Math.sin(roadHeading) * (car.pushVelocity || 0) + Math.cos(roadHeading) * alongPush;
     const normalFraction = Math.max(0, -(velocityX * nx + velocityZ * nz)) / Math.max(.000001, Math.hypot(velocityX, velocityZ));
-    const glancingWall = !obstacle.arenaWall && (obstacle.tunnelWall || obstacle.barrier) && normalFraction < GLANCING_WALL_NORMAL_FRACTION - 1e-10;
+    // NIGHT-5-BRIDGE-WEDGE: in Night 5's job, a car going forward that meets a sliding rail (the bridge's trusses) at under 50 degrees is turned along it and keeps
+    // nearly all its speed, however fast it is, rather than losing a share of it on every tick it touches.
+    
+    const slides = !journeyColliders && obstacle.slides === true && this.state.arena?.worldJob?.job?.id === 'story-night-5' && car.speedMph > 0 && incoming < RAIL_SLIDE_INCOMING;
+    const glancingWall = slides || !obstacle.arenaWall && (obstacle.tunnelWall || obstacle.barrier) && normalFraction < GLANCING_WALL_NORMAL_FRACTION - 1e-10;
     const zone = contactZone(nx, nz, heading);
     if (!journeyColliders && capability && obstacle.kind === 'rock' && rockHeight(obstacle) > capability.rockHeight && impactMph >= capability.tipSpeed) {
       car.s = oldS; car.lateral = oldLateral;
@@ -821,7 +828,14 @@ export function _staticContacts(car, player, journeyColliders = null) {
       else if (impactMph > 4) this._scrape(zone, impactMph);
     }
     const beforeSolidMph = car.speedMph;
-    car.speedMph *= Math.max(.08, 1 - incoming * .94);
+    if (slides) {
+      // The rail's own direction nearest the way the car is going; the car's heading takes it, and the speed lost is a tenth of the old rule's.
+      const sign = Math.sin(travelHeading) * nz - Math.cos(travelHeading) * nx >= 0 ? 1 : -1;
+      const along = Math.atan2(nz * sign, -nx * sign);
+      car.headingError = wrapBowlHeading(along - this.course.at(car.s).heading - (car.dir < 0 ? Math.PI : 0));
+      car.slipAngle = 0;
+      car.speedMph *= 1 - incoming * RAIL_SLIDE_SHED;
+    } else car.speedMph *= Math.max(.08, 1 - incoming * .94);
     if (player && obstacle.jobActor?.health > 0 && (obstacle.jobActor.ramContact || obstacle.jobActor.ramRetreat)) {
       // Pursuit already charged this meeting. Keep the physical stop, without a second pot jolt.
       const world = this.state.arena.worldJob;
@@ -1203,7 +1217,8 @@ export function _crushProps(actor) {
   const carCrush = !inParking && state.bowlNight?.event?.type === 'carCrush' && this.course.def.bowlDressing === 'carCrush';
   for (const prop of props || []) {
     const movable = !!state.arena && prop.kind === 'junkCar' && !inParking;
-    if (state.crushedProps.includes(prop.id)) continue;
+    // BOWL-TOW: a car on a cable is not driven over; one that has been let go is, where it lies.
+    if (state.crushedProps.includes(prop.id) || prop.bowlHooked) continue;
     const titanWreck = this.course.def.id === 'titan-arena' && prop.kind === 'junkCar';
     const collider = titanWreck ? {...prop, exactCarCorners: true} : prop;
     const hit = sweepObstacle(start, end, collider, heading, spec);

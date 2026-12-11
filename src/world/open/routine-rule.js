@@ -83,10 +83,19 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
   const walk = (goal, amount) => {
     const distance = separation(from, goal);
     if (!distance) return from;
-    const candidate = stepMover(from, mix(from, goal, Math.min(1, amount / distance)),
-      {radius, grade: FOOT_GRADE, grid, height: from.y, moverId: person.id});
+    const step = to => stepMover(from, to, {radius, grade: FOOT_GRADE, grid, height: from.y, moverId: person.id});
+    const candidate = step(mix(from, goal, Math.min(1, amount / distance)));
     // A push out of a solid may be longer than the permitted walking step.
-    return separation(from, candidate) <= amount + 1e-7 ? candidate : from;
+    if (separation(from, candidate) <= amount + 1e-7) return candidate;
+    // A step into a corner is pushed out a little too far to be taken. Along one axis it may still be free, and he goes on
+    // that way as he would along a wall (RATCHET-WALKS-BODY).
+    const along = amount / distance, dx = (goal.x - from.x) * along, dz = (goal.z - from.z) * along;
+    for (const slide of Math.abs(dx) >= Math.abs(dz) ? [{x: from.x + dx, z: from.z}, {x: from.x, z: from.z + dz}]
+      : [{x: from.x, z: from.z + dz}, {x: from.x + dx, z: from.z}]) {
+      const slid = step(slide);
+      if (separation(from, slid) > 1e-4 && separation(from, slid) <= amount + 1e-7) return slid;
+    }
+    return from;
   };
   const amount = pace * dt;
   const nearCar = car && separation(from, car) < 3 && Math.abs(from.y - (car.y ?? from.y)) < 1.5;
@@ -106,10 +115,10 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
     if (!nearCar && !kept && room()) {
       if (!returnSearch && retry && separation(from, next) < amount * .1 && routeStep.searches < rule.searchesPerStep) {
         const goal = {...target};
-        const search = alleyRouteSearch(from, goal, returnBounds, {exact: routeExact, limits: rule, grade: routeGrade});
+        const search = alleyRouteSearch(from, goal, returnBounds, {exact: routeExact, limits: rule, grade: routeGrade, radius: Math.max(radius ?? 0, BRAND_RULE.ashRadiusMetres)});
         search.next();
         // This continuation lives on the outing cast and never enters its record.
-        returnSearch = {goal, search};
+        returnSearch = {goal, search, origin: {x: from.x, y: from.y, z: from.z}};
         routeStep.searches++;
         routeStep.started.push({id: person.id, goal});
       }
@@ -123,9 +132,12 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
         while (room()) {
           const result = returnSearch.search.next(walls);
           if (!result.done) continue;
+          const origin = returnSearch.origin;
           returnSearch = null;
           if (result.value.route.length) {
-            returnRoute = result.value;
+            // The search takes some steps. The man has walked on from where it began, and its first leg is only known
+            // to be clear from there, so that place is where he goes back to if the leg is blocked from where he is.
+            returnRoute = {...result.value, passed: origin};
             failedReturn = undefined;
           } else {
             failedReturn = {goal: result.value.goal, retryAt: routeStep.seconds + rule.retrySeconds};
@@ -141,7 +153,14 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
       const last = route.length - 1;
       const atOldGoal = index === last && separation(from, route[last]) <= BRAND_RULE.alleyReachMetres;
       const waypoint = atOldGoal ? target : route[index];
+      // A turn is counted as reached half a metre short of it, and the next leg can clip a corner from there. When that
+      // step goes nowhere he goes on to the turn he has just passed, and turns from it (RATCHET-WALKS-BODY).
+      const passed = index ? route[index - 1] : returnRoute.passed;
       next = walk(waypoint, amount);
+      if (passed && !atOldGoal && separation(from, next) < amount * .1) {
+        const back = walk(passed, amount);
+        if (separation(from, back) >= amount * .1) next = back;
+      }
       const makingHeadway = separation(from, waypoint) - separation(next, waypoint) >=
         Math.min(amount, separation(from, waypoint)) * .5;
       const blockedAt = makingHeadway ? undefined : blockedSince ?? routeStep.seconds;
@@ -152,7 +171,7 @@ export function followRoutine(person, target, dt, {pace, radius, car, grid, retu
         // the route sent him back to its end each time he left it, and he stood on that ring (RATCHET-WALKS-LEFT).
         returnRoute = null;
       } else {
-        returnRoute = {goal, route: index ? route.slice(index) : route, blockedSince: blockedAt};
+        returnRoute = {goal, route: index ? route.slice(index) : route, blockedSince: blockedAt, passed};
       }
     }
   }

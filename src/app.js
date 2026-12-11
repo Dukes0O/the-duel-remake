@@ -68,9 +68,9 @@ import {createShowBoard} from './show-board-client.js';
 import {ARENA_VENUES} from './arena/venues.js';
 import {ARENA_FIELD, finishArenaEvent} from './arena/arena-event.js';
 import {activeTalkStep, walkDuringTalk} from './world/jobs/steps/talk.js';
-import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
+import {cleanupWorldJobLoan, drivingFireTruck, ringJobVehicleBell, setJobVehicleSpray, recoverNight1Bridge, recoverDay3Road, recoverNight5Road, moveToTinTownCamp, worldJobPosition} from './arena/modes/world-job.js';
 import {jobForRun} from './world/jobs/job-vehicle.js'; // SHIPS-DECKS: the job-level vehicle field
-import {emberBattleOpen, emberFurnaceDead, emberOf, emberRuns} from './story/ember-save.js';
+import {emberBattleOpen, emberRuns} from './story/ember-save.js';
 import {GAS_RUN_ROADS} from './world/jobs/gas-run.js';
 import {night2Banked} from './world/jobs/night-2.js';
 import {FIRST_NIGHT, SECOND_NIGHT, chapterById, chapterEnabled, chapterForJob} from './story/chapters.js';
@@ -115,12 +115,13 @@ import {pitTransitTarget} from './pit-lane.js';
 import {createKeyboardSteering,createKeyboardThrottle} from './keyboard-steering.js';
 import {readCarDrive} from './car-drive-input.js';
 import {connectedControllers, controllerActionAmount, controllerSlot, CONTROLLER_HELP, sameControl} from './input-setup.js';
-import {INPUT_CONTEXTS,MENU_NAVIGATION,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
+import {INPUT_CONTEXTS,MENU_NAVIGATION,arcadeControls,keyboardAction,actionAmount,keyboardSteeringDirection,gamepadEdgeActions,carGamepadDrive,calibratedCarDrive,calibratedLiftBinding,suggestedBinding,backPauseBinding,
   configuredAmount,configuredBinding,configuredEdges,configuredFlightInput,configuredFootInput,controlsHelpButton,inputActions,
   footGamepadInput,footControlInput,footPointerAction,accumulateFootPointerLook,preventCarKeyDefault,heliControls} from './input-contexts.js';
 import {getEquippedDriverId,isDriverUnlocked,normalizeDriverId,purchaseDriver as buyDriver,selectDriver as equipDriver} from './drivers.js';
 import {isCourseUnlocked,purchaseCourse as buyCourse} from './course-access.js';
 import {createBowlController} from './bowl/bowl-controller.js';
+import {createBowlSight} from './bowl/bowl-sight-input.js';
 import {rexInTheYard} from './bowl/bowl-rex.js'; // BOWL-REX-FIGHT: the beaten Scrapasaurus in the yard
 import {genuineSecretFind, startArenaTrickShow} from './bowl/bowl-tricks.js';
 import {courseHasWinterSurfaces} from './race-surfaces.js';
@@ -172,6 +173,8 @@ export class App {
     this.keys = {};
     this._footPointer={lookX:0,lookY:0,fire:false,aim:false};
     this._footPointerReleasedAt=-Infinity;
+    // BOWL-MISSILE: the mouse while the missile's sight is up.
+    this._bowlSight = createBowlSight({duel: () => this.duel, onMouse: () => { this.activePromptDevice = null; }});
     this._keyboardSteering=createKeyboardSteering();
     this._arenaKeyboardSteering=createKeyboardSteering({arena:true});
     this._keyboardThrottle=createKeyboardThrottle();
@@ -308,8 +311,6 @@ export class App {
       if(event.arenaResult)this._settleArenaResult(event.arenaResult,state);
       if(event.arenaResult)this._waterArenaSettled(state); // WATER-HOOKS: Vesper speaks after the Baron falls
       if(this.cameraMode==='hood'&&state.arena?.worldJob?.vehicle)this.cameraMode='chase';
-      if(event.gameover&&['town-drive','town-job'].includes(state.arena?.worldJob?.definition?.kind))cleanupWorldJobLoan(this.duel);
-      if(event.arenaResult&&state.arena?.worldJob?.definition?.kind==='town-job')void this._townJob?.settle(state.arena.worldJob); // TOWN-HAUL-JOB
       if (event.peopleHarmExile?.ejected) {
         const arena = state.arena, run = this.runId;
         queueMicrotask(() => {
@@ -330,6 +331,9 @@ export class App {
       else if(event.gameover&&!state.bowlNight)this._settleResult(state.results||{},state);
       // BOWL-HOOKS: Show Night pays its purse once, and each new event has its sound.
       if(event.bowlNightResult)this._settleShowNight(event.bowlNightResult,state);
+      // BOWL-TOW: the bonus is saved as it is earned; the tow and delivery have their own sounds.
+      if(event.bowlTowBonus)this._bowl.payTowBonus(state,event.bowlTowBonus);
+      if(event.bowlTowCue)this._showNightCue(event.bowlTowCue);
       const bowlCue = event.bowlCaption?.cue ?? event.bowlScore?.cue;
       if (bowlCue) this._showNightCue(bowlCue);
       if (event.bowlSchool) {
@@ -341,7 +345,7 @@ export class App {
         this._bowl.recordSecret(state, secret.kind);
         this._showNightCue('bowl.secret.cheer');
       }
-      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint])
+      for (const message of [secret, event.bowlSecretStart, event.bowlSecretArmed, event.bowlTrickLate, event.bowlSecretHint, event.bowlTrickGo])
         if (message?.cue) this._showNightCue(message.cue);
       if(event.bowlTrick)for(const cue of event.bowlTrick.cues)this._showNightCue(cue);
       if(event.bowlEventResult)this._showNightCue(event.cue);
@@ -353,6 +357,8 @@ export class App {
       }
       if(event.bowlEventResult&&state.bowlNight?.turn)this._recordTurnGo(event.bowlEventResult,state); // BOWL-TURNS
       if(event.bowlWeaponCue)this._showNightCue(event.bowlWeaponCue);
+      if(event.bowlMissileCue)this._showNightCue(event.bowlMissileCue); // BOWL-MISSILE
+      if(event.bowlReplayCue)this._showNightCue(event.bowlReplayCue); // BOWL-REPLAY
       if(event.bowlOutsideCue)this._showNightCue(event.bowlOutsideCue);
       if(event.bowlWall?.cue)this._showNightCue(event.bowlWall.cue);
       if(event.bowlRex?.cue)this._showNightCue(event.bowlRex.cue); // BOWL-REX-FIGHT: each thing the Scrapasaurus does has its sound
@@ -436,19 +442,24 @@ export class App {
         this._controllerSetupCaptured = wasOpen || this.controllerSetup.open;
         this._readMenuNavigation(this._controllerFrame, t);
       }
-      const diagnostics=this.frameDiagnostics;
-      if(diagnostics?.active){
-        const started=diagnostics.now();
-        this._simulate(dt);const simulated=diagnostics.now();
-        this._updateAudio();const sounded=diagnostics.now();
-        this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
-        diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
-      }else{
-        this._simulate(dt);
-        this._updateAudio();
-        this.onFrame?.(this.duel.state, dt);
+      // The next frame is asked for whatever this one does: a frame that throws is reported by the browser, but must not end
+      // the loop, which left the page drawing nothing new for good after one fault (DAY-4-RAID-STALLS).
+      try{
+        const diagnostics=this.frameDiagnostics;
+        if(diagnostics?.active){
+          const started=diagnostics.now();
+          this._simulate(dt);const simulated=diagnostics.now();
+          this._updateAudio();const sounded=diagnostics.now();
+          this.onFrame?.(this.duel.state,dt);const presented=diagnostics.now();
+          diagnostics.recordAppFrame(t,simulated-started,sounded-simulated,presented-sounded);
+        }else{
+          this._simulate(dt);
+          this._updateAudio();
+          this.onFrame?.(this.duel.state, dt);
+        }
+      }finally{
+        if(this.running)this.raf = requestAnimationFrame(loop);
       }
-      this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -597,7 +608,6 @@ export class App {
       for (const event of this.fightStop.afterSounds.splice(0)) this.audio.event(event, this.duel.state, this.duel.course);
     }) ?? seconds;
     if (seconds <= 1e-10) return;
-    this._townJobFrame(seconds);
     this._stepAccumulator += seconds;
     while (this._stepAccumulator + 1e-10 >= SIMULATION_STEP) {
       if(!this.visualReady){this._stepAccumulator=0;this._resetKeyboardInput();break;}
@@ -613,6 +623,10 @@ export class App {
       }
       if(this.duel.state.status==='racing'&&!this.duel.state.paused)this._markActiveRace(this.duel.state);
       if (!activeTalkStep(this.duel.state) || walkDuringTalk(this.duel.state)) this._applyInput(SIMULATION_STEP);
+      // PAD-ARCADE-AND-PAUSE: during any other talk the pad still pauses the game, as the keyboard's Escape does, and
+      // reaches nothing else. With the controls setup on, the setup's reader lets the pause through where no menu holds
+      // the pad (a cabinet's go hides its talk's menu).
+      else this._readGamepad(SIMULATION_STEP);
       this._frameStepping = true;
       try { this.duel.step(SIMULATION_STEP); }
       finally { this._frameStepping = false; }
@@ -670,7 +684,7 @@ export class App {
   _setDriveLessonPaint(car) {
     this._racePaint = getPaintAppearance(this.profile, car, {muddyHollowEnabled: true,
       yetiEnabled: this._switches().enabled('yeti'), labEnabled: this._switches().enabled('lab'),
-      deepEnabled: this._switches().enabled('the-deep'), wastelandTownEnabled: this._switches().enabled('wasteland-town')});
+      deepEnabled: this._switches().enabled('the-deep'), wastelandPaintsEnabled: this._switches().enabled('wasteland-paints')});
     this._racePaintCar = car;
   }
 
@@ -704,18 +718,9 @@ export class App {
   _cancelStoryThanks(...args) { return this._story._cancelStoryThanks(...args); }
   _waterRoad(...args) { return this._story._waterRoad(...args); }
   waterStep(...args) { return this._story.waterStep(...args); }
-  everburnStep(...args) { return this._story.everburnStep(...args); }
-  _sideJobOpen(...args) { return this._story._sideJobOpen(...args); }
-  everburnSideJob(...args) { return this._story.everburnSideJob(...args); }
 
   // Leaving a world job that is still in play, from the pause screen's BACK TO THE YARD: the game's own resume clears the pause, then the job
   // ends as left (nothing is paid) and its results screen, with TRY AGAIN and BACK TO THE YARD, shows at once.
-  // One press of BACK TO THE YARD ends a town drive and reaches the yard (a town drive has no result page worth reading).
-  leaveTownDrive(){
-    const state=this.duel.state;
-    if(state.arena?.worldJob?.definition?.kind!=='town-drive'||state.status==='arena_result'||!this.leaveWorldJob())return false;
-    return this.returnToYard();
-  }
   leaveWorldJob(){
     const state=this.duel.state;
     if(state.arena?.mode!=='world-job'||state.status==='arena_result')return false;
@@ -895,7 +900,6 @@ export class App {
         !this._settleArenaResult({result}, state)) return false;
     if (toHearth) return this._startOpenRoam();
     if(definition.run===true)return this.gasRun(definition.road);
-    if(definition.kind==='town-job')return this._townJob?this.startTownJob(this._townJob.town,definition.id,{previousJob:job}):false; // TOWN-HAUL-JOB
     if(definition.farSide===true)return this.startFarSideVisit(); // FAR-REGION
     return this._story.retryEmberJob(definition);
   }
@@ -917,9 +921,6 @@ export class App {
       return this._startOpenRoam(undefined, {savedProfile, replaceOpenRun: true, restartOwner});
     if (chapterById(definition.id)) return this._story.restartChapter(definition, restartOwner);
     if (definition.run === true) return this.gasRun(definition.road, restartOwner);
-    if (definition.kind === 'town-drive') return this._startTownDriveLayout(definition.layout, definition.seed, restartOwner);
-    if (definition.kind === 'town-job')
-      return this._townJob ? this.startTownJob(this._townJob.town, definition.id, {restartOwner}) : false;
     return this._story.retryEmberJob(definition, restartOwner);
   }
 
@@ -956,7 +957,7 @@ export class App {
     const legacySeed=this.duel.state.status==='menu'&&this.duel.seed!==this.seed?this.duel.seed>>>0:null;
     const selectedSeed=isRouteVariant(options.routeVariant)?getRouteVariant(options.routeVariant).seed:explicitSeed??legacySeed??this.getMenuSeed(stageIndex);
     this.seed=supportsRouteVariants(stage)?selectedSeed:1989;
-    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+    this._racePaint=getPaintAppearance(this.profile,car,{muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});this._racePaintCar=car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.runId=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
     this._settledMuddyHollowDeparture = null;
     this._stageStartCrashes=0;
@@ -1129,7 +1130,7 @@ export class App {
   }
   getPaintPreset(car,{menu=false}={}){
     if(menu||this.duel.state.status==='menu')return getPaintAppearance(this.profile,car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     return car===this._racePaintCar?this._racePaint:null;
   }
   getRoofLook(car,{menu=false}={}){
@@ -1148,7 +1149,7 @@ export class App {
   _paintOperation(car,id,buy){
     if(this.duel.state.status!=='menu')return {ok:false,reason:'Return to the garage before changing paint.',cost:0};
     this._refreshPlayer();const result=(buy?buyPaint:equipPaint)(this.profile,car,id,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')});
     if(result.ok&&result.changed){this.profile=result.profile;this._saveProfile();this.duel.emit({garage:true,paintChanged:true});
       if(result.purchased&&car==='falcone_sirena'&&id==='restored-1966'){this._labRestoreBody=true;this.openLab();}
     }return result;
@@ -2058,134 +2059,6 @@ export class App {
     if (this._switches().enabled('far-side-open') !== true) return false;
     return this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: FAR_SIDE_VISIT});
   }
-  async startTownDrive(town) {
-    if (this._switches().enabled('wasteland-town') !== true || !town || !this.isYardHomeActive()) return false;
-    const {createTownWorld} = await import('./town/town-world.js');
-    return this._startTownDriveLayout(createTownWorld(town), town.seed ?? 0);
-  }
-  async _startTownDriveLayout(layout, seed, restartOwner = null) {
-    const stateAtRequest = this.duel.state, arenaAtRequest = stateAtRequest.arena;
-    const {setScablandsTownLayout, clearScablandsTownLayout} = await import('./world/scablands-ground.js');
-    if (this.duel.state !== stateAtRequest || this.duel.state.arena !== arenaAtRequest) return false;
-    setScablandsTownLayout(layout);
-    const job = {id: 'town-drive', kind: 'town-drive', seed, steps: [], layout};
-    if (this._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner})) return true;
-    clearScablandsTownLayout();
-    return false;
-  }
-
-  // The town must already be saved by the Workshop screen. A failed profile
-  // write leaves its completed car available to collect again.
-  async collectTownCar(town, carId) {
-    const playerId = this.player?.id;
-    const {collectWorkshopCar} = await import('./town/town-workshop.js');
-    if (this.player?.id !== playerId) return {ok: false, message: 'Choose your own town again.'};
-    this._refreshPlayer();
-    const previous = this.profile;
-    const result = collectWorkshopCar(previous, town, carId, {playerId,
-      enabled: this._switches().enabled('wasteland-cars') && this._switches().enabled('wasteland-town')});
-    if (!result.ok || !result.changed) return result;
-    this.profile = result.profile;
-    if (!this._saveShopProfile(previous)) return {ok: false, message: 'The car could not be saved yet. It is still ready at the Workshop.'};
-    this.duel.emit({garage: true});
-    this._storyBonus();
-    return result;
-  }
-  // HELI-RUSTWALL: FLY from the town's finished Helipad. The Scablands is loaded as the town's drive loads it (so it is drawn
-  // with the town on it), then the helicopter visit runs there with the land handed to the session as plain inputs. What the
-  // visit does goes back to the town as commands, and the town is saved when the visit ends.
-  async startTownHeli(town, {departureRecord,onRefused} = {}) {
-    if(this._switches().enabled('wasteland-town')!==true||!this.heliAvailable()||!town||!this.isYardHomeActive())return false;
-    const playerId=this.player.id;
-    const [{createTownWorld},{setScablandsTownLayout,clearScablandsTownLayout},townHeli,{dispatchTownCommand},
-      {loadTownForFlight,saveTownAfterFlight}]=await Promise.all([
-      import('./town/town-world.js'),import('./world/scablands-ground.js'),import('./town/town-heli.js'),import('./town/town-commands.js'),import('./town/town-page-store.js')]);
-    let record;
-    try { ({town,record}=await loadTownForFlight(town,playerId,departureRecord)); }
-    catch(error){
-      if(this.player.id===playerId&&this.isYardHomeActive())onRefused?.(error?.message||'Your saved town could not be opened for this flight.');
-      return false;
-    }
-    if(this.player.id!==playerId||!this.isYardHomeActive())return false;
-    const refusal=townHeli.scablandsVisitRefusal(town,{lessonsDone:heliOf(this.profile).lessons});
-    if(refusal){onRefused?.(refusal);return false;}
-    const layout=createTownWorld(town);
-    setScablandsTownLayout(layout);
-    const job={id:'town-drive',kind:'town-drive',seed:town.seed??0,steps:[],layout};
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job})){clearScablandsTownLayout();return false;}
-    this._townHeli={town,commands:events=>{for(const command of townHeli.townCommandsForHeliEvents(events))dispatchTownCommand(town,command);},
-      save:()=>saveTownAfterFlight(town,{playerId,record}),clear:clearScablandsTownLayout};
-    const st=this.duel.state;
-    st.status='menu';
-    if(this.visitHeli({scablands:townHeli.scablandsHeliInputs(town)}))return true;
-    this._townHeli=null;this.returnToMenu();clearScablandsTownLayout();
-    return false;
-  }
-  // TOWN-HAUL-JOB: a town job (src/world/jobs/town-jobs.js) from the town's mission card. The town keeps ticking while it is
-  // driven, one tick every 10 real seconds outside race state, and serious news comes on the radio at most once a minute. Its
-  // one mission result is settled once per run id, and the town is saved, when the job ends.
-  async startTownJob(town, jobId, {previousJob, departureRecord, onRefused, restartOwner = null} = {}) {
-    const arena=this.duel.state.arena;
-    const refuse=message=>{
-      if(previousJob)previousJob.townRetryMessage=message;
-      else onRefused?.(message);
-      return false;
-    };
-    if(this._switches().enabled('wasteland-town')!==true||!town)return refuse('This town job is unavailable.');
-    if(!this.isYardHomeActive()&&!arena)return refuse('Return to the yard before starting a town job.');
-    const previousRun=this._townJob, playerId=this.player.id;
-    const stillCurrent=()=>this.player.id===playerId && this.duel.state.arena===arena &&
-      (previousJob ? previousRun && this._townJob===previousRun && arena?.worldJob===previousJob : arena || this.isYardHomeActive());
-    const [{townJobDefinition,createTownJobRun,townJobStaleMessage},{setScablandsTownLayout,clearScablandsTownLayout},
-      {loadTownForDriveRetry,saveTownFromDrive},{StaleTownSaveError}]=await Promise.all([
-      import('./world/jobs/town-jobs.js'),import('./world/scablands-ground.js'),import('./town/town-entry.js'),import('./town/town-store.js')]);
-    if(!stillCurrent())return false;
-    let saveGuard=departureRecord ? {town,record:departureRecord} : undefined;
-    if(previousJob){
-      const save=await (previousRun.settlement??previousRun.settle(previousJob));
-      if(!stillCurrent())return false;
-      // A temporary write failure still has unsaved work and the guard for that snapshot.
-      saveGuard=save.saved || save.stale || previousJob.townSaveStale ? undefined : previousRun.saveGuard;
-    }
-    if(previousJob||!saveGuard){
-      try { saveGuard=await loadTownForDriveRetry(town.id,playerId,saveGuard); }
-      catch(error){
-        if(!stillCurrent())return false;
-        const refusal='Your saved town could not be opened for this run.';
-        if(previousJob&&error instanceof StaleTownSaveError){
-          previousJob.townSaveStale=true;
-          previousJob.townSaveMessage=()=>townJobStaleMessage(error);
-          delete previousJob.townRetryMessage;
-          return false;
-        }
-        return refuse(previousJob ? error?.message || refusal : refusal);
-      }
-      if(!stillCurrent())return false;
-      town=saveGuard.town;
-    }
-    // TOWN-FIRE-JOB: the ash line after the first fire depends on the Everburn: started (Hollis's note read or a job done), and
-    // whether Old Smoke is beaten. Read here from the profile; the job never writes it.
-    const profile = restartOwner?.profile ?? this.profile;
-    const ember=emberOf(profile);
-    const job=townJobDefinition(town,jobId,{seed:(town.seed^((this._arenaSerial||0)+1)*7919)>>>0,
-      ember:{started:ember.read===true||(ember.jobs?.length??0)>0,smokeBeaten:emberFurnaceDead(profile)}});
-    if(!job)return refuse('This job is no longer open in your saved town.');
-    setScablandsTownLayout(job.layout);
-    if(!this._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job,restartOwner})){
-      clearScablandsTownLayout();
-      return refuse('This town job could not start.');
-    }
-    const holdFires=job.townJob==='fire'?job.steps[0].buildings.map(building=>building.id):[];
-    this._townJob=createTownJobRun({town,runId:this.runId,holdFires,saveGuard,
-      save:(target,reason)=>saveTownFromDrive(target,reason,{playerId,saveGuard})});
-    return true;
-  }
-  _townJobFrame(seconds){
-    const state=this.duel.state,run=this._townJob;
-    if(!run||state.arena?.worldJob?.definition?.kind!=='town-job'||state.status!=='racing'||state.paused||state.arena.result)return;
-    const radio=run.frame(seconds);
-    if(radio)this._storyRadioNow().sayTownLine(radio.lineId,{radioReport:radio.report});
-  }
   _startArenaFight({opponents, warlordId = null, venueId = 'scrapdome', mode = 'last-car-rolling', job = null, waterRoad = null,
     replaceOpenRun = false, restartOwner = null, exileCar}) {
     const state = this.duel.state;
@@ -2202,7 +2075,7 @@ export class App {
         job.id === OPEN_ROAM_ID || job.open ? this._switches().enabled('story-choices') === true ||
           job.id === OPEN_ROAM_ID && tinTownGateShut(job.open?.world.open, this._switches()) :
         job.farSide===true?this._switches().enabled('far-side-open')===true:
-        ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('story-everburn')===true) : warlordId ? this.warlordsAvailable() :
+        ['town-drive','town-job'].includes(job.kind)?this._switches().enabled('wasteland-town')===true:this._switches().enabled('scablands-runs')===true) : warlordId ? this.warlordsAvailable() :
       mode === 'fuel-run' ? this.fuelRunAvailable() : mode === 'bounty-hunt' ? this.bountyHuntAvailable() :
         mode === 'convoy-raid' ? this.convoyRaidAvailable() :
         mode === 'ambush-alley' ? this.ambushAlleyAvailable() : this.arenaAvailable();
@@ -2241,7 +2114,7 @@ export class App {
       this.driftNotice = this.checkpointNotice = null;
       this._clearHiddenRoadInput(); this._stepAccumulator = 0;
       this._racePaint = getPaintAppearance(profile, car,
-        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+        {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(profile,car,{yetiEnabled:this._switches().enabled('yeti')});
       this.audio.unlock(); this.audio.setPaused(false);
     };
     if (!restartOwner) prepare();
@@ -2303,9 +2176,6 @@ export class App {
     this._cancelStoryThanks();
     this.heliSession = null; this.heliMapOpen = false; // MAP-VIEW
     const left = session.leave();
-    // HELI-RUSTWALL: the visit's last word to the town (the fire still burning, the map seen), then the town is saved.
-    const town = this._townHeli;
-    if (town) { this._townHeli = null; town.commands(session.takeEvents()); town.clear(); void town.save().catch(error => console.error('The town could not be saved after the flight:', error)); }
     const spent = left.credits - (this._heliCreditsAtStart ?? left.credits);
     this.profile = {...this.profile, credits: Math.max(0, this.profile.credits + spent), ...(left.heli ? {heli: left.heli} : {}), ...(left.lab ? {lab: left.lab} : {}), ...(left.story ? {story: left.story} : {})};
     this._saveProfile();
@@ -2449,7 +2319,6 @@ export class App {
       if (event.type === 'crashed' && !practice) this.heliAudio.say('heli.radio.crash');
       this._story.heliEvent(event);
     }
-    this._townHeli?.commands(events);
     if (events.length) this.heliLog = [...this.heliLog, ...events].slice(-40);
     if (events.length) this.duel.emit({heli: true});
   }
@@ -2611,7 +2480,7 @@ export class App {
     this.driftNotice = this.checkpointNotice = null;
     this._clearHiddenRoadInput(); this._stepAccumulator = 0;
     this._racePaint = getPaintAppearance(this.profile, car,
-      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandTownEnabled:this._switches().enabled('wasteland-town')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
+      {muddyHollowEnabled:true,yetiEnabled:this._switches().enabled('yeti'),labEnabled:this._switches().enabled('lab'),deepEnabled:this._switches().enabled('the-deep'),wastelandPaintsEnabled:this._switches().enabled('wasteland-paints')}); this._racePaintCar = car;this._raceRoof=getRoadRoofLook(this.profile,car,{yetiEnabled:this._switches().enabled('yeti')});
     this.audio.unlock(); this.audio.setPaused(false);
     const started = this.duel.startHiddenRoadVisit({playerId: this.player.id, car, driverId,
       upgrades: getUpgradeLevels(this.profile, car), seed: this.getMenuSeed(0),
@@ -2622,7 +2491,10 @@ export class App {
   }
   showNightAvailable(...args) { return this._bowl.showNightAvailable(...args); }
   showNightChoices(...args) { return this._bowl.showNightChoices(...args); }
+  showNightInsane(...args) { return this._bowl.showNightInsane(...args); }
+  setShowNightInsane(...args) { return this._bowl.setShowNightInsane(...args); }
   clearShowNightMessage(...args) { return this._bowl.clearShowNightMessage(...args); }
+  towBonusPending(...args) { return this._bowl.towBonusPending(...args); }
   skipBowlSchoolOffer(...args) { return this._bowl.skipBowlSchoolOffer(...args); }
   startBowlSchool(...args) { return this._bowl.startBowlSchool(...args); }
   showNightRun(...args) { return this._bowl.showNightRun(...args); }
@@ -2643,8 +2515,10 @@ export class App {
   _saveBowlProgress({registry, changed, mergeUnsaved}) {
     if (changed && !savePlayers(registry)) return false;
     if (this.profileSaved === false) {
-      // Keep unrelated unsaved edits in the session.
+      // Keep unrelated unsaved edits in the session, and in the list that switching players writes.
       this.profile = mergeUnsaved(this.profile);
+      this.players = replacePlayerProfile(this.players, this.player.id, this.profile);
+      this.player = activePlayer(this.players);
     } else {
       this.players = registry;
       this.player = activePlayer(registry);
@@ -2664,7 +2538,7 @@ export class App {
     this._racePaint = getPaintAppearance(this.profile, car, {
       muddyHollowEnabled: true, yetiEnabled: this._switches().enabled('yeti'),
       labEnabled: this._switches().enabled('lab'), deepEnabled: this._switches().enabled('the-deep'),
-      wastelandTownEnabled: this._switches().enabled('wasteland-town'),
+      wastelandPaintsEnabled: this._switches().enabled('wasteland-paints'),
     });
     this._racePaintCar = car;
     this._raceRoof = getRoadRoofLook(this.profile, car, {yetiEnabled: this._switches().enabled('yeti')});
@@ -2996,6 +2870,7 @@ export class App {
     if (!wasHelpOpen) this.controlCourse?.visitOverlay('pause', st.paused);
     this._footPointer.lookX = this._footPointer.lookY = 0;
     this._footPointer.fire = this._footPointer.aim = false;
+    this._bowlSight?.lower();
     if (st.paused) {
       this._footPointer.capture = null;
       if (footMouseLocked()) document.exitPointerLock();
@@ -3030,15 +2905,14 @@ export class App {
     this._footPointer.fire = this._footPointer.aim = false;
     this._footPointer.capture = null;
     if (footMouseLocked()) document.exitPointerLock();
+    this._bowlSight?.lower();
     this.keys = {};
     this._resetKeyboardInput();
     const st = this.duel.state;
     this._bowl.flushSchoolOnMenuReturn(st);
-    if(st.arena?.worldJob?.definition?.kind==='town-job')void this._townJob?.settle(st.arena.worldJob); // TOWN-HAUL-JOB: every way out saves the town
     cleanupWorldJobLoan(this.duel);
     this.duel.clearDeep();this.deepAudio.stop();
     const heliLanding = this._heliLandingChoice();
-    const townFlight = !!this._townHeli; // HELI-RUSTWALL: a flight from the town's Helipad ends in the yard, as a town drive does
     this._leaveHeli();
     if (st.heliVisit) st.heliVisit = null;
     st.paused = false; st.status = 'menu'; st.boosting = false;
@@ -3046,6 +2920,8 @@ export class App {
     st.hiddenRoadJourney = null; st.hiddenRoadVisit = null;
     st.muddyHollowDeparture = null; st.arena = null;
     delete st.bowlNight; // Leaving the night hands the show truck back.
+    delete st.bowlTow;
+    delete st.bowlMissile;
     this._bowl.clearRun();
     if (wasVisit) this._applyRaceSettings(this._raceSettings);
     st.driverId=getEquippedDriverId(this.profile);
@@ -3060,7 +2936,6 @@ export class App {
     this.duel.emit({ menu: true });
     if (storyGreeting) this.storyMenuOpened(); // Ana's message, the next time the menu opens after the win
     this._bowl.finishMenuReturn();
-    if (townFlight) this.visitWasteland();
   }
   get footCameraMode() {
     return wastelandRulesActive(this.duel.state) && this._footCameraMode === 'overhead'
@@ -3136,7 +3011,7 @@ export class App {
     }
     if (!action) return;
     if (this.controlsHelpOpen && action !== 'help' && action !== 'pause') return;
-    if (action === 'deep-ping' && recoverNight1Bridge(this.duel)) return;
+    if (action === 'deep-ping' && (recoverNight1Bridge(this.duel) || recoverDay3Road(this.duel) || recoverNight5Road(this.duel))) return;
     // MAP-VIEW: Esc closes the pilot's map before it pauses.
     if (action === 'pause' && this.heliMapOpen && !this.controlsHelpOpen) this.setHeliMap(false);
     else if (action === 'pause') this.togglePause();
@@ -3215,6 +3090,8 @@ export class App {
   }
   _applyInput(dt) {
     const st = this.duel.state;
+    // BOWL-MISSILE: read first, so the sight comes down (and the mouse is freed) when its fight ends or pauses.
+    const sight = this._bowlSight?.read();
     const pad = this._readGamepad(dt);
     const context = this.activeInputContext();
     if (st.paused) {this._resetKeyboardInput();return;}
@@ -3268,6 +3145,7 @@ export class App {
       steering: arena ? this._arenaKeyboardSteering : this._keyboardSteering,
       throttle: this._keyboardThrottle,
     }));
+    if (sight) this.duel.setInput(sight);
     if (context === 'firetruck') {
       const spray = actionAmount(context, 'spray', {keys: k}) > 0;
       setJobVehicleSpray(this.duel, spray || !!pad.spray);
@@ -3282,10 +3160,14 @@ export class App {
     try { pad = Array.from(navigator.getGamepads()).find(p => p?.connected); }
     catch (_) { return neutral; } // Some embedded browsers disable gamepad permission.
     if (!pad) { this._gamepadButtons = []; this._releasedSkiInput = null; return neutral; }
+    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through. The buttons are still noted, so a button
+    // held through the talk is not taken for a fresh press after it, and it waits to be let go before it holds anything.
+    const talking = !!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state);
+    const cabinet = !!cabinetGoUp(this.duel.state) || talking;
+    pad = this._heldThroughTalk(pad, cabinet);
     const pressed = pad.buttons.map(b => b.pressed);
     if (pressed.some(Boolean)) this.audio.unlock();
-    // ARCADE-CABINET-MENDS: during a cabinet's go only the cabinet reads the controls; the pad's pause still pauses.
-    const cabinet = !!cabinetGoUp(this.duel.state);
     const actions = gamepadEdgeActions(this.activeInputContext(), pressed, this._gamepadButtons)
       .filter(action => !cabinet || action === 'pause');
     if (this.heliSession?.phase === 'skiing' && pad.mapping === 'standard') {
@@ -3303,6 +3185,36 @@ export class App {
     if (context === 'heli') return {...neutral, pad};
     if (context === 'foot') return footGamepadInput(pad, pressed, dt);
     return carGamepadDrive(pad, pressed, context === 'firetruck' ? 'firetruck' : 'car');
+  }
+
+  // PAD-ARCADE-AND-PAUSE: a button down as a talk ends (the A that closed a cabinet's board, say) is not the player's
+  // again until it is let go, as the cabinet keeps a key held as it closes: the pad is read with it up until then.
+  _heldThroughTalk(pad, talking) {
+    const slot = controllerSlot(pad);
+    const down = pad.buttons.map(button => button?.pressed === true || button?.value >= .5);
+    this._talkButtons ??= new Map();
+    if (talking) {
+      this._talkButtons.set(slot, new Set(down.flatMap((on, index) => on ? [index] : [])));
+      return pad;
+    }
+    const waiting = this._talkButtons.get(slot);
+    if (!waiting) return pad;
+    for (const index of [...waiting]) if (!down[index]) waiting.delete(index);
+    if (!waiting.size) { this._talkButtons.delete(slot); return pad; }
+    return {id: pad.id, index: pad.index, mapping: pad.mapping, connected: pad.connected, timestamp: pad.timestamp,
+      axes: pad.axes, buttons: pad.buttons.map((button, index) => waiting.has(index) ? {pressed: false, touched: false, value: 0} : button)};
+  }
+
+  // PAD-ARCADE-AND-PAUSE: what the controllers hold at a cabinet's go, read through the arcade's controls
+  // (src/input-contexts.js). The cabinet's launcher asks each frame and passes them to its game as keys. Nothing outside
+  // a go, while the whole game is paused, or while the controller setup holds the pad.
+  arcadePad() {
+    if (!cabinetGoUp(this.duel.state)) return null;
+    const setup = this._switches().enabled('controls-setup');
+    if (setup && (this._controllerSetupCaptured || this.controllerSetup?.open)) return null;
+    const pads = setup ? this._controllerFrame ?? connectedControllers() : connectedControllers();
+    return arcadeControls(pads, {controlsSetup: setup, bindingsFor: id => this.controllerSetup?.bindingsFor?.(id),
+      context: this.activeInputContext()});
   }
 
   _readMenuNavigation(pads, now) {
@@ -3401,7 +3313,8 @@ export class App {
     const menu = this.duel.state.status === 'menu';
     const menuFocus = this._menuInputCaptured || this.menuNavigation?.active;
     // ARCADE-CABINET-MENDS: during a cabinet's go the pad drives, walks and opens nothing; its pause still pauses.
-    const cabinet = !!cabinetGoUp(this.duel.state);
+    // PAD-ARCADE-AND-PAUSE: so too during any talk that is not walked through.
+    const cabinet = !!cabinetGoUp(this.duel.state) || (!!activeTalkStep(this.duel.state) && !walkDuringTalk(this.duel.state));
     const drive = {...neutral, interact: false};
     const foot = {};
     const flight = {};
@@ -3409,7 +3322,8 @@ export class App {
     const stronger = (old, value) => Math.abs(value) > Math.abs(old ?? 0) ? value : old;
     let liftPosition;
     const sliderReadings = new Map();
-    for (const pad of pads) {
+    for (const connected of pads) {
+      const pad = this._heldThroughTalk(connected, cabinet);
       const slot = controllerSlot(pad);
       const previous = this._controllerButtons.get(slot);
       const bindings = this.controllerSetup?.bindingsFor?.(pad.id);
@@ -3494,10 +3408,12 @@ export class App {
         drive.steer = stronger(drive.steer, input.steer);
         const boost = amount('boost') >= .5;
         const interact = amount('interact') >= .5;
+        const tow = !!this.duel.state.bowlNight?.insane && amount('tow-hook') >= .5;
         const spray = context === 'firetruck' && amount('spray') >= .5;
-        if (used(input) || !paused && pressed && (boost || interact || spray)) this.activePromptDevice = pad;
+        if (used(input) || !paused && pressed && (boost || interact || spray || tow)) this.activePromptDevice = pad;
         drive.boost ||= boost;
         drive.interact ||= interact;
+        if (tow) drive.tow = true;
         drive.spray ||= spray;
       } else if (context === 'foot') {
         const input = configuredFootInput(pad, bindings, dt);
@@ -3668,6 +3584,7 @@ export class App {
   _bindKeys() {
     if (typeof window === 'undefined') return;
     this._inputEvents=new AbortController();const signal=this._inputEvents.signal;
+    this._bowlSight?.listen(window, globalThis.document, signal); // BOWL-MISSILE: first, so its Esc is its own
     window.addEventListener('keydown', (e) => {
       if (e.target instanceof Element && e.target.closest('input, select, textarea, summary, [contenteditable="true"]')) return;
       const preview = this._switches()?.enabled?.('controls-setup') === true;
@@ -3761,6 +3678,7 @@ export class App {
     // Headless tests provide a window without a document; pointer lock needs both.
     if(typeof document!=='undefined')document.addEventListener('pointerlockchange',()=>{
       const pointer = this._footPointer;
+      if (this._bowlSight?.up) return; // BOWL-MISSILE: the sight holds the mouse, not the fighter on foot.
       if (footMouseLocked()) {
         // A capture is the player's whenever the fighter is walking, even if its request's state was lost on the way.
         if (footMouseActive(this.duel.state)) {

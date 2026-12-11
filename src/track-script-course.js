@@ -362,6 +362,28 @@ function scatterScenery(course) {
   const shoreForest = course.def.scenery?.shoreForest;
   if (shoreForest) plantBand(shoreForest, makeRng(0x73686f ^ (course.def.stage + 1) * 0x2545f491), 'shore-forest',
     {zones: shoreForest.clear ?? [], drawnGround: true});
+  // Mature trees (`scenery.mature: { clear, trees: [{ s, lateral, scale, angle, clear, crown }] }`, WHEEL-COURSES rounds
+  // 4 and 5):
+  // trees a circuit places one by one, each at its own scale (a mature beech 15 to 25 m tall, or a small one in a
+  // hedge), on the drawn ground. A tree is planted only where it stands at least `clear` (its own, or the list's)
+  // beyond the edge of the road nearest it on the course being built:
+  // its place is read along the road, and on another road built from the same list (a reverse) it lands somewhere
+  // else. Planted last and with no random draw, so every other tree stands where it did and a circuit without them is
+  // as it was. A course whose beeches reach its far forest (`beech.farForest`) makes every one a beech at its own scale
+  // (vegetation.js); on any other course they are drawn as the far forest's firs.
+  const mature = course.def.scenery?.mature;
+  if (mature) mature.trees.forEach((row, index) => {
+    const p = course.worldAt(row.s, row.lateral), n = course.nearest(p.x, p.z);
+    if (Math.abs(n.lateral) - course.roadHalfWidthAt(n.s) < (row.clear ?? mature.clear)) return;
+    const tree = add(`mature-${index}`, 'tree', row.s, row.lateral, .23 * row.scale, .23 * row.scale, row.angle ?? 0, { scale: row.scale });
+    tree.y = renderedGroundHeight(course, tree); tree.farForest = true; tree.mature = true;
+    // `crown` (`low` or `high`): an old beech, drawn as one (vegetation.js `matureBeechCrown`) on a course of beeches.
+    if (row.crown !== undefined) {
+      if (row.crown !== 'low' && row.crown !== 'high') throw Error(`Mature tree ${index}: crown is low or high.`);
+      tree.crown = row.crown;
+    }
+    f.trees.push(tree);
+  });
   // `scenery.onDrawnGround` (KOGANE-PASS-C6): on steep switchbacks the ground drawn beside the road can lie tens of
   // metres above or below the course's own height formula, which left trees hanging in the air or buried and
   // boulders standing in the slope. A circuit that sets it plants every tree on the drawn ground and drops a

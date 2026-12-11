@@ -12,7 +12,7 @@ import {ADULT_BODY, CHILD_SPREAD, HAND_PIECES, JOINT_CENTRE_ARM} from './people-
 import {ASH_BODIES, CAST, CAST_BODIES, CAST_STAND_INS, PROFILES, STORY_SOURCES} from '../src/world/cast.js';
 
 const FOLK = STORY_SOURCES.folk;
-// The town view's crowd (src/town/view/town-walkers.js, TOWN_WALKER_MODELS.walkers).
+// The town's crowd model file (walkers.glb), which the people suites still name.
 const TOWN_WALKERS = '/assets/models/wasteland/town/walkers.glb';
 
 // ---- Cutting across a hand ----
@@ -329,14 +329,16 @@ const OLD_FIGURE_FILE = /story-walkers\.(glb|py)|open-figures(-2)?\.(glb|py)|tes
 const OLD_READERS = `
 src/world/cast.js src/world/scablands-scene.js src/world/scablands-solids.js src/world/story-people-view.js
 tools/blender/open-figures-2.py tools/blender/open-figures.py tools/blender/scablands-folk.py
-tools/blender/story-walkers.py tools/blender/test-fighter.py tools/fidelity-sheet.mjs tools/people-photo-mask.py
-tools/scenarios/rigged-fighter.mjs tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
-tools/test-review-evidence.mjs tools/test-rigged-fighter.mjs tools/test-story-people.mjs tools/test-town-view-art.mjs
+tools/blender/story-walkers.py tools/blender/test-fighter.py tools/people-photo-mask.py
+tools/test-blender-output.mjs tools/test-crew-fighters.mjs tools/test-night-2.mjs
+tools/test-review-evidence.mjs tools/test-story-people.mjs
 `.trim().split(/\s+/);
 // 56 on 8 December, then 58 the same day: WALL-PEOPLE-POSTS recorded as stand-ins the two Ratchet guards named on
 // 5 December, whom the town already drew on road-rat-lamp; no new person took an old figure. They are on
-// PEOPLE-REBUILD-BORROWERS-6.
-const OLD_FIGURE_PEOPLE = 58;
+// PEOPLE-REBUILD-BORROWERS-6. 57 on 10 December: Clinker's boy left Tin Town's child for his own body
+// (PEOPLE-REBUILD-LATER-NIGHTS), then 56 the same day when Bo left Wim's old figure for his own, then 55 when Miss Quill
+// left walker 6's, then 54 when Old Smoke left the clinker folk's.
+const OLD_FIGURE_PEOPLE = 54;
 const root = new URL('../', import.meta.url);
 const readers = [];
 function readersIn(dir) {

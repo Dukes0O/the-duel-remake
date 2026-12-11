@@ -3,14 +3,14 @@ import {ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_5_HEARTH, NIGHT_5_BELL, NIGHT_5_INSIDE, NIGHT_5_WALL, NIGHT_5_SENT_HOME,
   NIGHT_5_CLINKER, NIGHT_5_RELL, NIGHT_5_DOT, NIGHT_5_PARLEY_OFFER, NIGHT_5_TOWER_TIN_TOWN,
   night5Gate, night5Bo, night5OneShort, night5Parley, night5Tower} from '../../story/scenes/night-5.js';
-import {OUTPOST_WORLD_BY_ID} from '../../town/content/outposts-world.js';
+import {OUTPOST_WORLD_BY_ID} from '../neighbours/content/outposts-world.js';
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET} from '../scablands-road.js';
 import {scablandsActorHeightAt} from '../scablands-ground.js';
 import {nearestOnLine, sliceLine} from '../scablands-ways.js';
 import {NIGHT_1_SITES} from './night-1.js';
 import {NIGHT_2_SITES, night2Point} from './night-2-sites.js';
-import {advanceLastNight, enterLastNight} from './night-5-last.js';
+import {advanceLastNight, enterLastNight, ROAD_WATCH_CAPTIONS} from './night-5-last.js';
 import {NIGHT_5_ENDING_NAMES, seeLastNightChoices} from './night-5-last-rule.js';
 import {mesaTunnelSegments} from './day-3-mesa-rule.js';
 import {OLD_SMOKE} from './old-smoke.js';
@@ -43,6 +43,10 @@ const gateAlong = nearestOnLine(east, town.x, town.z).along;
 const roadAt = along => sliceLine(east, along, along + .1)[0];
 const carStart = roadAt(gateAlong - 14);
 const nearBridge = roadAt(bridgeAlong + 32);
+// NIGHT-5-ROADS: the carry to Clinker is about 1,400 m, not the 2,730 m from the gate. As Day 3's stretches do
+// (docs/story/day-3-pace.md), the drive starts partway along the road, at a cut from the boy's run at the gate.
+export const BRIDGE_ROAD_METRES = 1400;
+const bridgeRoadStart = bridgeAlong + 32 + BRIDGE_ROAD_METRES;
 const roadHeading = facing(nearBridge, roadAt(bridgeAlong - 10));
 const bridgeSide = (point, metres) => {
   const x = point.x + Math.cos(roadHeading) * metres;
@@ -53,10 +57,10 @@ const clinkerAt = bridgeSide(nearBridge, 6.3);
 const bridgeListener = bridgeSide(roadAt(bridgeAlong + 29), 2.6);
 const clinkerYaw = facing(clinkerAt, bridgeListener);
 const potAtBridge = bridgeSide(roadAt(bridgeAlong + 30.7), 5.55);
-const bridgeRoad = sliceLine(east, bridgeAlong + 32, gateAlong - 14).reverse();
+const bridgeRoad = sliceLine(east, bridgeAlong + 32, bridgeRoadStart + 12).reverse();
 const bridgeside = place('night-5-bridge-end', nearBridge, 12);
 const roadMarks = [];
-for (let at = gateAlong - 70; at > bridgeAlong + 55; at -= 85)
+for (let at = bridgeRoadStart - 44; at > bridgeAlong + 55; at -= 85)
   roadMarks.push(place('night-5-road-' + roadMarks.length, roadAt(at), 37));
 roadMarks.push(bridgeside);
 
@@ -75,12 +79,13 @@ const parleyListener = bridgeSide(roadAt(bridgeAlong - 47), 3.2);
 const ashLamp = offset(parleyListener, -1.5, .5);
 const hearthLight = {...tilt(offset(hearth, .2, 2.6), 1.1), intensity: 27};
 const gateLight = {...tilt(offset(gateMeeting.position, -2.2, -1.4), 2.4), intensity: 38};
-const bridgeLight = {...tilt(potAtBridge, .44), intensity: 14};
+// NIGHT-5-ROADS round 2: the pot's light on the deck and on Clinker has to show from the road, so it is nearly twice what it was.
+const bridgeLight = {...tilt(potAtBridge, .9), intensity: 30};
 const parleyLight = {...tilt(ashLamp, 1.15), intensity: 19};
 const smokeWalk = sliceLine(east, bridgeAlong - 85, bridgeAlong - 54).map(point => bridgeSide(point, 4.1));
 const smokeWalking = person('old-smoke', smokeFrom, facing(smokeFrom, smokeStops),
-  {figure: 'clinker-folk', action: 'walk', pace: 2.1, path: [...smokeWalk, smokeStops]});
-const smokeSpeaking = person('old-smoke', smokeStops, facing(smokeStops, parleyListener), {figure: 'clinker-folk'});
+  {action: 'walk', pace: 2.1, path: [...smokeWalk, smokeStops]});
+const smokeSpeaking = person('old-smoke', smokeStops, facing(smokeStops, parleyListener));
 
 const schoolAt = LAND.at(...OUTPOST_WORLD_BY_ID.get('plane-school').at);
 const shipsAt = LAND.at('ships-in-sand', 8, 18);
@@ -100,7 +105,7 @@ const smokeAtTower = {
   y: towerEye.y - 1.96,
   z: towerEye.z + Math.cos(bearing) * 1.55 - Math.sin(bearing) * 2.02,
 };
-const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40, {figure: 'clinker-folk'})]);
+const countFires = stage([person('old-smoke', smokeAtTower, bearing - .40)]);
 const towerCut = {position: towerEye, target: towerTarget, fov: 75, keepFrame: true};
 const gateCut = {position: tilt(offset(gateMeeting.position, -1.15, -.75), 1.65),
   target: tilt(offset(boyAtGate, 1, 0), 1.02), fov: 51, keepFrame: true};
@@ -121,14 +126,15 @@ export function night5Remembered(ledger) {
 
 function gatePeople(state) {
   return [
-    person('clinkers-boy', boyAtGate, facing(boyAtGate, gateMeeting.position), {figure: 'tin-child', action: 'show-hands'}),
-    ...(state.bo ? [person('bo', boAtGate, facing(boAtGate, gateMeeting.position), {figure: 'wim'})] : []),
+    person('clinkers-boy', boyAtGate, facing(boyAtGate, gateMeeting.position), {action: 'show-hands'}),
+    // Bo looks at the player's car, where the player left it on the road, and not at whoever speaks.
+    ...(state.bo ? [person('bo', boAtGate, facing(boAtGate, gateMeeting.position), {lookAt: carStart})] : []),
   ];
 }
 
 const clinker = () => person('clinker', clinkerAt, clinkerYaw, {action: 'sleep'});
 const hearthWithBoy = () => [...atHearth(), person('clinkers-boy', offset(hearth, -1.9, .1), Math.PI / 2,
-  {figure: 'tin-child', action: 'sit'})];
+  {action: 'sit'})];
 
 const nextFromGate = state => state.bo && !state.boAnswer ? 'bo' : {
   'give-boy-ember': 'boy-runs',
@@ -177,9 +183,10 @@ function prepareStep(state, job) {
   }
   const farFires = ['tower-view', 'tower-tin-town'].includes(step.id) ? state.tower.fires : null;
   job.steps[job.stepIndex] = {...step, scene};
-  return {...state, camera: step.camera ?? null, farFires, pot: step.pot ?? null, potHeat: step.potHeat ?? null, blanket: step.blanket ?? null,
+  return {...state, camera: step.camera ?? null, farFires, farLamp: step.farLamp ?? null, pot: step.pot ?? null, potHeat: step.potHeat ?? null, potEmbers: step.potEmbers ?? null, blanket: step.blanket ?? null,
     sceneLight: step.sceneLight === hearthLight && state.hearth?.low ? {...hearthLight, intensity: 9} : step.sceneLight ?? null,
     ...(step.id === 'walk-to-gate' && {night: true}),
+    greyDawn: step.greyDawn === true,
     ...(step.id === 'last-dawn' && {night: false, dawn: true})};
 }
 
@@ -266,20 +273,25 @@ export function night5Job(seed, {world, snapshot = null}) {
   return {id: NIGHT_5_ID, seed, name: 'The Long Cold', startsAtOnce: true,
     chapterWorld: world, chapterSnapshot: snapshot, chapterLifecycle: lifecycle,
     furnaceActor: FURNACE_ID, escortTruck: 'big-bess',
+    // NIGHT-5-ROADS: the East Road's three watch lines (see roadWatch in night-5-last.js), each a whole sentence with one job.
+    captions: {...ROAD_WATCH_CAPTIONS},
     ...(world.ledger.marks.includes('tunnel-open') && {groundTunnels: mesaTunnelSegments()}),
     mapWays: [{id: 'bridge', name: 'East Road to the Girder Bridge', points: bridgeRoad}],
     steps: [
       talk('hearth', NIGHT_5_HEARTH, 'bell', {sceneLight: hearthLight, chapterStage: stage(atHearth(), poseAtHearth)}),
       talk('bell', {...NIGHT_5_BELL, lines: NIGHT_5_BELL.lines.map((line, index) => index ? line : {...line, cue: 'town.gate.bell'})}, 'walk-to-gate', {sceneLight: hearthLight}),
-      reach('walk-to-gate', gateMeeting, 'Meet the boy at the gate.', 'gate', {sceneLight: gateLight, chapterStage: stage(bothBoys)}),
+      reach('walk-to-gate', gateMeeting, 'Go to the gate and see who rang the bell.', 'gate', {sceneLight: gateLight, chapterStage: stage(bothBoys)}),
       talk('gate', night5Gate(state), 'walk-hearth', {camera: gateCut, sceneLight: gateLight}),
       talk('bo', night5Bo(state.ledger.stocks.embers), 'walk-hearth', {camera: gateCut, sceneLight: gateLight}),
       action('boy-runs', 'still', 'walk-hearth', {seconds: 4.5, camera: gateCut, sceneLight: gateLight,
         chapterStage: stage([person('clinkers-boy', boyAtGate, facing(boyAtGate, boyRunPath[0]),
-          {figure: 'tin-child', action: 'run', path: boyRunPath})])}),
+          {action: 'run', path: boyRunPath})])}),
       {id: 'bridge-road', kind: 'night-5-road', then: 'bridge-talk', path: roadMarks, ember: {start: 100}, braziers: [],
         what: 'Carry the ember to Clinker along the East Road.',
-        chapterStage: stage([], null, pose(carStart, roadAt(gateAlong - 26)))},
+        // NIGHT-5-ROADS: Clinker's pot-light is up on the bridge from the first metre, with Clinker beside it, so the road
+        // has a goal in sight (the far halo is drawn over the pot while it is a speck).
+        pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw}, farLamp: potAtBridge,
+        chapterStage: stage([clinker()], null, pose(roadAt(bridgeRoadStart), roadAt(bridgeRoadStart - 12)))},
       talk('bridge-talk', NIGHT_5_CLINKER, 'walk-hearth',
         {camera: bridgeCut, pot: potAtBridge, sceneLight: bridgeLight, blanket: {...clinkerAt, yaw: clinkerYaw},
           chapterStage: stage([clinker()], approachBridge)}),
@@ -302,14 +314,14 @@ export function night5Job(seed, {world, snapshot = null}) {
         chapterStage: stage([smokeSpeaking], null, null, false)}),
       talk('parley', night5Parley(world), 'tower-ladder', {camera: parleyCut, sceneLight: parleyLight}),
       reach('tower-ladder', towerBase, 'Go to the gate tower ladder.', 'climb-tower', {chapterStage: stage([
-        person('old-smoke', offset(towerBase.position, 1.8, -1), Math.PI, {figure: 'clinker-folk'}),
+        person('old-smoke', offset(towerBase.position, 1.8, -1), Math.PI),
       ], pose(offset(towerBase.position, -4, -7), towerBase.position))}),
       action('climb-tower', 'still', 'tower-view', {seconds: 3.2, what: 'Climb the gate tower.'}),
       talk('tower-view', NIGHT_5_PARLEY_OFFER, 'midnight', {camera: towerCut, chapterStage: countFires}),
       talk('tower-tin-town', NIGHT_5_TOWER_TIN_TOWN, 'midnight', {camera: towerCut}),
       action('smoke-at-hearth', 'still', 'midnight', {seconds: 3, sceneLight: hearthLight,
         chapterStage: stage([...atHearth(), person('old-smoke', offset(hearth, -1.8, 1.4), Math.PI,
-          {figure: 'clinker-folk', action: 'sit'})], poseAtHearth)}),
+          {action: 'sit'})], poseAtHearth)}),
       action('midnight', 'still', 'done', {seconds: 1.5, what: 'Midnight.', chapterStage: stage(atHearth(), poseAtHearth)}),
     ],
   };

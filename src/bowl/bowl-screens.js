@@ -5,14 +5,18 @@
 import {SHOW_NIGHTS} from './bowl-show.js';
 import {bowlHudView, featuredBowlTricks} from './bowl-night.js';
 import {BOWL_SCHOOL_LESSONS} from './bowl-school.js';
-import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
+import {BIG_MO, BOARD_LINES, BOWL_EVENT_NAMES, BOWL_INSANE_LINES, BOWL_RESULTS as WORDS, BOWL_TURN_LINES} from './bowl-lines.js';
 import {boardPanel, boardStandingLines} from './bowl-board-screen.js'; // SHOW-LEADERBOARD
-import {ALL_EVENTS, bestsOf} from '../show-board.js';
+import {ALL_EVENTS, bestsOf, insaneBestsOf} from '../show-board.js';
 import {createTurnScreens} from './bowl-turns-screens.js'; // BOWL-TURNS: the Turn Show
 import {chooseShowWeapon, SHOW_WEAPONS} from './bowl-weapons.js';
 import {WEAPON_PICTURES} from './bowl-weapons-view.js'; // BOWL-WEAPONS-LOOK: the weapons as drawn
+import {createBowlSightHud} from './bowl-sight-hud.js';
+import {createBowlReplayHud} from './bowl-replay-hud.js';
+import {FIREWORKS, createFireworksSound, fireworksSince} from './bowl-fireworks.js';
+import {createTowDragSound} from './bowl-tow.js';
 import {BOWL_RIVALS} from './bowl-rivals.js';
-import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
+import {arenaTrickStrip, secretCardMarkup, BOWL_TRICK_GUIDE, bowlGateLabel, bowlLessonInstruction, bowlLessonReason, bowlOpeningLines, bowlResultReady, bowlStrip, bowlTowControlLine, bowlTrickEntryMarkup, createBowlHud, playBowlHudCue} from './bowl-hud.js';
 import {helpBindingName, promptControlOptions} from '../controls-help.js';
 import './bowl-screens.css';
 
@@ -23,6 +27,10 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
   let pickerFrom = null, level = null, openingNight = null, help = null, boardView = null;
   let jumpFade = null, schoolPanel = null, renderedLesson = null, openingSound = null;
   const renderHud = createBowlHud({stage: ui.stage, app, projectPlayer});
+  const renderSight = createBowlSightHud(ui.stage); // BOWL-MISSILE
+  const renderReplay = createBowlReplayHud(ui.stage); // BOWL-REPLAY
+  const soundFireworks = createFireworksSound(id => app._showNightCue?.(id)); // BOWL-FIREWORKS
+  const soundTowDrag = createTowDragSound(id => app._showNightCue?.(id)); // BOWL-SOUND
   const turns = createTurnScreens({app, escapeHTML, eventGuide});
   const say = text => `<p>${escapeHTML(text)}</p>`;
   // A card shows Big Mo's line for what just happened, whatever he is still saying aloud.
@@ -38,6 +46,10 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       if(fallenEvent!==event){fallenEvent=event;firstFallFrame=performance.now();}
       if(performance.now()-firstFallFrame<10000)return false;
     }else fallenEvent=null;
+    // BOWL-FIREWORKS: the card holds back while the first shells go up over a clear screen.
+    const state = app.duel?.state;
+    const since = state?.bowlNight === show ? fireworksSince(state, app.turnShowView?.()) : null;
+    if (since != null && since < FIREWORKS.before) return false;
     return bowlResultReady(show);
   }
 
@@ -76,6 +88,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     return `<section class="bowl-panel bowl-trick-card" role="dialog" aria-modal="true" aria-labelledby="bowl-title">
       <h2 id="bowl-title">Trick card</h2>
       <ul>${BOWL_TRICK_GUIDE.map(entry => `<li>${bowlTrickEntryMarkup(entry, landed.includes(entry.kind), options)}</li>`).join('')}</ul>
+      ${state.bowlTow ? say(bowlTowControlLine(options)) : ''}
       ${secretCardMarkup(show.foundTricks, options)}
       <footer>${button(help.resume ? 'Keep driving' : 'Back to pause', 'show-night-tricks-close', '', true)}</footer>
     </section>`;
@@ -116,7 +129,10 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     }).join('');
     const levels = LEVELS.map(([id, label]) =>
       `<button type="button" class="choice${id === level ? ' on' : ''}" data-action="show-night-level" data-level="${id}" aria-pressed="${id === level}">${label}</button>`).join('');
-    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div><ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(BOARD_LINES.openButton, 'show-board-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
+    // BOWL-INSANE-MODE: one switch beside the list of nights.
+    const insane = choices.insane === undefined ? ''
+      : `<div class="bowl-insane"><button type="button" class="choice${choices.insane ? ' on' : ''}" data-action="show-night-insane" aria-pressed="${choices.insane}">${BOWL_INSANE_LINES.button(choices.insane)}</button>${say(BOWL_INSANE_LINES.note)}</div>`;
+    return `<section class="bowl-panel" role="dialog" aria-modal="true" aria-labelledby="bowl-title"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.pickTitle}</h2></header>${say(WORDS.pickIntro)}${say(choices.lent ? WORDS.pickTruckLent : WORDS.pickTruckOwned)}<div class="segmented" role="group" aria-label="How hard the show is">${levels}</div>${insane}<ol class="bowl-nights">${rows}</ol>${choices.message ? `<p class="bowl-message" role="status">${escapeHTML(choices.message)}</p>` : ''}${say(BOWL_TURN_LINES.pickerNote)}<footer>${button('Trick School', 'show-night-school')}${button(BOWL_TURN_LINES.pickerButton, 'show-turns-open')}${button(BOARD_LINES.openButton, 'show-board-open')}${button(WORDS.closeButton, 'show-night-close')}</footer></section>`;
   }
 
   function lessonPanel(state, visible) {
@@ -148,7 +164,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       const content = lesson && guide
         ? `<div class="bowl-school-move">${bowlTrickEntryMarkup({...guide, points: ''}, false, options)}</div>${say(lesson.meaning)}${instruction ? say(instruction) : ''}`
         : moLine('school.done');
-      schoolPanel.innerHTML = `<b class="bowl-hud-event">TRICK SCHOOL</b><p class="bowl-hud-gate" hidden></p>${content}
+      const hook = state.bowlTow ? `<small>${escapeHTML(bowlTowControlLine(options))}</small>` : '';
+      schoolPanel.innerHTML = `<b class="bowl-hud-event">TRICK SCHOOL</b><p class="bowl-hud-gate" hidden></p>${content}${hook}
         ${done.length ? `<small aria-label="Completed lessons">${done.map(name => '✓ ' + escapeHTML(name)).join(' · ')}</small>` : ''}
         ${why ? `<p role="status">${escapeHTML(why)}</p>` : ''}
         ${state.bowlSchoolSavePending ? say('Your lesson progress is waiting to be saved.') : ''}
@@ -194,6 +211,13 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     jumpFade.style.opacity = String(Math.max(0, Math.min(1, 4 * Math.min(resetIn, 1 - resetIn))));
   }
 
+  // BOWL-TOW: what Big Mo paid for a rival dragged up into the crowd, and whether it is still to be saved.
+  function towBonusLine(bonus) {
+    if (!bonus) return null;
+    const paid = WORDS.towBonus(BOWL_RIVALS[bonus.rival]?.name, bonus.scrap);
+    return app.showNightRun?.()?.towBonusUnsaved ? `${paid} ${WORDS.towBonusUnsaved(bonus.scrap)}` : paid;
+  }
+
   function eventCard(state) {
     const show = state.bowlNight, result = show.lastResult, name = BOWL_EVENT_NAMES[result.event] ?? result.event;
     const next = BOWL_EVENT_NAMES[SHOW_NIGHTS[show.night - 1].events[show.show.eventIndex]];
@@ -202,6 +226,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       : result.event === 'lastTruckRolling' ? WORDS.eventKnockouts(result) // BOWL-RIVALS
         : result.event === 'carCrush' ? WORDS.eventCrush(result) : result.bestGo ? WORDS.eventJump(result) : null,
       result.fullHouse ? WORDS.eventFullHouse(result.fullHouseBonus) : null, WORDS.eventScore(result.score),
+      towBonusLine(result.towBonus),
       result.won ? standalone ? null : WORDS.eventNext(next) : WORDS.eventRetry(name)].filter(Boolean);
     const advance = standalone && result.won ? '' : button(result.won ? WORDS.nextButton : WORDS.retryButton, 'show-night-next', '', true);
     const leaveNote = standalone ? '' : say(WORDS.leaveNote);
@@ -222,15 +247,17 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     if (settled?.saved === false || settled?.ok === false) {
       lines.push(settled.purse > 0 ? WORDS.nightPurseUnsaved : WORDS.nightResultsUnsaved);
     }
-    for (const event of settled?.bests || []) lines.push(WORDS.nightBest(BOWL_EVENT_NAMES[event] ?? event));
-    lines.push(...boardStandingLines(app.showBoard, app.player.name, settled?.bests));
+    const wild = result.insane === true;
+    for (const event of settled?.bests || []) lines.push((wild ? WORDS.nightBestInsane : WORDS.nightBest)(BOWL_EVENT_NAMES[event] ?? event));
+    lines.push(...boardStandingLines(app.showBoard, app.player.name, settled?.bests, {insane: wild}));
     if (state.bowlNight.secretHint) lines.push('Secret trick hint: ' + state.bowlNight.secretHint);
     if (state.bowlNight.foundTricks?.length === 7) lines.push('You found all seven secret tricks.');
     if (result.lent) lines.push(WORDS.nightTruckBack);
 
     if (last?.rexPoints) lines.push(WORDS.eventRexPoints(last.rexPoints));
+    if (result.towBonus) lines.push(towBonusLine(result.towBonus));
     if (result.events.some(entry => entry.event === 'scrapasaurus')) lines.push(WORDS.eventRexYard); // BOWL-REX-FIGHT
-    return `<section class="bowl-panel bowl-result" role="dialog" aria-modal="true" aria-labelledby="bowl-title" data-bowl-result="night"><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.nightTitle(result.night)}</h2></header>${moLine('night.won')}${moLine(`rex.seen.${result.night}`)}<ul class="bowl-scores">${result.events.map(entry => `<li><span>${escapeHTML(BOWL_EVENT_NAMES[entry.event] ?? entry.event)}</span><b>${entry.score.toLocaleString()}</b></li>`).join('')}</ul>${lines.map(say).join('')}<footer>${button(WORDS.pickButton, 'show-night-pick', '', true)}${leaveButtons()}</footer></section>`;
+    return `<section class="bowl-panel bowl-result" role="dialog" aria-modal="true" aria-labelledby="bowl-title" data-bowl-result="night"${fireworksSince(state) != null ? ' data-fireworks' : ''}><header><p class="eyebrow">THE BOWL</p><h2 id="bowl-title">${WORDS.nightTitle(result.night)}</h2></header>${moLine('night.won')}${moLine(`rex.seen.${result.night}`)}<ul class="bowl-scores">${result.events.map(entry => `<li><span>${escapeHTML(BOWL_EVENT_NAMES[entry.event] ?? entry.event)}</span><b>${entry.score.toLocaleString()}</b></li>`).join('')}</ul>${lines.map(say).join('')}<footer>${button(WORDS.pickButton, 'show-night-pick', '', true)}${leaveButtons()}</footer></section>`;
   }
 
   return {
@@ -238,7 +265,8 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
     key(state) {
       const show = night();
       const prompts = openingNight || help?.state === state ? promptKey(promptOptions()) : '';
-      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}`;
+      const insane = pickerFrom && app.showNightInsane?.() ? 'insane' : '';
+      return `${state.status}:${pickerFrom ?? ''}:${openingNight ?? ''}:${level ?? ''}:${show?.phase ?? ''}:${show?.attempts.length ?? ''}:${app.showNightRun?.()?.settled ? 'paid' : ''}:${resultReady(show)}:${help?.state === state}:${turns.key(state)}:${prompts}:${boardView?.event ?? ''}:${app.showBoard?.version ?? ''}:${insane}`;
     },
     modal(state, {yardActive = false} = {}) {
       if (state.status === 'bowl_weapon_pick') {
@@ -287,12 +315,19 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       }
       if (strip && view?.event === 'lastTruckRolling' && state.bowlWeapon?.kind) {
         const weapon = state.bowlWeapon, warning = state.opponents.find(rival => rival.bowlWeapon?.phase === 'tell');
-        const use = helpBindingName('car', ['interact'], options);
-        const ready = weapon.phase === 'rest' ? ` · ${Math.max(0,weapon.time).toFixed(1)} s` : '';
+        // BOWL-MISSILE: the mouse works the missile, and it loads on its own clock.
+        const missile = weapon.kind === 'missile';
+        const use = missile ? 'Right click' : helpBindingName('car', ['interact'], options);
+        const wait = missile ? state.bowlMissile?.load ?? 0 : weapon.phase === 'rest' ? Math.max(0, weapon.time) : 0;
+        const ready = wait > 0 ? ` · ${wait.toFixed(1)} s` : '';
         strip.gapLabel = warning ? `${BOWL_RIVALS[warning.bowlRival].name}: ${warning.bowlWeapon.kind}!`
           : [use, SHOW_WEAPONS[weapon.kind].name].filter(Boolean).join(' · ') + ready;
       }
       renderHud(state, course, strip, !!(show?.school && view && state.bowlOutside?.gate));
+      renderSight(state);
+      renderReplay(state);
+      soundFireworks(state, app.turnShowView?.());
+      soundTowDrag(state);
     },
     // A Show Night button. Returns true when it was one.
     handle(target) {
@@ -302,7 +337,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
       if (action === 'show-board-open') {
         boardView = {event: ALL_EVENTS};
         // Opening the board also puts a player who already has records on it, and reads what the others have.
-        void app.showBoard.sync(app.player.name, bestsOf(app.profile)).catch(() => {});
+        void app.showBoard.sync(app.player.name, bestsOf(app.profile), insaneBestsOf(app.profile)).catch(() => {});
         return true;
       }
       if (action === 'show-board-event') { if (boardView) boardView.event = target.dataset.event; return true; }
@@ -315,6 +350,7 @@ export function createBowlScreens({app, ui, escapeHTML, projectPlayer}) {
         app.clearShowNightMessage?.();
       } else if (action === 'show-night-close') { pickerFrom = null; openingNight = null; }
       else if (action === 'show-night-level') level = target.dataset.level;
+      else if (action === 'show-night-insane') app.setShowNightInsane?.(!app.showNightInsane?.());
       else if (action === 'show-night-start') {
         const selected = Number(target.dataset.night);
         if (!SHOW_NIGHTS[selected - 1]) return false;

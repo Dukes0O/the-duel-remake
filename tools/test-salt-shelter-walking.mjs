@@ -4,7 +4,7 @@ import {Duel} from '../src/game.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {scablandsSurfaceHeightAt as floor} from '../src/world/scablands-ground.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {createJobSolidGrid, createSolidGrid} from '../src/world/scablands-solids.js';
 
 const definition = EVERBURN_JOBS.find(job => job.id === 'everburn-hot-delivery');
@@ -15,11 +15,13 @@ const ground = ({x,z}) => ({x,z,y:floor(x,z)});
 const at = (dx,dz) => ground({x:post.x+dx,z:post.z+dz});
 
 function outing(on) {
-  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':on}});
+  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true,'story-choices':on}});
   duel.state.wastelandGateDiscovered = true;
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
     cpuDifficulty:'medium',opponents:[],job:{...definition,seed:19}}));
   duel.state.countdown = 0;
+  // Nothing stands the lean-to for a job now (the Hot Delivery that did is gone); the grid's own lean-to is what is checked here.
+  duel.state.arena.worldJob.solidGrid.setShelter(post);
   return duel;
 }
 

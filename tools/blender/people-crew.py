@@ -420,6 +420,7 @@ CREW['vesper'] = {
 }
 
 for name, spec in CREW.items():
+    spec['sole_rubber'] = True  # CREW-BOOT-SOLES: the crew's soles take worn rubber, not the black of the collars' insides
     if 'photos' in spec:
         continue
     sheet, crown, sole, height, rig_width, panels = CREW_PHOTOS[name]
@@ -460,6 +461,8 @@ if args.only in ('ash-smotherer','ash-thrower','ash-raider'):
     limit = None if args.paths_only else (root / 'public/assets/models/wasteland/crew/vesper.glb').stat().st_size
     build_ash = {'ash-smotherer':fitting,'ash-thrower':thrower_fitting,'ash-raider':raider_fitting}[args.only]
     CREW = {args.only: build_ash(work_clothes, limit)}
+    for spec in CREW.values():
+        spec['sole_rubber'] = True  # ASH-BOOT-SOLES: the Ash men's soles take the crew's worn rubber, not the black cap
     EDITABLE = root / 'art-build/ash-men'
 legacy_review = args.crew is not None or args.round is not None
 if args.crew and args.crew != 'all':

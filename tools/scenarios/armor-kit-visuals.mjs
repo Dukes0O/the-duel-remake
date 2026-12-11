@@ -1,6 +1,9 @@
 // Private, memory-only visual check. Both quality modes use the same race pose.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
+
+// The player's car is found through its fitted kit: src/armor-kit-meshes.js numbers each kit by actor, 0 the player.
+const PLAYER_KIT = "(()=>{let kit;window.__render.scene.traverse(node=>{if(node.userData.kitActor===0)kit=node;});return kit;})()";
 async function qualityPass(context, quality) {
   await context.navigate('/tools/menu-check.html');
   await context.waitFor(`!!window.__qaApp && !!window.__render &&
@@ -48,22 +51,21 @@ async function qualityPass(context, quality) {
           title.startsWith('Performance samples')) panel.hidden = true;
     });
     window.__render.camera.position.fromArray(app.inspectionCamera.position);
-    const frame = window.__render.renderFrame();
-    const car = window.__render.scene.getObjectByName('armor-kit-0-bull-bar');
-    if (!car?.visible || !car.parent?.parent || state.opponents.length !== 3)
-      throw Error('Four-car socket kits did not draw');
-    return {drawCalls: frame.drawCalls, armor: state.armor,
+    window.__render.renderFrame();
+    if (state.opponents.length !== 3) throw Error('The four-car field did not start');
+    return {armor: state.armor,
       memoryOnly: !!Object.getOwnPropertyDescriptor(window, 'localStorage')?.value};
   })()`);
   if (!initial.memoryOnly) throw Error('QA saves were not isolated');
   await context.waitFor(`document.querySelector('#view3d')?.dataset.combatEffectsStatus === 'ready' &&
     document.querySelector('#view3d canvas')?.style.visibility !== 'hidden' &&
-    !!window.__render.scene.getObjectByName('authored-kit')`,
-  `${quality} effects, canvas and authored kit ready`, 60_000);
-  await context.evaluate(`(() => {
+    (()=>{window.__render.renderFrame();let count=0;
+      window.__render.scene.traverse(node=>{if(node.name==='authored-kit'&&node.visible)count++;});return count===4;})()`,
+  `${quality} effects, canvas and four fitted kits ready`, 60_000);
+  const intactDraws = await context.evaluate(`(() => {
     const app=window.__qaApp, render=window.__render;
     app.stop();render.renderFrame();
-    const front=render.scene.getObjectByName('armor-kit-0-front');
+    const front=${PLAYER_KIT};
     const car=front?.parent?.parent;
     if(!car)throw Error('Player car not mounted for review');
     car.updateMatrixWorld(true);
@@ -71,7 +73,7 @@ async function qualityPass(context, quality) {
     const camera=car.localToWorld(car.position.clone().set(7,4,-9));
     const target=car.localToWorld(car.position.clone().set(0,1,0));
     app.inspectionCamera={position:camera.toArray(),target:target.toArray()};
-    render.renderFrame();
+    return render.renderFrame().drawCalls;
   })()`);
   await context.screenshot(`armor-kit-intact-${quality}`);
 
@@ -98,7 +100,7 @@ async function qualityPass(context, quality) {
     app.onFrame?.(state);
     window.__render.renderFrame();
     const scene = window.__render.scene;
-    if (scene.getObjectByName('armor-kit-0-plate-0-0')?.visible ||
+    if (${PLAYER_KIT}?.getObjectByName('kit-plate-0')?.visible !== false ||
         !scene.getObjectByName('combat-vfx-damage-0-fire')?.visible ||
         !scene.getObjectByName('combat-vfx-damage-1-smoke')?.visible)
       throw Error('Damaged plates or low-armor effects did not update');
@@ -118,7 +120,7 @@ async function qualityPass(context, quality) {
       throw Error('Wreck did not replace critical-health flame');
   })()`);
   await context.screenshot(`armor-kit-wreck-${quality}`);
-  console.log(`${quality}: ${initial.drawCalls} intact draw calls; plates, critical smoke/fire and wreck checked`);
+  console.log(`${quality}: ${intactDraws} intact draw calls; plates, critical smoke/fire and wreck checked`);
 }
 
 export async function run(context) {
@@ -221,7 +223,7 @@ async function frameCostRun(context) {
     const repair=await context.evaluate(`(async () => {
       const q=window.__kitCost,render=window.__render,app=window.__qaApp;
       q.branch='B';
-      const state=app.duel.state,player=render.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
+      const state=app.duel.state,player=${PLAYER_KIT}?.parent?.parent;
       if(!player?.userData.damageMeshes?.length)throw Error('Player damage geometry unavailable');
       const versions=()=>player.userData.damageMeshes.map(item=>item.mesh.geometry.attributes.position.version);
       state.armor=state.maxArmor*.12;render.renderFrame();const before=versions();
@@ -312,7 +314,7 @@ async function fitMatrixPass(context) {
       await context.waitFor(`(() => {
         const render=window.__render,host=document.querySelector('#view3d');
         const frame=render.renderFrame(),canvas=render.renderer.domElement;
-        const car=render.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
+        const car=${PLAYER_KIT}?.parent?.parent;
         const kit=car?.getObjectByName('authored-kit');
         // host.dataset.vehicleKey may name the rival because frame() also
         // prepares opponent assets. The mounted player root is authoritative.
@@ -332,7 +334,7 @@ async function fitMatrixPass(context) {
         await context.evaluate(`(async () => {
           const app=window.__qaApp,render=window.__render,state=app.duel.state;
           state.combatArmorKit=${JSON.stringify(tier)};
-          const car=render.scene.getObjectByName('armor-kit-0-front')?.parent?.parent;
+          const car=${PLAYER_KIT}?.parent?.parent;
           if(car?.userData.vehicleKey!==${JSON.stringify(carKey)})
             throw Error('Fit capture changed cars');
           car.updateMatrixWorld(true);
@@ -371,7 +373,7 @@ async function fitMatrixPass(context) {
         for (const [view, position] of views.entries()) {
           if (position) await context.evaluate(`(async () => {
             const app=window.__qaApp,render=window.__render;
-            const car=render.scene.getObjectByName('armor-kit-0-front').parent.parent;
+            const car=${PLAYER_KIT}.parent.parent;
             const size=car.userData.size, p=${JSON.stringify(position)};
             app.inspectionCamera={
               position:car.localToWorld(car.position.clone().set(p[0]*size.width,p[1],p[2]*size.length)).toArray(),

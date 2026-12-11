@@ -14,7 +14,12 @@ import {createRainGlass} from '../src/render/rain-glass.js';
 import {RAIN_LOOK} from '../src/render/rain-look.js';
 import {RAIN_REGIONS, rainPlace, rainWanted} from '../src/render/rain-regions.js';
 import {createRainSky} from '../src/render/rain-sky.js';
-import {createRainView} from '../src/render/rain-view.js';
+import {createRainView, inGroundBore} from '../src/render/rain-view.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
+import {FAR_JOIN} from '../src/world/far-side/far-side-join.js';
+import {FAR_SIDE_VISIT} from '../src/world/far-side/far-side-visit.js';
+import {farToWorld} from '../src/world/far-side/far-side-region.js';
+import {farSideHeightAt} from '../src/world/far-side/far-side-land.js';
 
 const values = new Map();
 globalThis.localStorage = {
@@ -57,7 +62,7 @@ function fingerprint(state) {
   return createHash('sha256').update(text).digest('hex');
 }
 
-const FLAGS = {'hidden-road': true, 'story-everburn': true, arsenal: true, 'arsenal-wave3': true, 'far-rain': true};
+const FLAGS = {'hidden-road': true, 'scablands-runs': true, arsenal: true, 'arsenal-wave3': true, 'far-rain': true};
 function hotDelivery() {
   values.clear();
   const app = new App(); app.audio.unlock = () => {};
@@ -67,8 +72,7 @@ function hotDelivery() {
   const state = app.duel.state;
   state.status = 'exploring'; state.playerId = app.player.id;
   state.hiddenRoadJourney = {id: 'test-yard', phase: 'arrived', departed: true}; state.wastelandGateDiscovered = true;
-  assert.equal(app.everburnStep('read'), true);
-  assert.equal(app.everburnStep('hot-delivery'), true);
+  assert.ok(app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job: EVERBURN_JOBS[0]}));
   assert.equal(app.duel.state.arena.mode, 'world-job');
   return app;
 }
@@ -170,6 +174,48 @@ check(() => {
   assert.equal(createFeatureFlags({storage: null, qa: false}).enabled('far-rain'), false);
   assert.equal(FEATURE_STATES['far-rain'], 'dev');
 }, 'a released course never enables it');
+
+// FAR-REGION: no rain falls in a bored tube. The Far Side's bore is a ground tube (src/world/ground-tunnels.js), not one of the
+// oval's tunnels, and in the first look the rain fell inside it. In the bore, at its floor, the player is sheltered (in the
+// car or on foot); out in the valley, and on the Teeth right above the bore, they are not.
+check(() => {
+  const duel = new Duel({seed: 7, featureFlags: createFeatureFlags({storage: null, overrides: {...FLAGS, 'far-side-open': true}})});
+  duel.state.wastelandGateDiscovered = true;
+  assert.ok(duel.startArenaEvent({venueId: 'scablands', mode: 'world-job', car: 'titan_monster', seed: 7, opponents: [], job: FAR_SIDE_VISIT}));
+  duel.state.status = 'racing';
+  const {state, course} = duel, mouth = FAR_JOIN.farSide.mouth;
+  assert.ok(course.groundTunnels, 'the course has the bore');
+  const put = (x, z, feet) => {
+    const at = course.nearest(x, z, state.s);
+    Object.assign(state, {s: at.s, prevS: at.s, lateral: at.lateral, prevLateral: at.lateral, groundHeight: feet, prevGroundHeight: feet,
+      _jumpY: feet, airborne: false, airHeight: 0, onFoot: false});
+  };
+  const scene = new THREE.Scene(), host = {}, camera = new THREE.PerspectiveCamera(54, 16 / 9, .15, 2400);
+  scene.fog = new THREE.Fog(0xb5bcbd, 200, 1500);
+  const view = createRainView({scene, qa: true, host});
+  host.__rain.start('far-side'); host.__rain.hold(false);
+  const sheltered = () => { view.update({app: {duel}, state: readOnly(state), course, camera, dt: 1 / 60}); return host.__rain.status().sheltered; };
+  // In the Far Side's tube, 60 m in from its mouth, on its floor.
+  put(mouth.x, mouth.z - 60, mouth.y + 60 * FAR_JOIN.grade);
+  assert.equal(inGroundBore(state, course), true, 'in the bore');
+  assert.equal(sheltered(), true, 'the rain knows it is sheltered in the bore');
+  // In the Scablands' tube too.
+  const home = FAR_JOIN.scablands.mouth;
+  put(home.x, home.z + 50, home.y - 50 * FAR_JOIN.grade);
+  assert.equal(sheltered(), true, 'and in the Scablands tube');
+  // Out of the mouth, in the valley.
+  const valley = farToWorld(0, -380);
+  put(valley.x, valley.z, farSideHeightAt(0, -380));
+  assert.equal(sheltered(), false, 'out in the valley it rains');
+  // On the Teeth above the bore: the same x and z as in the bore, the feet on the hill.
+  put(mouth.x, mouth.z - 60, mouth.y + 60 * FAR_JOIN.grade + 40);
+  assert.equal(inGroundBore(state, course), false, 'above the bore is not in it');
+  assert.equal(sheltered(), false, 'and it rains there');
+  // On foot in the bore.
+  Object.assign(state, {onFoot: true, fighter: {x: mouth.x, y: mouth.y + 30 * FAR_JOIN.grade, z: mouth.z - 30}});
+  assert.equal(sheltered(), true, 'on foot in the bore');
+  view.dispose();
+}, 'no rain in a bored tube');
 
 // The arrival, on the rain's own clock.
 check(() => {

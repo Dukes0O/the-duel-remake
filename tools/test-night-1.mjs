@@ -1,3 +1,4 @@
+import {worldJobHeading} from '../src/screen-arena.js';
 import {scablandsDriveAt} from '../src/world/scablands-regions.js';
 import {scablandsContactObstacles} from '../src/sim-scablands.js';
 import {NIGHT_1_GATE_PROMPT, NIGHT_1_ROAD_RADIO} from '../src/story/night-1-guidance.js';
@@ -232,7 +233,7 @@ const dark = tellNight1({route: 'east', held: false}); assert.equal(dark.ledger.
 for (const [route, held, out, words] of [
   ['east', true, false, 'You kept the gate lamp burning with Ash Men at the post, and the whole town watched you do it.'],
   ['east', false, false, 'The Ash Men put the gate lamp out, so I have lit it again with an ember from the store.'],
-  ['east', false, true, "That's our last ember. I'm keeping it right here in the hearth."],
+  ['east', false, true, "The Ash Men put the gate lamp out. I can't light it again tonight, because our last ember has to stay here in the hearth."],
   ['wash', true, false, null],
   ['wash', true, true, null],
 ]) {
@@ -295,7 +296,7 @@ for (const route of ['east', 'wash', 'boneyard']) for (const held of route === '
   assert.match(closing.lines.at(-1).words, /there is one ember left/);
   if (!held) {
     assert.equal(closing.lines[0].speaker, 'auntie-solder');
-    assert.equal(closing.lines[0].words, "That's our last ember. I'm keeping it right here in the hearth.");
+    assert.equal(closing.lines[0].words, "The Ash Men put the gate lamp out. I can't light it again tonight, because our last ember has to stay here in the hearth.");
   }
   assert(!JSON.stringify(seenScenes.find(s => s.id === 'count').scene).includes("by morning we'll have zero"));
   const keptReserve = settleNight1(old, reserve); assert(keptReserve.ok);
@@ -402,7 +403,7 @@ assert(!readFileSync(new URL('../src/story/scenes/night-1.js',import.meta.url),'
   assert(app._saveProfile());
   assert(app.visitWasteland());
   assert(app.isYardHomeActive(), 'a known gate skips the first arrival');
-  assert(app.startNight1(), 'the Night 1 button starts it with story-everburn off');
+  assert(app.startNight1(), 'the Night 1 button starts it with scablands-runs off');
   const w = app.duel.state.arena.worldJob;
   assert(app.restart(), 'restart before choosing a road also keeps Night 1 running');
   assert.equal(w.job.steps[w.job.stepIndex].id, 'note');
@@ -755,8 +756,16 @@ for (const feud of ['Watching', 'Raiding']) {
     assert(!dark.complete, 'both Ash Men down and the lamp not yet lit: the player still has to light it');
   }
 }
+// DAY-4-LIGHT-AND-STEP: every world job's corner is its name alone (worldJobHeading), Night 1's included.
 assert.match(readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'),
-  /s\.arena\.worldJob\.night1 \? arena\.modeLabel\.toUpperCase\(\)/, 'the Night 1 corner omits the internal step number');
+  /arena\.worldJob \? worldJobHeading\(arena\)/, 'the Night 1 corner omits the internal step number');
+assert.equal(worldJobHeading({modeLabel: 'Light the town'}), 'LIGHT THE TOWN');
+assert.doesNotMatch(worldJobHeading({modeLabel: 'The Long Cold'}), /STEP|\d/i, 'no world job heading carries a step number');
+// NIGHT-5-DOT-AND-BRIDGE-END: and none begins or ends in a separator, however its label was made.
+for (const label of ['The Long Cold ·', 'The Long Cold · ', '· The Long Cold', 'The Long Cold /', 'The Long Cold - ', 'Light the town'])
+  assert.doesNotMatch(worldJobHeading({modeLabel: label}), /^[\s·•|/:\-–—]|[\s·•|/:\-–—]$/, 'no world job heading begins or ends in a separator: ' + label);
+assert.equal(worldJobHeading({modeLabel: 'The Long Cold ·'}), 'THE LONG COLD');
+assert.equal(worldJobHeading({modeLabel: 'Boneyard · Night'}), 'BONEYARD · NIGHT', 'a separator inside the name stays');
 assert(!readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8').includes('story-question-mark'), 'questions have their own punctuation, without an extra tag');
 
 // Night 1 shows a warning on the deck before the same patch begins to fall.
@@ -1510,8 +1519,8 @@ for (const [lit, guardDown, reserve, sawPot = true] of [[true, true, false], [tr
   assert.deepEqual({x: fighter.x, z: fighter.z}, {x: step.hearth.position.x, z: step.hearth.position.z});
   assert.equal(worldReturnNotice(state), '');
   const wake = held
-    ? 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'
-    : 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.';
+    ? 'Lie still. Our people carried you in from the gate. The lamp is still burning, because you knocked down the man who came to smother it before you fell.'
+    : "Lie still. Our people carried you in from the gate. Nobody was left to guard the lamp, so the Ash Men put it out, and we'll light it again tomorrow.";
   stepWorldJob(duel, 0);
   assert.equal(worldJob.job.stepState.screen.line.speaker, 'auntie-solder');
   assert.equal(worldJob.job.stepState.screen.line.words, wake);

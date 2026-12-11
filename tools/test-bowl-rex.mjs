@@ -628,8 +628,9 @@ function bombAt(f,point,extra={}){
   assert.equal(rexLineFor({type:'bombBurst',landed:true,truck:true}),'rex.why.bombLand');
   assert.equal(rexLineFor({type:'bombBurst',truck:true}),'rex.why.bombNear');
   assert.equal(rexLineFor({type:'bite',bomb:true}),'rex.bombHooked');
-  // Each new event's cue is named (bowl-rex.js, beside REX_3_EVENTS), and plays nothing until BOWL-SOUND records it.
-  for(const type of REX_3_EVENTS)assert.ok(!Object.hasOwn(REX_CUES,type),type+' plays no stand-in');
+  // BOWL-SOUND recorded them: each new event names a cue of its own, shared with no other event.
+  for(const type of REX_3_EVENTS)assert.ok(REX_CUES[type]&&Object.values(REX_CUES).filter(cue=>cue===REX_CUES[type]).length===1,
+    type+' has a cue of its own');
 }
 {
   // The rings' tone: a darkening of the floor under it, 2 to 4 steps of 255 on each of red, green and blue,

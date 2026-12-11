@@ -12,7 +12,7 @@ import {BUILDINGS} from '../../src/world/open/content/buildings.js';
 import {pointInBuilding} from '../../src/world/open/building-rule.js';
 import {scablandsSurfaceHeightAt} from '../../src/world/scablands-ground.js';
 import {CABINETS} from '../../src/world/open/arcade-place.js';
-import {boardKey} from '../../src/arcade/cabinet-rule.js';
+import {boardKey, startingBoard} from '../../src/arcade/cabinet-rule.js';
 import {arcadeGame} from '../../arcade/registry.js';
 import {pageSource as forge} from './open-forge-shed.mjs';
 
@@ -21,6 +21,12 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const GAME = arcadeGame('hold-the-wall');
 const CABINET = CABINETS.find(cabinet => cabinet.game === GAME.id);
 const BOARD_KEY = boardKey(GAME);
+// A go earns a place on the board by beating its bottom row.
+// The scripted go here sweeps and holds fire in a slow headless tab and is lost in under half a minute of play, so the
+// board is seeded with a low bottom row (everything above is Tin Town's starting board) for its score to earn a place.
+const SEEDED = startingBoard(GAME);
+SEEDED.rows[SEEDED.rows.length - 1].score = 100;
+const LAST_PLACE = SEEDED.rows.at(-1).score;
 const KEYS = {Space: [' ', 32], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39], Enter: ['Enter', 13],
   KeyK: ['k', 75], KeyY: ['y', 89], KeyL: ['l', 76], KeyP: ['p', 80], Escape: ['Escape', 27]};
 const screenData = "({...document.querySelector('.arcade-cabinet').dataset, " +
@@ -37,7 +43,7 @@ export async function run(context) {
     shots.push({label, uri: 'data:image/png;base64,' + (await readFile(path)).toString('base64')});
   };
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 1, mobile: false});
-  await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,story-choices,tin-town-arcade,arcade-preview&harness=look-arcade-cabinet');
+  await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,story-choices,tin-town-arcade,arcade-preview&harness=look-arcade-cabinet');
   await context.waitFor(forge('ready'), 'menu', 90000);
   await context.evaluate(forge('enter'));
   await context.waitFor(forge('yard'), 'yard', 90000);
@@ -62,6 +68,7 @@ export async function run(context) {
     return app.duel.state.arena.worldJob.open.world.scrap;
   }, CABINET.use, BOARD_KEY));
   if (before !== 60) throw Error('The fixture carries 60 scrap, not ' + before);
+  await context.evaluate(source((key, board) => localStorage.setItem(key, JSON.stringify(board)), BOARD_KEY, SEEDED));
   await wait(() => document.querySelector('.world-hud-prompt')?.textContent.includes('to play Hold the Wall for 10 scrap.') &&
     window.__render.scene.getObjectByName('arcade-cabinet')?.visible === true, 'the cabinet and its price');
   await sleep(800);
@@ -102,7 +109,7 @@ export async function run(context) {
   await wait(() => document.querySelector('.arcade-cabinet').dataset.phase === 'play' &&
     document.querySelector('.arcade-cabinet iframe.arcade-game'), 'the go in its frame', 60000);
   const address = await context.evaluate("document.querySelector('.arcade-cabinet iframe.arcade-game').getAttribute('src')");
-  if (!address.startsWith('/arcade/games/hold-the-wall/index.html?initials=KYL&high=4000&'))
+  if (!address.startsWith('/arcade/games/hold-the-wall/index.html?initials=KYL&high=' + GAME.best + '&'))
     throw Error('The launcher opened ' + address);
   // A go played with the keyboard, passed to the frame: fire held, sweeping along the wall.
   await key('Space', true);
@@ -139,12 +146,12 @@ export async function run(context) {
   const resumed = await context.evaluate(screenData);
   if (resumed.phase !== 'play' || Number(resumed.score) < Number(paused.score))
     throw Error('The pause did not keep the go: ' + JSON.stringify({paused, resumed}));
-  // Play on until the go has earned a place on the board (the bottom row is 150).
+  // Play on until the go has earned a place on the board (the seeded bottom row).
   await key('Space', true);
-  for (let i = 0; i < 120 && Number((await context.evaluate(screenData)).score) <= 150; i++) await sweep(2);
+  for (let i = 0; i < 120 && Number((await context.evaluate(screenData)).score) <= LAST_PLACE; i++) await sweep(2);
   await key('Space', false);
   const ended = await context.evaluate(screenData);
-  if (ended.phase !== 'play' || Number(ended.score) <= 150) throw Error('The go did not earn a place: ' + JSON.stringify(ended));
+  if (ended.phase !== 'play' || Number(ended.score) <= LAST_PLACE) throw Error('The go did not earn a place: ' + JSON.stringify(ended));
   // Escape during the go: back in the shed at once, without pausing, and the score on the board under KYL.
   await tap('Escape');
   await inShed();

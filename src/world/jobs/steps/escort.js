@@ -71,6 +71,50 @@ export function metresAtPlace(path, index) {
   return walked;
 }
 
+// NIGHT-5-ROADS: an escort step may carry `roadWatch: {behindLineId, behindAgainLineId, ridersLineId, ridersAgainLineId}` (only the last night's East
+// Road does). The car more than ROAD_WATCH_AHEAD_METRES ahead of the truck along her road gets one line and the road's marker
+// moved back to her (and, far ahead, called back again: ROAD_WATCH_FAR_METRES), and gives the marker up when it is within ROAD_WATCH_BACK_METRES of her again. Riders standing on her
+// (`view.ridersOnTruck`, kept by the job mode) get a line the first time each group reaches her, and the marker on them while
+// they are on her: she is losing health now, so that mark wins.
+export const ROAD_WATCH_AHEAD_METRES = 150;
+export const ROAD_WATCH_BACK_METRES = 90;
+// NIGHT-5-LAST-NIGHT-MENDS item 4: a car that keeps going (more than ROAD_WATCH_FAR_METRES ahead of her) is called back again every
+// ROAD_WATCH_AGAIN_SECONDS (`behindAgainLineId`), so that it is turned round long before the road's end, where Bess is lost behind it
+// and her stretch starts again 1.5 km back.
+export const ROAD_WATCH_FAR_METRES = 300;
+export const ROAD_WATCH_AGAIN_SECONDS = 20;
+function stepRoadWatch(step, state, view, truck, requests, dt = 0) {
+  const watch = step.roadWatch, next = {};
+  const riders = (view.ridersOnTruck ?? []).filter(rider => Number.isFinite(rider.x) && Number.isFinite(rider.z));
+  const markerAt = (id, name, x, z, radius) => { requests[1] = {type: 'marker', place: {id, name, position: {x, y: 0, z}, radius}}; };
+  if (riders.length) {
+    const said = state.ridersSaid ?? [], fresh = riders.filter(rider => !said.includes(rider.key));
+    if (fresh.length) {
+      next.ridersSaid = [...said, ...new Set(fresh.map(rider => rider.key))];
+      requests.push({type: 'say', lineId: said.length ? watch.ridersAgainLineId : watch.ridersLineId, urgent: true});
+    }
+    markerAt('riders-on-truck', 'The riders on Big Bess', riders.reduce((sum, rider) => sum + rider.x, 0) / riders.length,
+      riders.reduce((sum, rider) => sum + rider.z, 0) / riders.length, 14);
+  }
+  const car = view.player?.position;
+  if (car && truck?.position) {
+    const lead = alongPath(step.path, car).metres - pathShare(truck.position, truck.pathIndex, step.path).metres;
+    const behind = state.trucksBehind === true ? lead > ROAD_WATCH_BACK_METRES : lead > ROAD_WATCH_AHEAD_METRES;
+    next.trucksBehind = behind;
+    if (behind && state.trucksBehind !== true) requests.push({type: 'say', lineId: watch.behindLineId, urgent: true});
+    // Far ahead: the line again after ROAD_WATCH_AGAIN_SECONDS, and every ROAD_WATCH_AGAIN_SECONDS while the car is still that far.
+    const far = watch.behindAgainLineId && lead > ROAD_WATCH_FAR_METRES;
+    let farSeconds = far ? (state.farSeconds ?? 0) + dt : 0;
+    if (far && farSeconds + 1e-9 >= ROAD_WATCH_AGAIN_SECONDS) {
+      requests.push({type: 'say', lineId: watch.behindAgainLineId, urgent: true});
+      farSeconds = 0;
+    }
+    next.farSeconds = farSeconds;
+    if (behind && !riders.length) markerAt('big-bess', 'Big Bess', truck.position.x, truck.position.z, 10);
+  }
+  return next;
+}
+
 export const ambushRaiders = (ambush, difficulty) => difficulty === 'easy' ? Math.max(1, ambush.count - 1) : ambush.count;
 
 function stepAmbushes(step, state, view, truck, requests) {
@@ -180,6 +224,7 @@ export function stepEscort(step, state, view, dt = 0) {
     blockEvents = [...blocks.events, ...raids.events, ...flash.events, ...plug.events];
   }
   const ambushState = stepAmbushes(step, state, view, truck, requests);
+  const watchState = step.roadWatch ? stepRoadWatch(step, state, view, truck, requests, dt) : {};
   const complete = truck.atDestination === true || (truck.atDestination === undefined && truck.pathProgress >= 1);
   // A step with `arrival` closes with Moss's line for how Big Bess comes in (whole or hurt), then any extra lines it names.
   const arrival = complete ? step.arrival : null;
@@ -202,5 +247,5 @@ export function stepEscort(step, state, view, dt = 0) {
       blockEvents.push({type: 'routineGasArrived', load: Math.floor(step.measureGas * tank / step.health), clean: !lessonHurt});
     }
   }
-  return { state: {...state, ...ambushState, ...lesson, ...(gasMeasured ? {gasMeasured} : {}), ...(ending ? {ending} : {})}, complete, requests, events: blockEvents, ...(closingLines ? {closingLines} : {}) };
+  return { state: {...state, ...ambushState, ...watchState, ...lesson, ...(gasMeasured ? {gasMeasured} : {}), ...(ending ? {ending} : {})}, complete, requests, events: blockEvents, ...(closingLines ? {closingLines} : {}) };
 }

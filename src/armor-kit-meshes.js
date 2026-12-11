@@ -27,23 +27,10 @@ export function armorCondition(actor) {
 export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKitAsset, retire = release => release()} = {}) {
   const group = new THREE.Group();
   group.name = 'Wasteland armor kits and loose plates';
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const pipe = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
-  const blade = new THREE.CylinderGeometry(0.5, 0.5, 0.12, 10);
-  const spike = new THREE.ConeGeometry(0.5, 1, 5);
-  const puff = new THREE.IcosahedronGeometry(1, 1);
-  const trim = new THREE.MeshStandardMaterial({color: 0x292722, metalness: 0.8, roughness: 0.68});
-  const dark = new THREE.MeshStandardMaterial({color: 0x161819, metalness: 0.6, roughness: 0.78});
-  const fallbackSmoke = new THREE.MeshBasicMaterial({color: 0x282824, transparent: true,
-    opacity: 0.45, depthWrite: false});
-  const fallbackFire = new THREE.MeshBasicMaterial({color: 0xe06a19, transparent: true,
-    opacity: 0.76, depthWrite: false});
   const loosePosition = new THREE.Vector3();
   const looseBounds = new THREE.Box3();
   const looseMatrix = new THREE.Matrix4();
   const looseOffset = new THREE.Matrix4();
-  let platingTexture = null;
-  let textureRequested = false;
   let disposed = false;
   const assets = new Map();
   const releasedScenes = new WeakSet();
@@ -63,75 +50,41 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     for (const material of materials) material.dispose();
     for (const texture of textures) texture.dispose();
   }
+  // One report for each file; the car it belongs on stays bare.
+  const reported = new Set();
+  function report(car, fault, error) {
+    if (reported.has(car)) return;
+    reported.add(car);
+    console.warn(`Armor kit file ${car}.glb ${fault}: ${error?.message || error}`);
+  }
   function assetFor(car) {
     if (!assets.has(car)) {
-      try { assets.set(car, Promise.resolve(loadKitAsset(car))); }
-      catch (error) { assets.set(car, Promise.reject(error)); }
+      let asset;
+      try { asset = Promise.resolve(loadKitAsset(car)); }
+      catch (error) { asset = Promise.reject(error); }
+      asset.catch(error => report(car, 'did not load', error));
+      assets.set(car, asset);
     }
     return assets.get(car);
   }
-
-  function piece(parent, geometry, material, name) {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = name;
-    // The vehicle already casts the moving shadow; these small parts would
-    // otherwise draw again in its shadow pass at racing speed.
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
+  // A load that failed has been reported by assetFor. A file that loads and cannot be fitted is reported here.
+  function fit(car, current, attach) {
+    assetFor(car).then(gltf => {
+      if (!current()) return;
+      if (!gltf?.scene?.isObject3D) throw Error('the file holds no model');
+      attach(gltf);
+    }, () => {}).catch(error => report(car, 'could not be fitted', error));
   }
 
   const rigs = Array.from({length: 4}, (_, index) => {
-    const plateMaterial = new THREE.MeshStandardMaterial({color: 0x69645a,
-      metalness: 0.67, roughness: 0.73, side: THREE.DoubleSide});
-    const roots = Object.fromEntries(['front', 'left', 'right', 'roof', 'hood']
-      .map(socket => {
-        const root = new THREE.Group();
-        root.name = `armor-kit-${index}-${socket}`;
-        group.add(root);
-        return [socket, root];
-      }));
-    const bullBar = piece(roots.front, box, trim, `armor-kit-${index}-bull-bar`);
-    const centerGuard = piece(roots.front, box, plateMaterial, `armor-kit-${index}-guard`);
-    const sidePlates = [-1, 1].flatMap((side, sideIndex) => {
-      const root = side > 0 ? roots.left : roots.right;
-      return [-1, 1].map((fore, foreIndex) => {
-        const plate = piece(root, box, plateMaterial,
-          `armor-kit-${index}-plate-${sideIndex}-${foreIndex}`);
-        plate.userData.breakIndex = sideIndex * 2 + foreIndex;
-        return plate;
-      });
-    });
-    const hoodPlate = piece(roots.hood, box, plateMaterial,
-      `armor-kit-${index}-hood-plate`);
-    const stacks = [-1, 1].map((side, stackIndex) => piece(roots.roof, pipe,
-      trim, `armor-kit-${index}-stack-${stackIndex}`));
-    const cage = [0, 1, 2].map(barIndex => piece(roots.roof, box, trim,
-      `armor-kit-${index}-cage-${barIndex}`));
-    const saws = [-1, 1].map((side, sawIndex) => piece(
-      side > 0 ? roots.left : roots.right, blade, dark,
-      `armor-kit-${index}-saw-${sawIndex}`));
-    const crown = [-1, 0, 1].map((side, crownIndex) => piece(roots.roof,
-      spike, trim, `armor-kit-${index}-crown-${crownIndex}`));
-    const smoke = piece(roots.hood, puff, fallbackSmoke,
-      `armor-kit-${index}-fallback-smoke`);
-    const fire = piece(roots.hood, puff, fallbackFire,
-      `armor-kit-${index}-fallback-fire`);
-    smoke.castShadow = fire.castShadow = false;
-    smoke.receiveShadow = fire.receiveShadow = false;
-    const loose = sidePlates.map((source, partIndex) => {
+    const loose = BREAK_POINTS.map((_, partIndex) => {
       const mesh = new THREE.Group();
       mesh.name = `armor-kit-${index}-loose-${partIndex}`;
       group.add(mesh);
-      const fallback = piece(mesh, box, plateMaterial, 'fallback-loose-plate');
       mesh.visible = false;
-      return {mesh, fallback, authoredCopy: null, source,
-        droppedAt: -Infinity, x: 0, y: 0, z: 0,
-        groundY: 0, active: false};
+      return {mesh, authoredCopy: null, droppedAt: -Infinity, x: 0, y: 0, z: 0, groundY: 0, active: false};
     });
-    return {index, roots, plateMaterial, bullBar, centerGuard, sidePlates,
-      hoodPlate, stacks, cage, saws, crown, smoke, fire, loose,
+    return {index, loose,
       vehicle: null, lastCondition: 1, authored: null, bindVersion: 0,
       turret: null, turretMaterials: null, turretPending: false,
       magnet: null, magnetMaterials: null, magnetPending: false};
@@ -165,11 +118,10 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     const version = rig.bindVersion;
     const car = vehicle.userData.vehicleKey;
     if (!car) return;
-    assetFor(car).then(gltf => {
-      if (disposed || rig.vehicle !== vehicle || rig.bindVersion !== version ||
-          !gltf?.scene?.isObject3D) return;
+    fit(car, () => !disposed && rig.vehicle === vehicle && rig.bindVersion === version, gltf => {
       const authored = gltf.scene.clone(true);
       authored.name = 'authored-kit';
+      authored.userData.kitActor = rig.index;
       // The mount remains visible with an earned look while its plating group
       // stays hidden. Reparent only the live clone, preserving its fitted pose.
       const turretMount = authored.getObjectByName('kit-turret-mount');
@@ -223,8 +175,7 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
       // The GLB uses vehicle-local coordinates; undo the roof socket's offset.
       authored.position.copy(authored.parent.position).multiplyScalar(-1);
       rig.authored = authored;
-      for (const root of Object.values(rig.roots)) root.visible = false;
-    }).catch(() => { /* Keep the explicit loading/failure fallback. */ });
+    });
   }
   function requestTurret(rig, vehicle) {
     if (rig.turret || rig.turretPending || !rig.authored) return;
@@ -232,9 +183,8 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     if (!mount || !rig.authored.getObjectByName('kit-turret-mount')) return;
     const version = rig.bindVersion;
     rig.turretPending = true;
-    assetFor('gunn-turret').then(gltf => {
-      if (disposed || rig.vehicle !== vehicle || rig.bindVersion !== version ||
-          !gltf?.scene?.isObject3D) return;
+    // A failed request stays cached, like a fitted kit load, until the owner ends.
+    fit('gunn-turret', () => !disposed && rig.vehicle === vehicle && rig.bindVersion === version, gltf => {
       const turret = gltf.scene.clone(true), materials = new Map();
       turret.traverse(node => {
         if (!node.isMesh || !node.material) return;
@@ -249,8 +199,6 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
         socket: 'roof', object: turret, fallback: group});
       turret.position.fromArray(mount).sub(turret.parent.position);
       rig.turret = turret; rig.turretPending = false;
-    }).catch(() => {
-      // Failed requests are cached, like fitted kit loads, until the owner ends.
     });
   }
   // Magnus the Magnet's roof crane, on the roof socket like Gunn's turret.
@@ -260,9 +208,7 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
     if (!mount) return;
     const version = rig.bindVersion;
     rig.magnetPending = true;
-    assetFor(MAGNUS_MAGNET_ASSET).then(gltf => {
-      if (disposed || rig.vehicle !== vehicle || rig.bindVersion !== version ||
-          !gltf?.scene?.isObject3D) return;
+    fit(MAGNUS_MAGNET_ASSET, () => !disposed && rig.vehicle === vehicle && rig.bindVersion === version, gltf => {
       const magnet = gltf.scene.clone(true), materials = new Map();
       magnet.traverse(node => {
         if (!node.isMesh || !node.material) return;
@@ -285,38 +231,12 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
         socket: 'roof', object: magnet, fallback: group});
       magnet.position.fromArray(mount);
       rig.magnet = magnet; rig.magnetPending = false;
-    }).catch(() => {
-      // Failed requests are cached, like fitted kit loads, until the owner ends.
     });
   }
-  function ensurePlatingTexture() {
-    if (textureRequested || typeof document === 'undefined') return;
-    textureRequested = true;
-    platingTexture = new THREE.TextureLoader().load(
-      '/assets/textures/scrap-plating.png', () => {
-        if (disposed) return;
-        for (const rig of rigs) {
-          rig.plateMaterial.map = platingTexture;
-          rig.plateMaterial.needsUpdate = true;
-        }
-      }, undefined, () => {
-        // Geometry and metal colors remain usable if the art file is missing.
-        platingTexture?.dispose();
-        platingTexture = null;
-      });
-    platingTexture.colorSpace = THREE.SRGBColorSpace;
-    platingTexture.wrapS = platingTexture.wrapT = THREE.RepeatWrapping;
-    platingTexture.repeat.set(2, 2);
-  }
-
   function bind(rig, vehicle) {
     if (rig.vehicle === vehicle) return;
     rig.bindVersion++;
     removeAuthored(rig);
-    for (const socket of Object.keys(rig.roots)) {
-      attachments.detach(`armor-kit-${rig.index}-${socket}`);
-      rig.roots[socket].visible = false;
-    }
     rig.vehicle = vehicle || null;
     rig.lastCondition = 1;
     for (const part of rig.loose) {
@@ -326,54 +246,22 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
       part.authoredCopy = null;
     }
     if (!vehicle) return;
-    for (const [socket, root] of Object.entries(rig.roots)) {
-      attachments.attach({owner: `armor-kit-${rig.index}-${socket}`,
-        vehicle, socket, object: root, fallback: group});
-    }
     // The Ash Men's vehicles have no kit file: their own frame and cage are their armour (ASH-VEHICLES-FIXES).
     if (!isWorldVehicle(vehicle.userData.vehicleKey)) requestAuthored(rig, vehicle);
-    const {width, length, height} = vehicle.userData.size;
-    rig.bullBar.scale.set(width * 1.17, 0.1, 0.11);
-    rig.bullBar.position.y = -0.08;
-    rig.centerGuard.scale.set(width * 0.65, Math.min(0.45, height * 0.3), 0.09);
-    rig.centerGuard.position.set(0, 0.05, 0.13);
-    rig.sidePlates.forEach((plate, partIndex) => {
-      plate.scale.set(0.09, Math.min(0.48, height * 0.31), length * 0.28);
-      plate.position.set(partIndex < 2 ? 0.04 : -0.04,
-        -height * 0.09, (partIndex % 2 ? 1 : -1) * length * 0.17);
-      plate.rotation.z = (partIndex < 2 ? -1 : 1) * 0.04;
-    });
-    rig.hoodPlate.scale.set(width * 0.72, 0.07, length * 0.25);
-    rig.hoodPlate.position.y = 0.05;
-    rig.stacks.forEach((stack, stackIndex) => {
-      stack.scale.set(0.16, Math.min(0.65, height * 0.35), 0.16);
-      stack.position.set((stackIndex ? 1 : -1) * width * 0.4,
-        0.22, -length * 0.27);
-    });
-    rig.cage.forEach((bar, barIndex) => {
-      bar.scale.set(barIndex === 2 ? width * 0.7 : 0.09,
-        0.09, barIndex === 2 ? 0.09 : length * 0.4);
-      bar.position.set(barIndex === 2 ? 0 : (barIndex ? 1 : -1) * width * 0.34,
-        0.28, 0);
-    });
-    rig.saws.forEach((saw, sawIndex) => {
-      saw.scale.setScalar(Math.min(0.45, height * 0.25));
-      saw.rotation.z = Math.PI / 2;
-      saw.position.set(sawIndex ? -0.16 : 0.16, -height * 0.17, 0.15);
-    });
-    rig.crown.forEach((point, pointIndex) => {
-      point.scale.set(0.15, 0.52, 0.15);
-      point.position.set((pointIndex - 1) * width * 0.27, 0.57, -length * 0.1);
-    });
-    rig.smoke.position.set(0, 0.55, 0.2);
-    rig.fire.position.set(0, 0.42, 0.2);
   }
 
-  function update(duel, vehicles, useAtlas) {
+  const kitsEnabled = state => state.mode === 'wasteland' && !!state.combat &&
+    state.status !== 'menu' && wastelandRulesActive(state);
+  // ARMOR-KIT-COUNTDOWN-LOAD: the renderer draws no fight frame until the road is ready, which can be most of the
+  // countdown. It names the fight's cars before that, so each kit file is already loading when the cars first appear.
+  // This asks for the same files that bind() asks for once the cars exist, and nothing more.
+  function preload(duel, carKeys) {
+    if (disposed || !kitsEnabled(duel.state)) return;
+    for (const car of carKeys) if (car && !isWorldVehicle(car)) assetFor(car);
+  }
+  function update(duel, vehicles) {
     const state = duel.state;
-    const enabled = state.mode === 'wasteland' && !!state.combat &&
-      state.status !== 'menu' && wastelandRulesActive(state);
-    if (enabled) ensurePlatingTexture();
+    const enabled = kitsEnabled(state);
     group.visible = enabled;
     rigs.forEach((rig, index) => {
       const actor = index ? state.opponents?.[index - 1] ||
@@ -388,7 +276,6 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
       const gunn = actor?.warlordId === 'gunn' && !!actor.gunnBarrage;
       const hasTurret = turretLook || gunn;
       // A Show Night truck carries the Bowl's own weapons and bolt-ons instead (src/bowl/bowl-weapons-view.js).
-      // Nor do they wear the code-drawn plates: on an open frame those read as boxes and floating stacks.
       const visible = enabled && !!actor && !actor.crushed && !!vehicle && !state.bowlNight &&
         !isWorldVehicle(vehicle.userData.vehicleKey) &&
         Number.isFinite(actor.maxArmor) && (tier > 0 || sideSaws || turretLook || crownLook);
@@ -424,7 +311,6 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
           }
         });
       }
-      for (const root of Object.values(rig.roots)) root.visible = visible && !rig.authored;
       if (rig.authored) {
         rig.authored.visible = visible;
         for (const [name, minimum] of [['kit-scrapper',1],['kit-raider',2],['kit-warlord',3]]) {
@@ -521,20 +407,6 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
           }
         }
       }
-      rig.plateMaterial.color.setHex(condition < 0.3 ? 0x383733 :
-        condition < 0.6 ? 0x555047 : 0x69645a);
-      rig.bullBar.visible = !sideSaws && !turretLook;
-      rig.centerGuard.visible = !sideSaws && !turretLook && !wrecked && condition > 0.2;
-      rig.hoodPlate.visible = !sideSaws && !turretLook && !wrecked && condition > 0.35;
-      rig.stacks.forEach(stack => { stack.visible = !sideSaws && !turretLook && !wrecked; });
-      rig.cage.forEach(bar => { bar.visible = !sideSaws && !turretLook && tier >= 2 && !wrecked; });
-      rig.saws.forEach(saw => { saw.visible = !turretLook && (sideSaws || tier >= 2) && !wrecked; });
-      rig.crown.forEach(point => { point.visible = !sideSaws && !turretLook && tier >= 3 && !wrecked; });
-      rig.sidePlates.forEach((plate, partIndex) => {
-        plate.visible = !sideSaws && !turretLook && !wrecked && condition > BREAK_POINTS[partIndex];
-        plate.rotation.z = (partIndex < 2 ? -1 : 1) *
-          (0.04 + (1 - condition) * 0.12);
-      });
       const time = state.stageTimeSec || 0;
       rig.loose.forEach((part, partIndex) => {
         const threshold = BREAK_POINTS[partIndex];
@@ -542,6 +414,7 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
           const authoredPlate = rig.authored?.getObjectByName(`kit-plate-${partIndex}`);
           part.authoredCopy?.removeFromParent();
           part.authoredCopy = null;
+          part.active = false;
           if (authoredPlate) {
             authoredPlate.updateWorldMatrix(true, true);
             looseBounds.setFromObject(authoredPlate, true).getCenter(loosePosition);
@@ -553,20 +426,15 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
             copy.matrix.copy(looseMatrix);
             part.mesh.add(copy);
             part.authoredCopy = copy;
-            part.fallback.visible = false;
-          } else {
-            part.source.getWorldPosition(loosePosition);
-            part.fallback.visible = true;
-            part.fallback.scale.copy(part.source.scale);
+            part.x = loosePosition.x;
+            part.y = loosePosition.y;
+            part.z = loosePosition.z;
+            part.groundY = duel.course.groundAt(actor.s, actor.lateral).y + 0.12;
+            part.droppedAt = time;
+            part.active = true;
+            part.mesh.scale.setScalar(1);
+            part.mesh.rotation.set(0, 0, 0);
           }
-          part.x = loosePosition.x;
-          part.y = loosePosition.y;
-          part.z = loosePosition.z;
-          part.groundY = duel.course.groundAt(actor.s, actor.lateral).y + 0.12;
-          part.droppedAt = time;
-          part.active = true;
-          part.mesh.scale.setScalar(1);
-          part.mesh.rotation.set(0, 0, 0);
         }
         const age = time - part.droppedAt;
         part.mesh.visible = part.active && age >= 0 && age < 1.5;
@@ -579,12 +447,6 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
         }
       });
       rig.lastCondition = condition;
-      rig.smoke.visible = !useAtlas && !wrecked && condition < 0.3;
-      rig.fire.visible = !useAtlas && !wrecked && condition < 0.1;
-      if (rig.smoke.visible) rig.smoke.scale.setScalar(0.5 +
-        Math.abs(Math.sin(time * 4 + index)) * 0.25);
-      if (rig.fire.visible) rig.fire.scale.setScalar(0.34 +
-        Math.abs(Math.sin(time * 9 + index)) * 0.16);
     });
   }
 
@@ -595,19 +457,13 @@ export function createArmorKitMeshes(attachments, {loadKitAsset = defaultLoadKit
   function dispose() {
     if (disposed) return;
     disposed = true;
-    for (const rig of rigs) {
-      bind(rig, null);
-      rig.plateMaterial.dispose();
-    }
-    for (const geometry of [box, pipe, blade, spike, puff]) geometry.dispose();
+    for (const rig of rigs) bind(rig, null);
     for (const promise of assets.values()) promise.then(releaseAsset).catch(() => {});
-    for (const material of [trim, dark, fallbackSmoke, fallbackFire]) material.dispose();
-    platingTexture?.dispose();
     group.removeFromParent();
     group.clear();
   }
 
-  return {group, update, detachVehicle, dispose};
+  return {group, update, preload, detachVehicle, dispose};
 }
 
 // Pure clone of the reviewed fitted Crown; cached source resources stay untouched.

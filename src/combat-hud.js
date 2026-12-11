@@ -24,6 +24,7 @@ import {FOOT_FIGHT_RULE} from './world/jobs/foot-fight-rule.js';
 import {brandWaysFor, prepareBrandWays, townCarWay} from './world/jobs/brand-ways.js';
 import {brandSites} from './world/jobs/brand-sites.js';
 import {bowlHealth, bowlSegmentsMarkup, drawBowlSegments} from './bowl/bowl-hud.js';
+import {createHoldoutHud} from './world/open/holdout-hud.js';
 
 export function footBrandDirection(state) {
   const worldJob = state?.arena?.mode === 'world-job' && state.arena.worldJob;
@@ -162,6 +163,10 @@ export function fallbackOpponentPosition(course, player, opponent, index) {
 
 let keptTownEntries = null;
 const townEntries = () => keptTownEntries ??= brandSites().ashEntries;
+// NIGHT-5-SCREENS: the "YOUR CAR" pill is a number the player can act on only while the car is near. Past about 300 m (2,776 m
+// at Night 5's hearth and tower) it is hidden, in every chapter; it comes back as they walk toward the car.
+export const CAR_PILL_METRES = 300;
+export const carPillShown = metres => !(metres > CAR_PILL_METRES);
 export function footCarDirection(course, state) {
   const fighter = state?.fighter;
   if (!fighter) return {distance: 0, angle: 0};
@@ -428,6 +433,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
   loanSlot.innerHTML = `<span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">4 ↓</span><span class="combat-slot-name">${WEAPONS.flamethrower.name}</span><span class="combat-slot-state"></span>`;
   // The loaned flamethrower joins the bar only while it is on loan, so the bar always holds the car's real slots.
   loanSlot.hidden = true; buttons.push(loanSlot);
+  // RADIO-HOLDOUT-HOME: made after the car's own parts, so they keep the order the screen and its tests know.
+  const holdoutHud = createHoldoutHud(host, root.querySelector('.race-health'));
   const hitMarker = host.querySelector('.combat-hit-marker');
   const damageArrow = host.querySelector('.combat-damage-direction');
   const xpToast = host.querySelector('.combat-xp-toast');
@@ -521,6 +528,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       night?.night1 && night.job?.steps?.[night.job.stepIndex]?.kind === 'night-1-lamp';
     const showHealth = showCombat && onFoot && !watching && (!lampFight || state.fighter.health < state.fighter.maxHealth);
     footHealth.hidden = !showHealth;
+    holdoutHud.update(state, showCombat && !watching);
     const hurtAge = night?.clockSec - night?.lampHurtAt;
     host.classList.toggle('lamp-hurt', !!lampFight && onFoot && hurtAge >= 0 && hurtAge < .46);
     const stage = root.querySelector('#stage');
@@ -537,6 +545,8 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     // One "Your car" pill: a story that names its own route to the car (Night 2) shows that one, not this straight-line pointer too.
     const storyNamesCar = chapter?.routes?.some(route => route.name === 'Your car') === true;
     carPointer.hidden = !onFoot || chapter?.washCarUnavailable === true || storyNamesCar;
+    const carWay = carPointer.hidden ? null : footCarDirection(app.duel.course, state);
+    if (carWay && !carPillShown(carWay.distance)) carPointer.hidden = true;
     if (onFoot) {
       const maxHealth=Math.max(1,Number(state.fighter.maxHealth)||100);
       const health = Math.max(0, Math.min(maxHealth, Number(state.fighter.health) || 0));
@@ -556,7 +566,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       footHealth.classList.toggle('is-critical', health <= maxHealth*.25);
       footHealth.classList.toggle('is-knocked-down', !!state.fighter.knockedDown);
       if (!carPointer.hidden) {
-        const direction = footCarDirection(app.duel.course, state);
+        const direction = carWay;
         setText(carDistance, `${direction.distance} m`);
         const rotation = `rotate(${direction.angle}deg)`;
         if (carArrow.style.transform !== rotation) carArrow.style.transform = rotation;
@@ -757,5 +767,5 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     previousZones = {...state.damageZones};
   }
 
-  return {update, dispose() {off(); host.remove(); playerArmor.remove(); footHealth.remove();}};
+  return {update, dispose() {off(); host.remove(); playerArmor.remove(); footHealth.remove(); holdoutHud.dispose();}};
 }

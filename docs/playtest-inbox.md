@@ -6,7 +6,8 @@ cards are on the board and Kyle's decisions are in `docs/board/decisions.md`.
 
 ## Holds
 
-None.
+- CLOSED 11 December 2026, 04:00 to 09:30: the full check (the first since 8 December). No heavy job starts that would run into it.
+- CLOSED 11 December 2026, 09:45 to 10:30 and 14:45 to 15:45: Kyle's video calls. No heavy job runs, none starts that would run into them.
 
 ## Questions with no card
 

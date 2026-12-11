@@ -2,7 +2,7 @@
 import {night1Job, createNight1, enterNight1, NIGHT_1_SITES} from '../../src/world/jobs/night-1.js';
 import {createFootFight, FOOT_FIGHT_RULE} from '../../src/world/jobs/foot-fight-rule.js';
 import {drawnPixels} from './night-1-look.mjs';
-import {pageFunctions as yard} from './everburn-job2.mjs';
+import {pageFunctions as yard} from '../yard-page.mjs';
 
 const script = (fn, ...args) => {
   const source = '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
@@ -127,7 +127,7 @@ export function pose(label, fight, lamp, entries, maxHealth, deadline, before = 
 export async function prepareLampLook(context, extraFlags = [], {loadTrial = false} = {}) {
   const call = (fn, ...args) => context.evaluate(script(fn, ...args));
   await context.command('Emulation.setDeviceMetricsOverride', {width: 1280, height: 720, deviceScaleFactor: 1, mobile: false});
-  const flags = ['hidden-road', 'story-everburn', 'story-choices', ...extraFlags].join(',');
+  const flags = ['hidden-road', 'scablands-runs', 'story-choices', ...extraFlags].join(',');
   const nativeKits = loadTrial ? '&p4-kits-native=1' : '';
   await context.navigate('/tools/menu-check.html?flags=' + flags + '&harness=story-talk' + nativeKits);
   await context.waitFor("window.__qaApp?.visualReady && window.__render && document.querySelector('#graphics-quality') && document.querySelector('#wasteland-visit')", 'memory-only menu', 90000);
@@ -249,8 +249,8 @@ export async function run(context) {
     });
   }
   for (const [label, words] of [
-    ['carried-held', 'Lie still. They carried you in from the gate, and the lamp is still burning because you put the smotherer down first.'],
-    ['carried-dark', 'Lie still. They carried you in from the gate. Nobody was left to keep the lamp, so it is out and we will light it again tomorrow.'],
+    ['carried-held', 'Lie still. Our people carried you in from the gate. The lamp is still burning, because you knocked down the man who came to smother it before you fell.'],
+    ['carried-dark', "Lie still. Our people carried you in from the gate. Nobody was left to guard the lamp, so the Ash Men put it out, and we'll light it again tomorrow."],
   ]) {
     await call(pose, label, createFootFight(foes), lamp, entries, maxHealth, FOOT_FIGHT_RULE.lamp.deadline);
     await call(seconds => {

@@ -1,6 +1,7 @@
 // Full check: installed tools run serially on one detached source commit.
 // Importing this module never starts jobs, installs a task, rewrites or pushes.
 import { spawn, spawnSync } from 'node:child_process';
+import {gate} from './laptop-turn.mjs';
 import { appendFile, mkdir, mkdtemp, readFile, readdir, writeFile, rmdir, statfs } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -290,11 +291,10 @@ function validateBrowser(packet,names) {
 // The names the browser stage was asked to run, in the order the runner lists them: the carried-over scenes first, then
 // the rest of the pick (a partial night already holds the carried-over scenes in its own list). --all leaves the
 // picture-only scenes out, as the runner does.
-async function expectedBrowserNames(stage,copyRoot,previousSource,dependencies) {
+async function expectedBrowserNames(stage,copyRoot,dependencies) {
   const allNames=await dependencies.scenarioNames(copyRoot);
   const every=stage.args.includes('--all');
-  const picked=stage.scenarios ?? (stage.args.includes('--changed-since') ? (await dependencies.scenarioSelection(copyRoot,allNames,previousSource)).map(row=>row.name) :
-    allNames.filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name))));
+  const picked=stage.scenarios ?? allNames.filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name)));
   const first=(stage.first??[]).filter(name=>!(every&&PICTURE_ONLY_SCENARIOS.includes(name)));
   return [...first,...picked.filter(name=>!first.includes(name))];
 }
@@ -796,7 +796,7 @@ export async function runNight(options,overrides={}) {
         let browserResult;
         if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const selected=await expectedBrowserNames(stage,copy.root,base?.source,dependencies);
+          const selected=await expectedBrowserNames(stage,copy.root,dependencies);
           const notRun=actual?.notRun??[],ran=selected.filter(name=>!notRun.includes(name));
           if(actual?.schema!==1 || !Array.isArray(actual.rows) || !Array.isArray(notRun) || new Set(notRun).size!==notRun.length ||
             notRun.some(name=>!selected.includes(name)) || (notRun.length>0&&actual.notRunReason!=='stop-at') ||
@@ -886,7 +886,7 @@ export async function runNight(options,overrides={}) {
         else if(stage.id==='frames') {if(frameError)throw frameError;}
         else if(stage.id==='browser') {
           const actual=json(await dependencies.readText(stage.packet));
-          const selected=await expectedBrowserNames(stage,copy.root,base?.source,dependencies);
+          const selected=await expectedBrowserNames(stage,copy.root,dependencies);
           if(!actual.failed)validateBrowser(actual,selected);
         }
         else validateCombat(json(result.stdout));
@@ -942,9 +942,12 @@ export async function runNight(options,overrides={}) {
   return packet;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
-  runNight(parseNightArguments(process.argv.slice(2))).then(packet=>{
+  // LAPTOP-TURNS: the night check takes its own window in the schedule (a turn that never waits, is never stopped, and still counts);
+  // the suites it starts pass without a second turn.
+  const held=await gate('night-check',process.argv.slice(2),{exempt:true,minutes:240,browser:true});
+  runNight(parseNightArguments(held.args)).then(packet=>{
     if(packet.size==='none'){console.log(`Night ${packet.date}: ${packet.sizeLine} For the run log: ${packet.runLogLine}`);return;}
     console.log(`Full check ${packet.date}: ${packet.status}; docs/board/checks/night-${packet.date}.json`);
     process.exitCode=packet.status==='failed'?1:0;
-  }).catch(error=>{console.error(error.message);process.exitCode=2;});
+  }).catch(error=>{console.error(error.message);process.exitCode=2;}).finally(()=>held.done());
 }

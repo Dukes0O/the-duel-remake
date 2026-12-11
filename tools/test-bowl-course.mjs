@@ -4,6 +4,7 @@ import {Course} from '../src/course.js';
 import {COURSE, DRIVE} from '../src/config.js';
 import {Duel} from '../src/game.js';
 import {BOWL_COURSE, bowlCentre} from '../src/bowl/bowl-course.js';
+import {BOWL_CROWD_RAMP} from '../src/bowl/bowl-crowd-ramp.js';
 import {CAR_CRUSH_DRESSING} from '../src/bowl/bowl-crush-field.js';
 import {createBowlView} from '../src/bowl/bowl-view.js';
 import {addArenaCrushables} from '../src/arena-props.js';
@@ -340,5 +341,14 @@ view.dispose();
   later.splice(0).forEach(release=>release());
   check(disposed.size>5,'The held release disposes the stadium and crush materials once the warmup is idle.');
   held.dispose();later.splice(0).forEach(release=>release());
+}
+// BOWL-TOW: the crowd ramp is ground only on an insane night's course, which leaves the ordinary Bowl as it was.
+{
+  const wild=new Course({...BOWL_COURSE,bowlCrowdRamp:true},1989),ramp=wild.features.bowl.crowdRamp;
+  check(!data.crowdRamp&&ramp===BOWL_CROWD_RAMP,'Only an insane night has the crowd ramp.');
+  const at=ramp.to-.2;
+  check(wild.groundAt(ramp.s,at).y>bowl.groundAt(ramp.s,at).y+2,'The ramp climbs to the terraces.');
+  check(wild.groundAt(ramp.s,ramp.from-1).y===bowl.groundAt(ramp.s,ramp.from-1).y&&wild.groundAt(ramp.s+20,at).y===bowl.groundAt(ramp.s+20,at).y,
+    'The floor before and beside the ramp is the floor it was.');
 }
 console.log('Bowl course: a stadium floor in proportion, jumps that fly, mirrored lanes, free turning, crush line, stadium view and existing courses passed.');

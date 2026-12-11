@@ -9,12 +9,16 @@
 // The fight uses the arena's teams, computer drivers and wreck rules. The
 // show supplies its own weapons and armor, removes crates and keeps knocked
 // out trucks where they stopped until the end of the fight.
+import {inTheCrowd} from './bowl-tow.js';
+import {truckPoint} from './bowl-hook.js';
 import {BOWL_NIGHT_RULES, SHOW_TRUCK, addComputerTruck, bowlLayout, registerBowlEventRunner,
-  sayBowlLine, startBowlEventAt} from './bowl-night.js';
+  sayBowlLine, scoreBowlFact, startBowlEventAt} from './bowl-night.js';
+import {stepClimbers, stepCrowdRamp} from './bowl-crowd-ramp.js';
 import {prepareShowWeapons, stepShowWeapons} from './bowl-weapons.js';
 import {BOWL_GOALS} from './bowl-lines.js';
 import {SHOW_NIGHTS} from './bowl-show.js';
 import {DRIVE} from '../config.js';
+import {stepMissile} from './bowl-missile.js';
 
 const LEVELS = ['easy', 'medium', 'hard'];
 
@@ -74,6 +78,7 @@ export const BOWL_RIVAL_NIGHTS = Object.freeze(SHOW_NIGHTS.map(({rivals, weapons
 
 // Design numbers for Claude's review; BOWL-FINISH tunes them in play.
 export const BOWL_RIVAL_RULES = Object.freeze({
+  downedInStandsPoints: 200,
   lastTruckRolling: Object.freeze({
     timeLimitSec: 120,
     // Every truck, the player's too, takes the same knocks before it is out.
@@ -319,6 +324,13 @@ registerBowlEventRunner('lastTruckRolling', {
     if (!entry || entry.out || !truck) return;
     Object.assign(entry, {out: true, by: wreck.creditedId, at: +duel.state.stageTimeSec.toFixed(3)});
     holdWreck(truck);
+    truck.bowlClimb = null;
+    // BOWL-TOW (insane mode): a rival knocked out up in the stands pays its own points, and no bonus.
+    if (duel.state.bowlTow &&
+      inTheCrowd(duel.course, {lateral: truck.lateral, y: truckPoint(duel.course, truck).y - 1.15})) {
+      entry.downedInStands = true;
+      scoreBowlFact(duel, {type: 'towDowned', points: BOWL_RIVAL_RULES.downedInStandsPoints});
+    }
     if (levelOf(night) === 'easy') participants[index + 1].targetId = null;
     if (wreck.creditedId === 'player') event.knockouts++;
     sayBowlLine(duel, `out.${entry.id}`);
@@ -333,13 +345,19 @@ registerBowlEventRunner('lastTruckRolling', {
       event.ownRamRecoil = opening.ownRamRecoil;
       s.opponents.forEach((truck, index) => { truck.bowlFightDrive = fightDriveFor(truck.bowlRival, index, opening); });
     }
+    if (s.bowlTow) {
+      stepClimbers(duel, night);
+      for (const truck of s.opponents) stepCrowdRamp(duel, truck, dt);
+    }
     stepShowWeapons(duel, night, dt);
+    stepMissile(duel, night, dt); // BOWL-MISSILE (insane mode): nothing unless the driver chose it
     if (!event.rivalSaid) { event.rivalSaid = true; sayBowlLine(duel, `rivals.night.${night.night}`); }
     event.rivals.forEach((entry, index) => {
       const truck = s.opponents[index];
       if (!truck) return;
       if (entry.out) holdWreck(truck);
     });
+    if (event.replayDue) return null; // BOWL-REPLAY: the replay of a hit comes before the result
     const facts = () => ({knockouts: event.knockouts, rivalsOut: event.rivals.filter(entry => entry.out).map(entry => entry.id)});
     if (s.combatWrecking) {
       // A weapon acts before the arena step. Let the arena announce and credit

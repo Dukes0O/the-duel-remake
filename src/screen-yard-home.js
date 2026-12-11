@@ -7,8 +7,7 @@ import {WARLORDS, WARLORD_LADDER, warlordUnlockSatisfied} from './warlords.js';
 import {warlordEnabled} from './warlords/index.js';
 import {featureFlags as defaultFeatureFlags} from './feature-flags.js';
 import {waterNextUp, waterWallMarkup} from './story/water-ui.js';
-import {emberNextUp, emberWallMarkup} from './story/ember-ui.js';
-import {night5Count, night5ReplayAvailable} from './story/night-5-save.js';
+import {NIGHT_5_ENDINGS_TOTAL, night5Count, night5ReplayAvailable} from './story/night-5-save.js';
 import {savedLedger} from './story/ledger-save.js';
 import {CHAPTERS, chapterForNight, chapterOffered, chapterTitle} from './story/chapters.js';
 import {night2Page} from './world/jobs/night-2.js';
@@ -26,7 +25,7 @@ function nightsFound(profile, ledger, exiled) {
   const count = night5Count(profile);
   const replay = night5ReplayAvailable(profile, ledger);
   return '<article class="yard-home-intro"><h3>Five Cold Nights</h3>' +
-    '<p>Endings found: ' + count.endings + ' of 4. Choices seen: ' + count.choices + ' of 36.</p>' +
+    '<p>Endings found: ' + count.endings + ' of ' + NIGHT_5_ENDINGS_TOTAL + '. Choices seen: ' + count.choices + ' of 36.</p>' +
     (replay ? exiled ? '<p>' + EXILE_REFUSAL + '</p>' : button('Play Night 5 again', 'story-night-5') : '') + '</article>';
 }
 const courseNames = new Map(COURSE.map(course => [course.id, course.name]));
@@ -89,7 +88,7 @@ export function openRoamReturnScreen(point, escapeHTML) {
 }
 
 export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home', promptOptions,
-  armoryMarkup = '', message = '', arenaMarkup = '', warlordsAvailable = false, featureFlags, water = null, ember = null, practice = false}) {
+  armoryMarkup = '', message = '', arenaMarkup = '', warlordsAvailable = false, featureFlags, water = null, practice = false}) {
   if (practice) return `<section class="yard-home-panel" role="dialog" aria-modal="true" aria-labelledby="yard-home-title">
     <header class="yard-home-header"><h2 id="yard-home-title">The Scrapdome yard</h2></header>
     <div class="yard-home-content"><p>This is where you can prepare your car before a Scrapdome event.</p></div>
@@ -100,7 +99,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   const header = `<header class="yard-home-header"><div><p class="eyebrow">BEYOND THE RUSTWALL</p><h2 id="yard-home-title">SCRAPDOME YARD</h2><p>${escapeHTML(playerName)} · Your Wasteland home</p></div>${wallet}</header>`;
   const ledgerAvailable = career?.discoveredGate && featureFlags?.enabled('story-choices') === true;
   const storyWall = career?.discoveredGate && featureFlags?.enabled('warlord-cards');
-  const nav = `<nav class="yard-home-nav" aria-label="Wasteland home">${button('CAREER', 'yard-career')}${button('TERRITORY MAP', 'yard-territory')}${button('ARMORY', 'yard-armory')}${button('CREW', 'yard-crew')}${(storyWall || ledgerAvailable) ? button('STORY WALL','yard-cards') : ''}${arenaMarkup ? button('SCRAPDOME', 'yard-scrapdome') : ''}${featureFlags?.enabled('the-dig')===true?button('THE DIG','yard-the-dig'):''}${featureFlags?.enabled('wasteland-town')===true?button('THE TOWN','yard-the-town'):''}${featureFlags?.enabled('far-side-open')===true?button('THE FAR SIDE','yard-far-side'):''}${featureFlags?.enabled('titan-bowl')===true?'<button type="button" data-action="show-night-open" data-from="yard">SHOW NIGHT</button>':''}</nav>`;
+  const nav = `<nav class="yard-home-nav" aria-label="Wasteland home">${button('CAREER', 'yard-career')}${button('TERRITORY MAP', 'yard-territory')}${button('ARMORY', 'yard-armory')}${button('CREW', 'yard-crew')}${(storyWall || ledgerAvailable) ? button('STORY WALL','yard-cards') : ''}${arenaMarkup ? button('SCRAPDOME', 'yard-scrapdome') : ''}${featureFlags?.enabled('the-dig')===true?button('THE DIG','yard-the-dig'):''}${featureFlags?.enabled('far-side-open')===true?button('THE FAR SIDE','yard-far-side'):''}${featureFlags?.enabled('titan-bowl')===true?'<button type="button" data-action="show-night-open" data-from="yard">SHOW NIGHT</button>':''}</nav>`;
   const intro = '<p>Win Mad Max Duel events to earn scrap and build territory hold. The yard is your place to prepare for the next fight.</p>';
   const claimed = Object.values(career?.territories || {}).filter(territory => territory.claimed).length;
   const canFight = !!arenaMarkup && warlordsAvailable;
@@ -117,7 +116,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
   } : {
     text: 'Read the mission board and see what people remember before you go out again.',
     button: button('Read the mission board', 'yard-cards'),
-  } : canFight ? emberNextUp(ember) ?? waterNextUp(water) : null;
+  } : canFight ? waterNextUp(water) : null;
   const fightCopy = story ? story.text : canFight ? yardNextStep(profile, {featureFlags}) : 'Warlord fights are coming later.';
   const storyButton = exiled && !ledgerAvailable ? button('Return to the camp outside Tin Town', 'story-open-roam') : story?.button ?? '';
   const careerContent = `<div class="yard-home-intro"><h3>YOUR WASTELAND CAREER</h3><p>Notoriety rank ${career?.rank || 1} · ${Math.floor(career?.xp || 0).toLocaleString()} XP · ${claimed} territories claimed</p>${intro}<p>Win four events in a territory to fill its hold. ${fightCopy}</p>${storyButton}</div>`;
@@ -139,7 +138,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
         button("Go out in Tin Town's digger", 'story-open-digger') : '') +
       button('What people remember', 'yard-ledger') + '</article>' : '') +
       (ledgerAvailable && featureFlags?.enabled('story-night-5') === true ? nightsFound(profile, ledger, exiled) : '') +
-      emberWallMarkup(ember) + waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
+      waterWallMarkup(water) + (storyWall ? cardWallScreen(profile,escapeHTML) : '');
   } else if (panel === 'ledger' && ledgerAvailable) {
     const ledger = savedLedger(profile), page = night2Page(ledger);
     if (page) page.memories.push(...day3LedgerMemories(ledger));
@@ -153,7 +152,7 @@ export function yardHomeScreen({profile, playerName, escapeHTML, panel = 'home',
       arenaMarkup ? 'The Scrapdome is open. Warlord fights are coming later.' : 'Warlord fights and the arena are coming later.';
     const gear = featureFlags?.enabled('gear-find') === true;
     const dig = featureFlags?.enabled('the-dig') === true;
-    content = `<div class="yard-home-intro">${intro}<p>${homeCopy}</p>${storyButton}</div>${gear || dig ? yardThingsToTry(profile, escapeHTML, {gear, dig, town:featureFlags?.enabled('wasteland-town') === true}) : ''}`;
+    content = `<div class="yard-home-intro">${intro}<p>${homeCopy}</p>${storyButton}</div>${gear || dig ? yardThingsToTry(profile, escapeHTML, {gear, dig, town:dig}) : ''}`;
   }
   return `<section class="yard-home-panel" role="dialog" aria-modal="true" aria-labelledby="yard-home-title" data-yard-panel="${panel}">${header}${nav}<div class="yard-home-content">${content}</div><p class="yard-home-message" role="status">${escapeHTML(message)}</p><footer>${panel === 'home' ? '' : button('BACK TO YARD', 'yard-home')}${button('RETURN TO MAIN MENU', 'yard-menu')}</footer></section>`;
 }

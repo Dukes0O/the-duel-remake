@@ -4,8 +4,8 @@
 // a page opened alone in a tab the initials AAA, a high score of 0, the seed 1 and its sound on.
 //
 // The game tells the cabinet `ready` once, its score as it changes, and `over` once with the final score; the cabinet
-// tells the game `pause`, `resume` and `muted`. Messages go only between this page and the page that opened it, on
-// this server. Opened alone, the page is its own parent: what it sends comes back to itself, which a check can read.
+// tells the game `pause`, `resume` and `muted`, and a game that keeps progress hears `progress` and sends `keep`.
+// Messages go only between this page and the page that opened it, on this server. Opened alone, the page is its own parent: what it sends comes back to itself, which a check can read.
 export const MOST_SCORE = 999999;
 export const MOST_SEED = 4294967295;
 
@@ -31,7 +31,7 @@ export const cleanScore = score => Math.max(0, Math.min(MOST_SCORE, Math.floor(N
 export function createCabinetLink(win) {
   const parent = win.parent ?? win;
   const origin = win.location.origin;
-  const heard = {pause: [], resume: [], muted: []};
+  const heard = {pause: [], resume: [], muted: [], continued: [], progress: []};
   let started = false, ended = false, last = null;
   const send = message => { try { parent.postMessage(message, origin); } catch {} };
   function listen(event) {
@@ -40,6 +40,8 @@ export function createCabinetLink(win) {
     if (!data || typeof data !== 'object') return;
     if (data.arcade === 'pause' || data.arcade === 'resume') for (const fn of heard[data.arcade]) fn();
     if (data.arcade === 'muted') for (const fn of heard.muted) fn(data.muted === true);
+    if (data.arcade === 'continued') for (const fn of heard.continued) fn(data.player === 1 ? 1 : 0, data.ok === true);
+    if (data.arcade === 'progress') for (const fn of heard.progress) fn(data.progress && typeof data.progress === 'object' ? data.progress : null);
   }
   win.addEventListener('message', listen);
   return {
@@ -51,17 +53,24 @@ export function createCabinetLink(win) {
       started = true;
       send({arcade: 'ready'});
     },
-    score(score) {
-      const value = cleanScore(score);
-      if (ended || value === last) return;
-      last = value;
-      send({arcade: 'score', score: value});
+    // A two-player game gives the second player's score too; it is left out when only one plays.
+    score(score, second) {
+      const value = cleanScore(score), other = second == null ? null : cleanScore(second);
+      const key = other == null ? value : `${value}/${other}`;
+      if (ended || key === last) return;
+      last = key;
+      send(other == null ? {arcade: 'score', score: value} : {arcade: 'score', score: value, second: other});
     },
-    over(score) {
+    over(score, second) {
       if (ended) return;
       ended = true;
-      send({arcade: 'over', score: cleanScore(score)});
+      send(second == null ? {arcade: 'over', score: cleanScore(score)} : {arcade: 'over', score: cleanScore(score), second: cleanScore(second)});
     },
+    // A monster that is out asks for another go: the cabinet takes the scrap and answers with `continued`.
+    askContinue(player) { send({arcade: 'continue', player: player === 1 ? 1 : 0}); },
+    // A game that keeps progress between goes hands the cabinet its record to keep (docs/ARCADE.md, "Keeping
+    // progress"); the cabinet sends the kept record back as `progress` after `ready`.
+    keep(progress) { if (!ended) send({arcade: 'keep', progress}); },
     on(name, fn) { heard[name]?.push(fn); },
     // Alone in a tab, a page may play another go after `over`; in the cabinet it never does.
     again() {

@@ -47,7 +47,8 @@ const check = (label, run) => {
         let last = {x: man.x, z: man.z}, idle = 0;
         for (let tick = 0; tick < 90 / dt && !reached(); tick++) {
           applyBrandRequest(duel, world, {type: 'moveBrandAsh', id, place});
-          assert.ok(man.brandAlley.route.length, 'the walking route is empty');
+          // A raider's route is worked out over a few steps (DAY-4-RAID-STALLS): until it is done he has a search under way.
+          assert.ok(man.brandAlley ? man.brandAlley.route.length : man.brandSearch, 'the walking route is empty');
           world.clockSec += dt;
           moveJobRaiders(duel, world, dt);
           if (Math.hypot(man.x - last.x, man.z - last.z) >= .08) {

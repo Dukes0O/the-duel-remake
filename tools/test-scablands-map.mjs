@@ -9,16 +9,16 @@ import {Duel} from '../src/game.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {SCABLANDS_PLACES, SCABLANDS_LAYOUT} from '../src/world/scablands.js';
 import {DRIVE, RIVER_LAND, scablandsDriveAt} from '../src/world/scablands-regions.js';
-import {ROAD_NET, EAST_ROAD} from '../src/world/scablands-road.js';
+import {ROAD_NET} from '../src/world/scablands-road.js';
 import {scablandsHeightAt} from '../src/world/scablands-height.js';
 import {GROUND_COLOURS} from '../src/world/scablands-ground-look.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-scene.js';
 import {createLandPicture, landMarks, mutedColour, REGION_COLOURS, REGION_KEYS, reliefShade, PICTURE_CELL} from '../src/world/scablands-picture.js';
 import {smallView, wholeView, toScreen, toLand, arrowTurn, edgeMarker, sourceRect, SMALL_MAP, createKnowledge, learn, jobFacts, drawSmallMap, drawBigMap, SEEN} from '../src/world/scablands-map.js';
 import {HOT_DELIVERY_WAYS, WATCH, routeFor, roadWay, describeWay, sees, sightOutline, holderOf, pathLength, nearestOnLine, sliceLine, groundAlong} from '../src/world/scablands-ways.js';
-import {worldHudModel, worldMapCar, worldMapFrame, worldMapWays, waysMarkup} from '../src/world/world-hud.js';
+import {worldHudModel, worldMapCar, worldMapFrame, worldMapWays} from '../src/world/world-hud.js';
 import {worldJobMapData} from '../src/route-map.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 import {createJob} from '../src/world/jobs/job-engine.js';
 
 let checks = 0;
@@ -274,39 +274,7 @@ check(buildMs < 5000, 'the picture is made in a few seconds at the most even on 
 
 // ---- 4. The ways to a place, from the data -------------------------------------------------------------------------------------------------------
 {
-  const definition = EVERBURN_JOBS[0], job = createJob(definition), worldJob = {definition, job, actors: []};
-  const target = {id: 'tin-town', name: 'Tin Town', ...LAND.at('tin-town')}, car = {x: 0, z: 0, heading: 0};
-  const result = worldMapWays({worldJob, car, target});
-  const ways = Object.fromEntries(result.ways.map(way => [way.id, way]));
-  check(result.ways.length === 4 && result.ways.map(way => way.id).join() === 'east-road,scab-plates,salt-pan,river-bed', "Hot Delivery has the card's four ways, from the yard to Tin Town");
-  for (const way of result.ways) {
-    check(way.points[0].x === LAND.yard.x && way.points[0].z === LAND.yard.z, `${way.name} starts at the yard`);
-    near(way.points.at(-1).x, target.x, .5, `${way.name} ends at Tin Town`);
-    near(way.length, pathLength(way.points), 1e-6, `${way.name}: its length is the length of its line`);
-    near(way.grounds.reduce((sum, ground) => sum + ground.share, 0), 1, 1e-9, `${way.name}: its grounds add up to the whole`);
-  }
-  // The East Road is the road (and a few metres to the gate); the scab way is straight, down and up the Steps; the salt way goes by the Pipe; the bed way along the river.
-  check(ways['east-road'].length >= EAST_ROAD.length && ways['east-road'].length < EAST_ROAD.length + 100 && ways['east-road'].grounds[0].key === 'road' && ways['east-road'].grounds[0].share > .95, 'the East Road: its own length and all of it road');
-  near(ways['scab-plates'].length, Math.hypot(LAND.at('the-steps').x, LAND.at('the-steps').z) + Math.hypot(LAND.at('the-steps').x - target.x, LAND.at('the-steps').z - target.z), 1, 'the scab way: yard to the Steps to Tin Town, straight');
-  check(ways['scab-plates'].grounds[0].key === 'scab-plates' && ways['scab-plates'].grounds[0].share > .7, 'the scab way is mostly scab plates');
-  check(ways['scab-plates'].length < ways['east-road'].length && ways['east-road'].length < ways['salt-pan'].length, 'the straight way is the shortest and the salt pan way is longer than the East Road');
-  check(ways['salt-pan'].crossings.some(crossing => crossing.id === 'the-pipe' && !crossing.under) && !ways['salt-pan'].crossings.some(crossing => crossing.id === 'girder-bridge'), 'the salt pan way crosses the river at the Pipe, not at the bridge');
-  check(ways['east-road'].crossings.some(crossing => crossing.id === 'girder-bridge' && crossing.heldBy.join() === 'Ash Men'), 'the East Road crosses at the Girder Bridge, held by the Ash Men');
-  check(ways['east-road'].holders.some(holder => holder.who === 'Ash Men' && holder.count === 2), "and has both of the Ash Men's barricades on it");
-  check(ways['river-bed'].grounds.some(ground => ground.key === 'river-bed' && ground.share > .1) && ways['river-bed'].crossings.some(crossing => crossing.under), 'the river bed way is partly river bed, and runs under a crossing');
-  const furnace = way => way.sights.find(sight => sight.id === 'furnace-skyline')?.metres ?? 0;
-  // EVERBURN-REMAKE job 1 (16 November 2026): the furnace stands at its own watch above the Steps and two buttes give cover on the plates, so it
-  // sees less than the kilometre of each way it saw from the old skyline: 625 m of the plates way and 649 m of the East Road as the ways are
-  // sampled here, 498 m and 633 m by a reviewer's finer 5 m steps. What must hold is that both are watched for a few hundred metres and not for
-  // all of their length; the exact figure is the land's and is not pinned.
-  check(furnace(ways['scab-plates']) > 300 && furnace(ways['east-road']) > 300, "the furnace at its watch sees a few hundred metres of the scab plates way and of the East Road");
-  check(furnace(ways['scab-plates']) < ways['scab-plates'].length / 4, "and the plates way has cover from it for most of its length");
-  check(furnace(ways['salt-pan']) === 0 && ways['salt-pan'].sights.some(sight => sight.id === 'ridge' && sight.metres > 1000), "the salt pan is out of the furnace's sight but seen from the Ridge");
-  check(furnace(ways['river-bed']) < furnace(ways['scab-plates']), 'the river bed is hidden from the furnace more than the open plates');
-  // The words are made from the numbers (not typed): the markup carries each way's length and its ground.
-  const markup = waysMarkup(result, 'Tin Town', createKnowledge());
-  for (const way of result.ways) check(markup.includes(`${(way.length / 1000).toFixed(1)} km`) && markup.includes(way.name), `the list shows ${way.name} with its length in km`);
-  check(/Road 99%/.test(markup) && /Scab plates 8\d%/.test(markup), "the list shows each way's ground as shares worked out from the land");
+  // Hot Delivery's four authored ways were keyed on its id and went with the job (EVERBURN-REMOVE-LEFTOVERS); a job with no authored ways gets the two generic ones below.
   // Another job gets the roads and the straight run, from the same data; a job that starts nowhere on a road gets the straight run only.
   const other = roadWay(LAND.at('yard'), LAND.at('boneyard'));
   check(other && pathLength(other) > Math.hypot(LAND.at('boneyard').x, LAND.at('boneyard').z) && pathLength(other) < 1.6 * Math.hypot(LAND.at('boneyard').x, LAND.at('boneyard').z), 'by the roads from the yard to the Boneyard is longer than straight and not much');

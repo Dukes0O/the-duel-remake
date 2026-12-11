@@ -1,0 +1,9 @@
+# BOWL-SHOW-3-FINISH, launch flame and smoke (Claude, 9 December 2026)
+
+`round-5.jpg` is the launch in full and the flame enlarged, the hit truck's smoke, the fireball at about 0.6 s, the smoke ball and the round in flight.
+
+**Verdict: the two flat shapes are gone, one streak is not.** The launch flame is two soft tongues, an orange one with a white-hot one inside it, whose edges wobble along their length and fade out at the sides and the tip, so it flickers; in the pictures it reads as a glow with a lit tip, not a triangle. The newest few pieces of the smoke trail now thin to nothing, so the head of a trail no longer ends in a straight cut. The pale straight-edged sheet by the hit truck is not in the crop any more. A faint pale streak of old trail still shows at the far lower left of the 0.6 s fireball crop.
+
+## Look judge's verdict
+
+Look judge, 9 December 2026: billboard 5/5, green bursts 4/5, launch flame 4/5, hit-truck smoke 4/5. The billboard now stays readable: gold "THE BOWL" lettering on a dark face that is only tinted blue or green, with the frame glowing the burst's colour. The green burst is now as large as the white one and clear of the sign. The flat launch triangle is gone, and the missile leaves the tube with a soft glow. The pale sheet by the hit truck is gone. One faint pale streak is left at the lower left of the 0.6 s fireball crop, and it is too small to matter. One note, which does not hold the merge: the green burst lights the crowd and the floor much harder than the other colours do. The crowd's mean colour is (98, 145, 93) at 3 s against (66, 65, 81) for blue at 2 s, and the arena floor turns green. Merge, and the card's look work is done. The frame time with eight trucks is still unmeasured. It needs Kyle's frame check setup (the HDMI Dell alone, on Performance), so it belongs with the frame check, not with another look round.

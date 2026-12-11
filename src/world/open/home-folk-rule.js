@@ -60,14 +60,18 @@ export function homeFolkRows(world, view, rows) {
       const source = old?.position ?? (sourceAt?.length === 3 ? LAND.at(...sourceAt) : null) ?? LAND.at(id === 'hetty' ? 'radio-hill' : id === 'mr-penny' ? 'dead-mall' : 'tin-town');
       const door = buildingDoor(hut), inside = buildInLand(hut);
       const work = homeFolkWork(home, person.id);
-      const target = view.partOfDay === 'dark' ? inside : {...work, x: work.x + index % 3 * .65, z: work.z + Math.floor(index / 3) * .65};
-      if (person.id === 'finch' && view.fighter?.position && Math.hypot(view.fighter.position.x - work.x, view.fighter.position.z - work.z) < 3 &&
+      // RADIO-HOME-KEEPERS: for a raid, and for the carry, a keeper stands where the keepers' rule puts him.
+      const keep = view.homeKeepers?.[person.id];
+      const base = keep ? keep.at : work;
+      const target = keep ? {...keep.at, x: base.x + index % 3 * .65, z: base.z + Math.floor(index / 3) * .65} :
+        view.partOfDay === 'dark' ? inside : {...work, x: work.x + index % 3 * .65, z: work.z + Math.floor(index / 3) * .65};
+      if (!keep && person.id === 'finch' && view.fighter?.position && Math.hypot(view.fighter.position.x - work.x, view.fighter.position.z - work.z) < 3 &&
           view.fighter.position.y > 3 + scablandsSurfaceHeightAt(work.x, work.z)) Object.assign(target, buildingDoor(home.builds.find(row => row.kind === 'tower' && row.stage === 4) ?? hut));
       kept.push({id, figure: id === 'slack' ? 'tin-child' : id === 'mr-pell' ? 'walker-2' : id === 'mr-penny' ? 'walker-3' : id === 'lug' ? 'road-rat-lookout' : id.startsWith('grower-') ? 'grower-' + (1 + index % 3) : id,
         talk: 'home-folk/' + person.id, homeFolk: person.id, homeArrived: person.arrived,
         homeRoute: [{x: at.x - dx / length * 3, z: at.z - dz / length * 3},
           {x: at.x + dx / length * 3, z: at.z + dz / length * 3}, door],
-        homeSource: source, routine: {day: {kind: 'post', at: asPlace(target), task: 'stand'}}});
+        homeSource: source, routine: {day: {kind: 'post', at: asPlace(target), task: keep?.sit ? 'sit' : 'stand'}}});
     }
   }
   return kept;

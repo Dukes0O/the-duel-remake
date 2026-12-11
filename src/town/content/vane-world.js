@@ -1,7 +1,6 @@
 // Mrs Vane's things in the land (TOWN-VANE-SCENE): her white kiosks at the town's edge while the town's water is brown, her billboards,
 // depots, tanks and white fences out in the Scablands as her deeds grow, and Vane Reach, her white tower, beyond the Dry Dam. All are
-// parts of public/assets/models/wasteland/town/vane.glb. New data: it moves no place of the land, and tools/test-town-vane-scene.mjs
-// checks every spot against the roads, the jobs' routes, the places and the ground.
+// parts of public/assets/models/wasteland/town/vane.glb. New data: it moves no place of the land.
 //
 // Measures are the model's own (read from vane.glb, 19 November 2026): `bounds` [west, north, east, south] in metres at no turn, `lift`
 // how far the part is raised so its lowest point is on its floor (the fence set's feet stand 0.15 m up in the file), and each box
@@ -43,7 +42,7 @@ export const VANE_SITE_PLAN = row({
 export const VANE_SITE_REACH = 26;
 
 // One site a territory, on the road out toward it (docs/WASTELAND_TOWN.md section 8; the territories' places are in
-// src/town/content/deeds.js), 40 to 66 m off the road's middle.
+// src/machines/work/content/deeds.js), 40 to 66 m off the road's middle.
 export const VANE_SITES = Object.freeze([
   row({territoryId: 'sal', at: Object.freeze(['ships-in-sand', 1346, 1972])}),
   row({territoryId: 'dustmonger', at: Object.freeze(['tin-town', -1004, 602])}),

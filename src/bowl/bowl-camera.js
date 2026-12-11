@@ -28,6 +28,7 @@ import {BOWL_FLOOR, BOWL_STADIUM, bowlBankHeight} from './bowl-course.js';
 import {BOWL_STAND} from './bowl-stadium.js';
 import {rexSolids} from './bowl-hook.js';
 import {sweepObstacle} from '../collision.js';
+import {MISSILE_RULES} from './bowl-missile.js';
 
 export const BOWL_CAMERA = Object.freeze({
   // On the ground, and at the full height in the air (airFullMetres up and above).
@@ -426,3 +427,21 @@ export function stepBowlCamera(cam, truck, dt, {ended = false, wide = false, sol
 // Which go the truck is in, so that a new go starts the camera afresh: the night makes a new event object every time an
 // event is loaded (a new event, a try again, a restart from the pause screen, a Turn Show go), and keeps it to the result.
 export const bowlCameraKey = state => state?.bowlNight?.event ?? null;
+
+// BOWL-MISSILE: the sight's camera, on the truck's roof looking where the sight points. It eases in and out over 0.4
+// seconds from whatever camera was drawing, so it never cuts. `truck` is the drawn truck: {x, y, z, heading}.
+export const SIGHT_CAMERA = Object.freeze({seconds: .4, fov: MISSILE_RULES.fov});
+export const createSightCamera = () => ({share: 0, yaw: 0, pitch: 0});
+export function stepSightCamera(cam, truck, sight, dt) {
+  const up = sight?.sight === true;
+  dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, .1) : 0;
+  cam.share = Math.max(0, Math.min(1, cam.share + (up ? dt : -dt) / SIGHT_CAMERA.seconds));
+  // Lowering, it keeps looking where it last looked while it goes.
+  if (up) { cam.yaw = sight.yaw; cam.pitch = sight.pitch; }
+  if (!cam.share) return null;
+  const heading = truck.heading - cam.yaw, flat = Math.cos(cam.pitch);
+  const position = {x: truck.x, y: truck.y + MISSILE_RULES.roof + .35, z: truck.z};
+  return {share: cam.share * cam.share * (3 - 2 * cam.share), position, fov: SIGHT_CAMERA.fov,
+    target: {x: position.x + Math.sin(heading) * flat * 30, y: position.y + Math.sin(cam.pitch) * 30,
+      z: position.z + Math.cos(heading) * flat * 30}};
+}

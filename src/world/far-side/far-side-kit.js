@@ -21,8 +21,10 @@ export const FAR_KIT = freeze([
   row('maud-cart', 53, -106, Math.PI / 2),
   row('maud-tarn', 47.5, -110.5, -1.33),
   row('wick', 49.2, -108.6, -1.25),
-  // The Top Pond's bank on its downhill side, towards the spill flags, and its gate in front of the bank's middle.
-  row('top-pond-bank', -160.5, 132.8, -.85, {place: 'top-pond'}),
+  // The Top Pond's bank on its downhill side, towards the spill flags, and its gate in front of the bank's middle. The bank
+  // holds the water: its foot stands `inWater` metres under the pond's level, so that the water laps its stone face (on the
+  // shelf's height its water-side toe stood a metre clear of the water).
+  row('top-pond-bank', -160.5, 132.8, -.85, {place: 'top-pond', inWater: .25}),
   row('top-pond-gate', -157.5, 130.2, -.85, {place: 'top-pond'}),
 ]);
 

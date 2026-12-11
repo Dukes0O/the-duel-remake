@@ -23,10 +23,24 @@ const line = row => Object.freeze({...row, how: Object.freeze([...row.how]), at:
 export const ARCADE_GAMES = Object.freeze([
   // ARCADE-CABINET-1: Odessa found the cabinet dead at the Dead Mall, carried it home and made it run. It stands
   // against the east wall of her forge shed, in the south half of the room, out of the way of her work and the door.
-  // Ten scrap a go: a hundredth of an hour's arena pay, and more than a wash.
-  line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 4000,
-    how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'EVERY SHOT IS SCRAP', 'CATCH IT BACK'],
-    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.2], facing: 'west', reach: 'preview'}),
+  // Ten scrap a go: a hundredth of an hour's arena pay, and more than a wash. ARCADE-HOLD-THE-WALL-MECHANICS: it plays
+  // the mechanics of the 1978 invaders machines, and Odessa's best is set to their scoring (about eight waves).
+  line({id: 'hold-the-wall', title: 'Hold the Wall', price: 10, best: 8000,
+    how: ['LEFT AND RIGHT MOVE', 'SPACE OR F FIRES', 'SHOOT THE MARCHING RAIDERS', 'HIDE BEHIND THE BUNKERS'],
+    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, 1.35], facing: 'west', reach: 'preview'}),
+  // ARCADE-JUNK-GIANT: Odessa's scrap giant, and Big Henny, climb the towns and smash them. Fifteen scrap a go, and the
+  // same to continue; it stands by the forge shed's north wall, clear of the door and the work.
+  // ARCADE-RAIDER-RUN: the three cabinets share the shed's east strip, the only floor left (docs/board/questions/
+  // ARCADE-RAIDER-RUN.md): Hold the Wall 15 cm further south along the east wall, Junk Giant at the strip's north end.
+  line({id: 'junk-giant', title: 'Junk Giant', price: 15, best: 20000,
+    how: ['ARROWS MOVE AND CLIMB', 'SPACE PUNCHES F JUMPS', 'EAT PEOPLE AND FOOD', 'PLAYER 2 IJKL U O'],
+    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, -0.25], facing: 'north', reach: 'preview'}),
+  // ARCADE-RAIDER-RUN: the arcade's third game, a car over the Scablands shooting raiders, with Sky Force Reloaded's
+  // mechanics. Ten scrap a go; it stands between the other two with its screen to the east, and its player stands
+  // between it and the east wall.
+  line({id: 'raider-run', title: 'Raider Run', price: 10, best: 25000,
+    how: ['ARROWS STEER GUNS FIRE', 'SPACE IS THE BIG ONE', 'STOP OVER PEOPLE TO SAVE', 'PLAYER 2 IJKL AND U'],
+    cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [1.45, 0.55], facing: 'east', reach: 'preview'}),
 ]);
 
 export const CABINET_KINDS = Object.freeze(['upright']);

@@ -11,7 +11,9 @@ import {syncHomeGround, prepareHomeDrillControls} from './home-ground.js';
 import {homeMuleJob, prepareHomeMuleControls, applyHomeMuleRequest, syncHomeMuleRail} from './home-mule.js';
 import {barricadeEnds} from '../../world/jobs/barricade.js';
 import {GAS_LOAD_RULE} from '../../world/jobs/gas-load-rule.js';
+import {DAY_4_SURROUND} from '../../world/jobs/day-4-surround.js';
 import {MESA_RADIO_ID, mesaMouth} from '../../world/jobs/day-3-mesa-rule.js';
+import {DAY_3_RIDER_RUN, day3ChargeCost, day3LeaveAim, day3LeaveRoute, day3OffRoad, day3PullBack, day3RiderCharges, day3RoadAlong, day3RoadPlace} from '../../world/jobs/day-3-riders.js';
 import {createStoryPeople, advanceStoryPeople, setStoryPersonAction, walkerGroupAt} from '../../world/jobs/story-people.js';
 import {NIGHT_2_SCOUT, NIGHT_2_PURSUER, createNight2, enterNight2Step, routeNight2, night2Action, night2BrandRoute,
   night2CampSolids, stepNight2Siege, watchNight2Camp, watchNight2Riders} from '../../world/jobs/night-2.js';
@@ -23,15 +25,16 @@ import {fightImpact} from '../../fight-stop.js';
 import {burst} from '../../combat-weapons.js';
 import {launchRaider} from '../../raider-flight.js';
 import {initializeCrewGear, signatureFor} from '../../crew-gear/signature.js';
-import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, scablandsFloorsAt, setScablandsIronLine} from '../../world/scablands-ground.js';
+import {clearScablandsTownLayout, scablandsSurfaceHeightAt, scablandsActorHeightAt, scablandsActorFeet, setScablandsIronLine} from '../../world/scablands-ground.js';
 import {ironLineSceneState, ironLineSolids} from '../../world/iron-line-layout.js';
-import {setScablandsDeckTown} from '../../world/scablands-ground.js';
+import {setScablandsDeckTown, setScablandsShipsDrawn} from '../../world/scablands-ground.js';
 import {shipsSceneState} from '../../world/ships-layout.js';
-import {shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
+import {shipsHullSolids, shipsSolids, shipsSolidsReady} from '../../world/ships-solids.js';
 import {OLD_SMOKE, oldSmokeVentTargets, createFurnace, stepFurnace, furnaceHit, furnaceHealth,
   furnaceNextDoor, furnaceFallBack, furnaceRested} from '../../world/jobs/old-smoke.js';
-import {FURNACE_LEAVING, pathShare, stepSkylineSight, stepRidgeSight, hotDeliveryGlass, stepGlassSeen, glassWarningDue, stepGlassPursuit, glassPursuitReady, beginGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
-import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM} from '../../world/jobs/steps/escort.js';
+import {FURNACE_LEAVING, pathShare, stepGlassPursuit, FURNACE_GLASS} from '../../world/jobs/furnace-sightings.js';
+import {AMBUSH_WEAR_METRES, AMBUSH_WEAR_PER_SECOND, AMBUSH_RUN_DOWN_METRES, AMBUSH_RUN_DOWN_MPS, REST_HEALTH_MINIMUM, alongPath} from '../../world/jobs/steps/escort.js';
+import {DAY_3_SCOUT, bikeRoll, scoutContactHit, scoutHitByCar, stepScout} from '../../world/jobs/day-3-scout.js';
 import {nearestIronLineDistance, sampleIronLine, MULE_DIMENSIONS} from '../../world/iron-line.js';
 import {groundBeside, DECK_CUES} from '../../world/deck-plates.js';
 import {captionRecord, captionWithControls} from '../../story/story-lines.js';
@@ -51,14 +54,15 @@ import {stepMover, FOOT_GRADE, TRUCK_GRADE} from '../../world/scablands-movers.j
 import {installRatchetWalking} from '#ratchet-walking';
 import {installWalkingTown} from '#scablands-story';
 import {createJobSolidGrid} from '../../world/scablands-solids.js';
+import {jobBodyOf} from '../../world/jobs/job-bodies.js';
 import {yardPlan} from '../../world/scablands-yard-look.js';
 import {brazierSpotsFor} from '../../world/ember-pot.js';
-import {TIN_TOWN_GATE, TIN_TOWN_SWING_SECONDS} from '../../world/tin-town-gate.js';
+import {TIN_TOWN_GATE} from '../../world/tin-town-gate.js';
 import {EXILE_CAMP} from '../../world/tin-town-exile-places.js';
 import {stepTinTownAmends, syncTinTownExile, tinTownExilePeople} from '../../world/jobs/tin-town-exile-runtime.js';
 import {BRAND_RULE, brandSwingReady, defenceBrandSeconds} from '../../world/jobs/brand-rule.js';
 import {night1Carry} from '../../world/night-1-presentation.js';
-import {brandAshAim, brandRecoveryPose} from '../../world/jobs/brand-sites.js';
+import {brandAshAim, brandRecoveryPose, someoneStanding} from '../../world/jobs/brand-sites.js';
 import {BELLOWS_RULE, bellowsBlockingMove, bellowsRoadFacts, bellowsRestartPlaces} from '../../world/jobs/bellows-rule.js';
 import {handFlameAimsAt} from '../../world/jobs/hand-flame.js';
 import {isAuthoredAppointment, stepPeopleCare} from '../../world/jobs/people-harm-care.js';
@@ -70,7 +74,7 @@ import {FOOT_FIGHT_RULE, footFightBody, isCarriedFootFighter} from '../../world/
 import {crewPerks} from '../../crew.js';
 import {footItemRaised, footRocketCapacity, heldFootItem, resetFootWeaponUser, showFootGear, syncFootBelt, usingHeldFootItem} from '../../onfoot-weapons.js';
 import {TOWN_STEP_KINDS, keepTownStepResults} from '../../world/jobs/town-step-results.js';
-import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../town/work-vehicles.js';
+import {BELL_CUE, fillWorkVehicleTank, loadWorkVehicle, pumpWorkVehicleTank, ringWorkVehicleBell, startWorkVehicle, stepWorkVehicleControls, unloadWorkVehicle} from '../../vehicles/work-vehicles.js';
 import {groupKg} from '../../world/jobs/steps/haul.js';
 import {BUILDINGS} from '../../world/open/content/buildings.js';
 import {buildingWalls} from '../../world/open/building-rule.js';
@@ -88,8 +92,11 @@ import {installSiteGround} from '../../world/open/site-ground.js';
 import {townGateChainRequest} from '../../world/open/wall-town-bell-rule.js';
 import {DUSK_START, daySecondsOf} from '../../world/open/day-rule.js';
 import {townGuard} from '../../world/open/wall-town-notice-rule.js';
+import {townSleepSeat} from '../../world/open/wall-town-people-rule.js';
 import {wallTownEnabled} from '../../world/open/wall-town-ground.js';
 import {beginOpenLand, stepOpenLand} from '../../world/open/open-land.js';
+import {timberEggs} from '../../world/open/trade-rule.js';
+import {carEffect} from '../../arsenal/car-effects.js';
 import {sitePosition} from '../../world/open/site-rule.js';
 import {SITES as OPEN_SITES} from '../../world/open/register.js';
 import {distanceToPerson, TALK_RANGE} from '../../world/open/parts/people.js';
@@ -101,6 +108,16 @@ import {refreshTalkAmounts, startTalk, talkScreen, validateTalkScene} from '../.
 import {sprayWater, waterStreamStart} from '../../arsenal/water-cannon.js';
 import {point as combatPoint} from '../../combat-actors.js';
 import {targetIdentity} from '../../arsenal/targeting.js';
+
+// DAY-4-RAID-STALLS: the collision samples the raiders' route searches may spend in one step between them, first come first served,
+// so that a man arriving does not stand the game still while his way across the town is worked out. A sample costs about 0.009 ms, so
+// 600 is about 5.4 ms a step. It was 1000 for each man, which cost 9 ms a step for one man and 27 for three searching at once; the
+// frames after such a step were 100 to 250 ms (DAY-4-RAID-RENDER-BURSTS). Lower would stand a lone raider still longer than the five
+// seconds tools/test-town-raid-walking.mjs allows (it stood 2.5 s at 1000 and about 4.2 s at 600).
+const RAID_ROUTE_SAMPLES_PER_STEP = 600;
+// The pool is made new whenever the job's clock has moved, that is, in every step that passes time.
+const routePoolOf = worldJob => worldJob.routePool?.at === worldJob.clockSec ? worldJob.routePool
+  : worldJob.routePool = {at: worldJob.clockSec, left: RAID_ROUTE_SAMPLES_PER_STEP};
 
 export const worldJobPosition = (duel, actor) => {
   const at = duel.course.worldAt(actor.s, actor.lateral);
@@ -291,7 +308,7 @@ function douseCallout(event) {
   if (event.type === 'douseFull') return 'The tank is full.';
   return null;
 }
-// The tank's water is the truck's weight too: 1 kg a litre (src/town/work-vehicles.js). Changed in steps of 10 litres or more.
+// The tank's water is the truck's weight too: 1 kg a litre (src/vehicles/work-vehicles.js). Changed in steps of 10 litres or more.
 function syncDouseVehicle(worldJob) {
   const vehicle = worldJob.vehicle, tankL = worldJob.job.stepState?.tankL;
   if (!vehicle || !Number.isFinite(tankL)) return;
@@ -416,7 +433,15 @@ function syncIronLine(duel, worldJob) {
   worldJob.ironLine = {...next, solidsReady: true};
 }
 
+function syncDay3Ships(duel, worldJob) {
+  if (!worldJob.day3Ships || worldJob.day3Ships.solidsReady) return;
+  worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
+  worldJob.solidGrid.setOpenSolids('day-3-ships', shipsHullSolids());
+  worldJob.day3Ships = {solidsReady: true};
+}
+
 function syncDeckTown(duel, worldJob) {
+  syncDay3Ships(duel, worldJob);
   if (!worldJob.deckTown) return;
   const next = shipsSceneState(worldJob.open?.world ?? worldJob.definition.open?.world);
   if (!worldJob.deckTown.solidsReady || next.boatHome !== worldJob.deckTown.boatHome) {
@@ -438,6 +463,14 @@ export function initializeWorldJob(duel, definition) {
   if(ironEnabled)worldJob.ironLine={owned:false,gateBroken:false,solidsReady:false};
   setScablandsDeckTown(shipsEnabled);
   if(shipsEnabled)worldJob.deckTown={boatHome:false,solidsReady:false};
+  // DAY-3-LOOKS: with story-day-3 on and Deck Town off, Day 3 stands the three ships of the Ships in the Sand beside its
+  // ships way, drawn and solid, and no other job has them. Their collision data is loaded with the page (src/main.js); a
+  // Day 3 started before it is loaded has no ships, never ships that cannot be hit.
+  // DAY-4-SHIPS: Day 4's ships outing ends beside them, so Day 4 stands them too, with the same solids.
+  const shipsDrawn=!shipsEnabled&&!!duel.course.def?.scablands&&
+    (duel.featureFlags?.enabled('story-day-3')===true||duel.featureFlags?.enabled('story-day-4')===true);
+  setScablandsShipsDrawn(shipsDrawn);
+  if(shipsDrawn&&['story-day-3','story-day-4'].includes(definition.id)&&shipsSolidsReady())worldJob.day3Ships={solidsReady:false};
   if (definition.open && duel.course.def?.scablands && duel.featureFlags?.enabled('story-choices')) {
     const release = installSiteGround(definition.open.world.open.landSeed, undefined, {underTheWall: wallTownEnabled(duel.featureFlags)});
     if (release.wallTown) {
@@ -495,12 +528,6 @@ export function initializeWorldJob(duel, definition) {
     if (measure) installOutpostWalking(worldJob.solidGrid,posts);
     if (measureVane) installVaneWalking(worldJob.solidGrid,vane);
   }
-  if (definition.id === 'everburn-hot-delivery') {
-    worldJob.solidGrid.setTownGate(definition.steps[0].riderSafeWall);
-    const post = definition.steps[0].saltPost.position;
-    worldJob.solidGrid.setShelter(post);
-    worldJob.solidGrid.setPeople([{id:'hot-delivery-cinder', position:definition.steps[0].pickup.figure.position}]);
-  }
   worldJob.raidSeed = duel.seed ^ 0x51ab1e;
   if (definition.steps[0]?.brand) {
     worldJob.solidGrid ??= createJobSolidGrid(duel.course.solidGrid);
@@ -521,7 +548,7 @@ export function initializeWorldJob(duel, definition) {
   worldJob.actors = [];
   for (const actor of definition.steps[0]?.waitingActors ?? []) updateJobActor(duel, worldJob, actor, 0);
   for (const actor of definition.steps[0]?.saltRiders ?? []) updateJobActor(duel, worldJob, actor, 0);
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   state.worldJobThingsHit = [];
   if (definition.steps[0]?.faceOriginToPlace && definition.steps[0]?.origin && definition.steps[0]?.place?.position) {
     const target = definition.steps[0].place.position;
@@ -602,6 +629,7 @@ function placeWorldFighter(duel, start) {
 }
 
 export function cleanupWorldJobLoan(duel) {
+  delete duel.state.tradePull; // RADIO-GOODS: the water's pull ends with the outing, however it ends
   const worldJob = duel.state.arena?.mode === 'world-job' ? duel.state.arena.worldJob : null;
   if (!worldJob || !Array.isArray(worldJob.originalWeaponLoadout)) return false;
   if(worldJob.ironLine)setScablandsIronLine(false);
@@ -745,9 +773,20 @@ export function ringJobVehicleBell(duel) {
   return rung.rang;
 }
 
-function syncJobCarSolids(worldJob) {
-  if (!worldJob.night2 && !worldJob.night1 && worldJob.definition.id !== 'everburn-hot-delivery' && !worldJob.job.steps[worldJob.job.stepIndex]?.bellows && !worldJob.job.steps[worldJob.job.stepIndex]?.gasLoad) return;
-  worldJob.solidGrid?.setCars(worldJob.actors.filter(actor => actor.renderCar && actor.position));
+// SOLID-BY-DEFAULT: every job actor with a body is solid to the player's car, in every job and step (src/world/jobs/job-bodies.js). The job grid
+// is made the first time one has a body, so a job that never asked for one is not left with the course's own, which has no cars in it.
+export function syncJobCarSolids(worldJob, duel = null) {
+  const bodies = [];
+  for (const actor of worldJob.actors ?? []) {
+    if (!actor.position) continue;
+    const body = jobBodyOf(actor);
+    if (body) bodies.push({actor, body});
+  }
+  if (!worldJob.solidGrid) {
+    if (!bodies.length || !duel?.course?.solidGrid) return;
+    worldJob.solidGrid = createJobSolidGrid(duel.course.solidGrid);
+  }
+  worldJob.solidGrid.setCars(bodies);
 }
 
 // The swept car contact and a rider's pursuit share one meeting and one ram cost.
@@ -758,8 +797,17 @@ function takeJobCarContacts(duel, worldJob) {
     if (step?.gasLoad) {
       (worldJob.gasCarContacts ??= []).push({id:rider.id, kmh:hit.kmh});
       if (step.waitingActors?.some(actor => actor.id === rider.id && actor.gasBlockCar) && hit.kmh < GAS_LOAD_RULE.hardKnockKmh) continue;
+      if (step.gasRaiders?.some(def => def.id === rider.id && def.turnsOnCar)) {
+        day3RiderMet(duel, worldJob, step, rider, {kmh:hit.kmh});
+        continue;
+      }
     }
+    // SOLID-BY-DEFAULT: a car that meets Big Bess or the furnace is stopped by the body and does nothing more to it (the furnace's door is rammed by its
+    // own rule, `ramsOpenDoor`; Bess takes no harm she would not take from a rider).
+    if (jobBodyOf(rider)?.machine) continue;
     if (step?.bellows && rider.id === step.targetId) continue;
+    // DAY-3-SCOUT: the car meeting the scout stops him only when the car is coming at him.
+    if (rider.id === step?.day3Scout?.id) { strikeDay3Scout(duel, worldJob, rider, hit); continue; }
     if (rider.health <= 0 || rider.ramContact || rider.ramRetreat) continue;
     rider.ramContact = true;
     worldJob.riderHitKmh = Math.max(worldJob.riderHitKmh ?? 0, hit.kmh);
@@ -792,6 +840,7 @@ function updateJobActors(duel, worldJob, dt) {
     updateJobActor(duel, worldJob, actor, dt);
     pursueJobRider(duel, worldJob, actor, dt);
   }
+  if (step?.secondRider) placeDay3SecondRider(duel, worldJob, step);
   if (step?.gasLoad) for (const def of step.gasRaiders ?? []) {
     const count = step.gasRaidCount ?? (duel.state.cpuDifficulty === 'easy' ? GAS_LOAD_RULE.easyRaidCount : GAS_LOAD_RULE.raidCount);
     if (!worldJob.job.stepState.gasRaids?.includes(def.raidId) || def.raidIndex >= count) continue;
@@ -823,6 +872,7 @@ function updateJobActors(duel, worldJob, dt) {
     }
     for (const actor of step.saltRiders) if (worldJob.saltWarned) pursueJobRider(duel, worldJob, actor, dt);
   }
+  if (step?.day3Scout) updateDay3Scout(duel, worldJob, step, dt);
   // The scout is a job rider, so it uses the same actor and hit-target path.
   if (step?.scout && worldJob.job.stepState.loaded) {
     updateJobActor(duel, worldJob, step.scout, 0);
@@ -925,9 +975,10 @@ function updateJobActors(duel, worldJob, dt) {
     }
   }
   updateBellowsRiders(duel, worldJob, dt);
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   // FIELD-BATTLE-ASH: an escort step may also carry the furnace that hunts the escorted truck.
   if (step?.furnaceActor) updateBattleFurnace(duel, worldJob, step, dt);
+  if (step?.furnaceActor) syncJobCarSolids(worldJob, duel);
   // Night 5's road riders wait by the road from the step's start, firepots lit, so they can be found from the road;
   // they give chase once the furnace is out (ASH-VEHICLES-FIXES).
   if (step?.roadRiders) {
@@ -981,6 +1032,101 @@ function stopScout(duel, worldJob, scout) {
   sayLine(duel, worldJob, worldJob.job.stepState.campAwake ? 'scout.stopped.awake' : 'scout.stopped', true);
 }
 
+// DAY-3-SCOUT: the scout on Day 3's well road (src/world/jobs/day-3-scout.js holds his mind and numbers). He waits at his
+// post, keeps level with Bess once she comes level with him, and bolts for the Ash Men's ground when the car comes near.
+// The car coming at him stops him, and so does his bike's health running out: his rider is thrown as raiders are thrown
+// (src/raider-flight.js) and the bike rolls on without him, then falls on its side. His state is the step's own
+// (`stepState.scout`), read by Day 3's road rule at the turn; nothing of it is saved.
+const DAY_3_RIDING = new Set(['waiting', 'pacing', 'bolting']);
+function updateDay3Scout(duel, worldJob, step, dt) {
+  const def = step.day3Scout, memory = worldJob.job.stepState.scout ?? {phase: 'waiting'};
+  if (memory.phase === 'gone' || !worldJob.job.stepState.gasLoaded) return;
+  updateJobActor(duel, worldJob, def, 0);
+  const scout = worldJob.actors.find(actor => actor.id === def.id);
+  if (!scout) return;
+  if (memory.phase === 'stopped') { rollDay3Bike(worldJob, scout, memory, dt); return; }
+  const bess = worldJob.actors.find(actor => actor.id === step.actorId);
+  if (!bess?.position) return;
+  if (DAY_3_RIDING.has(memory.phase) && scout.health <= 0) { stopDay3Scout(duel, worldJob, scout, memory, 0); return; }
+  if (strikeDay3Scout(duel, worldJob, scout)) return;
+  const car = position(duel, duel.state);
+  const mind = stepScout(def, memory, {scout, bessAlong: alongPath(step.path, bess.position).metres, car,
+    points: step.path.map(row => row.position), dt, easy: duel.state.cpuDifficulty === 'easy'});
+  for (const lineId of mind.said) sayLine(duel, worldJob, lineId, true);
+  worldJob.job.stepState.scout = mind.state;
+  if (mind.state.phase === 'away' && Math.hypot(car.x - scout.position.x, car.z - scout.position.z) > DAY_3_SCOUT.goneMetres) {
+    worldJob.actors = worldJob.actors.filter(actor => actor !== scout);
+    worldJob.job.stepState.scout = {...mind.state, phase: 'gone'};
+    return;
+  }
+  moveDay3Bike(worldJob, scout, mind.target, mind.speed, dt);
+}
+
+function moveDay3Bike(worldJob, scout, target, speed, dt) {
+  if (!target || !(dt > 0) || !(speed > 0)) { scout.speed = 0; return; }
+  const dx = target.x - scout.position.x, dz = target.z - scout.position.z, distance = Math.hypot(dx, dz);
+  const travel = Math.min(distance, speed * dt);
+  if (!(travel > 1e-3)) { scout.speed = 0; return; }
+  const before = scout.position;
+  const moved = stepMover(before, {x: before.x + dx / distance * travel, z: before.z + dz / distance * travel},
+    {radius: 1.3, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+  if (travel > .05) scout.heading = Math.atan2(dx, dz);
+  scout.position = {x: moved.x, y: moved.y, z: moved.z};
+  scout.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
+}
+
+// The car's middle within 3 m of the scout's and coming at him; or `contact`, a meeting the car's own sweep found
+// (src/sim-contacts.js), with the car's part of its closing speed. Returns whether it stopped him.
+function strikeDay3Scout(duel, worldJob, scout, contact = null) {
+  const memory = worldJob.job.stepState.scout ?? {phase: 'waiting'};
+  if (!DAY_3_RIDING.has(memory.phase) || duel.state.onFoot || !scout.position) return false;
+  const scoutVelocity = {x: Math.sin(scout.heading ?? 0) * (scout.speed || 0), z: Math.cos(scout.heading ?? 0) * (scout.speed || 0)};
+  let carMps;
+  if (contact) {
+    const scoutToward = scoutVelocity.x * contact.nx + scoutVelocity.z * contact.nz;
+    if (!scoutContactHit({closingKmh: contact.kmh, scoutToward})) return false;
+    carMps = contact.kmh / 3.6 - scoutToward;
+  } else {
+    const pose = worldPose(duel, duel.state), speed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
+    const carVelocity = {x: Math.sin(pose.heading) * speed, z: Math.cos(pose.heading) * speed};
+    if (!scoutHitByCar({car: position(duel, duel.state), carVelocity, scout: scout.position, scoutVelocity})) return false;
+    carMps = Math.abs(speed);
+  }
+  worldJob.riderHitKmh = Math.max(worldJob.riderHitKmh ?? 0, carMps * 3.6);
+  stopDay3Scout(duel, worldJob, scout, memory, carMps);
+  return true;
+}
+
+function stopDay3Scout(duel, worldJob, scout, memory, speedMps) {
+  worldJob.job.stepState.scout = {...memory, phase: 'stopped', rolled: 0, rollSpeed: scout.speed || 0};
+  scout.riderThrown = true;
+  const at = scout.position;
+  launchRaider(duel, {id: `${scout.id}/rider`, x: at.x, y: at.y, z: at.z, yaw: scout.heading ?? 0, riderCrew: true,
+    crewId: 'tusk', health: 1}, {speedMps, carHit: false});
+  sayLine(duel, worldJob, 'day-3-scout.stopped', true);
+  duel.emit({arenaTell: {id: 'day-3-scout-down', targetId: 'player', seconds: 0, cue: 'night.ash-man.down', position: {...at}}});
+}
+
+// The bike without its rider rolls on along its heading, slowing, then falls on its side.
+function rollDay3Bike(worldJob, scout, memory, dt) {
+  const rolled = (memory.rolled ?? 0) + Math.max(0, dt), roll = bikeRoll(rolled);
+  const speed = (memory.rollSpeed ?? 0) * roll.speedShare, heading = scout.heading ?? 0;
+  if (speed > 0) moveDay3Bike(worldJob, scout, {x: scout.position.x + Math.sin(heading) * 10,
+    z: scout.position.z + Math.cos(heading) * 10}, speed, dt);
+  else scout.speed = 0;
+  scout.heading = heading;
+  scout.lean = roll.lean;
+  worldJob.job.stepState.scout = {...memory, rolled};
+}
+
+// The second rider comes out of the plain where Day 3's road rule placed him when it started his raid.
+function placeDay3SecondRider(duel, worldJob, step) {
+  const state = worldJob.job.stepState, from = state.secondRiderFrom;
+  if (!from || !state.gasRaids?.includes(step.secondRider)) return;
+  for (const def of step.gasRaiders ?? []) if (def.raidId === step.secondRider && !worldJob.actors.some(actor => actor.id === def.id))
+    updateJobActor(duel, worldJob, {...def, start: {position: {x: from.x, y: 0, z: from.z}}}, 0);
+}
+
 // Job movers pass through job cars (a car is solid only to the player), so two riders chasing one car met on one spot
 // (ASH-VEHICLES-FIXES). A rider's step keeps it at least both vehicles' reach from every other job car: a step into one
 // slides round it instead, and two that already overlap part at RIDER_APART.partMetresPerSecond.
@@ -1008,6 +1154,29 @@ export function keepRiderApart(actors, rider, target, dt) {
   return {x, z};
 }
 
+// DAY-4-ARRIVAL-AND-GATE: a car that has stopped on the ships road is closed in on. The riders stop taking turns to ram: each comes
+// to its own place beside the car (one each side by its station, a second on a side a car-length on), faces it and holds, which the
+// ships step reads as the surround. A car that moves again is rammed in turns as before.
+function closeInOnCar(duel, worldJob, actorDef, rider, dt) {
+  rider.pursuing = true;
+  rider.ramRetreat = null;
+  rider.ramContact = true;
+  const car = position(duel, duel.state), pose = worldPose(duel, duel.state), hold = DAY_4_SURROUND.holdMetres;
+  const index = Number(String(rider.id).split('-').at(-1)) || 0, side = actorDef.stationSide ?? 1, along = Math.floor(index / 2) * hold;
+  const goal = {x: car.x + (Math.cos(pose.heading) * side * hold) + Math.sin(pose.heading) * along,
+    z: car.z - (Math.sin(pose.heading) * side * hold) + Math.cos(pose.heading) * along};
+  const dx = goal.x - rider.position.x, dz = goal.z - rider.position.z, distance = Math.hypot(dx, dz);
+  rider.heading = Math.atan2(car.x - rider.position.x, car.z - rider.position.z);
+  rider.speed = 0;
+  if (distance <= 1 || dt <= 0) return;
+  const travel = Math.min(distance, 18 * dt), before = rider.position;
+  const moved = stepMover(before, keepRiderApart(worldJob.actors, rider,
+    {x: before.x + dx / distance * travel, z: before.z + dz / distance * travel}, dt),
+    {radius: 1.3, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+  rider.position = {x: moved.x, y: moved.y, z: moved.z};
+  rider.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
+}
+
 // The waiting cars begin pursuit when the loaded pot comes close to their post.
 // They use the land's mover, including its floor and solid checks.
 function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
@@ -1018,6 +1187,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   const shipsRider = gasStep?.kind === 'day-4-ships' && gasStep.waitingActors?.includes(actorDef);
   if (gasRider) {
     if (!worldJob.job.stepState.gasLoaded) return;
+    if (actorDef.turnsOnCar && (rider.turnedOnCar || rider.leaving)) return runDay3Rider(duel, worldJob, gasStep, rider, dt);
     // A parked driver waits for his hard knock. A guard wakes only once.
     if (actorDef.gasBlockCar && !worldJob.job.stepState.clearedBlocks?.includes(rider.id)) return;
     const car = position(duel, duel.state);
@@ -1040,10 +1210,6 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   // A wreck stays where it fell, even if it was already returning to its post.
   if (rider.health <= 0) return;
   const car = position(duel, duel.state);
-  const roadRider = worldJob.definition.id === 'everburn-hot-delivery' &&
-    worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
-  const furnaceRider = worldJob.definition.id === 'everburn-hot-delivery' &&
-    worldJob.job.steps[worldJob.job.stepIndex]?.furnaceRiders?.includes(actorDef);
   const saltRider = worldJob.job.steps[worldJob.job.stepIndex]?.saltRiders?.includes(actorDef);
   if (saltRider && worldJob.saltDone && !rider.returningToPost) {
     rider.pursuing = false;
@@ -1052,37 +1218,10 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
   const night1Rider = worldJob.night1 && worldJob.job.steps[worldJob.job.stepIndex]?.bridge &&
     worldJob.job.steps[worldJob.job.stepIndex]?.waitingActors?.includes(actorDef);
-  const emberRider = roadRider || furnaceRider || saltRider || night1Rider || shipsRider;
+  const emberRider = saltRider || night1Rider || shipsRider;
   const ramRider = emberRider || bellowsRider || gasRider || lastRider;
-  const campRider = roadRider && actorDef.scoopAmbush;
-  if (campRider && !worldJob.job.stepState.campAwake && !worldJob.ridersRetreating) {
-    rider.speed = 0;
-    rider.pursuing = false;
-    return;
-  }
-  // A warned camp takes a position just beyond the standing fence before charging.
-  const campFence = campRider && worldJob.job.steps[worldJob.job.stepIndex].barriers[0];
-  const campFenceStanding = campFence && !worldJob.job.stepState.burntBarricades?.includes(campFence.id);
-  if (campFenceStanding && worldJob.job.stepState.scoopBrazier !== actorDef.scoopAmbush &&
-      !rider.pursuing && !retreat && !worldJob.ridersRetreating && !rider.returningToPost) {
-    const ends = barricadeEnds(campFence.position, campFence.heading);
-    const side = Math.hypot(rider.position.x - ends[0].x, rider.position.z - ends[0].z) <=
-      Math.hypot(rider.position.x - ends[1].x, rider.position.z - ends[1].z) ? -1 : 1;
-    const target = {x:campFence.position.x + Math.cos(campFence.heading) * side * 10,
-      z:campFence.position.z - Math.sin(campFence.heading) * side * 10};
-    const dx = target.x - rider.position.x, dz = target.z - rider.position.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance > 0.1 && dt > 0) {
-      const before = rider.position, travel = Math.min(distance, 18 * dt);
-      rider.heading = Math.atan2(dx, dz);
-      const moved = stepMover(before, {x:before.x + dx / distance * travel, z:before.z + dz / distance * travel},
-        {radius:1.3, grid:worldJob.solidGrid?.movers ?? worldJob.solidGrid, height:before.y});
-      rider.position = {x:moved.x, y:moved.y, z:moved.z};
-      rider.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
-      return;
-    }
-    rider.speed = 0;
-  }
+  if (shipsRider && worldJob.job.stepState.closingIn && !worldJob.ridersRetreating && !rider.returningToPost)
+    return closeInOnCar(duel, worldJob, actorDef, rider, dt);
   if (ramRider && retreat && !worldJob.ridersRetreating && !rider.returningToPost) {
     if (!rider.ramRetreat) return;
     const dx = retreat.x - rider.position.x, dz = retreat.z - rider.position.z;
@@ -1102,27 +1241,6 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     }
     return;
   }
-  if (roadRider && !worldJob.ridersRetreating && !rider.returningToPost) {
-    const road = ROAD_NET.road('east-road').points;
-    const carOnRoad = nearestOnLine(road, car.x, car.z);
-    const step = worldJob.job.steps[worldJob.job.stepIndex];
-    const barrier = step.barriers[step.waitingActors.indexOf(actorDef)].position;
-    const post = nearestOnLine(road, barrier.x, barrier.z);
-    const ground = scablandsDriveAt(car.x, car.z);
-    const floors = [];
-    scablandsFloorsAt(car.x, car.z, floors);
-    const nearFence = Math.hypot(car.x - barrier.x, car.z - barrier.z) <= 150;
-    const inRange = carOnRoad.distance <= 120 && Math.abs(carOnRoad.along - post.along) <= 900 &&
-      ground.id !== 'river-bed' && ground !== SCABLANDS_DRIVE.steps &&
-      (floors.length < 2 || Math.abs(car.y - floors[0]) < 3);
-    const visible = inRange && roadRiderSight(rider, dt, step.waitingActors.indexOf(actorDef), () =>
-      sees(rider.position, car, {heightAt:scablandsSurfaceHeightAt,
-        actorFloors:true, tunnels:duel.course.groundTunnels, eye:1.5, step:5}));
-    rider.lostSightSeconds = visible ? 0 : (rider.lostSightSeconds ?? 0) + Math.max(0, dt);
-    if (rider.pursuing && (!inRange || rider.lostSightSeconds >= 5)) rider.returningToPost = true;
-    const nearRider = Math.hypot(car.x - rider.position.x, car.z - rider.position.z) <= 120;
-    if (!rider.pursuing && (!visible || (!nearFence && (!nearRider || campFenceStanding)))) return;
-  }
   const shipsHelp = shipsRider && worldJob.job.stepState.aidCleared &&
     Math.hypot(actorDef.start.position.x - worldJob.job.stepState.boxedAt.position.x,
       actorDef.start.position.z - worldJob.job.stepState.boxedAt.position.z) <= 150;
@@ -1132,7 +1250,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     const dx = home.x - rider.position.x, dz = home.z - rider.position.z;
     const distance = Math.hypot(dx, dz);
     rider.speed = 0;
-    if ((roadRider || saltRider) && distance > 1 && !rider.returnStuck) {
+    if (saltRider && distance > 1 && !rider.returnStuck) {
       rider.returnCheckDistance ??= distance;
       rider.returnCheckSeconds = (rider.returnCheckSeconds ?? 0) + Math.max(0, dt);
       if (rider.returnCheckSeconds >= 5) {
@@ -1144,18 +1262,6 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
     if (saltRider && rider.returnStuck) {
       rider.returningToPost = false;
       return;
-    }
-    // Check both ends before moving a stranded rider back to its post.
-    if (roadRider && rider.returnStuck) {
-      if (riderCanLeave(duel, car, rider.position, home)) {
-        rider.position = {...home, y:scablandsSurfaceHeightAt(home.x, home.z)};
-        rider.returnStuck = false;
-        rider.returningToPost = false;
-        rider.returnCheckDistance = undefined;
-        rider.returnCheckSeconds = 0;
-        rider.lostSightSeconds = 0;
-        return;
-      }
     }
     if (distance > 1 && dt > 0 && !rider.returnStuck) {
       rider.heading = Math.atan2(dx, dz);
@@ -1194,7 +1300,10 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   const dx = car.x - rider.position.x, dz = car.z - rider.position.z;
   const distance = Math.hypot(dx, dz);
   const scoopAmbush = actorDef.scoopAmbush && worldJob.job.stepState.scoopBrazier === actorDef.scoopAmbush;
-  if (!rider.pursuing && !roadRider && !bellowsRider && distance > 120 && !scoopAmbush) return;
+  // DAY-4-ARRIVAL-AND-GATE: a ships-road group wakes together (within 300 m), so that both of its riders can close in on a stopped car.
+  const mateAwake = shipsRider && distance <= 300 && worldJob.actors.some(other => other !== rider && other.pursuing === true &&
+    String(other.id).split('-')[4] === String(rider.id).split('-')[4]);
+  if (!rider.pursuing && !bellowsRider && distance > 120 && !scoopAmbush && !mateAwake) return;
   rider.pursuing = true;
   if (distance > 8) rider.ramContact = false;
   if (distance <= 3 || dt <= 0) {
@@ -1220,7 +1329,7 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
   const panTop = saltRider ? saltPanTopKmh(duel) : 0;
   const pursuitSpeed = saltRider ? saltRiderSpeed(panTop, duel.state.cpuDifficulty) :
-    (roadRider || bellowsRider || night1Rider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
+    (bellowsRider || night1Rider) && duel.state.cpuDifficulty === 'easy' ? 5 : 18;
   const pose = worldPose(duel, duel.state), playerSpeed = (duel.state.speedMph || 0) * DRIVE.mphToWorld;
   const aim = saltRider ? saltIntercept(rider.position, car,
     {x:Math.sin(pose.heading) * playerSpeed, z:Math.cos(pose.heading) * playerSpeed}, pursuitSpeed) : car;
@@ -1249,6 +1358,116 @@ function pursueJobRider(duel, worldJob, actorDef, dt, bellowsRider = false) {
   }
 }
 
+// DAY-3-BRIDGE-FIGHT: a Day 3 rider the player has hit (src/world/jobs/day-3-riders.js). Its first hit turns it on the player's
+// car; a charge that meets the car costs armour by the meeting speed, and the rider then pulls back and comes again. Its run
+// is over after its charges, a second burst of flame, when the car has left it far behind or the player has left the car:
+// then it drives off the deck and out of the road, and stops there.
+function turnDay3Rider(duel, worldJob, step, rider) {
+  const car = position(duel, duel.state);
+  rider.turnedOnCar = {charges:0, pullBack:{target:day3PullBack(step, rider.position, car), seconds:0}};
+  rider.ramContact = false;
+  rider.ramRetreat = null;
+  rider.pursuing = true;
+  if (worldJob.day3RiderTurnsSaid !== step.id) {
+    worldJob.day3RiderTurnsSaid = step.id;
+    sayLine(duel, worldJob, 'day-3-rider-turns', true);
+  }
+  duel.emit({arenaTell:{id:rider.id + '-turns', cue:'world.ashmen.horn', seconds:0, position:{...rider.position}}});
+}
+
+function leaveDay3Road(duel, step, rider) {
+  const def = step.gasRaiders?.find(row => row.id === rider.id);
+  rider.leaving = day3LeaveRoute(step, rider.position, position(duel, duel.state),
+    {sideFallback:def?.stationSide ?? 1, place:def?.raidIndex ?? 0});
+  rider.gasDrivenOff = true;
+  rider.pursuing = false;
+  rider.ramContact = false;
+  rider.ramRetreat = null;
+}
+
+// The car met a Day 3 rider: from a swept contact (kmh measured there) or from the rider's own charge.
+function day3RiderMet(duel, worldJob, step, rider, {kmh}) {
+  if (rider.health <= 0 || rider.leaving) return;
+  const run = rider.turnedOnCar;
+  if (!run) return turnDay3Rider(duel, worldJob, step, rider);
+  if (run.pullBack) return;
+  const state = duel.state, cost = state.onFoot ? 0 : day3ChargeCost(kmh, state.cpuDifficulty);
+  if (cost > 0) applyArmorDamage(duel, state, 'fixed', {owner:'day-3-ash-riders', amount:cost});
+  const car = position(duel, state), dx = car.x - rider.position.x, dz = car.z - rider.position.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance > 0) shoveCar(duel, {x:dx / distance, z:dz / distance, metresPerSecond:3});
+  run.charges++;
+  if (run.charges >= day3RiderCharges(state.cpuDifficulty)) leaveDay3Road(duel, step, rider);
+  else run.pullBack = {target:day3PullBack(step, rider.position, car), seconds:0};
+}
+
+// A hit from the player's flame or another weapon on a Day 3 rider. These reports carry no damage for a rider.
+function day3RiderShot(duel, worldJob, step, rider, hit) {
+  if (rider.health <= 0 || rider.leaving) return;
+  const run = rider.turnedOnCar;
+  if (!run) return turnDay3Rider(duel, worldJob, step, rider);
+  // One burst of flame reports a rider once (src/arsenal/flamethrower.js), so this is a later burst.
+  if (hit.flame) leaveDay3Road(duel, step, rider);
+}
+
+function runDay3Rider(duel, worldJob, step, rider, dt) {
+  if (rider.health <= 0 || dt <= 0) return;
+  const state = duel.state, car = position(duel, state), run = rider.turnedOnCar;
+  // A turned rider does not run down a player who has left the car, and gives up on a car far away: its run is over.
+  if (!rider.leaving && (state.onFoot ||
+      Math.hypot(car.x - rider.position.x, car.z - rider.position.z) > DAY_3_RIDER_RUN.giveUpMetres))
+    leaveDay3Road(duel, step, rider);
+  const leaving = rider.leaving;
+  if (leaving?.done) { rider.speed = 0; return; }
+  let target = null;
+  if (leaving) {
+    const burnt = worldJob.job.stepState.burntBarricades ?? [];
+    const aim = day3LeaveAim(step, leaving, rider.position, (step.barriers ?? []).filter(bank => !burnt.includes(bank.id)));
+    leaving.phase = aim.phase;
+    target = aim.target;
+  } else if (run.pullBack) {
+    run.pullBack.seconds += dt;
+    if (run.pullBack.seconds >= DAY_3_RIDER_RUN.pullBackSeconds) run.pullBack = null;
+    else target = run.pullBack.target;
+  }
+  const charging = !target;
+  if (charging) target = car;
+  const dx = target.x - rider.position.x, dz = target.z - rider.position.z, distance = Math.hypot(dx, dz);
+  const stop = charging ? DAY_3_RIDER_RUN.meetingMetres : 0;
+  const travel = Math.min(Math.max(0, distance - stop), DAY_3_RIDER_RUN.chargeMetresPerSecond * dt);
+  const before = rider.position;
+  if (distance > 1e-6) rider.heading = Math.atan2(dx, dz);
+  const ahead = distance > 1e-6 ? {x:before.x + dx / distance * travel, z:before.z + dz / distance * travel} : before;
+  const moved = stepMover(before, keepRiderApart(worldJob.actors, rider, ahead, dt),
+    {radius:1.3, grid:worldJob.solidGrid?.movers ?? worldJob.solidGrid, height:before.y});
+  rider.position = {x:moved.x, y:moved.y, z:moved.z};
+  rider.speed = Math.hypot(moved.x - before.x, moved.z - before.z) / dt;
+  if (leaving) {
+    // Arrived, or held by a solid once it is well off the road: either way it stops out of the road. Held on the road,
+    // it tries the other side of the road.
+    rider.stillSeconds = rider.speed < .05 ? (rider.stillSeconds ?? 0) + dt : 0;
+    const road = day3RoadPlace(step, day3RoadAlong(step, rider.position));
+    const offRoad = Math.hypot(rider.position.x - road.x, rider.position.z - road.z) >= DAY_3_RIDER_RUN.stuckFromRoadMetres;
+    if (leaving.phase === 'off' && (Math.hypot(target.x - rider.position.x, target.z - rider.position.z) <= DAY_3_RIDER_RUN.arrivedMetres ||
+        offRoad && rider.stillSeconds >= DAY_3_RIDER_RUN.stuckSeconds)) {
+      leaving.done = true;
+      rider.speed = 0;
+    } else if (leaving.phase === 'road' && rider.stillSeconds >= DAY_3_RIDER_RUN.stuckSeconds) {
+      leaving.side = -leaving.side;
+      rider.stillSeconds = 0;
+    }
+    return;
+  }
+  if (!charging) return;
+  const remaining = Math.hypot(car.x - moved.x, car.z - moved.z);
+  if (remaining <= DAY_3_RIDER_RUN.meetingMetres + .001 && Math.abs(car.y - moved.y) < 3 && distance > 0) {
+    const pose = worldPose(duel, state), playerSpeed = (state.speedMph || 0) * DRIVE.mphToWorld;
+    const playerAlong = playerSpeed * (Math.sin(pose.heading) * dx / distance + Math.cos(pose.heading) * dz / distance);
+    const closing = travel > 0 ? DAY_3_RIDER_RUN.chargeMetresPerSecond : 0;
+    day3RiderMet(duel, worldJob, step, rider, {kmh:Math.max(0, closing - playerAlong) * 3.6});
+  }
+}
+
 function updateJobActor(duel, worldJob, actorDef, dt) {
   if (!actorDef) return;
   let actor = worldJob.actors.find(item => item.id === actorDef.id);
@@ -1263,6 +1482,7 @@ function updateJobActor(duel, worldJob, actorDef, dt) {
       renderCar: (duel.featureFlags?.enabled('ash-vehicles') && actorDef.physicsCar) || actorDef.renderCar || null,
       stretchHealth: actorDef.health ?? 100,
       ...(actorDef.vehicleLook && {vehicleLook: actorDef.vehicleLook}),
+      ...(typeof actorDef.passable === 'string' && actorDef.passable.length && {passable: actorDef.passable}),
       ...(actorDef.plated && {plated: true}),
       ...(actorDef.lastNightRider && {lastNightRider: true}),
       ...(named && (actorDef.path?.length ?? 0) > 1 ? {pathIndex: 1, pathProgress: 1 / (actorDef.path.length - 1)} : {}),
@@ -1362,6 +1582,20 @@ function furnaceHurts(duel, furnace, amount) {
   const state = duel.state;
   const allowed = furnace.won ? Math.min(amount, Math.max(0, (state.armor ?? 0) - 1)) : amount;
   return allowed > 0 ? applyArmorDamage(duel, state, 'fixed', {owner: FURNACE_ID, amount: allowed}) : 0;
+}
+
+// RADIO-GOODS: what the radio's loads read of the job (src/world/open/parts/trade.js): the vehicle and its heading, the
+// drop of a landing on this step, fire on the car, the blasts, and Home Ground's own use of the tap, read from its part's
+// state as the last tick left it. Only read; nothing here changes the job.
+function tradeViewOf(duel, worldJob, state, landedDrop) {
+  const home = worldJob.open.parts.home, encounter = worldJob.open.parts.checkpoints?.encounter;
+  return {vehicle: worldJob.vehicle ? worldJob.vehicle.id === 'flatbed' ? 'flatbed' : null : 'car',
+    heading: worldPose(duel, state).heading, landedDrop, waterDepth: state.waterDepth ?? 0, burning: !!carEffect(state, 'burning'),
+    blasts: (state.combat?.bursts ?? []).filter(burst => burst.kind === 'blast').map(({id, x, z}) => ({id, x, z})),
+    timberEggs: home?.on ? timberEggs(home) : 0,
+    homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
+    hail: !!encounter && ['pass', 'trouble'].includes(encounter.phase), mission: !!worldJob.open.parts.missions?.active,
+    partsAboard: worldJob.open.parts.trade?.partsAboard === true};
 }
 
 function shoveCar(duel, shove) {
@@ -1476,7 +1710,8 @@ function updateBattleFurnace(duel, worldJob, step, dt) {
   if (!actor) {
     if (metres < def.battle.comesOutAtMetres - .5) return;
     actor = {id: def.id, position: {x: 0, y: 0, z: 0}, health: def.health ?? 3, pathProgress: 0, speed: 0, renderCar: null,
-      startedAtSec: worldJob.clockSec ?? 0, furnace: createFurnace(def, duel.state.cpuDifficulty)};
+      startedAtSec: worldJob.clockSec ?? 0, furnace: createFurnace(def, duel.state.cpuDifficulty),
+      ...(typeof def.passable === 'string' && def.passable.length && {passable: def.passable})};
     syncFurnaceActor(actor);
     worldJob.actors.push(actor);
   }
@@ -1587,11 +1822,17 @@ function wearEscort(worldJob, step, difficulty, dt, now) {
   if (!truck?.position || !(truck.health > 0)) return;
   const rate = AMBUSH_WEAR_PER_SECOND[difficulty] ?? AMBUSH_WEAR_PER_SECOND.medium;
   let standing = 0;
+  // NIGHT-5-ROADS: who is on her this tick, for a step that names them (`roadWatch`); nothing here changes the wear itself.
+  const onHer = [];
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.bopStaggerUntil > now || raider.taserUntil > now) continue;
-    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) standing++;
+    if (Math.hypot(raider.x - truck.position.x, raider.z - truck.position.z) <= AMBUSH_WEAR_METRES) {
+      standing++;
+      onHer.push({x: raider.x, z: raider.z, key: raider.ambushKey});
+    }
   }
+  worldJob.escortRiders = onHer;
   if (standing) truck.health = Math.max(0, truck.health - standing * rate * dt);
 }
 
@@ -1603,9 +1844,24 @@ export function runDownRaiders(duel, worldJob, car) {
   for (const raider of worldJob.actors) {
     if (!raider.ambushKey || raider.knockedDown || !(raider.health > 0) || !Number.isFinite(raider.x) || !Number.isFinite(raider.z)) continue;
     if (raider.ambushKey === 'night-1-scavengers' && raider.grabTime > 0 && !raider.tookLump) continue;
-    if (Math.hypot(raider.x - car.x, raider.z - car.z) <= AMBUSH_RUN_DOWN_METRES)
-      damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
+    if (Math.hypot(raider.x - car.x, raider.z - car.z) > AMBUSH_RUN_DOWN_METRES) continue;
+    const thirds = raider.homeRaid ? state.holdoutThirds : null;
+    if (thirds?.tinCan || thirds?.hedgehog && raider.homeKind === 'bike') holdoutFling(duel, raider, car, thirds);
+    damageRaider(duel, raider, raider.health, {source: 'car', owner: 'player'});
   }
+}
+
+// RADIO-HOLDOUT-HOME: the thirds of a Home Ground hold-out. With the tin can a rider the car runs over bounces off with
+// a clang and takes the raider flight's big fling; with the hedgehog a bike's rider sails toward the coop and over its
+// roof. The fling is the one an ambush knock-down takes, aimed and lengthened; the knock-down itself is unchanged.
+function holdoutFling(duel, raider, car, thirds) {
+  const heart = duel.state.holdoutHeart;
+  const over = thirds.hedgehog && raider.homeKind === 'bike' && heart;
+  const impact = over ? {x: heart.x - raider.x, z: heart.z - raider.z} : {x: raider.x - car.x, z: raider.z - car.z};
+  const speed = Math.abs(duel.state.speedMph || 0) * DRIVE.mphToWorld;
+  launchRaider(duel, raider, {impact, speedMps: Math.max(speed, over ? 40 : 50), carHit: false});
+  if (thirds.tinCan) duel.emit({arenaTell: {id: 'radio.holdout.tincan', cue: 'radio.holdout.tincan',
+    position: {x: raider.x, y: raider.y + 1, z: raider.z}}});
 }
 
 // FIELD-BATTLE-ASH: the battle is over. It pays its four shares only when it was won; Big Bess arriving with the furnace still
@@ -1677,8 +1933,10 @@ export function applyBrandRequest(duel, worldJob, request) {
       const exact = raid && !raidLamp || step.kind === 'night-1-lamp' && actor.footFightKind === 'ash-smotherer';
       // Bound raid routes by the whole town so opposite-side alleys remain in reach.
       const entries = raid ? step.entries : step.ashEntries ?? [];
+      // A raider's route across the whole town is worked out over a few steps, not all in the one the man arrives in.
+      const routeOptions = {...(actor.footFightKind ? {grade: FOOT_GRADE, exact} : {}), ...(raid ? {pool: routePoolOf(worldJob), giveWay: someoneStanding(worldJob.actors, actor)} : {})};
       actor.approachTarget = actor.riderCrew ? {...goal} : {...brandAshAim(actor, goal, entries, grid,
-        actor.footFightKind ? {grade: FOOT_GRADE, exact} : undefined)};
+        Object.keys(routeOptions).length ? routeOptions : undefined)};
     }
     return true;
   }
@@ -1827,7 +2085,7 @@ export function applyBellowsRestart(duel, worldJob, request) {
   worldJob.lastKmh = 0;
   worldJob.riderHitKmh = 0;
   worldJob.riderContactShedKmh = 0;
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   return true;
 }
 
@@ -1891,18 +2149,7 @@ function applyRequests(duel, worldJob, requests) {
         duel.state.arena.markers = [];
         continue;
       }
-      // Both Hot Delivery stops use the same floor ring. Raise it above the road
-      // across its whole edge, including the slight slope at Cinder's post.
-      const deliveryStop = worldJob.definition.id === 'everburn-hot-delivery' &&
-        (request.place?.id === 'cinder' || request.place?.id === 'cold-forge');
-      if (deliveryStop && at && worldJob.ringHeight?.place !== request.place) {
-        worldJob.ringHeight = {place:request.place, height:Math.max(scablandsSurfaceHeightAt(at.x, at.z),
-          ...Array.from({length:48}, (_, i) => {
-            const angle = i * Math.PI * 2 / 48;
-            return scablandsSurfaceHeightAt(at.x + Math.cos(angle) * radius, at.z + Math.sin(angle) * radius);
-          }))};
-      }
-      const height = deliveryStop && at ? worldJob.ringHeight.height : at?.y ?? 0;
+      const height = at?.y ?? 0;
       duel.state.arena.markers = at && Number.isFinite(at.x) && Number.isFinite(at.z)
         ? [{kind: 'ring', id: 'world-job-marker', x: at.x, y: height,
           z: at.z, radius}] : [];
@@ -2071,7 +2318,7 @@ function enterNight2(duel, worldJob) {
   worldJob.night2.footFight = null;
   for (const actor of riders) updateJobActor(duel, worldJob, actor, 0);
   if (!riders.length) worldJob.actors = worldJob.actors.filter(actor => !actor.id.startsWith('wash-rider-'));
-  syncJobCarSolids(worldJob);
+  syncJobCarSolids(worldJob, duel);
   if (!scout && !worldJob.night2?.scoutDowned) worldJob.actors = worldJob.actors.filter(actor => actor.id !== NIGHT_2_SCOUT.id);
   if (step?.kind === 'talk' || step?.kind === 'rider-fight') {
     worldJob.marker = null;
@@ -2191,7 +2438,7 @@ export function retryWorldNight1(duel) {
   placeNight1Car(duel, world.definition.steps[0].carStart, duel.state.maxArmor);
   enterWorldNight1(duel, world);
   applyStepLoan(duel, world);
-  syncJobCarSolids(world);
+  syncJobCarSolids(world, duel);
   return true;
 }
 
@@ -2298,6 +2545,7 @@ function playChapterCues(duel, events, position) {
   for (const event of events) {
     if (event.cue && ['day4Cue', 'day4TowerRaised', 'day4GirderLoaded', 'day4GirderDropped'].includes(event.type))
       duel.emit({arenaTell: {id: event.type, cue: event.cue, position: {...position}}});
+    if (event.type === 'day4GirderDropped' && event.text) duel._storyCallout(event.text, 5, true);
   }
 }
 
@@ -2362,11 +2610,102 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.recoveryAnchor = null;
   world.job.stepState.scoopTime = 0;
   world.job.stepState.scoopBrazier = null;
-  syncJobCarSolids(world);
-  duel._callout(byBridge ? 'Back on the bridge. The pot is safe.' : 'Back on the road. The pot is safe.', 2);
+  syncJobCarSolids(world, duel);
+  duel._callout(byBridge ? 'You are back on the bridge, and the pot is safe.' : 'You are back on the road, and the pot is safe.', 2);
   night2Cue(duel, 'gate.latch');
   duel.emit({recovered: true});
   return true;
+}
+
+// DAY-3-BRIDGE-FIGHT: R on a Day 3 road puts the car back on Bess's road 20 m behind her, upright and facing along the
+// road. Its armour is kept as it was.
+export const DAY_3_RECOVER = Object.freeze({behindBessMetres: 20, stillMetres: 2, stillSeconds: 6});
+export function recoverDay3Road(duel) {
+  const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
+  if (step?.kind !== 'day-3-road' || !world.job.stepState.gasLoaded || state.onFoot || state.paused ||
+      state.status !== 'racing' || state.combatWrecking) return false;
+  const bess = world.actors.find(actor => actor.id === step.actorId);
+  const along = bess?.position ? day3RoadAlong(step, bess.position) - DAY_3_RECOVER.behindBessMetres
+    : day3RoadAlong(step, position(duel, state));
+  placeNight1Car(duel, day3RoadPlace(step, Math.max(0, along)));
+  Object.assign(state, {knock: null, pushVelocity: 0, crashSpin: 0});
+  world.lastKmh = 0;
+  world.riderHitKmh = world.riderContactShedKmh = 0;
+  world.carContacts = [];
+  world.day3Still = null;
+  world.day3Lost = false;
+  syncJobCarSolids(world, duel);
+  sayLine(duel, world, 'day-3-recovered');
+  night2Cue(duel, 'gate.latch');
+  duel.emit({recovered: true});
+  return true;
+}
+
+// NIGHT-5-BRIDGE-WEDGE: R on one of Night 5's roads puts the car back on the road at the last marker it drove, facing along the road to the next,
+// upright and at rest. Before the first marker it is the first marker's place; on the road battle (Bess's route, no markers of its own) it is the
+// nearest point of her route to the car. Its armour is kept as it was. Offered after six seconds with the accelerator held and the car under 8 km/h (a stuck car creeps at 0 to 4).
+export const NIGHT_5_RECOVER = Object.freeze({slowKmh: 8, stillSeconds: 6});
+const night5Road = step => step?.kind === 'night-5-road' || step?.kind === 'night-5-escape' || step?.id === 'last-road';
+export function night5RecoverPlace(step, stepState, car) {
+  const path = (step.path ?? []).map(point => point.position ?? point);
+  if (path.length < 2) return null;
+  let index;
+  if (step.kind === 'night-5-road' || step.kind === 'night-5-escape') index = Math.max(0, Math.min(path.length - 1, (stepState?.reached ?? 0) - 1));
+  else {
+    let best = Infinity;
+    path.forEach((point, i) => { const d = Math.hypot(point.x - car.x, point.z - car.z); if (d < best) { best = d; index = i; } });
+  }
+  const here = path[index], to = path[Math.min(path.length - 1, index + 1)], from = to === here ? path[index - 1] : here;
+  return {x: here.x, z: here.z, heading: Math.atan2(to.x - from.x, to.z - from.z)};
+}
+export function recoverNight5Road(duel) {
+  const state = duel.state, world = state.arena?.worldJob, step = world?.job.steps[world.job.stepIndex];
+  if (!world || !night5Road(step) || state.onFoot || state.paused || state.status !== 'racing' || state.combatWrecking) return false;
+  const place = night5RecoverPlace(step, world.job.stepState, position(duel, state));
+  if (!place) return false;
+  placeNight1Car(duel, place);
+  Object.assign(state, {knock: null, pushVelocity: 0, crashSpin: 0});
+  world.lastKmh = 0;
+  world.riderHitKmh = world.riderContactShedKmh = 0;
+  world.carContacts = [];
+  world.night5Still = null;
+  world.night5Lost = false;
+  syncJobCarSolids(world, duel);
+  duel._callout('You are back on the road at the last marker, facing the way on.', 2);
+  night2Cue(duel, 'gate.latch');
+  duel.emit({recovered: true});
+  return true;
+}
+function watchNight5Car(duel, worldJob, dt) {
+  const state = duel.state, step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (!night5Road(step) || state.onFoot) { worldJob.night5Still = null; worldJob.night5Lost = false; return; }
+  const driving = (state.input?.throttle ?? 0) > 0, slow = Math.abs(state.speedMph || 0) * 1.609344 < NIGHT_5_RECOVER.slowKmh;
+  const still = worldJob.night5Still ??= {seconds: 0};
+  if (driving && slow) still.seconds += Math.max(0, dt); else still.seconds = 0;
+  worldJob.night5Lost = still.seconds >= NIGHT_5_RECOVER.stillSeconds;
+}
+
+// Whether the road's line offers the recover key: the car is down in the channel below the deck, far from Bess's road,
+// or has not moved 2 m in six seconds with the accelerator held. The brake is left out: a car held on the brake behind
+// Bess at an ash bank is waiting, not stuck.
+function watchDay3Car(duel, worldJob, dt) {
+  const state = duel.state, step = worldJob.job.steps[worldJob.job.stepIndex];
+  if (step?.kind !== 'day-3-road' || state.onFoot || !worldJob.job.stepState.gasLoaded) {
+    worldJob.day3Still = null;
+    worldJob.day3Lost = false;
+    return;
+  }
+  const car = position(duel, state);
+  const y = Number.isFinite(state.groundHeight) ? state.groundHeight + (state.airHeight || 0) : car.y;
+  const road = day3RoadPlace(step, day3RoadAlong(step, car));
+  const off = day3OffRoad(step, {...car, y}, {roadY: scablandsSurfaceHeightAt(road.x, road.z)});
+  const driving = (state.input?.throttle ?? 0) > 0;
+  const still = worldJob.day3Still ??= {at: {...car}, seconds: 0};
+  if (!driving || Math.hypot(car.x - still.at.x, car.z - still.at.z) >= DAY_3_RECOVER.stillMetres) {
+    still.at = {...car};
+    still.seconds = 0;
+  } else still.seconds += Math.max(0, dt);
+  worldJob.day3Lost = off || still.seconds >= DAY_3_RECOVER.stillSeconds;
 }
 
 function routeWorldNight2(duel, worldJob, previous, next) {
@@ -2378,6 +2717,7 @@ function routeWorldNight2(duel, worldJob, previous, next) {
 function finishWorldJob(duel, worldJob) {
   const state = duel.state;
   worldJob.settled = true;
+  delete state.tradePull; // RADIO-GOODS: the water's pull ends with the outing
   if (worldJob.open) worldJob.open = abandonOpenMission(worldJob.open);
   if (worldJob.definition.battle === true) settleBattle(worldJob);
   state.weaponLoadout = [...(worldJob.originalWeaponLoadout || [])];
@@ -2424,6 +2764,8 @@ function syncOpenPeople(worldJob) {
     if (worldJob.wallTown) {
       const notice = worldJob.open.parts.people?.townVisit?.notice?.people?.[person.id];
       people[i].holdsRatchetPost = townGuard(person.id) || !!notice?.retreat || notice?.step >= 2;
+      // Dunk sleeps slumped in his chair, not lying down (townSleepSeat).
+      people[i].seat = townSleepSeat(person);
     }
   });
   if (worldJob.peopleHarmOn)
@@ -2661,7 +3003,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   // STORY-NIGHT-2-FLOW: the rider laying siege circles the Walkers' camp (a talk passes no time, so it stands still then).
   if (worldJob.night2 && dt > 0 && stepNight2Siege(worldJob, dt,
-    state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob);
+    state.onFoot && state.fighter ? state.fighter : position(duel, state))) syncJobCarSolids(worldJob, duel);
   let resumeTalk = null;
   if (talkStep?.kind === 'talk') {
     // OPEN-ROAM: external movement or leaving the driver's seat of the talk
@@ -2689,7 +3031,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (talkStep.scene.autoAdvance && previousScreen && next.stepState.talk?.phase === before?.phase &&
         next.stepState.talk?.index === before?.index) next.stepState.screen = previousScreen;
     worldJob.talkAction = null;
-    worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+    worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next, {difficulty: duel.state.cpuDifficulty});
     playChapterCues(duel, next.events, position(duel, state));
     routeWorldNight2(duel, worldJob, previousStep, next);
     worldJob.job = next;
@@ -2759,20 +3101,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (next.done) return finishWorldJob(duel, worldJob);
     return null;
   }
-  if (!worldJob.tinTownExile?.gateClosed && duel.course.def.scablands && worldJob.definition.id === 'everburn-hot-delivery' &&
-      worldJob.job.steps[0]?.riderSafeWall) {
-    const gate = worldJob.job.steps[0].riderSafeWall, car = position(duel, state);
-    const open = !state.onFoot && Math.hypot(car.x - gate.x, car.z - gate.z) <= 20;
-    if (open && !worldJob.tinTownGateRequested) {
-      worldJob.tinTownGateRequested = true;
-      duel.emit?.({arenaTell:{id:'tin-town-gate', targetId:'player', seconds:0,
-        cue:'world.tintown.gate', position:car}});
-    }
-    const progress = worldJob.tinTownGateProgress ?? 0;
-    const travel = Math.max(0, dt) / TIN_TOWN_SWING_SECONDS;
-    worldJob.tinTownGateProgress = worldJob.tinTownGateRequested ? Math.min(1, progress + travel) : progress;
-    worldJob.solidGrid.setTownGate(gate, worldJob.tinTownGateProgress);
-  }
   if (worldJob.arrivalHold) {
     const hold = worldJob.arrivalHold;
     worldJob.clockSec = state.stageTimeSec;
@@ -2839,55 +3167,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     // Carts that move take their solids with them (STORY-NIGHT-2-FLOW: the Walkers leaving a taken camp).
     if (worldJob.night2) worldJob.solidGrid.setCamp?.(night2CampSolids(worldJob.night2, worldJob.storyPeople));
   }
-  if (duel.course.def.scablands && worldJob.definition.id === 'everburn-hot-delivery' && currentStep?.ember && !worldJob.job.done) {
-    const car = player === state ? point : position(duel, state);
-    worldJob.pipeDeck = pipeDeckSpeed(car, Math.abs(state.speedMph || 0) * MPH_TO_KMH);
-    if (worldJob.pipeDeck.tooFast && !worldJob.pipeSlip && !state.knock) {
-      // Slide toward the nearer edge; free-body motion and the land handle the fall.
-      const across = (car.x - PIPE_CROSSING.x) * pipeDirection.z - (car.z - PIPE_CROSSING.z) * pipeDirection.x;
-      const side = across < 0 ? -1 : 1;
-      shoveCar(duel, {x:side * pipeDirection.z, z:-side * pipeDirection.x, metresPerSecond:18});
-      if (state.knock) state.knock.scablandsFlight = true;
-      worldJob.pipeSlip = true;
-    }
-    if (!worldJob.pipeDeck.onDeck) worldJob.pipeSlip = false;
-    // The simulation runs at 120 steps per second. Stagger the two long
-    // traces, keeping each result for 30 steps between checks.
-    const sightStep = worldJob.sightStep ?? 0;
-    worldJob.sightStep = (sightStep + 1) % 30;
-    const sight = stepSkylineSight(worldJob.skylineSight ?? {}, car, dt, scablandsSurfaceHeightAt, duel.course.groundTunnels, sightStep === 0);
-    worldJob.skylineSight = sight;
-    const glass = hotDeliveryGlass(worldJob);
-    stepGlassSeen(sight, {car, glass, visible:sight.visible,
-      loaded:!!worldJob.job.stepState.loaded}, dt);
-    if (!worldJob.glassSaid && scablandsDriveAt(car.x, car.z).id === 'scab-plates' &&
-        Math.hypot(car.x - glass.x, car.z - glass.z) <= FURNACE_GLASS.captionMetres) {
-      worldJob.glassSaid = true;
-      duel._storyCallout("Rook: That light is the furnace's glass. Stay out of it, or get behind rock.", EMBER_CAPTION_SECONDS);
-    }
-    if (glassWarningDue(sight, !glassPursuitReady(worldJob, currentStep.furnaceRiders ?? []))) {
-      beginGlassPursuit(worldJob);
-      for (const actor of currentStep.furnaceRiders ?? []) {
-        updateJobActor(duel, worldJob, actor, 0);
-        const rider = worldJob.actors.find(item => item.id === actor.id);
-        if (rider.health > 0) rider.pursuing = true;
-      }
-      duel.emit({arenaTell: {id: 'furnace-warning', targetId: 'player', seconds: 0,
-        cue: 'world.furnace.horn', position: car}});
-    }
-    if (sight.change) {
-      duel._storyCallout(sight.visible ? 'The furnace can see your car.' : 'The furnace has lost sight of your car.', 2.2);
-      duel.emit({arenaTell: {id: 'furnace-sight', targetId: 'player', seconds: 0,
-        cue: sight.visible ? 'arena.tell' : 'gate.latch', position: car}});
-    }
-    const lookout = stepRidgeSight(worldJob.ridgeSight ?? {}, car, scablandsSurfaceHeightAt, duel.course.groundTunnels, sightStep === 15);
-    worldJob.ridgeSight = lookout;
-    if (lookout.change) {
-      duel._storyCallout(lookout.visible ? 'The lookout can see your car.' : 'The lookout has lost sight of your car.', 2.2);
-      duel.emit({arenaTell: {id: 'lookout-sight', targetId: 'player', seconds: 0,
-        cue: lookout.visible ? 'arena.tell' : 'gate.latch', position: car}});
-    }
-  }
   // Exploration finds use heights above the local ground, not world altitudes.
   const jobPoint = currentStep?.kind === 'explore' && duel.course.def.scablands
     ? {...point, y: point.y - scablandsActorHeightAt(point.x, point.z, point.y)} : point;
@@ -2943,6 +3222,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       !worldJob.job.stepState.scoutHome && !worldJob.job.stepState.scoutStopped;
     if (activeScout && hit.flame && actor.health > 0) {
       stopScout(duel, worldJob, actor);
+    } else if (currentStep?.gasLoad && actor?.position && (hit.flame || hit.weapon) &&
+        currentStep.gasRaiders?.some(def => def.id === actor.id && def.turnsOnCar)) {
+      day3RiderShot(duel, worldJob, currentStep, actor, hit);
     } else if (currentStep?.gasLoad && hit.flame && actor?.position && !actor.ramRetreat && !actor.gasDrivenOff && actor.health > 0 &&
         [...(currentStep.waitingActors ?? []), ...(currentStep.gasRaiders ?? [])].some(def => def.id === actor.id && (def.gasRaid || def.gasBlockRider))) {
       // Job 4, design points 4 and 5: flame drives a rider off as a ram does. He turns away from the car and does not come back.
@@ -2964,7 +3246,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   takeJobCarContacts(duel, worldJob);
   const actors = [...worldJob.actors.map((actor, index) => ({id: actor.id ?? `raider-${index}`,
     position: actor.position ?? {x: actor.x, y: actor.y, z: actor.z}, health: actor.knockedDown ? 0 : actor.health,
-    drivenOff:!!(actor.ramRetreat || actor.gasDrivenOff),
+    drivenOff:!!(actor.ramRetreat || actor.gasDrivenOff || actor.turnedOnCar || actor.leaving), pursuing: actor.pursuing === true,
     pathProgress: actor.pathProgress, atDestination: actor.atDestination, pathIndex: actor.pathIndex,
     // How far an escorted truck has gone along its road, for the step's sayAtShare lines (0 to 1).
     ...(currentStep?.sayAtShare && actor.id === currentStep.actorId && actor.position ?
@@ -2986,6 +3268,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     (worldJob.lastKmh > 80 && kmh < 1 && worldJob.lastKmh - kmh > 80);
   state.scablandsHitKmh = 0;
   state.scablandsLongFall = false;
+  // RADIO-GOODS: the drop of this step's landing (src/sim-scablands.js), for the eggs.
+  const landedDrop = worldJob.landedDrop ?? 0;
+  delete worldJob.landedDrop;
   worldJob.riderHitKmh = 0;
   worldJob.riderContactShedKmh = 0;
   worldJob.lastKmh = kmh;
@@ -3029,6 +3314,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     ...night1Road,
     walkingGrid: worldJob.night1 || state.onFoot
       ? worldJob.footFightWalking ?? worldJob.solidGrid?.walking : undefined,
+    ...(currentStep?.roadWatch ? {ridersOnTruck: worldJob.escortRiders ?? []} : {}),
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],
@@ -3135,14 +3421,18 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       onRoad: ground.id === 'road', ashHit: worldJob.ashHit, clockSec: worldJob.clockSec, jobEvents: worldJob.openJobEvents ?? [],
       // HOME-GROUND-1: the player's own ground reads its switch, the keys held this tick and a name typed in its box;
       // HOME-GROUND-2: and the clock read once as the outing opened (src/app.js).
-      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
+      ...(openRoam && duel.featureFlags?.enabled('home-ground') === true ? {homeGround: true, homeRadio: duel.featureFlags?.enabled('scablands-radio') === true, ironLine: duel.featureFlags?.enabled('iron-line') === true,
         muleJaxKnown: worldJob.open.world.muleJaxKnown === true || state.crewId === 'jax', homeKeys: resumeTalk ? {} : homeKeysOf(state), homeTalking: currentStep?.kind === 'talk',
         homeRaidOut: !!(worldJob.open.parts.home?.raidOut || worldJob.open.parts.home?.timberRun),
+        homeKeepers: worldJob.open.parts.home?.keepers ?? null,
         homeRaidParty: (worldJob.open.parts.home?.raidOut ?? worldJob.open.parts.home?.timberRun)?.friends.map(row => row.id) ?? [],
         homeName: worldJob.homeNameInput ?? null, homeClock: worldJob.definition.open?.homeClock ?? null,
         homeVehicle: worldJob.vehicle?.id ?? null, homeCarId: duel.car?.id, homeCarHeading: worldPose(duel, state).heading,
         homePowers: worldJob.open.parts.home?.powers, homeDaySeconds: worldJob.open.daySeconds,
-        homeMachineInput: worldJob.homeMachineInput ?? null} : {})}, dt);
+        homeMachineInput: worldJob.homeMachineInput ?? null} : {}),
+      // RADIO-GOODS: the radio's loads, behind their own switch.
+      ...(openRoam && checkpointsEnabled && duel.featureFlags?.enabled('scablands-radio') === true ?
+        {trade: tradeViewOf(duel, worldJob, state, landedDrop)} : {})}, dt);
     worldJob.homeMachineInput = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;
     worldJob.ashHit = false;
@@ -3203,7 +3493,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (worldJob.peopleHarmFailure) return {reason: 'people-harm-failed', winnerId: 'raiders'};
     if (worldJob.tinTownEjectionPending) return null;
   }
-  worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next);
+  worldJob.definition.chapterLifecycle?.advance(worldJob, previousStep, next, {difficulty: duel.state.cpuDifficulty});
   playChapterCues(duel, next.events, point);
   routeWorldNight2(duel, worldJob, previousStep, next);
   worldJob.job = next;
@@ -3218,8 +3508,12 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   }
   if (worldJob.open && currentStep?.kind === 'roam' && worldJob.vehicle?.id === 'flatbed' &&
       !worldJob.tinTownAmends?.trip?.loadKg && duel.featureFlags?.enabled('home-ground') === true) {
-    syncHaulVehicle(worldJob, worldJob.open.parts.home?.loadKg ?? 0);
+    syncHaulVehicle(worldJob, (worldJob.open.parts.home?.loadKg ?? 0) + (worldJob.open.parts.trade?.loadKg ?? 0));
   }
+  // RADIO-GOODS: cans of water in the car make it slower off the line (src/sim-driving.js reads the share).
+  const tradePull = worldJob.open?.parts.trade?.on && !worldJob.vehicle ? worldJob.open.parts.trade.pull : 1;
+  if (tradePull < 1) state.tradePull = tradePull;
+  else if (Object.hasOwn(state, 'tradePull')) delete state.tradePull;
   if (currentStep?.kind === 'day-4-girders' && currentStep === next.steps[next.stepIndex]) syncHaulVehicle(worldJob);
   if (currentStep?.kind === 'haul') {
     syncHaulVehicle(worldJob);
@@ -3301,6 +3595,8 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
   if (worldJob.actors.some(actor => actor.missionDeparted))
     worldJob.actors = worldJob.actors.filter(actor => !actor.missionDeparted);
   updateJobActors(duel, worldJob, dt);
+  watchDay3Car(duel, worldJob, dt);
+  watchNight5Car(duel, worldJob, dt);
   if (next.stepIndex !== previousStep) {
     worldJob.clearedWaves = [];
     // EVERBURN-PLAY-FIXES: when a defence ends the raiders still standing are removed, so none is left piled at the well.
@@ -3342,6 +3638,14 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       }
       duel.emit({arenaTell: {id: event.id, cue, position: event.position, seconds: 0}, afterFightHold: burned});
     }
+    if (event.type === 'day4Riders') {
+      duel._storyCallout(event.text, 6, true, false, {plate: true});
+      night2Cue(duel, event.cue);
+    }
+    if (event.type === 'day4Bend') {
+      duel._storyCallout(event.text, 6, true);
+      night2Cue(duel, event.cue);
+    }
     if (event.type === 'night1Cooling') {
       if (!roadLine) duel._storyCallout(event.text, 4, true);
       night2Cue(duel, event.cue);
@@ -3353,6 +3657,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (currentStep?.gasLoad && event.type === 'gasFlash') duel.emit({arenaTell:{id:'gas-flash', cue:'world.gas.flash',
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position}});
     if (event.type === 'day3Sack') duel.emit({arenaTell:{id:'bridge-sack', cue:'night.lamp.sack', position:{...point}}});
+    if (event.type === 'day3SecondRider') duel.emit({arenaTell:{id:'day-3-second-rider', cue:'world.ashmen.horn',
+      seconds:0, position:{...event.position}}});
+    if (event.type === 'day3Bump') duel.emit({arenaTell:{id:'day-3-plate-bump', cue:'world.bess.leak',
+      seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position ?? {...point}}});
     if (event.type === 'day3Ember') duel.emit({arenaTell:{id:'kiln-ember', cue:'world.ember.spark', position:{...point}}});
     if (event.type === 'ford-wheel') duel.emit({arenaTell:{id:'ford-wheel', cue:'world.bess.leak', position:{...point}}});
     if (event.type === 'ford-free') duel.emit({arenaTell:{id:'ford-free', cue:'world.bess.plug', position:{...point}}});
@@ -3435,9 +3743,6 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     if (event.type === 'emberArrived') {
       worldJob.emberResult = {ember: event.ember, relights: event.relights, grade: event.grade, pay: event.pay,
         sentence: emberSentence(currentStep.ember, event.ember, event.relights)};
-      if (worldJob.definition.id === 'everburn-hot-delivery') {
-        worldJob.forgeFire = {ember:event.ember, grade:event.grade};
-      }
     }
     if(event.type==='roofBoard'&&state.fighter) {
       Object.assign(state.fighter,{x:event.position.x,y:event.position.y,z:event.position.z,groundY:event.position.y});
@@ -3510,6 +3815,9 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     for (const request of openStep.requests.filter(request => !isTalk(request))) {
       if (applyHomeMuleRequest(duel, worldJob, request)) {
         continue;
+      } else if (request.type === 'tradeShove') {
+        // RADIO-GOODS: a drum going up shoves the car sideways; it takes no armour.
+        if (!state.onFoot) shoveCar(duel, request);
       } else if (worldJob.wallTown && request.type === 'solids' && request.id === 'ratchet/gate-chain') {
         applyRequests(duel, worldJob, [request]);
       } else if (checkpointsEnabled && !state.onFoot && request.type === 'threadCarSpeedCap') {

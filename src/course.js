@@ -21,11 +21,12 @@ import { buildFreestyleFeatures, freestyleSurfaceHeightAt, onFreestyleDrag } fro
 import { installBasins, installFarGround, installFarLand, installHillPads, installReliefScale } from './circuit-hills.js';
 import {scablandsActorHeightAt,scablandsSurfaceAt,scablandsSurfaceHeightAt} from './world/scablands-ground.js';
 import {openGateSegments} from './bowl/bowl-outside.js';
+import {crowdRampGap} from './bowl/bowl-crowd-ramp.js';
 import {buildBowlFeatures, bowlRingPoint, bowlReliefAt} from './bowl/bowl-course.js';
 import {createGroundTunnels} from './world/ground-tunnels.js';
 import {featureFlags} from './feature-flags.js';
 import {SCABLANDS_LAYOUT} from './world/scablands.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS} from './world/jobs/everburn.js';
+import {CLEAR_CAR_STARTS} from './world/scablands-clear-ground.js';
 import {CHAPTER_CLEAR_STARTS} from './story/chapter-places.js';
 import {gasRunJob, GAS_RUN_ROADS, fieldBattleJob} from './world/jobs/gas-run.js';
 import {realismThingsData, thingSolids} from './world/scablands-things.js';
@@ -88,8 +89,9 @@ export class Course {
     this._groundTunnelsEnabled=Boolean(def.scablands) && tunnelsEnabled===true;
     this.groundTunnels=null;this.groundTunnelsRevision=0;
     if(def.scablands && (scablandsRealism ?? featureFlags.enabled('scablands-realism'))){
-      const jobs=[...EVERBURN_JOBS,...EVERBURN_SIDE_JOBS,...GAS_RUN_ROADS.map(road=>gasRunJob({road})),fieldBattleJob()];
-      const jobStarts=jobs.map(job=>job.steps[0]?.carStart).filter(Boolean);
+      // The old Everburn jobs' starts are kept as plain data (src/world/scablands-clear-ground.js).
+      const jobs=[...GAS_RUN_ROADS.map(road=>gasRunJob({road})),fieldBattleJob()];
+      const jobStarts=[...CLEAR_CAR_STARTS,...jobs.map(job=>job.steps[0]?.carStart).filter(Boolean)];
       // The chapters' own starts too, unless a job already starts on the same spot (src/story/chapter-places.js).
       for(const start of CHAPTER_CLEAR_STARTS)if(!jobStarts.some(other=>other.x===start.x&&other.z===start.z))jobStarts.push(start);
       this.realismThings={jobStarts,...realismThingsData({enabled:true,seed:this.seed,jobStarts,...SCABLANDS_LAYOUT})};
@@ -468,7 +470,8 @@ export class Course {
         const grow=1-this.at(s).curvature*off,length=bowl?Math.max(.15,grow)*step*.52:4.2*Math.max(1,grow);
         const outside = f.bowl?.outside;
         if (outside && side > 0) {
-          const piece = openGateSegments(outside.gates, s, length);
+          // BOWL-TOW: an insane night's wall is also open at the head of the crowd ramp.
+          const piece = openGateSegments(f.bowl.crowdRamp ? [...outside.gates, crowdRampGap(f.bowl.crowdRamp)] : outside.gates, s, length);
           if (piece) f.barriers.push(add(`arena-wall-${s}-1`,'prop',piece.s,off,.5,piece.half,0,{barrier:true,arenaWall:true}));
           for (const [radius, kind] of [[outside.back, 'back'], [outside.bank, 'bank']]) {
             const span = Math.max(.15, 1 - this.at(s).curvature * radius) * step * .52;

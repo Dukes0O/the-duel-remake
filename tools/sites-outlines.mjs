@@ -4,8 +4,8 @@ import {FIGHTER_RULES} from '../src/onfoot.js';
 import {Box3, BoxGeometry, Group, Mesh, Vector3} from 'three';
 import {loadGeometry, loadShipsArt, walkingOutline} from './world-outlines.mjs';
 import {compactWalkRows} from './tin-town-outlines.mjs';
-import {createTownModelKit} from '../src/town/view/town-world-models.js';
-import {OUTPOSTS_WORLD, OUTPOST_FENCE, OUTPOST_MODEL} from '../src/town/content/outposts-world.js';
+import {createTownModelKit} from '../src/world/neighbours/view/town-world-models.js';
+import {OUTPOSTS_WORLD, OUTPOST_FENCE, OUTPOST_MODEL} from '../src/world/neighbours/content/outposts-world.js';
 import {VANE_MODEL, VANE_PIECES} from '../src/town/content/vane-world.js';
 import {createCrossings,createStepsWay} from '../src/world/scablands-draw.js';
 import {riverDepthAt,riverGorgeDepthAt} from '../src/world/scablands-regions.js';
@@ -28,7 +28,7 @@ import {TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import {createBraziers} from '../src/world/ember-pot.js';
 import {saltLeanToShape} from '../src/world/salt-lean-to-look.js';
 import {SALT_RIDERS} from '../src/world/jobs/ember-rule.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
+import {EVERBURN_JOBS} from './fixtures/everburn-parts.mjs';
 
 // Keep each drawing's placement, including rotation, and store millimetres relative to its owner.
 // Flat supports are sampled by the ground/deck solver. Thin walls keep their actual face bounds.

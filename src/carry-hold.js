@@ -6,6 +6,7 @@ import {loadHold} from './hold-pose.js';
 import {heldFootItem} from './onfoot-weapons.js';
 import {brandShown} from './world/brand-carried.js';
 import {night1Carry} from './world/night-1-presentation.js';
+import {valveShown} from './world/valve-carried.js';
 
 export function holdOf(state) {
   const fighter = state?.fighter;
@@ -15,6 +16,8 @@ export function holdOf(state) {
   const town = worldJob?.open?.world?.open?.wallTown;
   const load = loadHold(town?.asks, town?.kept?.cargo);
   if (load) return load;
+  // The dry pump's spare valve (src/world/valve-carried.js).
+  if (valveShown(state)) return 'valve';
   // The town brand (src/world/brand-carried.js).
   if (brandShown(state)) return 'brand';
   // Night 1's tools seen from above (src/first-person-night-1.js, drawn by src/render3d.js).

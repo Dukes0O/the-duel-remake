@@ -65,7 +65,7 @@ export const HELI_RECIPES = Object.freeze([
 export const heliRuntimeName = spec => `heli/${spec.id.slice(5).replaceAll('.', '-')}.ogg`;
 
 // Crossfade the tail over the beginning, so wrapping reaches the next sample.
-function prepareLoop(pcm, overlapSec) {
+export function prepareLoop(pcm, overlapSec) {
   if (!overlapSec) return pcm;
   const count = pcm.length / 4, overlap = Math.round(RATE * overlapSec);
   if (count < overlap * 4) throw Error('Loop cut too short');

@@ -103,7 +103,7 @@ export const tinTownChapterUsesGate = id =>
 export function tinTownJobUsesGate(definition) {
   if (!definition || definition.id === 'open-roam' || definition.kind === 'town-drive') return false;
   const steps = definition.steps ?? [];
-  return tinTownChapterUsesGate(definition.id) || definition.id === 'everburn-hot-delivery' ||
+  return tinTownChapterUsesGate(definition.id) ||
     [steps[0]?.carStart, steps[0]?.footStart, definition.layout?.start, definition.layout?.gate,
       ...steps.flatMap(step => [step.place, step.goal, step.drop, step.target, step.meeting, step.finish, step.destination])]
       .some(inTown);

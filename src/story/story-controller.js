@@ -10,11 +10,8 @@ import {mountStoryCaption} from './story-caption-view.js';
 import {createWaterRoad} from './water-road.js';
 import {courseClosed, CLOSURE, daysSinceBurn} from '../course-closures.js';
 import {wastelandUnlocked} from '../wasteland-access.js';
-import {EMBER_JOBS, markEmberJob, markEmberRead, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
-import {EVERBURN_JOBS, EVERBURN_SIDE_JOBS, sideJobKey, sideJobOf} from '../world/jobs/everburn.js';
-import {EXILE_REFUSAL, tinTownGateShut} from '../world/open/tin-town-exile.js';
-import {tinTownJobUsesGate} from '../world/tin-town-exile-places.js';
-import {GAS_RUN_ROADS, fieldBattleJob, fieldBattlePay, gasRunJob, gasRunPay, isGasRun} from '../world/jobs/gas-run.js';
+import {EMBER_JOBS, applyArrivedRun, applyBattleEnding, emberBattleOpen, emberFurnaceDead, emberFeud, emberFeudWord, emberOf, emberRuns} from './ember-save.js';
+import {GAS_RUN_ROADS, fieldBattleJob, gasRunJob, isGasRun} from '../world/jobs/gas-run.js';
 import {night1Job, night1Page} from '../world/jobs/night-1.js';
 import {day3Job, day3Page, day3Remembered, keepDay3Replay, settleDay3} from '../world/jobs/day-3.js';
 import {day4Job, day4Page, day4Remembered} from '../world/jobs/day-4.js';
@@ -36,7 +33,6 @@ import {GAS_ROUTINE, learnerOf} from '../world/open/content/routines.js';
 import {arriveHandRun, routineFor, takeHandRun} from '../world/open/routine-run-rule.js';
 import {playJournalNote, playLedgerChoice, playLedgerPageTurn} from './ledger-ui.js';
 import {savedLedger} from './ledger-save.js';
-import {emberStoryProps} from './ember-road.js';
 import {COURSE} from '../config.js';
 import {matchesSaveOwner, readPlayerRegistry, validPlayerRegistry} from '../profile-store.js';
 import {loadPlayers, savePlayers, activePlayer, replacePlayerProfile, isCarUnlocked} from '../progression.js';
@@ -96,19 +92,6 @@ class StoryController {
   storyProps(key='kogane'){
     const app = this.app;
     if(key==='water')return app._waterRoad().props(app.isYardHomeActive()?'yard':'menu');
-    if(key==='ember'){
-      // RUN-GAS: the gas run's entry needs its own switch as well as the Everburn's, and the sixth job won.
-      const runs=app._switches().enabled('scablands-runs')===true;
-      const props = emberStoryProps(app.profile,{available:app._switches().enabled('story-everburn')===true&&app.wastelandUnlocked(),runs,
-        runPay:runs?{...Object.fromEntries(GAS_RUN_ROADS.map(road=>[road,gasRunPay(road,app.cpuDifficulty)])),battle:fieldBattlePay(app.cpuDifficulty)}:{}});
-      if (!tinTownGateShut(savedOpenRecord(app.profile), app._switches())) return props;
-      return {...props,
-        steps: props.steps.map((step, i) => props.read && step.state === 'open' && tinTownJobUsesGate(EVERBURN_JOBS[i])
-          ? {...step, state: 'locked', note: EXILE_REFUSAL, refusal: EXILE_REFUSAL} : step),
-        sideJobs: props.sideJobs.map(row => tinTownJobUsesGate(sideJobOf(row.id))
-          ? {...row, refusal: EXILE_REFUSAL} : row),
-        ...(props.run && {run: {...props.run, roads: [], refusal: EXILE_REFUSAL}})};
-    }
     const none={available:false,step:null,read:false,steps:[],fireClosed:null,skylineOwned:false,lead:''};
     if(!app._storyAvailable())return none;
     const profile=app.profile,step=koganeStep(profile),k=storyOf(profile).kogane,won=typeof k.duel==='string';
@@ -130,7 +113,6 @@ class StoryController {
   openStory(key='kogane'){
     const app = this.app;
     if(key==='water')return app._waterRoad().open();
-    if(key==='ember'){if(app._switches().enabled('story-everburn')!==true)return false;const marked=markEmberRead(app.profile);if(marked.ok&&marked.changed){app.profile=marked.profile;app._saveProfile();}return marked.ok;}
     if(app.duel.state.status!=='menu'||!app._storyAvailable())return false;
     app._refreshPlayer();
     const read=readKoganeLetter(app.profile);
@@ -246,30 +228,6 @@ class StoryController {
     const app = this.app;
     return app._waterRoad().step(id);
   }
-  everburnStep(id, restartOwner = null){
-    const app = this.app, profile = restartOwner?.profile ?? app.profile;
-    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
-    const props=emberStoryProps(profile,{available:true});
-    if(id==='read'){const marked=markEmberRead(app.profile);if(!marked.ok)return false;app.profile=marked.profile;app._saveProfile();return true;}
-    const index=EMBER_JOBS.indexOf(id),open=props.steps.find(step=>step.id===id);
-    if(index<0||open?.state!=='open'||props.read!==true)return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job:EVERBURN_JOBS[index],restartOwner});
-  }
-  // The Tin Town notice board (the Story Wall's "Take job"): a side job starts exactly as a story job does, in the same world-job mode.
-  // It is on the board once the second story job is won, and it stays on the board: nothing about it is written to the save except the
-  // scrap the settlement pays for any finished world job.
-  _sideJobOpen(job, profile = this.app.profile){
-    const props=emberStoryProps(profile,{available:true});
-    return props.read===true&&props.sideJobs.some(item=>`everburn-${item.id}`===job?.id);
-  }
-  everburnSideJob(key, restartOwner = null){
-    const app = this.app, profile = restartOwner?.profile ?? app.profile;
-    if(app._switches().enabled('story-everburn')!==true||!wastelandUnlocked(profile))return false;
-    const job=sideJobOf(key);
-    if(!job||!app._sideJobOpen(job, profile))return false;
-    return app.startArenaEvent({venueId:'scablands',mode:'world-job',job,restartOwner});
-  }
-
   startChapter(id) {
     const app = this.app, row = chapterById(id);
     const arena = app.duel.state.arena, exit = arena?.result?.openExit;
@@ -284,11 +242,12 @@ class StoryController {
       job: row.buildJob(app.seed, {...chapterHandlers, ledger, flags, profile: app.profile, ownerId: app.player.id})});
   }
 
-  // RUN-GAS: the gas run needs both switches (the run's own and the Everburn's) and the sixth Everburn job won.
+  // RUN-GAS: the gas run needs its own switch and the gate found, and then either Night 2 banked in the save (GAS-RUN-OFFER: where Cinder
+  // says Big Bess goes for gas at first light) or, in an older save, the sixth Everburn job won (the saved marks stay, src/story/ember-save.js).
   gasRunAvailable(profile = this.app.profile){
     const app = this.app;
-    return app._switches().enabled('scablands-runs')===true&&app._switches().enabled('story-everburn')===true&&wastelandUnlocked(profile)&&
-      EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id));
+    return app._switches().enabled('scablands-runs')===true&&wastelandUnlocked(profile)&&
+      (night2Banked(savedLedger(profile))||EMBER_JOBS.every(id=>(emberOf(profile).jobs??[]).includes(id)));
   }
   // A road button on the Story Wall's gas run: Big Bess drives from the well to Tin Town by that road ('long' or 'boneyard').
   gasRun(road, restartOwner = null){
@@ -508,14 +467,12 @@ class StoryController {
     return app._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job, restartOwner});
   }
 
+  // TRY AGAIN on a job that is none of the chapters, the open land or the town's: only a rider fight is started again here.
   retryEmberJob(definition, restartOwner = null) {
     const app = this.app;
-    const side=sideJobKey(definition);
-    if(side)return app.everburnSideJob(side, restartOwner);
-    if(definition.steps?.some(step=>step.kind==='rider-fight') && !EVERBURN_JOBS.some(job=>job.id===definition.id))
+    if(definition.steps?.some(step=>step.kind==='rider-fight'))
       return app._startArenaFight({venueId:'scablands',mode:'world-job',opponents:0,job:definition,restartOwner});
-    const id=EMBER_JOBS[definition.number-1];
-    return id?app.everburnStep(id, restartOwner):false;
+    return false;
   }
 
   settleNight(result, job, row) {
@@ -640,10 +597,6 @@ class StoryController {
         result.gasRun={road:runDefinition.road,feud:arrived.feudAfter,word:emberFeudWord(arrived.feudAfter),runs:arrived.runs,reachedWarParty:arrived.reachedWarParty===true,
           ...(battle?{battle:ending}:{})};}
     }
-    else if(state.arena.mode==='world-job'&&result.winnerId==='player'&&state.arena.worldJob?.definition?.storyId==='everburn'){
-      const id=EMBER_JOBS[state.arena.worldJob.definition.number-1],marked=markEmberJob(awardedProfile,id);
-      if(marked.ok){awardedProfile=marked.profile;result.emberJob=id;result.won=true;}
-    }
     return awardedProfile;
   }
 
@@ -656,11 +609,8 @@ class StoryController {
 
   canStartEmberJob(venueId, job, profile = this.app.profile) {
     const app = this.app;
-    // A gas run is the one job here that is not one of the six: it is allowed only when gasRunAvailable() says so.
-    // A notice-board job is the other job allowed here (the very definition the board hands over): only once the board is open and the note is read.
-    return !(app._switches().enabled('story-everburn')!==true||venueId!=='scablands'||(isGasRun(job)?!app.gasRunAvailable(profile):
-      EVERBURN_SIDE_JOBS.includes(job)?!app._sideJobOpen(job, profile):
-      !EVERBURN_JOBS.includes(job)||emberStoryProps(profile,{available:true}).steps.find(step=>step.id===EMBER_JOBS[job.number-1])?.state!=='open'));
+    // The gas runs and the field battle are the only jobs started here, and only when gasRunAvailable() says so.
+    return venueId==='scablands'&&isGasRun(job)&&app.gasRunAvailable(profile);
   }
 
   restartChapterInPlace() {

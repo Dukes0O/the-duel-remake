@@ -9,6 +9,8 @@ import {SCARP, SCARPS} from '../../src/world/scablands-scarps.js';
 import {ROAD_NET} from '../../src/world/scablands-road.js';
 import {RIVER, RIVER_LAND, stepsWayFor} from '../../src/world/scablands-regions.js';
 import {nearestOnLine} from '../../src/world/scablands-ways.js';
+import {pageSource as yardPage} from '../yard-page.mjs';
+import {EVERBURN_JOBS} from '../fixtures/everburn-parts.mjs';
 
 const offset = (p, x, z) => ({x: p.x + x, z: p.z + z});
 const hill = kind => HILLS.find(item => item.kind === kind);
@@ -83,7 +85,7 @@ export async function run(context) {
   const report = {card: 'SCABLANDS-LAND', recipe: 'scablands-hills', quality: 'performance', guideOnly: true, views: []};
   const persist = () => writeFile(join(context.outputDir, 'scablands-hills.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-everburn,warlord-cards,scablands-realism&harness=scablands-hills');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards,scablands-realism&harness=scablands-hills');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await evaluate(context, `(() => {
       const a = window.__qaApp, select = document.querySelector('#graphics-quality');
@@ -93,11 +95,7 @@ export async function run(context) {
     })()`);
     await click(context, '#wasteland-visit');
     await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 90000);
-    await click(context, '[data-action="yard-cards"]');
-    await context.waitFor('document.querySelector(".ember-wall")', 'Hollis note', 30000);
-    if (!await evaluate(context, '(() => window.__qaApp.profile.story?.ember?.read===true)()')) await click(context, '[data-ember-step="read"]');
-    await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'Hollis note read');
-    await click(context, '[data-ember-step="hot-delivery"]');
+    await context.evaluate(yardPage('start', EVERBURN_JOBS[0]));
     await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Hot Delivery racing', 120000);
     await context.waitFor(`(() => { let root = null; window.__render.scene.traverse(n => { if (n.name === 'The Scablands') root = n; }); return root?.userData.assetStatus === 'ready'; })()`, 'Scablands art', 120000);
     await evaluate(context, `(() => { const style = document.createElement('style'); style.id = 'hills-picture-style'; style.textContent = 'body *{visibility:hidden !important} canvas{visibility:visible !important} canvas.world-hud-minimap,.world-hud-minimap canvas{visibility:hidden !important}'; document.head.appendChild(style); })()`);

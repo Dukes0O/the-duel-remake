@@ -4,7 +4,7 @@ import {createCaptionQueue} from './story/caption-queue.js';
 import {worldJobMapRoad} from './route-map.js';
 import {DRIVE, LIVES} from './config.js';
 import {speedKph, formatSpeed} from './speed-format.js';
-import {arenaHud, arenaBoardMarkup} from './screen-arena.js';
+import {arenaHud, arenaBoardMarkup, worldJobHeading} from './screen-arena.js';
 import {onFootHint} from './onfoot-hints.js';
 import {HOME_ROCKET_REFILL_WORDS} from './onfoot-transition.js';
 import {controlsHelpMarkup, controlsHelpOptions, helpBindingName, promptControlOptions, renderControlText} from './controls-help.js';
@@ -200,7 +200,7 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       lastWorldJob=worldJob;
     }
     if(worldJob || lastJobHeading!=='CIRCUIT / LIVE') {
-      const heading=worldJob ? (s.arena.worldJob.definition?.name ?? 'WORLD JOB').toUpperCase() : 'CIRCUIT / LIVE';
+      const heading=worldJob ? worldJobHeading({modeLabel: s.arena.worldJob.definition?.name ?? 'WORLD JOB'}) : 'CIRCUIT / LIVE';
       if(heading!==lastJobHeading) { if(mapHeading) mapHeading.textContent=heading; lastJobHeading=heading; }
     }
     // Controls are shown only on request (the H key), never by themselves.
@@ -348,6 +348,8 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
     }
     text('callout-text',returnNotice || callout);
     ui['race-callout'].classList.toggle('crash-callout',crash);
+    // DAY-4-RIDERS-CALL-PLATE: a caption added with `plate: true` stands on a dark plate.
+    ui['race-callout'].classList.toggle('rider-call',worldJob&&!crash&&!returnNotice&&!!queuedCaption&&captions.plated());
     ui.stage.classList.toggle('is-arena',!!app.duel.stageDef.arena);
     // A world job moves the spoken-line subtitle below the story caption, off the rear-view mirror (src/combat-hud.css).
     ui.stage.classList.toggle('is-world-job',worldJob);
@@ -401,8 +403,8 @@ export function createHudScreen({app, ui, text, time, clamp, credits, routeMap})
       text('lap-number',arena.modeLabel);
       text('lap-time',worldJob ? '' : arena.scoreText);
       // NIGHT-1-FIX-7 and NIGHT-2-FIX-7: the story nights show their name only, never the job's internal step count.
-      text('stage-label',arena.worldJob ? s.arena.worldJob.night1 ? arena.modeLabel.toUpperCase() : s.arena.worldJob.night2 ? arena.modeLabel.toUpperCase()
-        : `${arena.modeLabel.toUpperCase()} · STEP ${s.arena.worldJob.job.stepIndex+1}` : `${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||'medium').toUpperCase()} · SCRAPDOME`);
+      // DAY-4-LIGHT-AND-STEP: so does every other world job and story day.
+      text('stage-label',arena.worldJob ? worldJobHeading(arena) : `${app.player.name.toUpperCase()} · ${(s.cpuDifficulty||'medium').toUpperCase()} · SCRAPDOME`);
       text('stage-objective',arena.worldJob ? '' : arena.ambush ? arena.enemyText : arena.convoy ? arena.scoreText : s.arena.mode === 'warlord' ?
         'FIRST TO THREE WRECKS' : arena.bounty ? 'HUNT THE BEACON · SURVIVE WITH THE BOUNTY' :
           arena.fuel ? `BRING FUEL TO YOUR ${arena.fuelColorName ?? 'MATCHING'} DEPOT` : 'WRECK THEM MORE THAN THEY WRECK YOU');

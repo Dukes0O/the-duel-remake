@@ -73,7 +73,9 @@ const generators = [
   {script:'tools/blender/people-story.py',args:[],recipeOnly:true,glb:['clinker','auntie-solder','dot'].map(id => 'public/assets/models/wasteland/people/' + id + '.glb')},
   // PEOPLE-REBUILD-NIGHT-2: Night 2's people, drawn in the game from people/. Wim's recipe also builds the plain grown
   // woman the camera stand shows beside her, who stays in the trial folder.
-  ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']]]
+  // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, one recipe each.
+  ...[['wim', ['wim', 'trial/base-woman']], ['rell', ['rell']], ['dace', ['dace']], ['moss', ['moss']], ['walker', ['walker-1', 'walker-2', 'walker-3', 'walker-4']],
+    ['clinkers-boy', ['clinkers-boy']], ['bo', ['bo']], ['miss-quill', ['miss-quill']], ['old-smoke', ['old-smoke']]]
     .map(([name, ids]) => ({script:'tools/blender/people-' + name + '.py', args:[], recipeOnly:true,
       glb:ids.map(id => 'public/assets/models/wasteland/' + (id.includes('/') ? id : 'people/' + id) + '.glb')})),
   armPlans[0],
@@ -143,7 +145,6 @@ const generators = [
       'moray','grouper','reef-shark','jellyfish','whale','octopus','wreck-hull','giant-clam','anchor','sunken-boat']
       .map(name => `public/assets/models/deep/${name}.glb`),
     json: ['public/assets/models/deep/manifest.json'] },
-  { script: 'tools/blender/rook-p2.py', args: ['--stage', 'neutral'], glb: [] },
   { script: 'tools/blender/armor-kits.py', args: [], glb: ['falcone_f42','stuttgart_959s','falcone_heritage','aurora_gt','dusthawk_rally','banshee_muscle','viper_proto','titan_monster','koenigsegg_jesko','ferrari_enzo','mclaren_f1','bugatti_bolide','falcone_sirena','mcmurtry_speirling','nissan_skyline_gtr_r34','rattler','longhaul','scarab','bully'].map(name => `public/assets/models/wasteland/kits/${name}.glb`) },
   { script: 'tools/blender/scrapdome-yard.py', args: ['--round', '1'], glb: ['public/assets/models/wasteland/scrapdome/yard.glb'] },
   { script: 'tools/blender/scablands-tintown.py', args: [], glb: ['public/assets/models/wasteland/scablands/tintown.glb'], budget: 60000 },

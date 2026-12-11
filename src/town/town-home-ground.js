@@ -1,9 +1,9 @@
-import {registerTownCommand} from './town-commands.js';
-import {registerTownSystem} from './town-sim.js';
-import {cellIsReserved, ensureTownRegion, getTownChunk, RESERVED_GROUND_SENTENCE, reservedGroundSentence, TOWN_REGIONS} from './town-world-data.js';
+import {registerTownCommand} from '../machines/work/town-commands.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
+import {cellIsReserved, ensureTownRegion, getTownChunk, RESERVED_GROUND_SENTENCE, reservedGroundSentence, TOWN_REGIONS} from '../machines/work/town-world-data.js';
 import {TOWN_HOME_TYPES} from './content/homes.js';
-import {stockpileAt, takeGood} from './town-goods.js';
-import {raiseTownReport} from './town-reports.js';
+import {stockpileAt, takeGood} from '../machines/work/town-goods.js';
+import {raiseTownReport} from '../machines/work/town-reports.js';
 
 export function ensureHomeGround(town) { if (!Array.isArray(town.homePlots)) town.homePlots=[]; return town.homePlots; }
 function plotKey(plot) { return `${plot.regionId}:${plot.x}:${plot.z}`; }

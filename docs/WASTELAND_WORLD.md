@@ -107,84 +107,7 @@ Gratian each have their own story in their own save.
 
 ## 5. The first story: The Everburn
 
-> **Retired.** Kyle rejected this fixed route on 18 November 2026 and on 8 December asked for its jobs to be removed
-> (card `RETIRED-EVERBURN-REMOVE`). The current story is `docs/story/five-cold-nights.md`; its section 6 lists the
-> parts it reuses.
-
-**The idea.** The water is flowing, but the camp's boiler needs parts, and the parts
-come from the forge at Tin Town. That forge has gone cold. **Cinder Ruiz**, a fire
-specialist who has never once burned her eyebrows, rolls up to the yard in a scorched
-truck carrying the last live ember of the Everburn in an iron pot. A gang called the
-**Ash Men** capped the well and now sell fire by the bucket. Their boss is **Old
-Smoke**, who drives a rolling furnace and thinks the whole world should be grey.
-
-| # | Job | Kind | What happens | You get |
-| --- | --- | --- | --- | --- |
-| 1 | **Hot Delivery** | Delivery | The ember pot goes on your roof, and Cinder lends you a flamethrower. Ash Men's barricades block the road: burn them (press its number; the screen says which). Drive to Tin Town | Tin Town on the map |
-| 2 | **Get Out and Walk** | On foot | The alleys are too narrow. Hold F to step out. Walk the pot's fire to three forge lamps with Cinder's Hand Flamer on loan, past a few raiders. Hold F at your car to get back in | Auntie Solder's notice board |
-| 3 | **Run Him Down** | Chase | An Ash Man grabs the forge's bellows and bolts through the Boneyard, through the planes and over the wings. Catch up and burn or ram him | **The Flamethrower, for keeps** |
-| 4 | **Slow Ride** | Escort | A gas truck, Big Bess, needs to get from the Boneyard to Tin Town. It does not hurry and Ash Men do not like it | Scrap, and the forge is lit (its glow shows in Tin Town) |
-| 5 | **The Key Under the Mall** | Heist | Old Smoke keeps the well's valve key in the Dead Mall. Park outside, creep in on foot, take it, and carry it out. Walking with it is slow, so plan the way back | Valve key on the wall |
-| 6 | **The Everburn** | Defence, then the big finish | Hold the well while Cinder works the valve, three waves. Then Old Smoke's furnace rolls off across the map and you chase it: when a vent on its side glows, hit it. Three vents, and it rolls back into the well, and the flame goes up as high as the mast | **Cinder joins your crew**, Hand Flamer and all. The pillar of smoke becomes fire. Tin Town's forge sells the Ember paint |
-
-**No warlord ring in sight.** Old Smoke is the only boss, and you fight him over a
-kilometre of ground.
-
-Each job pays like a Wasteland win and counts toward rank.
-
-### Every line (captions with the radio click, like the Water Road)
-
-**Opening note, on the Story Wall, from Hollis:** "Driver, the forge at Tin Town has
-gone cold, and no forge means no boiler parts. A woman named Cinder is at the back
-gate with a pot of fire and a bad attitude. I like her. Go and see. Hollis"
-
-| Where | Who | Line |
-| --- | --- | --- |
-| Job 1 start | Cinder | This pot holds the last of the Everburn. Don't drop it. I mean it. |
-| Job 1 start | Cinder | I've bolted a flamethrower to your car. Press its number and burn anything in the way. |
-| First barricade | Cinder | Ash Men's fence. Get close, and burn it. |
-| Crash, pot spills | Cinder | You dropped my fire! Go back, I've got more. Slower this time. |
-| Tin Town in sight | Auntie Solder | Is that smoke coming from your roof, or are you just pleased to see us? |
-| Job 1 won | Auntie Solder | A live ember. I haven't seen one in a year. Bring it in. |
-| Job 2 start | Auntie Solder | You can't get that car down my alleys. You've legs, haven't you? |
-| Job 2 start | Cinder | Hold F to step out. Take my Hand Flamer. It only reaches six metres, so get close. |
-| First lamp | Cinder | One lit. Two more. Watch your eyebrows. |
-| Raiders | Cinder | Ash Men on the walkway. Fire works on them too. |
-| Job 2 won | Auntie Solder | Three lamps. Now we can see how bad it is. The board's by the door if you want work. |
-| Job 3 start | Auntie Solder | Thief! He's got my bellows! Heading for the Boneyard! |
-| In the Boneyard | Cinder | He's going through the planes. So are you. |
-| Falling behind | Cinder | Closer! You're losing him! |
-| Job 3 won | Cinder | Those are good bellows. Keep the flamethrower. You've earned it. |
-| Job 4 start | Big Bess's driver, Moss | Bess does twenty miles an hour, downhill, with a tailwind. Keep them off us. |
-| Bess hit | Moss | That one hurt her feelings. |
-| Bess resting | Moss | She needs a minute. Hold on. |
-| Job 4 won | Auntie Solder | Listen to that. That's a forge. That is a forge, you lovely thing. |
-| Job 5 start | Cinder | Old Smoke keeps the well key in the old mall. Leave the car outside. Too loud. |
-| Inside the mall | Cinder | Stay out of their lamps. If they see you, run. Nobody's cross with you for running. |
-| Key taken | Cinder | Got it? You'll walk slow with that. Mind the way back. |
-| Alarm | Cinder | They've seen you! Run for the car! |
-| Job 5 won | Old Smoke | Little driver. You took my key. Come and give it back, up at the well. |
-| Job 6 start | Cinder | Hold them off while I work the valve. Three lots, I'd guess. |
-| Waves over | Cinder | Valve's free. Hang on, what's that noise? |
-| Old Smoke appears | Old Smoke | Fire is mine. Everything goes grey in the end. |
-| Chase starts | Cinder | He's running! When a vent glows, hit it! |
-| First vent | Cinder | One down. Stay on him! |
-| Second vent | Old Smoke | My beautiful furnace! Stop that! |
-| Third vent | Cinder | That's it! Get clear! GET CLEAR! |
-| Job 6 won | Cinder | Well, look at that. A hundred years old and still showing off. |
-| Job 6 won | Cinder | I'm with you now, if you'll have me. Nobody else lets me bring the pot. |
-| Job 6 won | Hollis | I can see that fire from the gate. Good work, driver. The boiler has its parts. |
-
-### Side jobs from Tin Town's notice board
-
-Short jobs, each replayable for a little scrap, once job 2 is done. Each is one of
-the kinds Everburn does not use:
-
-- **Lost Prospector** (rescue): two stranded people near the Boneyard, then home.
-- **Survey Flags** (exploring): find five old survey flags, each with a hint. One is
-  up on the Ridge.
-- **Hot Soup** (delivery): carry a pot of soup across town without spilling it.
-  Auntie Solder rates your driving.
+Kyle rejected the fixed six-job route and it was removed on 8 December 2026. The current story is `docs/story/five-cold-nights.md`; the parts it reuses are listed in its section 6.
 
 ## 6. More stories after that
 
@@ -384,8 +307,8 @@ These are settled. A card's own open question goes in writing first (AGENTS.md).
 - **Air control** only when `def.bowl`, and the launch off cars (FUN-TITAN-LAUNCH) is
   unchanged and tested.
 - **Switches** (`src/feature-flags.js`): `gear-find` and `titan-bowl` are on.
-  `story-everburn` and `scablands-runs` were on for 13 November 2026 only and have been
-  off (`dev`) since 14 November. A dev switch also needs its line in the Preview launcher.
+  `scablands-runs` was on for 13 November 2026 only and has been
+  off (`dev`) since 14 November (the Everburn's own switch, `story-everburn`, was removed on 8 December 2026). A dev switch also needs its line in the Preview launcher.
 - **Top rule in code:** one line on screen says what to do now; the world compass and map
   always agree with it. Renderer, HUD and menus never change race state.
 

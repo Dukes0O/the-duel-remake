@@ -1,8 +1,9 @@
+import {takeMarkers} from './night-5-markers.js';
 import {applyChoice, FEUD_WORDS} from '../../story/ledger.js';
 import {outingAvailable, reserveOuting} from '../open/day-rule.js';
 
 export const LONG_COLD_HEAT = 2;
-export const LONG_COLD_LINE = 'The Long Cold burns two.';
+export const LONG_COLD_LINE = 'Tonight the Long Cold burns two embers.';
 export const NIGHT_5_QUESTIONS = ['smoke-knows', 'believe-the-boy', 'what-would-clinker-do', 'who-told-you'];
 const gateChoices = ['give-boy-ember', 'carry-clinker-ember', 'invite-boy', 'send-boy-home'];
 const stock = by => ({type: 'stock', stock: 'embers', by});
@@ -139,11 +140,15 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function stepNight5Road(step, state, view) {
   const driver = view.carPosition;
-  let reached = state.reached ?? 0;
-  const checkpoint = step.path[reached];
-  if (!view.onFoot && driver && distance(driver, at(checkpoint)) <= (checkpoint.radius ?? 30)) reached++;
+  let reached = state.reached ?? 0, passed = state.passed ?? 0;
+  if (!view.onFoot && driver) {
+    // NIGHT-5-BRIDGE-WEDGE: markers are taken in order, and one the car drives past is counted as it passes its line.
+    const taken = takeMarkers(step.path, reached, driver);
+    reached = taken.reached;
+    passed += taken.passed;
+  }
   const finish = reached === step.path.length;
-  return {state: {...state, reached, ember: 100}, complete: finish,
+  return {state: {...state, reached, passed, ember: 100}, complete: finish,
     requests: [{type: 'marker', place: step.path[reached] ?? step.path.at(-1)}],
     events: finish ? [{type: 'night5BridgeReached'}] : []};
 }

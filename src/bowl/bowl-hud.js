@@ -23,6 +23,13 @@ export const BOWL_TRICK_GUIDE = Object.freeze([
   {kind: 'sideFlip', name: 'Side flip', controls: [['turn'], ['boost', 'turn']], points: '80, 320 or 720 points.', repeat: true},
 ]);
 
+// BOWL-TOW: what the trick card and Trick School say about the hook in an insane night. It names the key and
+// what the hook pulls, and nothing about where to.
+export function bowlTowControlLine(options) {
+  const name = helpBindingName('car', ['tow-hook'], {...options, keyCode: 'KeyG'}) || 'G';
+  return `The tow hook: ${name} pulls a car or a knocked-out truck behind you.`;
+}
+
 const trickKeys = {throttle: 'KeyW', brake: 'KeyS'};
 const steeringMotion = {steerLeft: 'left', steerRight: 'right'};
 const secretControls = {Up: 'throttle', Down: 'brake', Left: 'steerLeft', Right: 'steerRight'};
@@ -443,7 +450,8 @@ export function createBowlHud({stage, app, projectPlayer = () => null}) {
     ['.bowl-hud-chain', view => view.chainLabel],
     ['.bowl-hud-best-go', view => view.bestGoLabel],
     ['.bowl-hud-rival-trick', view => view.freestylePopup],
-    ['.bowl-hud-freestyle-best', view => freestyleBestLabel(view, app.profile?.bowl?.bestScores?.freestyle)],
+    ['.bowl-hud-freestyle-best', view => freestyleBestLabel(view, // BOWL-INSANE-MODE: the best of the same kind
+      app.profile?.bowl?.[app.duel?.state?.bowlNight?.insane ? 'insaneScores' : 'bestScores']?.freestyle)],
     ['.bowl-hud-event', view => view.driver ? `${view.driver} IS DRIVING · ${view.name.toUpperCase()}` : view.name.toUpperCase()],
     ['.bowl-hud-crowd span', view => view.crowdLabel],
   ].map(([selector, value]) => [find(selector), value]);
@@ -455,7 +463,8 @@ export function createBowlHud({stage, app, projectPlayer = () => null}) {
   return (state, course, view, schoolOutside = false) => {
     hide(host, !view && !schoolOutside);
     if (host.hidden) return;
-    hide(panels, !view);
+    // BOWL-SHOW-3-ROUND-2: the replay has its own bars, so the event's strip stays out from under them.
+    hide(panels, !view || !!state.bowlNight?.replay);
     const guiding = state.bowlOutside?.gate || state.bowlNight?.event?.crushHint;
     const direction = guiding ? bowlWaypoint(state, course, projectPlayer, stage.clientWidth / Math.max(1, stage.clientHeight)) : null;
     hide(waypoint, !direction);

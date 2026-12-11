@@ -65,7 +65,7 @@ const TASK_CAST = {
 
 export function createStoryPeople(placements) {
   const cast = [], ids = new Set();
-  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop} of placements) {
+  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap, lookAt} of placements) {
     if (!Object.hasOwn(STORY_FIGURES, figure) || ids.has(id))
       throw new Error('Unknown or repeated story figure: ' + id);
     if (![position?.x, position?.y, position?.z, yaw].every(Number.isFinite))
@@ -75,6 +75,11 @@ export function createStoryPeople(placements) {
     const person = {id, position: {...position}, height, radius, yaw, distance: 0, action: 'stand', seat, pace};
     if (figure !== id) person.figure = figure;
     if (framePartner) person.framePartner = framePartner;
+    // A blanket over the shoulders (src/world/story-wrap.js names the colours), for someone who stands still and listens.
+    if (typeof wrap === 'string') person.wrap = wrap;
+    // A place this person keeps looking at whoever speaks: the head turns to it and the body stays as placed (Bo looks
+    // at the player's car and not at the person speaking, PEOPLE-REBUILD-LATER-NIGHTS).
+    if (Number.isFinite(lookAt?.x) && Number.isFinite(lookAt?.z)) person.lookAt = {x: lookAt.x, z: lookAt.z};
     if (cart) placeCart(person);
     setStoryPersonAction(person, action, path, loop);
     cast.push(person);
@@ -141,7 +146,7 @@ export function attendTo(person, facing, target, dt) {
   const awake = person.action !== 'sleep';
   const hasTarget = awake && target && Math.hypot(target.x - person.position.x, target.z - person.position.z) > .001;
   const look = hasTarget ? Math.atan2(target.x - person.position.x, target.z - person.position.z) : person.yaw;
-  const body = hasTarget && person.action === 'stand' ? look : person.yaw;
+  const body = hasTarget && person.action === 'stand' && !person.lookAt ? look : person.yaw;
   const maxTurn = 4 * Math.max(0, dt);
   facing.yaw += Math.max(-maxTurn, Math.min(maxTurn, shortTurn(body - facing.yaw)));
   const desiredHead = Math.max(-.84, Math.min(.84, shortTurn(look - facing.yaw)));

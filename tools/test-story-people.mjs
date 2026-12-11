@@ -4,7 +4,7 @@ import {applyEffects} from '../src/world/open/open-effects.js';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {CAST, CAST_BODIES, CAST_STAND_INS, allowsCastBody, bodyIdFor} from '../src/world/cast.js';
 import {CREW, VESPER} from '../src/crew.js';
-import {OUTPOSTS_WORLD} from '../src/town/content/outposts-world.js';
+import {OUTPOSTS_WORLD} from '../src/world/neighbours/content/outposts-world.js';
 import {PERSONS} from '../src/world/open/register.js';
 import {DRY_PUMP_CAST, LIGHTS_CAST, PEOPLE, TOLL_CAST} from '../src/world/open/content/people.js';
 import {MARKET_FIGURES} from '../src/world/open/content/market-day-places.js';
@@ -187,7 +187,7 @@ import {createJob} from '../src/world/jobs/job-engine.js';
 // Approved stand-ins are exact pairs. Delete one when its named body lands.
 const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
-  'clinker-folk': 'old-smoke slack',
+  'clinker-folk': 'slack', // Old Smoke has his own body since PEOPLE-REBUILD-LATER-NIGHTS
   'dace-old': 'bram spanner',
   finch: 'tolly',
   'grower-1': 'tappet',
@@ -196,16 +196,16 @@ const approvedBorrowers = {
   'road-rat-lamp': 'lug ratchet-lamp-guard ratchet-stores-guard', // WALL-PEOPLE-POSTS, Claude 8 December 2026
   'road-rat-lookout': 'chain dunk lug parrot',
   sump: 'gasket',
-  'tin-child': 'clinkers-boy slack sprat', // NIGHT-5-GATE, Claude 5 December 2026
+  'tin-child': 'slack sprat', // NIGHT-5-GATE, Claude 5 December 2026; Clinker's boy has his own body since PEOPLE-REBUILD-LATER-NIGHTS
   'tin-cook': 'ma-clutch wick',
   'walker-1-old': 'captain-imre fathom pim',
   'walker-2-old': 'magpie mr-pell sumps-rider the-tollkeeper', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-3-old': 'bonnet-bill captain-imre gasket kedge mr-crisp mr-penny',
   'walker-4-old': 'captain-imre mrs-vane',
-  'walker-6-old': 'gasket miss-quill',
+  'walker-6-old': 'gasket', // Miss Quill has her own body since PEOPLE-REBUILD-LATER-NIGHTS
   'walker-7-old': 'pim tally', // LONG-HAUL-ESCORT-STAKES, Claude 8 December 2026
   'walker-8-old': 'mr-penny old-tam',
-  'wim-old': 'bo jinx',
+  'wim-old': 'jinx', // Bo has his own body since PEOPLE-REBUILD-LATER-NIGHTS
 };
 const pairs = new Set();
 for (const {id, body, where} of CAST_STAND_INS) {
@@ -503,7 +503,7 @@ const {roadPointFrom, ROAD_NET} = await import('../src/world/scablands-road.js')
 const {LAND} = await import('../src/world/scablands-names.js');
 const site = roadPointFrom(ROAD_NET.road('east-road'),LAND.yard.x,LAND.yard.z,500);
 const stop = {x:site.x,y:scablandsSurfaceHeightAt(site.x,site.z),z:site.z};
-const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true}});
+const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'scablands-runs':true}});
 duel.state.wastelandGateDiscovered = true;
 const demo = {id:'test-stop-at-the-gate', storyPeople:[{id:'rell',position:stop}],
   steps:[{kind:'reach',place:{id:'end',position:{...stop,z:stop.z+500}}}]};

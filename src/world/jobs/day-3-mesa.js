@@ -28,7 +28,8 @@ export function mesaSteps(ledger) {
       'mesa-bore', site),
     {id: 'mesa-bore', kind: 'mesa-bore', then: 'mesa-finisher', stationary: true, showMesa: true,
       chapterStage: {...site.chapterStage, footStart: null, carStart: foot},
-      what: 'Raise the thrust lever to cut, lower it to clear a stall, and use the slope controls to follow the survey.'},
+      // The road line names the player's own keys for these (mesaCutWords in src/world/world-hud.js); this fallback shows only when those names cannot be read, so it names no key.
+      what: 'Raise the thrust lever to cut, lower it to clear a stall, and follow the survey with the slope controls.'},
     talk('mesa-finisher', finishers[who], 'mesa-dusk', site),
     talk('mesa-dusk', [], 'done'),
   ];
@@ -40,8 +41,8 @@ export function mesaDusk(embers) {
 }
 
 export function mesaRadioScene(ledger, who) {
-  const copy = {'go-now': 'Go to the tunnel now.', 'send-friends': 'Send the Walkers by the footpaths.',
-    'cut-out': 'Cut your way out through the far side.'};
+  const copy = {'go-now': "Hold on. I'm coming to the tunnel now.", 'send-friends': "Stay where you are. I'll send the Walkers to you by the footpaths.",
+    'cut-out': 'Start the machine again, and cut your way out through the far side.'};
   return {lines: [words(who, "There are grey men at the mouth of the tunnel. I've shut the machine down, and I'm sitting in the dark with a spanner. There's no hurry. Well, there's some hurry.", true)],
     choices: mesaRadioAnswers(ledger).map(id => ({id, words: copy[id]}))};
 }

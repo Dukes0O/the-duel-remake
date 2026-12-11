@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Duel} from '../src/game.js';
-import {stepWorldJob} from '../src/arena/modes/world-job.js';
-import {EVERBURN_JOBS} from '../src/world/jobs/everburn.js';
 import {night1Job} from '../src/world/jobs/night-1.js';
-import {tinTownDoorPose} from '../src/world/tin-town-gate.js';
+import {tinTownDoorPose, TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 
-const hotDelivery = EVERBURN_JOBS.find(job => job.id === 'everburn-hot-delivery');
 const around = (spot, r = 14) => [spot.x-r,spot.z-r,spot.x+r,spot.z+r,0];
 
 function night1(on) {
@@ -15,15 +12,6 @@ function night1(on) {
   assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',opponents:[],job:night1Job(29)}));
   const world = duel.state.arena.worldJob;
   return {duel,world,rails:world.job.steps.find(step => step.id === 'cross-bridge').rails};
-}
-function hot(on) {
-  const duel = new Duel({seed:19,featureFlags:{'hidden-road':true,'story-everburn':true,'story-choices':on}});
-  duel.state.wastelandGateDiscovered = true;
-  assert.ok(duel.startArenaEvent({venueId:'scablands',mode:'world-job',car:'falcone_f42',seed:19,
-    cpuDifficulty:'medium',opponents:[],job:{...hotDelivery,seed:19}}));
-  duel.state.countdown = 0;
-  stepWorldJob(duel,0);
-  return duel;
 }
 
 test('Night 1\'s bridge kerbs are drawn boxes for walkers and keep their boxes for cars', () => {
@@ -38,7 +26,8 @@ test('Night 1\'s bridge kerbs are drawn boxes for walkers and keep their boxes f
 });
 
 test('the town gate\'s door leaf is cut from its drawn box and follows the door as it swings', () => {
-  const duel = hot(true), grid = duel.state.arena.worldJob.solidGrid, gate = hotDelivery.steps[0].riderSafeWall;
+  // The leaf is the town gate's door of Night 1 and Night 2 (the Hot Delivery that once stood it too is gone).
+  const {world} = night1(true), grid = world.solidGrid, gate = TIN_TOWN_GATE;
   for (const progress of [0,.5,1]) {
     grid.setTownGate(gate,progress);
     const pose = tinTownDoorPose(gate,progress), rows = grid.walking.near(...around(pose));

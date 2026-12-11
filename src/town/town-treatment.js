@@ -1,6 +1,6 @@
-import {registerTownSystem} from './town-sim.js';
+import {registerTownSystem} from '../machines/work/town-sim.js';
 import {treatTownWater, solveTownSewers} from './town-pipes.js';
-import {TOWN_REGIONS} from './town-world-data.js';
+import {TOWN_REGIONS} from '../machines/work/town-world-data.js';
 import {ensureUtilityState} from './town-pipes.js';
 
 const CAPACITY_PER_PERSON_LITRES_DAY=50;

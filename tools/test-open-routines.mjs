@@ -5,7 +5,7 @@ import {peoplePart} from '../src/world/open/parts/people.js';
 import {createRoutineRouteStep, followRoutine, routinePose, ROUTINE_ROUTE_RULE} from '../src/world/open/routine-rule.js';
 import {LAND} from '../src/world/scablands-names.js';
 import {FOOT_GRADE, stepMover} from '../src/world/scablands-movers.js';
-import {createJobSolidGrid, SOLID_GRID} from '../src/world/scablands-solids.js';
+import {createJobSolidGrid, pushOutOfSolids, SOLID_GRID} from '../src/world/scablands-solids.js';
 import {advanceStoryPeople, createStoryPeople, STORY_FIGURES} from '../src/world/jobs/story-people.js';
 import {NIGHT_2_SITES} from '../src/world/jobs/night-2-sites.js';
 import {BUILDINGS} from '../src/world/open/content/buildings.js';
@@ -14,8 +14,10 @@ import {buildingWalls} from '../src/world/open/building-rule.js';
 import {Course} from '../src/course.js';
 import {SCABLANDS_VENUE} from '../src/world/scablands.js';
 import {installSiteGround} from '../src/world/open/site-ground.js';
-import {wallTownSchedule, wallTownWayTo} from '../src/world/open/wall-town-people-rule.js';
-import {brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
+import {townDoorHeld, wallTownSchedule, wallTownWayTo} from '../src/world/open/wall-town-people-rule.js';
+import {installRatchetWalking} from '../src/world/ratchet-walking.js';
+import {newTownRecord} from '../src/world/open/wall-town-notice-rule.js';
+import {alleyRouteSearch, brandAshAim, brandSites} from '../src/world/jobs/brand-sites.js';
 import {PEOPLE} from '../src/world/open/content/people.js';
 import {TOWN_BACKGROUND, WALKER_COMPANIONS} from '../src/world/open/content/people-town.js';
 import {BRAND_RULE} from '../src/world/jobs/brand-rule.js';
@@ -113,6 +115,50 @@ assert.equal(oneWay[0].action, 'stand');
   assert.equal(routeStep.lookups, 0);
 }
 
+// RATCHET-WALKS-BODY: a walker standing in a band narrower than a route cell still finds his way out. The band is an
+// L of two lanes, each 1.2 m between its walls, so a 0.4 m body has a strip 0.4 m wide, centred on half a metre. The
+// 2 m cell and the 1 m cell have no grid point in it; the half metre cell has. The search for a town walker halves the
+// cell when it finds no route, and Ash's search, which has no limits, keeps the one cell and its pinned route.
+{
+  const wall = (x0, x1, z0, z1) => ({id: 'wall-' + [x0, x1, z0, z1], kind: 'wall', shape: 'box', heading: 0,
+    x: (x0 + x1) / 2, z: (z0 + z1) / 2, halfX: (x1 - x0) / 2, halfZ: (z1 - z0) / 2});
+  const walls = [wall(-2.5, 9.1, -.15, -.05), wall(-2.5, 7.9, 1.05, 1.15), wall(7.85, 7.95, 1.1, 10),
+    wall(9.05, 9.15, -.1, 10), wall(-2.55, -2.45, -.1, 1.1)];
+  const grid = {near: () => walls};
+  const start = {x: 0, y: 0, z: .5}, goal = {x: 8.5, y: 0, z: 9};
+  const run = options => {
+    const search = alleyRouteSearch(start, goal, [], options);
+    let result = search.next();
+    while (!result.done) result = search.next(grid);
+    return result.value.route;
+  };
+  assert.equal(run({radius: .4}).length, 0, 'the 2 m cell finds no way out of the band');
+  const found = run({radius: .4, limits: {cells: 4000, samples: 40000}});
+  assert(found.length >= 2, 'the finer cell finds the way out of the band');
+  let here = start;
+  for (const turn of found) {
+    for (let i = 1; i <= 40; i++) {
+      const x = here.x + (turn.x - here.x) * i / 40, z = here.z + (turn.z - here.z) * i / 40;
+      assert(!pushOutOfSolids(x, z, .4, grid, 0).hit, 'the route through the band keeps a body clear of its walls');
+    }
+    here = turn;
+  }
+  assert(distance(here, goal) < 1e-9, 'the route ends at the goal');
+}
+// A turn is counted as reached half a metre short of it. If the next leg is blocked from there, he goes on to the turn he
+// has just passed, as he did before the leg that followed it was planned, instead of standing at the corner.
+{
+  const position = {...centre, y: 0};
+  const goal = {...position, x: position.x + 10, task: 'stand'};
+  const waypoint = {...position, z: position.z + 5};
+  const blocker = {id: 'block', kind: 'wall', shape: 'box', x: position.x, z: position.z + .9, halfX: 1, halfZ: .5, heading: 0};
+  const passed = {...position, x: position.x - 3};
+  const walk = extra => followRoutine({id: 'corner', position, distance: 0, returnRoute: {goal, route: [waypoint, goal], ...extra}},
+    goal, .05, {pace: 1, radius: .4, returnBounds: [goal], grid: {near: () => [blocker]}, routeStep: createRoutineRouteStep(0)});
+  assert(walk({}).position.x >= position.x - 1e-9, 'with no turn behind him he does not go back');
+  assert(walk({passed}).position.x < position.x, 'a blocked leg takes him back toward the turn he has just passed');
+}
+
 // The live Ratchet view selects twelve nearby people. Exercise the entire schedule
 // together so a blocked post outside that view also appears in the report.
 function checkTownPaths() {
@@ -132,6 +178,16 @@ function checkTownPaths() {
   ratchet.siteClearings = [town.clearing, {x: origin.x, z: origin.z, radius: 95}];
   ratchet.replacedSiteSolids = town.replacedSolids;
   ratchet.setOpenSolids('ratchet', [...town.solids, ...town.nestSolids]);
+  // RATCHET-WALKS-OUTLINES: the same people walk again on the game's own walking outlines (installRatchetWalking), as a
+  // new player finds the town: each kept building's panels shut but for the doors its people hold open as they pass
+  // (townDoorHeld), the chain shut from dusk to dawn, and Dunk's chair where the part of day stands it.
+  const outlined = createJobSolidGrid(course.solidGrid);
+  outlined.siteClearings = ratchet.siteClearings;
+  outlined.replacedSiteSolids = town.replacedSolids;
+  outlined.setOpenSolids('ratchet', [...town.solids, ...town.nestSolids]);
+  const walkJob = {solidGrid: outlined, wallTown: town, open: {world: {open: {wallTown: newTownRecord(1), stages: {'rats-nest': 'den'}}},
+    parts: {people: {}, sites: {}}}};
+  installRatchetWalking(outlined, walkJob, false);
 
   const step = .05;
   const tinRows = new Map([...PEOPLE, ...TOWN_BACKGROUND, ...WALKER_COMPANIONS].map(row => [row.id, row]));
@@ -142,42 +198,75 @@ function checkTownPaths() {
   // plank road, the turn clear of the back passage's rock toe, the nearer posts, the walk on in through a doorway and
   // the line through a doorway clear of both jambs (on integration just before, 34, 40, 36, 39 and 32 arrived). Sump
   // coming down from the ledge and the lamp guard coming off his round are still walking at dawn.
+  // The third count, Ratchet on its walking outlines, was recorded by RATCHET-WALKS-OUTLINES with the people who
+  // arrive there through the gate's wider gap, along the clear lane through the Nest's clutter, through the kept doors
+  // held open for them, past the back guard and the relief guard on their moved posts and to Sump's moved porch post
+  // (RATCHET-WALKS-LEFT measured 29, 40, 31, 40 and 31 there before this card). RATCHET-WALKS-OUTLINES left 33, 40, 38,
+  // 40 and 35 there. RATCHET-WALKS-BODY raised it to 38, 40, 39, 40 and 39 with the people who arrive now that
+  //  - a route is searched again on a cell half the size, and again on a quarter of it, when the search finds none, so
+  //    Spanner and Tappet in the Flat Tyre's first row of seats (a band 1.8 m between the counter and the benches, with no
+  //    2 m grid point in it) and the stallholders by their stalls find the way out;
+  //  - a route is planned for the body that steps it, a body wider than 0.4 m planning wider (the buggy-line worker at the
+  //    tyre shop's corner);
+  //  - a step that a corner pushes out too far to take slides along one axis, and a man whose next leg is blocked from where
+  //    he stands goes on to the turn he has just passed, or to the place his search began, and takes the leg again from
+  //    there (the people who stood at a bench's end and a wall's corner).
+  // The Tin Town count rose from 15 to 16 on day to dusk with the sliding step. The box-solid Ratchet count is where it was.
+  // Still short at 120 s: Sump, whose way to his shack is 221 m and which 1.6 m/s covers in 138 s, and the lamp guard on his
+  // way from the buggy line, whose first search spends its samples and is tried again five seconds later. At dusk, one
+  // worker in the Flat Tyre cannot get past Bonnet Bill at his post. They are named on RATCHET-WALKS-BODY.
   for (const [from, to, clock, baseline] of [
-    ['dark', 'dawn', 0, [38, 16]],
-    ['dawn', 'day', 120, [40, 16]],
-    ['day', 'dusk', DUSK_START, [40, 15]],
-    ['dusk', 'dark', DARK_START, [40, 16]],
-    ['dusk', 'day', 120, [39, 16]],
+    ['dark', 'dawn', 0, [38, 16, 38]],
+    ['dawn', 'day', 120, [40, 16, 40]],
+    ['day', 'dusk', DUSK_START, [40, 16, 39]],
+    ['dusk', 'dark', DARK_START, [40, 16, 40]],
+    ['dusk', 'day', 120, [39, 16, 39]],
   ]) {
     const fromClock = from === 'dusk' && to === 'day' ? DUSK_START : clock;
     const schedule = (partOfDay, elapsed) => wallTownSchedule(town, {partOfDay, seed,
       seconds: (elapsed < 0 ? fromClock : clock) + elapsed, clockSec: (elapsed < 0 ? fromClock : clock) + elapsed, darkSeconds: partOfDay === 'dark' ? Math.max(0, elapsed) : 0});
-    let cast = schedule(from, -step).map(row => {
+    const startCast = grid => schedule(from, -step).map(row => {
       const {height, width} = STORY_FIGURES[row.figure];
       const radius = .4 * width * height / 1.7;
-      const position = stepMover(row.target, row.target, {radius, grade: FOOT_GRADE, grid: ratchet, height: row.target.y});
+      const position = stepMover(row.target, row.target, {radius, grade: FOOT_GRADE, grid, height: row.target.y});
       return {id: row.id, position, radius, height, distance: 0, yaw: row.target.yaw, task: row.target.task};
     });
-    let tin = tick(peoplePart.begin(), fromClock - step, from);
-    const max = {ratchet: [0, 0], tin: [0, 0]};
-    const reached = new Set(), tinReached = new Set();
-    const previousStarts = {ratchet: new Map(), tin: new Map()};
-    const totalStarts = {ratchet: 0, tin: 0};
-    for (let i = 0; i < 120 / step; i++) {
-      const elapsed = i * step;
-      const routeStep = createRoutineRouteStep(clock + elapsed);
-      ratchet.setStoryPeople(cast.map(p => ({...p, action: p.task})));
-      cast = schedule(to, elapsed).map((row, n) => {
+    // The game's own aim, through a room's door; arrival is still measured at the post.
+    const walkCast = (cast, elapsed, grid, routeGrid, routeStep, reached, doorsHeld) => {
+      grid.setStoryPeople(cast.map(p => ({...p, action: p.task})));
+      return schedule(to, elapsed).map((row, n) => {
         const person = cast[n], target = row.target;
-        // The game's own aim, through a room's door; arrival is still measured at the post.
         const aim = wallTownWayTo(town, person.position, target);
+        const door = doorsHeld && row.awake && aim !== target ? townDoorHeld(town, person.position, aim) : null;
+        if (door && !doorsHeld.includes(door)) doorsHeld.push(door);
         const moved = row.awake ? followRoutine(person, aim, step, {pace: row.pace, radius: person.radius,
-          grid: ratchet, routeGrid: ratchet, routeExact: true, routeStep,
+          grid, routeGrid, routeExact: true, routeStep,
           returnBounds: [{x: origin.x - 55, z: origin.z - 78}, {x: origin.x + 178, z: origin.z + 78}, aim]})
           : {...person, position: target, task: 'sleep'};
         if (distance(moved.position, target) <= .4) reached.add(row.id);
         return moved;
       });
+    };
+    const partOfDay = part => {
+      walkJob.open.parts.sites.partOfDay = part;
+      walkJob.open.parts.people = {townVisit: {chainClosed: !['day', 'dawn'].includes(part)}};
+    };
+    partOfDay(from);
+    let cast = startCast(ratchet), walkers = startCast(outlined);
+    partOfDay(to);
+    let tin = tick(peoplePart.begin(), fromClock - step, from);
+    const towns = ['ratchet', 'tin', 'outlines'];
+    const max = Object.fromEntries(towns.map(town => [town, [0, 0]]));
+    const reached = new Set(), tinReached = new Set(), walkersReached = new Set();
+    const previousStarts = Object.fromEntries(towns.map(town => [town, new Map()]));
+    const totalStarts = Object.fromEntries(towns.map(town => [town, 0]));
+    for (let i = 0; i < 120 / step; i++) {
+      const elapsed = i * step;
+      const routeStep = createRoutineRouteStep(clock + elapsed), walkersStep = createRoutineRouteStep(clock + elapsed);
+      cast = walkCast(cast, elapsed, ratchet, ratchet, routeStep, reached);
+      const doorsHeld = [];
+      walkers = walkCast(walkers, elapsed, outlined, outlined.movers.walking, walkersStep, walkersReached, doorsHeld);
+      walkJob.open.parts.people.doorsHeld = doorsHeld;
       grid.setStoryPeople(tin.cast.map(p => ({...p, action: p.task})));
       const result = peoplePart.step(tin, {world, seed, seconds: clock + elapsed,
         view: {openRoam: true, partOfDay: to, peopleGrid: grid, carPosition: NIGHT_2_SITES.car}}, step);
@@ -187,7 +276,7 @@ function checkTownPaths() {
         if (row && distance(person.position, routinePose({id: row.id, pace: STORY_FIGURES[row.figure].pace,
           ...row.routine}, clock + elapsed, seed, to)) <= .4) tinReached.add(person.id);
       }
-      for (const [town, counts] of Object.entries({ratchet: routeStep, tin: result.routeStep})) {
+      for (const [town, counts] of Object.entries({ratchet: routeStep, tin: result.routeStep, outlines: walkersStep})) {
         const label = town + ' ' + from + ' -> ' + to + ' at ' + elapsed + 's';
         assert(counts.searches <= ROUTINE_ROUTE_RULE.searchesPerStep, label + ' exceeds the search start budget');
         assert(counts.lookups <= ROUTINE_ROUTE_RULE.lookupsPerStep, label + ' exceeds the solid lookup budget');
@@ -202,14 +291,15 @@ function checkTownPaths() {
         max[town][1] = Math.max(max[town][1], counts.lookups);
       }
     }
-    const arrivals = [reached.size, tinReached.size];
+    const arrivals = [reached.size, tinReached.size, walkersReached.size];
     console.log(from + ' -> ' + to, JSON.stringify({max, totalStarts, arrivals}));
     const local = p => [Math.round((p.x - origin.x) * 10) / 10, Math.round((p.z - origin.z) * 10) / 10];
-    const missed = schedule(to, 120 - step).flatMap((row, n) => reached.has(row.id) ? [] :
-      [[row.id, row.place, local(row.target), local(cast[n].position)]]);
-    console.log('Ratchet missed:', JSON.stringify(missed));
-    arrivals.forEach((count, i) =>
-      assert(count >= baseline[i], `${from} -> ${to}: ${['Ratchet', 'Tin Town'][i]} arrivals ${count} < ${baseline[i]}`));
+    const missed = (people, arrived) => JSON.stringify(schedule(to, 120 - step).flatMap((row, n) => arrived.has(row.id) ? [] :
+      [[row.id, row.place, local(row.target), local(people[n].position)]]));
+    console.log('Ratchet missed:', missed(cast, reached));
+    console.log('Ratchet missed on its walking outlines:', missed(walkers, walkersReached));
+    arrivals.forEach((count, i) => assert(count >= baseline[i],
+      `${from} -> ${to}: ${['Ratchet', 'Tin Town', 'Ratchet on its walking outlines'][i]} arrivals ${count} < ${baseline[i]}`));
   }
   release();
 }

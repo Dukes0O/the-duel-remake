@@ -1,6 +1,6 @@
 import {NIGHT_1_WALK} from '../night-1-walk-outlines.js';
-import {townOutpostWorld} from '../../town/town-outpost-world.js';
-import {OUTPOSTS_WORLD} from '../../town/content/outposts-world.js';
+import {townOutpostWorld} from '../neighbours/town-outpost-world.js';
+import {OUTPOSTS_WORLD} from '../neighbours/content/outposts-world.js';
 // Carry it in. Section 13's route graph and ledger, separate from presentation.
 import {LAND} from '../scablands-names.js';
 import {ROAD_NET, roadPointFrom} from '../scablands-road.js';
@@ -14,7 +14,7 @@ import {createStoryPeople, walkerGroupAt} from './story-people.js';
 import {createLedger, applyChoice, bankHearth, ledgerPageData} from '../../story/ledger.js';
 import {NIGHT_1_SCENES as scenes, NIGHT_1_MARKS, NIGHT_1_BRIDGE_WARNING, night1Arrival, night1Closing} from '../../story/scenes/night-1.js';
 import {freshNight1Pot, night1RoadAt, NIGHT_1_ROAD_RISK} from './night-1-rule.js';
-import {thingPoint} from '../../town/town-world-things.js';
+import {thingPoint} from '../neighbours/town-world-things.js';
 import {NIGHT_1_CHOICE_DETAILS, NIGHT_1_ROAD_RADIO, NIGHT_1_ROAD_HINT, NIGHT_1_ROAD_HEADING} from '../../story/night-1-guidance.js';
 import {EMBER_RULE} from './ember-rule.js';
 const place = (id, p, radius = 25) => ({id, position: night2Point(p.x, p.z), radius});
@@ -155,8 +155,8 @@ export function night1Job(seed, {dotFriend = false} = {}) {
       drive('escape-bridge', escapePath, 'east-home', {...bridgeRun, escape: true, pathRadius: 14,
         what: 'Drive off the four riders, then get across the bridge.'}),
       talk('bridge-lost', 'walk-bridge-home', {lines: [
-        {speaker: 'clinker', words: "Your car is wrecked, and the fire is mine now. I am leaving you one lump, so you can carry it home and tell them who took the rest."},
-        {speaker: 'clinker', words: "You will have to walk from here. Your people can tow your car home at dawn."},
+        {speaker: 'clinker', words: "Your car is wrecked, and the fire is mine now. I'm leaving you one lump, so that you can carry it home and tell them who took the rest."},
+        {speaker: 'clinker', words: "You'll have to walk from here. Your people can tow your car home at dawn."},
       ]}),
       reach('walk-bridge-home', town.gateOutside, 'walk-hearth', 'Carry the pot to Tin Town on foot. Your car will be towed in at dawn.'),
       drive('wash-road', wash.slice(1, Math.floor(wash.length / 2)).map((p, i, points) =>
@@ -246,7 +246,7 @@ export function enterNight1(worldJob, carAt) {
   if (step.scene?.choices) step.scene = {...step.scene, choices: step.scene.choices.map(choice => ({...choice,
     detail: choice.detail ?? NIGHT_1_CHOICE_DETAILS[choice.id]}))};
   if (step.id === 'dot') step.scene = {...step.scene, choices: step.scene.choices.map(c =>
-    c.id === 'give-dot' && chapter.pot.lumps < 1 ? {...c, disabled: 'The pot is out.'} : c)};
+    c.id === 'give-dot' && chapter.pot.lumps < 1 ? {...c, disabled: 'The fire in the pot has gone out.'} : c)};
   if (step.id === 'tip-hearth') step.lumps = chapter.pot.lumps;
   if (step.id === 'count') step.scene = night1Arrival(chapter.ledger.stocks.embers, chapter.ledger.marks.includes('night-1-reserve'));
   if (step.id === 'light-gate') {
