@@ -721,6 +721,7 @@ export async function run(context) {
   if (process.env.PEOPLE_STAND==='clinkers-boy' && process.env.PEOPLE_STAND_TRIAL==='clinkers-boy') return (await import('./people-stand/clinkers-boy.mjs')).boyStand(context);
   if (process.env.PEOPLE_STAND==='bo' && process.env.PEOPLE_STAND_TRIAL==='bo') return (await import('./people-stand/bo.mjs')).boStand(context);
   if (process.env.PEOPLE_STAND==='miss-quill' && process.env.PEOPLE_STAND_TRIAL==='miss-quill') return (await import('./people-stand/miss-quill.mjs')).quillStand(context);
+  if (process.env.PEOPLE_STAND==='families' && process.env.PEOPLE_STAND_TRIAL==='families') return (await import('./people-stand/families.mjs')).familiesStand(context);
   if (process.env.PEOPLE_STAND==='asleep' && process.env.PEOPLE_STAND_TRIAL==='asleep') return (await import('./people-stand/asleep.mjs')).asleepStand(context);
   if (process.env.PEOPLE_STAND==='old-smoke' && process.env.PEOPLE_STAND_TRIAL==='old-smoke') return (await import('./people-stand/old-smoke.mjs')).smokeStand(context);
   if (process.env.PEOPLE_STAND==='walkers' && process.env.PEOPLE_STAND_TRIAL==='walkers') return (await import('./people-stand/walkers.mjs')).walkersStand(context);
