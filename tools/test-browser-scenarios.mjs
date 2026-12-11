@@ -601,3 +601,22 @@ test('QA-NIGHT-IMPACT: picture-only scenarios are left out of --all and run only
   assert.equal(await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], named.operations), 0);
   assert.deepEqual(named.summary.rows.map(row => row.name), ['look-dace'], 'naming one still runs it');
 });
+
+// BROWSER-HARNESS-START-HANG: a harness child that stalls before its scenario is stopped with one line naming the step it waited on.
+test('a harness start that stalls is named and stopped', async () => {
+  const {spawn} = await import('node:child_process');
+  assert.match(suite.startStallLine('Harness stage: port\nHarness stage: preview (+1.2 s)\n', 180000), /within 180 s; the last step it announced was preview\./);
+  assert.match(suite.startStallLine('', 5000), /announced was none \(it printed nothing\)/);
+  assert.ok(suite.START_LIMIT_MS >= 60_000, 'the real limit is generous: a slow, busy start is not stopped');
+  const run = (script, limitMs) => new Promise(done => {
+    const child = spawn(process.execPath, ['-e', script], {stdio: ['ignore', 'pipe', 'pipe']});
+    let output = ''; child.stdout.on('data', chunk => { output += chunk; });
+    const lines = [], watch = suite.watchStart(() => output, limitMs, line => { lines.push(line); child.kill(); });
+    child.once('close', () => { watch.stop(); done({lines, stalled: watch.stalled}); });
+  });
+  const hung = await run("console.log('Harness stage: port'); console.log('Harness stage: chrome'); setInterval(() => {}, 1000)", 600);
+  assert.equal(hung.stalled, true); assert.equal(hung.lines.length, 1);
+  assert.match(hung.lines[0], /the last step it announced was chrome\./);
+  const fine = await run("console.log('Harness stage: scenario'); setTimeout(() => {}, 1500)", 600);
+  assert.equal(fine.stalled, false); assert.equal(fine.lines.length, 0, 'a child that reached its scenario is left to run as long as the scene needs');
+});

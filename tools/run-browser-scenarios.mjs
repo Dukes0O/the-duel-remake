@@ -525,6 +525,26 @@ export async function namedScenarios({includeManual = false} = {}) {
     .sort();
 }
 
+// BROWSER-HARNESS-START-HANG (booking 62, 11 December 2026): a harness child that stalled before its scenario began wrote no report and the suite
+// waited on it for ever. The harness prints "Harness stage: <name>" for each step of its start; if "scenario" has not been announced within
+// START_LIMIT_MS the child is stopped with one line saying which step it was waiting for. HARNESS_START_LIMIT_MS overrides the limit.
+export const START_LIMIT_MS = Number(process.env.HARNESS_START_LIMIT_MS) || 180_000;
+export const startStallLine = (output, limitMs) => {
+  const stages = [...String(output).matchAll(/^Harness stage: (\S+)/gm)].map(match => match[1]);
+  return `Harness start stalled: it did not reach its scenario within ${Math.round(limitMs / 1000)} s; the last step it announced was ${stages.at(-1) ?? 'none (it printed nothing)'}.`;
+};
+// Returns {stop(), stalled}: after limitMs with no "scenario" stage in output(), onStall(line) runs once.
+export function watchStart(output, limitMs, onStall) {
+  const state = {stalled: false};
+  const timer = setTimeout(() => {
+    if (/^Harness stage: scenario\b/m.test(output())) return;
+    state.stalled = true; onStall(startStallLine(output(), limitMs));
+  }, limitMs);
+  timer.unref?.();
+  state.stop = () => clearTimeout(timer);
+  return state;
+}
+
 async function runScenario(name, outputDir, qaBundle, options) {
   const child = spawn(process.execPath, [harness, 'scenario', name, '--output-dir', outputDir,
     '--qa-bundle', qaBundle, ...(options.headed ? ['--headed'] : [])], {
@@ -535,11 +555,16 @@ async function runScenario(name, outputDir, qaBundle, options) {
   let output = '';
   for (const stream of [child.stdout, child.stderr])
     stream.on('data', chunk => { output = (output + chunk.toString()).slice(-32_000); });
+  const watch = watchStart(() => output, START_LIMIT_MS, line => {
+    output += '\n' + line + '\n';
+    if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'});
+    else child.kill('SIGKILL');
+  });
   const exitCode = await new Promise((done, reject) => {
     child.once('error', reject);
     // close includes final report output and the harness's private cleanup.
     child.once('close', (code, signal) => done(code ?? signal ?? 1));
-  });
+  }).finally(() => watch.stop());
   const reportPath = [...output.matchAll(/^Report: (.+)$/gm)].at(-1)?.[1]?.trim();
   return {exitCode, output, reportPath};
 }

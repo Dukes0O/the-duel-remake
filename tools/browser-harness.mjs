@@ -15,6 +15,10 @@ const TIMEOUT_MS = 45_000;
 const CLOSE_WAIT_MS = 3_000;
 const TREE_WAIT_MS = 3_000;
 const delay = ms => new Promise(done => setTimeout(done, ms));
+// BROWSER-HARNESS-START-HANG: each step before the scenario's own code announces itself, so the suite runner can say which one a stalled start was
+// waiting for (tools/run-browser-scenarios.mjs, watchStart). HARNESS_TRACE=1 adds the seconds since the harness began.
+const beganAt = Date.now();
+export const stage = name => console.log(`Harness stage: ${name}${process.env.HARNESS_TRACE ? ` (+${((Date.now() - beganAt) / 1000).toFixed(1)} s)` : ''}`);
 
 async function directoryBytes(path) {
   let bytes = 0;
@@ -490,9 +494,11 @@ export async function removeStaleProfiles({ tempRoot = tmpdir(), now = Date.now(
 export async function main(args = process.argv.slice(2)) {
   const options = parseArguments(args);
   if (!existsSync(VITE_CLI)) throw Error('Vite is missing. Run npm ci in this isolated worktree.');
+  stage('port');
   const port = await freePrivatePort();
   const baseURL = `http://127.0.0.1:${port}`;
   const qaBundle = options.qaBundle ? await validateQaBundle(options.qaBundle) : null;
+  stage('qa-build');
   if (!qaBundle) {
     const build = launch(process.execPath, [VITE_CLI, 'build', '--config', 'tools/vite-qa.config.js']);
     console.log('Building isolated QA bundle...');
@@ -507,22 +513,28 @@ export async function main(args = process.argv.slice(2)) {
     ? resolveEvidenceDir(options.outputDir)
     : reviewRoundOutputDir(options.name) ?? evidenceOutputDir(options.name);
   await mkdir(outputDir, { recursive: true });
+  stage('stale-profiles');
   await removeStaleProfiles();
+  stage('profile');
   const profile = await mkdtemp(join(tmpdir(), PROFILE_PREFIX));
   let preview, chrome, cdp, report, launchMetadata;
   const issues = [], warnings = [], screenshots = [];
   try {
+    stage('preview');
     preview = launch(process.execPath, [VITE_CLI, 'preview', '--config', 'tools/vite-qa.config.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort', ...(qaBundle ? ['--outDir', qaBundle] : [])]);
     await waitForHttp(`${baseURL}/tools/menu-check.html`, preview.child, preview.output);
+    stage('chrome');
     const chromePath = chromeExecutable();
     const chromeArgs = chromeLaunchArguments(profile, {headed: options.headed === true});
     chrome = launch(chromePath, chromeArgs);
     launchMetadata = browserLaunchMetadata(chromeArgs);
     const debugPort = await waitForChromePort(profile, chrome.child, chrome.output);
+    stage('devtools');
     cdp = await connectDevTools(debugPort);
     // This disposable browser owns only this scenario. Keep exports beside its
     // report and screenshots, including exports triggered after a page reload.
     await cdp.send('Browser.setDownloadBehavior', {behavior: 'allow', downloadPath: outputDir});
+    stage('page');
     const page = await openPage(cdp, issues, warnings);
     const navigation = createPageNavigation(cdp,page,baseURL);
     const context = {
@@ -544,6 +556,7 @@ export async function main(args = process.argv.slice(2)) {
     const moduleURL = pathToFileURL(join(PROJECT_ROOT, 'tools', 'scenarios', `${options.name}.mjs`));
     const scenario = await import(moduleURL.href);
     if (typeof scenario.run !== 'function') throw Error(`Scenario ${options.name} does not export run(context).`);
+    stage('scenario');
     await scenario.run(context);
     if (options.injectConsoleError) { await context.evaluate("console.error('FND-08 deliberate console error')"); await delay(300); }
     if (issues.length) throw Error(`${issues.length} browser error(s): ${issues.map(issue => `${issue.kind}: ${issue.text}`).join(' | ')}`);
