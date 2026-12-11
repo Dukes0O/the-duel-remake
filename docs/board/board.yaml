@@ -790,7 +790,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
     needs: []
     locks: []
@@ -1118,6 +1118,19 @@ tasks:
     needs: [OPEN-T-ROAD-SECOND-DRIVE]
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
+
+  - id: ARCADE-GAMES-LOOK-2
+    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
