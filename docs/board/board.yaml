@@ -1156,6 +1156,18 @@ tasks:
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-READY-NOT-MERGED.md"
 
+  - id: WATCHER-WAKE-BOOKINGS
+    title: "The Watcher wakes a booked session before its laptop time, so bookings stop lapsing"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [tools-saves]
+    details: "docs/board/cards/WATCHER-WAKE-BOOKINGS.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
