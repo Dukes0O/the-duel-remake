@@ -116,6 +116,17 @@ const punchNow = s => s.run(press({punch: true}), .06);
 // The strip holds the camera on the building, so the giant moves through it from picture to picture.
 const STRIP = {distance: 470, turn: 0, dy: 30, at: 'tower'};
 const CLIMB_SEED = 11;
+// ARCADE-JUNK-GIANT-FACE-WALL (LOOK_SET=face-wall): the giant on each edge of a building, facing the wall, from the play
+// camera at the size a player sees: mid-punch, as in the facing example Kyle chose from, and climbing.
+const upEdge = (side, row) => s => { if (side > 0) s.giant.x = s.right.x + 30;
+  return s.until(press({move: -side}), () => side < 0 ? s.giant.x >= s.left.x - 2 : s.giant.x <= s.right.x + 2)
+    .run(press({climb: 1}), .05).until(press({climb: 1}), () => fistRow(s.giant) >= row); };
+const FACE_WALL_SHOTS = [
+  ['Left edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({punch: true}), .05))],
+  ['Right edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({punch: true}), .05))],
+  ['Left edge, climbing', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({climb: 1}), .2))],
+  ['Right edge, climbing', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({climb: 1}), .2))],
+];
 const CLIMB_SHOTS = [
   ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
   ['First seconds: the first hint', () => staged(CLIMB_SEED, s => s.run(none, 2))],
@@ -149,7 +160,7 @@ const SET = ${JSON.stringify(process.env.LOOK_SET ?? '')};
 // Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
 // LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
-const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'face-wall' ? FACE_WALL_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
 const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;

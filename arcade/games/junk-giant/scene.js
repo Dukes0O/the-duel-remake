@@ -11,11 +11,13 @@ import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {GIANT_TURN, createGiant, createHenny} from './monsters.js';
+import {createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
 const METRE = 4;
+// How fast the Giant turns, in radians a second.
+const TURN_SPEED = 16;
 const MONSTER_Z = 10, ROOF_Z = -9, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
@@ -583,10 +585,17 @@ export function createScene(win, doc) {
       drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
       object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? MONSTER_Z - 1 : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
-      // The Giant (round 5): turned well towards the camera on the street, and on a wall facing it at three quarters,
-      // his back to the building, so his eyes and his figure read from the play camera.
-      const turn = monster.index === 0 ? (wall ? GIANT_TURN.wall : GIANT_TURN.street) : wall ? -.25 : .38;
-      object.rotation.set(0, yawFor(monster.facing) - monster.facing * turn, 0);
+      // The Giant: turned well towards the camera on the street and the roof (round 5), so his eyes and his figure read;
+      // on a wall facing it, his back turned three quarters to the camera (ARCADE-JUNK-GIANT-FACE-WALL).
+      // The Giant's turn between the street and a wall is most of a half turn, so he turns through it (a tenth of a second
+      // or so) instead of in one frame. After a gap (a new go, a picture for a look sheet) he is set at once.
+      let yaw = monster.index === 0 ? giantYaw(monster.facing, wall) : yawFor(monster.facing) - monster.facing * (wall ? -.25 : .38);
+      if (monster.index === 0) {
+        const was = object.userData.yaw;
+        if (was != null && dt > 0 && dt < .05) yaw = was + Math.max(-TURN_SPEED * dt, Math.min(TURN_SPEED * dt, yaw - was));
+        object.userData.yaw = yaw;
+      }
+      object.rotation.set(0, yaw, 0);
       let scale = 1;
       if (monster.state === 'shrink') {
         const t = Math.min(1, monster.seconds / HEALTH.shrink);
