@@ -172,6 +172,27 @@ async function settle(frames) {
   return true;
 }
 
+// LOOK-GIRDER-MEN-SACK: the chase camera eases toward its place by 1 - exp(-14 dt) a render (src/render3d.js, `camera.position.lerp`), with
+// dt the real time between renders, so after a pose it is still a few centimetres off for a hundred renders or more, and two renders of
+// the same frame differ over the whole picture (50,000 pixels, shrinking by a fifth a render). `seenPixels` drops pixels that differ
+// between two renders as "moving", so a half-settled camera threw away the sack's own pixels, and how many depended on how fast the
+// machine rendered. Render until the camera has been still for 5 renders (at most 600), then measure.
+async function converge() {
+  const {camera} = window.__render;
+  let last = camera.position.clone(), lastTurn = camera.quaternion.clone(), calm = 0, renders = 0;
+  while (calm < 5 && renders < 600) {
+    window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+    window.__render.renderFrame({presentationSeconds: 12 + renders / 60});
+    await new Promise(requestAnimationFrame);
+    renders++;
+    const moved = camera.position.distanceTo(last), turned = camera.quaternion.angleTo(lastTurn);
+    last.copy(camera.position); lastTurn.copy(camera.quaternion);
+    calm = moved < 2e-4 && turned < 2e-6 ? calm + 1 : 0;
+  }
+  window.__render.renderFrame();
+  return {renders, calm};
+}
+
 // Night 1: put the bridge's specimen world in place, the car at the specimen's place and the camera where asked.
 function poseNight1(world, inspection) {
   const app = window.__qaApp, s = app.duel.state;
@@ -318,27 +339,6 @@ function hidePanels() {
 }
 
 // ---- The run ----
-
-// DIAG (temporary): how much two consecutive renders of one frame differ, run before any other measurement.
-function diagPairs() {
-  const {renderer, camera} = window.__render;
-  const gl = renderer.getContext(), width = gl.drawingBufferWidth, height = gl.drawingBufferHeight;
-  const grab = () => { window.__render.renderFrame({presentationSeconds: 12.7}); const d = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
-  const grabs = [], times = [];
-  for (let k = 0; k < 5; k++) { const began = performance.now(); grabs.push(grab()); times.push(Math.round(performance.now() - began)); if (times[k] > 20000) break; }
-  const out = [];
-  for (let k = 1; k < grabs.length; k++) {
-    const a = grabs[k - 1], b = grabs[k]; let n = 0, box = null;
-    for (let i = 0, p = 0; i < a.length; i += 4, p++) {
-      if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) {
-        n++; const px = p % width, py = height - 1 - Math.floor(p / width);
-        box = box ? [Math.min(box[0], px), Math.min(box[1], py), Math.max(box[2], px), Math.max(box[3], py)] : [px, py, px, py];
-      }
-    }
-    out.push({n, box});
-  }
-  return {out, times, cam: [camera.position.x, camera.position.y, camera.position.z]};
-}
 
 const least = (seen, pixels, what) => {
   if (!seen.visible || seen.count - seen.noise < pixels)
@@ -523,6 +523,7 @@ async function dayThree(context, snapshots) {
     await call(context, settle, 45);
     await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`, name + ' drawn', 90000);
     await pose(values);
+    await call(context, converge);
     const frame = await call(context, menFrame), hole = await call(context, holeSeen);
     const shot = {name, since: values.since, flight, frame, hole};
     await check(frame, hole, shot);
@@ -570,7 +571,6 @@ async function dayThree(context, snapshots) {
     const name = `day-3-driver-seat-${Math.round(share * 100)}`;
     await day3Shot(name, at(GIRDER_MEN.release + flight * share), async (frame, _hole, shot) => {
       if (!frame.sack || !frame.trail) throw Error(name + ': ' + JSON.stringify(frame));
-      if (name === 'day-3-driver-seat-25') throw Error('DIAG ' + name + ' ' + JSON.stringify(await call(context, diagPairs)));
       shot.seen = await call(context, seenPixels, ['Girder ash sack', 'Girder ash sack trail'], [frame.sack, ...frame.trail]);
       const now = await call(context, oldSack, 1.35, 0x9b9383);
       try { shot.before = await call(context, seenPixels, ['Girder ash sack'], [frame.sack]); } finally { await call(context, newSack, now); }
