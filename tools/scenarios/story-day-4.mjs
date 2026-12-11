@@ -47,7 +47,9 @@ function jobField(kind, detail) {
       const bodies = cast?.children.filter(object => object.visible).map(object => object.name) ?? [];
       return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id => world.storyPeople.some(person => person.id === id)) &&
         ['story-person-miss-quill', 'story-person-bo'].every(name => bodies.includes(name)) &&
-        bodies.filter(name => name === 'story-person-odessa').length === 2 &&
+        // Odessa once, and each of the four families as itself, no longer in a borrowed figure.
+        bodies.filter(name => name === 'story-person-odessa').length === 1 &&
+        [1, 2, 3, 4].every(n => bodies.includes('story-person-day-4-family-' + n)) &&
         scene.getObjectByName("Dot's bakery van")?.visible === true &&
         scene.getObjectByName('Bedding by the families')?.visible === true;
     }

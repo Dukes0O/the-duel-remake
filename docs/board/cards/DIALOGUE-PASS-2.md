@@ -17,3 +17,8 @@ lines, the Water Road's notes, recorded lines (the Deep's phone and the fight vo
 
 Commit set by set so each finished set can merge. Checks: each set's story suites and any pinned-line assertions (each
 changed pinned line is a rule 18 item for the Director), the four guards and the build.
+
+**Added by the builder's survey (10 December 2026).** Night 2's road and town captions, in
+`src/world/jobs/bellows-rule.js` and `src/world/jobs/brand-rule.js`, were not in the Night 2 lines review and held
+clipped lines, so they are in this pass. The storylines of (4) were read and already meet the standard; the one change
+there is the learner's last passenger line in `src/story/scenes/routine-offer.js`, which said "They have" of one person.

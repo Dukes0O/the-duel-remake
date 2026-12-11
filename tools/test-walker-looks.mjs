@@ -149,5 +149,62 @@ for (const [id, figure, node] of [['ratchet-stallholder-1', 'walker-1', 'skin-wa
   assert.ok(!mesh.geometry.getAttribute('uv1'), id + ' wears no walker look');
   view.dispose();
 }
+// The line of families (PEOPLE-REBUILD-LATER-NIGHTS, "The line of families"): four people of their own, three on a
+// Walker body and the child on Wim's, each in a coat shade of its own and carrying bedding built in the view. Only
+// their coats take the shade; their faces are the bodies' own pictures, and the child's hand is not tinted.
+const {FAMILY_BODIES} = await import('../src/world/cast.js');
+assert.deepEqual(FAMILY_BODIES, {'day-4-family-1': 'walker-1', 'day-4-family-2': 'walker-2', 'day-4-family-3': 'walker-4',
+  'day-4-family-4': 'wim'});
+const wim = {};
+{
+  const {scene} = await load('/assets/models/wasteland/people/wim.glb');
+  scene.traverse(node => { if (node.isSkinnedMesh) wim[node.userData.lod === 'far' || node.name.includes('-far') ? 'far' : 'near'] = node; });
+  assert.deepEqual(Object.keys(wim).sort(), ['far', 'near'], 'Wim\'s body has a near and a far level');
+}
+// Points carried by the head, neck, hands and fingers (more than half their weight): left untinted.
+function skinPoints(mesh) {
+  const names = mesh.skeleton.bones.map(b => b.name.replace(/_\d+$/, '').replace(/\./g, ''));
+  const joints = new Set(names.flatMap((name, i) => /^(head|neck|hand|finger|thumb)/i.test(name) ? [i] : []));
+  const index = mesh.geometry.attributes.skinIndex, weight = mesh.geometry.attributes.skinWeight, out = new Uint8Array(index.count);
+  for (let i = 0; i < index.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (joints.has(index.getComponent(i, k))) w += weight.getComponent(i, k);
+    out[i] = w > .5 ? 1 : 0;
+  }
+  return out;
+}
+let families = 0;
+for (const [id, file] of Object.entries(FAMILY_BODIES)) {
+  const look = WALKER_LOOKS[id];
+  assert.equal(look.body, file, id + ' wears the look of its own body');
+  assert.equal(look.tone.length, 3);
+  assert.ok(Math.max(...look.tone) / Math.min(...look.tone) < 1.4, id + ': the coat shade is undyed');
+  for (const level of ['near', 'far']) {
+    const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}}])[0];
+    const {view, mesh} = await worn(person, level === 'far' ? FAR_LEVEL_METRES + 8 : 3);
+    const name = `${id} on ${file}, ${level}`;
+    const source = file === 'wim' ? wim[level] : levels[file][level].mesh, original = source.geometry.attributes;
+    assert.equal(mesh.geometry.attributes.position.count, original.position.count, name + ': the ' + level + ' level of ' + file + ' is drawn');
+    const uv = mesh.geometry.attributes.uv, colour = mesh.geometry.attributes.color;
+    const expectedUv = look.head ? original.uv1 : original.uv;
+    const coat = file === 'wim' ? skinPoints(source).map(v => 1 - v) : original._garment.array;
+    let shaded = 0;
+    for (let i = 0; i < uv.count; i++) {
+      assert.ok(same(uv, expectedUv, i), name + ': point ' + i + ' has the wrong picture position');
+      const rgb = [0, 1, 2].map(c => +colour.getComponent(i, c).toFixed(4));
+      if (coat[i]) { assert.deepEqual(rgb, look.tone.map(v => +v.toFixed(4)), name + ': a coat point in the shade'); shaded++; }
+      else assert.deepEqual(rgb, [1, 1, 1], name + ': point ' + i + ' off the coat took the shade');
+    }
+    assert.ok(shaded >= (level === 'near' ? 200 : 40), name + ': the coat takes the shade (' + shaded + ' points)');
+    // Bedding: the man, the woman and the old woman carry theirs; the child carries nothing.
+    const bedding = [];
+    view.group.traverse(node => { if (node.name === id + '-bedding') bedding.push(node); });
+    assert.equal(bedding.length, {'day-4-family-1': 3, 'day-4-family-2': 3, 'day-4-family-3': 1, 'day-4-family-4': 0}[id], name + ': its bedding');
+    for (const node of bedding) assert.ok(node.parent?.isBone, name + ': the bedding moves with a joint');
+    view.dispose();
+    families++;
+  }
+}
 console.log('Walker looks: both levels of all four bodies carry the second face and the garment mark; ' + cases.length +
-  ' looks change only head points and marked points.');
+  ' looks change only head points and marked points; the four families (' + families +
+  ' levels) wear their own bodies, coat shades and bedding.');

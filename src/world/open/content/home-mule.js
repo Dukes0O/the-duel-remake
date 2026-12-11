@@ -27,10 +27,10 @@ export const MULE_CUES = Object.freeze({pass: 'home.mule.pass', points: 'home.mu
   charge: 'home.mule.charge', gate: 'home.mule.gate', platform: 'home.mule.platform'});
 export const MULE_WORDS = Object.freeze({
   invitation: "Her kiosks are still full everywhere else. Water doesn't walk. There's an old signalman out at the Rail Halt who says he hears a train at night with no lights. His name is Pim. Go and see him.",
-  log: 'Three nights in five, full going out, empty coming back. Nobody pays to fill her.',
-  left: "Out full again. I've stopped expecting anyone to mind.",
+  log: 'She runs three nights in five, full going out and empty coming back. Nobody pays to fill her.',
+  left: "She has gone out full again. I've stopped expecting anyone to mind.",
   work: 'Bring 300 kilograms of steel rods from the Tin Town stack in your flatbed. Rook and Wren need one real hour at the Halt to mend the points.',
-  ways: 'You can mend the points and throw the three switches on a Mule night. Or tell Odessa in Tin Town. Or leave the line alone. Sit a while. Watch her pass before you make up your mind.',
+  ways: 'You can mend the points and throw the three switches on a Mule night, or you can tell Odessa in Tin Town, or you can leave the line alone. Sit a while and watch her pass before you make up your mind.',
   told: 'We will put a barricade on the bridge. Come and watch tonight if you want to see what she carries.',
   broken: 'The Mule smashes through the barricade. Mr Crisp drops the last wagon as he flees. Tin Town watches the line from now on.',
   pell: 'Drive me to a spare hut on your ground if you have a desk for me. Or take me to Auntie Solder in Tin Town. I can work in either place.',

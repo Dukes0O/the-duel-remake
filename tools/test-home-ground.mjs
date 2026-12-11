@@ -4055,7 +4055,7 @@ const memory = values => {
   };
   const fresh = rescue(sided, false), known = rescue(told, true);
   check(fresh.home.mule.freed && known.home.mule.freed, 'both ways free the wagon, including a reload during rescue');
-  check(fresh.lines.some(l => l.words.startsWith("Name's Jax")) && known.lines.some(l => l.words.startsWith('Driver?')), 'both Jax versions are spoken');
+  check(fresh.lines.some(l => l.words.startsWith("My name's Jax")) && known.lines.some(l => l.words.startsWith('Driver?')), 'both Jax versions are spoken');
   let desk = step(fresh.home, {}, car(buildingDoor(spare)), 0, {tap: true}).home;
   check(desk.mule.pell === 'home' && hasHomeFolk(desk, 'mr-pell'), 'a spare hut makes Pell a resident');
   check(!sitting(desk, night + 6).mule.books, 'one sitting is not enough for the books');
@@ -4197,7 +4197,7 @@ const memory = values => {
   r = step(r.home, {job: drive, kind: 'drive', destination: 6}, foot(MULE_HALT.position));
   h = r.home;
   check(h.mule.owned === 5 && muleTwoMarks(h).includes('iron/mule-owned'), 'returning home owns the Mule');
-  check(r.lines.some(l => l.words.startsWith('Two fifteen.')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
+  check(r.lines.some(l => l.words.startsWith('It is two fifteen')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
   const visit = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 1}});
   const visitLines = muleTwoVisitLines(h, visit);
   check(['odessa', 'bo', 'mrs-vane'].every(speaker => visitLines.some(l => l.speaker === speaker)) && visitLines.every(l => l.words && !/\byears?\b|\u2014/i.test(l.words)), 'the first later sitting brings the freight, driving and invoice voices');
