@@ -123,7 +123,10 @@ MULE-SCENE, 29 November: apply a building's raised pad after nearby rail or road
 
 Six rounds per card is a guide, not a stop (Kyle, 16 November 2026), counted per building or
 vehicle on a card that holds several. A piece gets another round for as long as each one makes
-it better. If two rounds in a row show no improvement, stop adjusting and change the method.
+it better. If two rounds in a row show no improvement, stop adjusting and change the method. A round that moves the
+score by a few points counts as no improvement (the '69 Boss 429 went 70, 72, 74% on the builder's gauge while Kyle
+scored it about 35%, 11 December 2026). For a real car or anything that curves every way, use the method the table
+below names (`carve_object`) unless a card says otherwise and why.
 
 1. **Start from what already passed.** Read the recipe nearest your subject, and
    copy its structure.
@@ -162,9 +165,11 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    In Blender, give cameras a valid local up axis. For a camera tracking local
    `-Z`, use local `Y` as up; using `Z` for both track and up creates an arbitrary
    roll and can make a correct Y-up model look tipped.
-9. **Look at it yourself before you submit.** Then commit, including a poor
-   result with honest scores. Never delete work because it falls short: Claude
-   judges. Commit after every piece.
+9. **Finish it before you submit (Kyle, 11 December 2026).** Look at it yourself at the player's camera, beside the
+   reference. A fault you can see there means the round is not done: fix it, or change the method, before the sheet
+   goes to the look judge. Never pass a known fault forward for review to find. Commit after every piece, a poor
+   result included, with honest scores, and never delete work because it falls short; but a commit is not a
+   submission.
 
 ## Route test: who builds, and how (Old Smoke's furnace, 10 and 11 November 2026)
 
