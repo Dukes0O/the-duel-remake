@@ -1107,6 +1107,19 @@ tasks:
     locks: []
     details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
 
+  - id: LOOK-IRON-LINE-DUSK
+    title: "look-iron-line times out on integration waiting for dusk at the dam's lake bed (null count)"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LOOK-IRON-LINE-DUSK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
