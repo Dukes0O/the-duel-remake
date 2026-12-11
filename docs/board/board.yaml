@@ -997,7 +997,7 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
     needs: []
     locks: [tools-saves]
@@ -1010,7 +1010,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BULLETIN-TIDY"
     needs: [LANE-TIER-DEEP]
     locks: [tools-saves]
     details: "docs/board/cards/BULLETIN-TIDY.md"
@@ -1085,7 +1086,7 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
     needs: []
     locks: []
@@ -1103,6 +1104,19 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-2.md"
+
+  - id: RAID-AND-RACE-SIGNALS
+    title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
