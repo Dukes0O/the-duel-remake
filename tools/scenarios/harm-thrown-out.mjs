@@ -9,8 +9,8 @@ const playersKey = Object.keys(fixture).find(key => fixture[key]?.activePlayerId
 const entry = '/tools/menu-check.html?flags=story-choices,people-harm&harness=harm-thrown-out';
 const source = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
 
-function begin(fixture, key) {
-  const app = window.__qaApp, {duel} = app;
+function start(fixture, key) {
+  const app = window.__qaApp;
   const style = document.createElement('style');
   style.textContent = '.qa-temporary-saves, details:has(> #performance-results), #race-callout { display: none !important; }';
   document.head.append(style);
@@ -18,6 +18,16 @@ function begin(fixture, key) {
   if (!app.selectPlayer(fixture[key].activePlayerId) || !app.visitWasteland()) throw Error('The memory career could not enter the Wasteland.');
   app.advance(8);
   if (!app.startOpenRoam()) throw Error('Open roaming refused the memory career.');
+  return true;
+}
+
+// OPEN-ROAM-TIN-COOK: the game does not step while the Scablands it has just started to draw is loading, so the
+// outing's people are placed only once it is drawn; a scene that went on at once found no one in Tin Town.
+const roamDrawn = "window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'open-roam' && " +
+  "window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'";
+
+function begin() {
+  const app = window.__qaApp, {duel} = app;
   app.advance(4);
   app.stop();
   app._footCameraMode = 'overhead';
@@ -106,7 +116,9 @@ function haul(camp, drop, piles) {
 export async function run(context) {
   await context.navigate(entry);
   await context.waitFor('window.__qaApp?.visualReady === true', 'the native game', 90_000);
-  await context.evaluate(source(begin, fixture, playersKey));
+  await context.evaluate(source(start, fixture, playersKey));
+  await context.waitFor(roamDrawn, 'the open land drawn', 90_000);
+  await context.evaluate(source(begin));
   await context.waitFor("window.__qaApp.duel.state.arena?.worldJob?.savePointVisit?.saved === true",
     'the automatic camp save after ejection', 30_000);
   const arrived = await context.evaluate(source(key => {
