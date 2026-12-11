@@ -7,6 +7,7 @@ import {LAND} from '../src/world/scablands-names.js';
 import {createTinTownGate, TIN_TOWN_GATE} from '../src/world/tin-town-gate.js';
 import {createTinTownShacks, createTinTownWestEnd} from '../src/world/tin-town-shacks.js';
 import {createTinTownYards} from '../src/world/tin-town-yards.js';
+import {createWestStreet} from '../src/world/tin-town-street-look.js';
 import {createBrandLamps} from '../src/world/brand-lamps.js';
 import {NIGHT_1_SITES} from '../src/world/jobs/night-1.js';
 import {createForge} from '../src/world/forge-look.js';
@@ -64,6 +65,9 @@ export async function cutTinTown() {
   // The yards' scrap is walked round; their trodden paths are paint on the ground.
   const yards = createTinTownYards();
   add(yards, 'town');
+  // West Street's market: walked round; the washing on its lines hangs over a person's head.
+  const street = createWestStreet();
+  add(street, 'town');
   const gate = createTinTownGate({ground: floor(TIN_TOWN_GATE.x, TIN_TOWN_GATE.z)});
   add(gate, 'town');
   const forge = createForge({heightAt: floor});
@@ -119,7 +123,7 @@ export async function cutTinTown() {
   const {rows, exceptions} = walkingOutline(group, ground, {fitJamb: (mesh, state) =>
     mesh.parent?.userData.doorPanel || state === 'dry-pump' && mesh.name.startsWith('dry-pump/') ||
     state === 'mall' && /half-buried-mall-front-wall|mall-perimeter-pier/.test(mesh.name)});
-  nightOne.dispose(); nightTwo.dispose(); rooms.dispose(); board.dispose(); forge.dispose(); gate.userData.dispose(); shacks.userData.dispose(); westEnd.userData.dispose(); yards.userData.dispose();
+  nightOne.dispose(); nightTwo.dispose(); rooms.dispose(); board.dispose(); forge.dispose(); gate.userData.dispose(); shacks.userData.dispose(); westEnd.userData.dispose(); yards.userData.dispose(); street.userData.dispose();
   return {boxes: compactWalkRows(rows), exceptions};
 }
 

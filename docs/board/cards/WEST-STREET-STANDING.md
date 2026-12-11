@@ -23,26 +23,26 @@ Settled before code, from the real files (offsets are east and south of Tin Town
 Job 4's safe road (`[safe-road, centre]`) runs in through the West Yard at a slant, and its own 10 m meets West Street's
 10 m all along the street; what is left west of -74 is the runaway's spots, the raid's entries, the exile's barricades and
 the West Yard's way. So nothing stands on the south side: the West Yard stays open, as SCABLANDS-LAND-REST left it.
-**The north side has room:** the West Row's front, a strip 3.8 m deep between its block (-76 to -59, front at -13.8)
-and West Street's 10 m; and east of the West Row a yard of about 24 m by 10 to 20 m, from -58 to -34 along the street,
-north to Ridge Lane's 10 m. Nothing names a spot there, no townsperson walks there (the walker companions stand at -29
+**The north side has room** east of the West Row: a yard of about 21 m by 10 to 20 m, from -55.4 to -33 along the street,
+north to Ridge Lane's 10 m. The West Row's own front (a strip 3.8 m deep between its block and West Street's 10 m) is
+not used: every West End block keeps 4 m from any other solid (`test-tin-town-size`), and that rule stands. Nothing names a spot there, no townsperson walks there (the walker companions stand at -29
 and -25, kept 4 m clear), and the West Yard's way passes west of the West Row.
 
 **What stands there: West Street's market,** on the north side of the street, facing it.
 
 | Thing | Where | Size | Solid |
 | --- | --- | --- | --- |
-| Kerb posts, eight | 11 m north of the street's line, at -72.5, -67, -61.5, -56.5, -51, -45.5, -40 and -35 | 0.22 m timber or pipe, 2.8 m | a round post each |
-| Lines between them, seven spans | from post to post, 2.6 m up, sagging 0.35 m | rope, with washing on some spans and rag strips on others | walk-through, like the Stacks' washing: nothing hangs below 2.1 m |
-| Three stalls | fronts 13.6 m north of the line, at -54.5, -49 and -43.5 | 3.2 by 2 m, a plank counter on four posts, a sloping tin awning 2.6 m up at the front, goods on the counter | a box each, awning included |
+| Kerb posts, five | 11 m north of the street's line, at -55.1, -51.2, -46.4, -41.2 and -33.8 | 0.22 m timber or pipe, 2.8 m | a round post each |
+| Lines between them, four spans | from post to post, 2.6 m up, sagging 0.35 m | rope, with washing on some spans and rag strips on others | walk-through, like the Stacks' washing: nothing hangs below 2.1 m |
+| Three stalls | fronts 13.6 m north of the line, at -53.6, -48.8 and -44 | 3.2 by 2 m, a plank counter on four posts, a sloping tin awning 2.6 m up at the front, goods on the counter | a box each, awning included |
 | A wagon | (-50, -21), behind the stalls, along the street | 4 by 1.9 m, a plank bed on four wheels, one wheel off and the corner on a block | a box |
-| A hand cart | (-37.5, -12.4) | 2.4 by 1.2 m, two wheels, its shafts down on the ground | a box |
-| Barrels, three groups of two or three | (-57.2, -15.4) by the first stall, (-40.8, -16) by the third, (-60.8, -12.2) at the West Row's front | 0.95 m tall, so above a wheel | a round post round each group |
+| A hand cart | (-36.8, -13) | 2.4 by 1.2 m, two wheels, its shafts down on the ground | a box |
+| Barrels, three groups of two or three | (-53.8, -18) behind the first stall, (-48.2, -17.8) behind the second, (-40.3, -15.9) by the third | 0.95 m tall, so above a wheel | a round post round each group |
 
 **The rules each thing keeps,** checked by the card's suite against the real files: its footprint 10 m or more from
 every job line (`TIN_TOWN_ROADS`); 4 m from every spot a story, job or open-land file names in the town (the
 `test-tin-town-size` collector); 2.5 m from every townsperson's walking route; 8 m from the West Yard's way; 1.4 m from
-every block and every other solid (an alley a person fits); 1 m from the West End's lanes and door paths, so no door is
+every other solid (an alley a person fits) and 4 m from every block; 1 m from the West End's lanes and door paths, so no door is
 blocked; inside the fence; on level ground. Everything standing is solid, in `SCABLANDS_SOLIDS`, and taller than a
 wheel; the walking outlines are cut again with it in them. A car going along West Street meets none of it, and one
 driven at a post, a stall or a cart is stopped by it.
