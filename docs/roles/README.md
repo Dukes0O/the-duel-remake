@@ -8,16 +8,16 @@ role has a one-page sheet in this folder, and a new session that reads its sheet
 
 | Role | Seat name | Who (session title or task) | Model and effort | Sheet |
 | --- | --- | --- | --- | --- |
-| Director | Juno | the laptop session "Director Juno: direction, cards and the board" | Opus, high | [director.md](director.md) |
-| Integrator | Tamsin | the laptop session "Integrator Tamsin: merge the lanes' hand-backs" | Sonnet, medium | [integrator.md](integrator.md) |
-| Look judge | Argus | the laptop session "Look judge Argus: score every look sheet" | Opus, high | [look-judge.md](look-judge.md) |
-| Watcher | Halden | the scheduled task `duel-alarm-clock`, every 30 minutes | Haiku | [watcher.md](watcher.md) |
-| Session keeper | picked at its next start | the scheduled task `duel-session-review`, daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
+| Director | Juno | the laptop session "Juno (director)" | Opus, high | [director.md](director.md) |
+| Integrator | Tamsin | the laptop session "Tamsin (integrator)" | Sonnet, medium | [integrator.md](integrator.md) |
+| Look judge | Argus | the laptop session "Argus (look judge)" | Opus, high | [look-judge.md](look-judge.md) |
+| Watcher | Halden | the scheduled task `duel-alarm-clock` ("Halden (watcher)"), hourly | Haiku | [watcher.md](watcher.md) |
+| Session keeper | Odell | the scheduled task `duel-session-review` ("Odell (session keeper)"), daily at 9 a.m. | Sonnet | [session-keeper.md](session-keeper.md) |
 
 **Seat names (Kyle, 9 December 2026).** Each staff seat has a permanent name that outlives any one session. A role
 picks its seat's name at its first start from its sheet, unless Kyle has named it, and the director writes it here and in
-the sheet's heading. A laptop staff session's title gives the role and the name, then what it does, such as "Director Juno:
-direction, cards and the board". A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
+the sheet's heading. Every Duel session's title starts with its name, then its role in brackets, such as "Juno (director)" or "Wren (tools and
+saves)" (Kyle, 11 December 2026); a contractor line gets a name too, listed below. A start wakes no one: the seat posts a one-line check-in on the bulletin instead of
 messaging other staff.
 
 **Who writes in this folder (Kyle, 9 December 2026).** Only the director edits `docs/roles/`, so no other seat leaves
@@ -29,7 +29,10 @@ changes no checkout. The director sweeps these posts into the roster, the sheet 
 
 ## Contractors
 
-Every other session is a contractor: one card, or one line of cards that `docs/board/next-run.md` names. Its card is its
+Every other session is a contractor: one card, or one line of cards that `docs/board/next-run.md` names. Lines named on
+11 December 2026: Wren (tools and saves), Mara (people's motion), Piers (play-tester), Rook (sound), Lark (dialogue),
+Ferris (first-cut play), Moss (clear-out), Cato (car kit), Corin (car recipe, finishing), Vance (insane mode) and Tilly
+(arcade looks). A new line gets a short first name not used in the game, given by the director when it starts. Its card is its
 job description. A contractor hands each card back on its own branch and ends when its cards are done, and the session
 keeper then archives it. Codex's lines are contractors too.
 
