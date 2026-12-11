@@ -49,6 +49,17 @@ export const PROFILES = Object.freeze([
   ['kit-bolt', 'walker-b', 1.54, .92, 1.33],
   ['vera-spoke', 'walker-f', 1.64, .98, 1.16],
   ['ned-spoke', 'walker-h', 1.6, .9, 1.38],
+  // PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5 on bodies of their own.
+  ['clinkers-boy', 'clinkers-boy', 1.35, 1, 1.32],
+  ['bo', 'bo', 1.31, 1, 1.30],
+  ['miss-quill', 'miss-quill', 1.70, .94, 1.08],
+  ['old-smoke', 'old-smoke', 1.83, 1.12, 1.0],
+  // The line of families (PEOPLE-REBUILD-LATER-NIGHTS), each on a Walker body or Wim's in a look of its own
+  // (FAMILY_BODIES below): a man, a woman, an old woman and a child, slow under what they carry.
+  ['day-4-family-1', 'day-4-family-1', 1.75, .99, 1.08],
+  ['day-4-family-2', 'day-4-family-2', 1.63, 1.05, 1.02],
+  ['day-4-family-3', 'day-4-family-3', 1.69, .94, .86],
+  ['day-4-family-4', 'day-4-family-4', 1.16, .97, 1.02],
 ].map(Object.freeze));
 
 // A body ID belongs to one named person. Some of these IDs reserve a body
@@ -173,6 +184,17 @@ export const NIGHT_2_BODIES = Object.freeze({
   'walker-1': 'walker-1', 'walker-5': 'walker-1', 'walker-2': 'walker-2', 'walker-6': 'walker-2',
   'walker-3': 'walker-3', 'walker-7': 'walker-3', 'walker-4': 'walker-4', 'walker-8': 'walker-4',
 });
+// PEOPLE-REBUILD-LATER-NIGHTS: the people of Day 3 to Night 5, each on a body of his or her own in `people/`.
+export const LATER_NIGHTS_BODIES = Object.freeze({'clinkers-boy': 'clinkers-boy', bo: 'bo', 'miss-quill': 'miss-quill',
+  'old-smoke': 'old-smoke'});
+// The line of families (the Director's choice, 10 December 2026): four families of their own, the same four in Day 4's
+// queue and on Night 5's fence. The card's "bodies that exist" are Night 2's: each family wears a Walker body, or Wim's
+// for the child, in a look of its own (WALKER_LOOKS in src/world/story-people-view.js) with its own coat shade. They
+// borrow no Walker's figure, so the rule below that nobody else wears a Walker's carved face stands; a face repeats only
+// where the game's cameras keep it too small to read. When the Tin Town folk have bodies of their own
+// (PEOPLE-REBUILD-TIN-TOWN-FOLK), the families can move onto those.
+export const FAMILY_BODIES = Object.freeze({'day-4-family-1': 'walker-1', 'day-4-family-2': 'walker-2',
+  'day-4-family-3': 'walker-4', 'day-4-family-4': 'wim'});
 const dressedTinBodies = {
   'moss-town': body(tin, 'skin-moss', 'walker-4'),
   'tin-cook': body(tin, 'skin-tin-cook', 'walker-2'),
@@ -192,6 +214,8 @@ export const CAST_BODIES = Object.freeze({
   ...Object.fromEntries(['auntie-solder', 'dot', 'clinker'].map(id => [id, body(people + id + '.glb')])),
   ...Object.fromEntries(Object.entries(NIGHT_2_BODIES).map(([id, file]) =>
     [id, body(people + file + '.glb', null, null, id.startsWith('walker-') ? id : null)])),
+  ...Object.fromEntries(Object.entries(LATER_NIGHTS_BODIES).map(([id, file]) => [id, body(people + file + '.glb')])),
+  ...Object.fromEntries(Object.entries(FAMILY_BODIES).map(([id, file]) => [id, body(people + file + '.glb', null, null, id)])),
   // The old drawings of Night 2's people, which borrowers wear until they have bodies of their own (below).
   ...Object.fromEntries(PROFILES.filter(([id]) => Object.hasOwn(NIGHT_2_BODIES, id) && id !== 'moss')
     .map(([id, asset]) => [id + '-old', body(walkers, 'skin-' + asset)])),
@@ -225,13 +249,9 @@ export const CAST_STAND_INS = Object.freeze([
   ['gasket', 'sump', 'Somebody Else’s Flag when the Bus Ring brings the rope'],
   ['pim', 'walker-1-old', 'Rail Halt outpost'],
   ['pim', 'walker-7-old', 'Home Ground’s Iron Mule halt'],
-  ['bo', 'wim-old', 'Miss Quill’s school outpost'],
-  ['clinkers-boy', 'tin-child', 'Night 5 gate'],
-  ['miss-quill', 'walker-6-old', 'School outpost'],
   ['old-tam', 'walker-8-old', 'Hermit Camp outpost'],
   ['lug', 'road-rat-lamp', 'Market Day'],
   ['lug', 'road-rat-lookout', 'Ratchet gate, Home Ground and Timber Road'],
-  ['old-smoke', 'clinker-folk', 'Market Day'],
   ['mrs-vane', 'walker-4-old', 'Market Day'],
   ['nan-tallow', 'moss-town', 'Dry Pump at Tin Town and Mall Road Toll'],
   ['sumps-rider', 'walker-2-old', 'Mall Road Toll and The long haul'],

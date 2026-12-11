@@ -1,0 +1,282 @@
+// LAPTOP-TURNS: the schedule file's rules, run against a temporary file with a made-up clock and a made-up list of live processes.
+// Nothing here starts a heavy job or reads the real schedule. The tool counts the turns in the file only (a Codex lane cannot read
+// process command lines), so there is no process list to make up.
+import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+  BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
+const MIN = 60000;
+// The tool's HH:MM is the laptop's clock, whose offset the test fixes (on 10 December 2026 Node's own zone was an hour behind Windows').
+process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
+const at = (hour, minute = 0) => Date.UTC(2026, 11, 10, hour + 7, minute);   // the laptop's clock on 10 December 2026
+let now = at(10);
+const live = new Set();
+const file = join(dir, 'schedule.json');
+const world = () => ({file, now: () => now, alive: pid => live.has(pid)});
+const quiet = () => ({...world(), log: () => {}, sleepFn: async () => { now += 5000; }, pollMs: 0});
+const reset = () => { rmSync(file, {force: true}); rmSync(file + '.bak', {force: true}); live.clear(); now = at(10); };
+// Each take is a different tool's own process: the marker a take leaves is cleared unless a test asks for it (the inherited case).
+let keepHeld = false;
+const takeTurn = async (who, options = {}) => { if (!keepHeld) delete process.env.LAPTOP_TURN_HELD; return take(who, {...quiet(), maxWaitMs: 30000, ...options}); };
+delete process.env.LAPTOP_TURN_EXEMPT; delete process.env.LAPTOP_TURN_HELD;
+const boss = (command, ...args) => director(command, args.filter(arg => !String(arg).startsWith('--')),
+  {...world(), flags: ['--director', ...args.filter(arg => String(arg).startsWith('--'))], cwd: dir, branch: () => 'integration/wasteland'});
+
+try {
+  // Times.
+  assert.equal(parseTime('14:30', at(10)), at(14, 30));
+  assert.equal(parseTime('09:00', at(10)), at(9) + 24 * 60 * MIN, 'a time already past is the next day');
+  assert.equal(parseTime('09:58', at(10)), at(9, 58), 'five minutes of grace');
+  assert.throws(() => parseTime('25:00', now), /not a time/);
+  assert.equal(parseTime('2026-12-11T14:30', now), at(14, 30) + 24 * 60 * MIN, 'a dated time is the laptop clock too');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-480';
+  assert.equal(parseTime('14:30', at(10)), at(14, 30) + 60 * MIN, 'the same words are an hour later in a zone an hour behind');
+  process.env.LAPTOP_TURN_UTC_OFFSET_MIN = '-420';
+
+  // An ordinary turn of 20 minutes or less is granted at once; three at a time, then a fourth waits.
+  reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
+  for (const [index, who] of ['a', 'b', 'c'].entries()) assert.ok((await takeTurn(who, {pid: index + 1, minutes: 20})).turn, who + ' is granted');
+  const fourth = await takeTurn('d', {pid: 4, minutes: 20});
+  assert.equal(fourth.timedOut, true, 'a fourth heavy job waits');
+  assert.match(fourth.why, /3 heavy jobs are held/);
+  await release('a', world());
+  assert.ok((await takeTurn('d', {pid: 4, minutes: 20})).turn, 'a freed turn is taken');
+
+  // At most two use a browser or the graphics card: the third heavy job is granted only without one.
+  reset(); [1, 2, 3, 4].forEach(pid => live.add(pid));
+  assert.ok((await takeTurn('b1', {pid: 1, minutes: 10, browser: true})).turn);
+  assert.ok((await takeTurn('b2', {pid: 2, minutes: 10, browser: true})).turn);
+  const thirdBrowser = await takeTurn('b3', {pid: 3, minutes: 10, browser: true});
+  assert.equal(thirdBrowser.timedOut, true); assert.match(thirdBrowser.why, /2 jobs already use a browser/);
+  assert.ok((await takeTurn('plain', {pid: 4, minutes: 10})).turn, 'a third job with no browser goes');
+
+  // A job over the standing length, and anything alone, is refused into a request.
+  reset();
+  const long = await takeTurn('long', {minutes: 21});
+  assert.equal(long.refused, true); assert.match(long.why, /21 minutes is over the 20 minutes of the standing approval; it is a request/);
+  assert.equal((await takeTurn('floor', {minutes: 10, alone: true})).refused, true, 'alone is a request');
+  assert.equal(readState(file).turns.length, 0);
+
+  // A closed window: a job inside it waits, and so does one that would run into it.
+  reset(); live.add(11);
+  await boss('close', '10:30', '11:15', 'a call');
+  assert.equal((await takeTurn('short', {pid: 11, minutes: 20})).turn.minutes, 20, 'ends at 10:20, before the window');
+  await release('short', world());
+  now = at(10, 20);
+  const run = await takeTurn('run', {pid: 11, minutes: 20, maxWaitMs: 1000});
+  assert.equal(run.timedOut, true); assert.match(run.why, /closed window 10:30 to 11:15 \(a call\)/);
+  now = at(11, 20);
+  assert.ok((await takeTurn('later', {pid: 11, minutes: 20})).turn, 'after the window it goes');
+
+  // The standing length is the Director's: lowered to 5, 10 minutes becomes a request; at 0 every job is.
+  reset();
+  await boss('standing', '5');
+  assert.equal((await takeTurn('x', {minutes: 10})).refused, true);
+  assert.ok((await takeTurn('x', {minutes: 5})).turn);
+  await release('x', world());
+  await boss('standing', '0');
+  assert.match((await takeTurn('x', {minutes: 1})).why, /over the 0 minutes of the standing approval/);
+  await boss('standing', '30');
+  assert.ok((await takeTurn('x', {minutes: 30})).turn);
+
+  // A request: filed, open until the Director acts; approve gives it a time; the owner waits for the time and takes it once.
+  reset(); live.add(21); live.add(22); live.add(23);
+  const filed = await request('rec', 'Day 4 recording', 5, {...world(), alone: true, browser: true, after: '14:00'});
+  assert.equal(filed.n, 1); assert.equal(filed.status, 'open');
+  const early = await takeTurn('rec', {pid: 21, booking: 1, maxWaitMs: 10000});
+  assert.equal(early.timedOut, true); assert.match(early.why, /request 1 is not approved yet/);
+  assert.match(await boss('approve', '1', '14:10'), /approved 1 for 14:10 \(5 min, alone\)/);
+  const notYet = await takeTurn('rec', {pid: 21, booking: 1, maxWaitMs: 10000});
+  assert.match(notYet.why, /booking 1 is for 14:10/);
+  now = at(14, 10);
+  const got = await takeTurn('rec', {pid: 21, booking: 1});
+  assert.ok(got.turn?.alone && got.turn.browser && got.turn.minutes === 5, 'the booking gives its own length, alone and browser');
+  assert.equal(readState(file).requests[0].status, 'taken');
+  assert.equal((await takeTurn('rec', {pid: 21, booking: 1})).refused, true, 'a booking is taken once');
+  // Alone holds every other start until released.
+  const behind = await takeTurn('other', {pid: 22, minutes: 5});
+  assert.equal(behind.timedOut, true); assert.match(behind.why, /rec holds the laptop alone/);
+  await release('rec', world());
+  assert.ok((await takeTurn('other', {pid: 22, minutes: 5})).turn);
+
+  // Alone needs nothing else held.
+  reset(); live.add(31); live.add(32);
+  await takeTurn('plain', {pid: 31, minutes: 10});
+  await request('frames', 'frame floor', 10, {...world(), alone: true});
+  await boss('approve', '1', '10:00');
+  const floor = await takeTurn('frames', {pid: 32, booking: 1, maxWaitMs: 20000});
+  assert.equal(floor.timedOut, true); assert.match(floor.why, /1 heavy job still held; alone needs none/);
+  await release('plain', world());
+  assert.ok((await takeTurn('frames', {pid: 32, booking: 1})).turn.alone);
+  await release('frames', world());
+
+  // An alone booking at 11:00 for 30 minutes keeps out an ordinary job that would run into it, and not one that ends before.
+  reset();
+  await request('rec2', 'recording', 30, {...world(), alone: true}); await boss('approve', '1', '11:00');
+  now = at(10, 45);
+  const into = await takeTurn('tail', {minutes: 20, maxWaitMs: 1000});
+  assert.equal(into.timedOut, true); assert.match(into.why, /rec2's booking 1 \(alone\) at 11:00/);
+  now = at(10, 30);
+  assert.ok((await takeTurn('tail', {minutes: 20})).turn, 'it ends at 10:50, before the booking');
+
+  // A request refused says why; a booking nobody takes lapses; an assignment is approved unasked.
+  reset();
+  await request('big', 'full check', 60, world());
+  assert.match(await boss('refuse', '1', 'Kyle is on a call'), /refused 1: Kyle is on a call/);
+  assert.match((await takeTurn('big', {booking: 1})).why, /refused: Kyle is on a call/);
+  assert.match(await boss('assign', 'tamsin', 'merge gate', '15:00', '40', '--browser'), /assigned 2: tamsin, merge gate, 15:00 for 40 min/);
+  assert.equal(readState(file).requests[1].status, 'approved'); assert.equal(readState(file).requests[1].browser, true);
+  now = at(15) + (BOOKING_GRACE_MIN + 1) * MIN;
+  assert.match((await status(world())).notes.join(), /booking 2 \(tamsin, merge gate\) lapsed/);
+  assert.match((await takeTurn('tamsin', {booking: 2})).why, /lapsed/);
+
+  // A turn whose owner's process is gone is freed with a note; one held past its minutes plus 15 is freed though its process lives.
+  reset(); live.add(41); live.add(42);
+  await takeTurn('gone', {pid: 41, minutes: 10}); await takeTurn('old', {pid: 42, minutes: 10});
+  live.delete(41);
+  assert.match((await status(world())).notes.join(), /freed gone's turn: its process 41 is gone/);
+  now += (10 + TURN_GRACE_MIN) * MIN - 1;
+  assert.equal((await status(world())).turns.length, 1, 'still held at its limit');
+  now += 2;
+  assert.match((await status(world())).notes.join(), /freed old's turn: held \d+ minutes, stated 10 plus 15/);
+  // The turn of a tool with no process (the command line's own) lasts until released or too old; adopting follows a process.
+  reset(); live.add(51);
+  await takeTurn('hand', {pid: null, minutes: 20});
+  now += 30 * MIN;
+  assert.equal((await status(world())).turns.length, 1);
+  assert.equal((await adoptTurn('hand', 51, world())).adopted, true);
+  live.delete(51);
+  assert.equal((await status(world())).turns.length, 0, 'it follows the Chrome');
+
+  // The night check and a release's own check take a turn that never waits, is never stopped, and still counts.
+  reset(); [61, 62, 63, 64].forEach(pid => live.add(pid));
+  await boss('close', '10:00', '11:00', 'night check');
+  for (const [index, who] of ['a', 'b', 'c'].entries()) assert.ok((await takeTurn(who, {pid: 61 + index, minutes: 10, exempt: true})).turn);
+  assert.ok((await takeTurn('night', {pid: 64, minutes: 240, browser: true, exempt: true})).turn.exempt, 'exempt starts with three held and a closed window');
+  now += 600 * MIN;
+  assert.equal((await status(world())).turns.length, 4, 'an exempt turn is not freed for age');
+
+  // A tool started by one that holds a turn does not wait for a second one; --no-turn and --booking are taken out of the arguments.
+  reset(); live.add(71); live.add(72);
+  await takeTurn('parent', {pid: 71, minutes: 10});
+  assert.equal(process.env.LAPTOP_TURN_HELD, '71');
+  keepHeld = true;
+  assert.equal((await takeTurn('child', {pid: 72})).inherited, 71);
+  keepHeld = false; delete process.env.LAPTOP_TURN_HELD;
+  reset(); live.add(72);
+  const skipped = await gate('t', ['--tier', 'lane', '--no-turn', '--jobs', '4'], quiet());
+  assert.deepEqual(skipped.args, ['--tier', 'lane', '--jobs', '4']); assert.deepEqual(skipped.turn, {});
+  const listing = await gate('t', ['--list'], {...quiet(), skip: true});
+  assert.deepEqual(listing.args, ['--list']);
+  await assert.rejects(gate('t', ['--timing-only', '--booking', '9'], {...quiet(), maxWaitMs: 1000, browser: true}), /there is no request 9/);
+  await assert.rejects(gate('t', [], {...quiet(), minutes: 90}), /over the 20 minutes of the standing approval/);
+  // --as names the owner of a booking (the name it was filed under).
+  await request('sess', 'sitting', 15, {...world(), browser: true}); await boss('approve', '1', '10:00');
+  const named = await gate('hand-drive-9341', ['start', '--booking', '1', '--as', 'sess'], {...quiet(), pid: 72, browser: true});
+  assert.deepEqual(named.args, ['start']); assert.equal(named.who, 'sess'); assert.equal(readState(file).turns[0].who, 'sess');
+  await named.done(); delete process.env.LAPTOP_TURN_HELD;
+  const taken = await gate('t', ['--tier', 'lane'], {...quiet(), minutes: 20, pid: 72});
+  assert.ok(taken.turn.turn); await taken.done();
+  assert.equal(readState(file).turns.some(turn => turn.who === 't'), false);
+  delete process.env.LAPTOP_TURN_HELD;
+
+  // The Director's commands: refused without --director, and from a lane folder (.lanes, or a lane/, codex/ or cloud/ branch).
+  reset();
+  await assert.rejects(director('standing', ['0'], {...world(), flags: [], cwd: dir, branch: () => 'integration/wasteland'}), /add --director/);
+  for (const [cwd, branch, pattern] of [
+    ['C:/Users/kyleb/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/card', () => 'integration/wasteland', /under the integration folder's \.lanes/],
+    ['C:/Users/KYLEB/.codex/worktrees/wasteland-integration/the-duel-remake/.lanes/other', () => '', /lanes/],
+    [dir, () => 'cloud/session', /branch cloud\/session/],
+    [dir, () => 'lane/CARD', /branch lane\/CARD/], [dir, () => 'codex/card', /branch codex\/card/]]) {
+    await assert.rejects(director('close', ['10:00', '11:00', 'call'], {...world(), flags: ['--director'], cwd, branch}), pattern);
+  }
+  assert.equal(laneFolder(dir, () => 'integration/wasteland'), null);
+  assert.equal(laneFolder('C:/Users/kyleb/dev/the-duel-remake/.claude/worktrees/night-one-character-issues-c2169d', () => 'c/night-rules'), null, "the Director's own folder is under .claude/worktrees and is allowed");
+  assert.equal(readState(file).closed.length, 0, 'a refused command changes nothing');
+  // Each Director command works from the Director's own folder; open removes a window.
+  assert.match(await boss('close', '09:00', '09:30', 'hold'), /closed \[1\] 09:00 to 09:30/);
+  assert.match(await boss('open', '1'), /opened window 1/);
+  assert.match(await boss('open', '1'), /no closed window 1/);
+  await assert.rejects(boss('close', '09:00', '09:30'), /needs <from> <to> <reason>/);
+  await assert.rejects(boss('approve', '99', '10:00'), /no request 99/);
+
+  // describe shows the requests; the sweep and the lock themselves.
+  await request('r', 'job', 15, {...world(), browser: true, before: '18:00'});
+  assert.match(describe(await status(world())), /request \d+ open: r, job, 15 min, browser, before 18:00/);
+  const state = {turns: [{who: 'g', pid: 1, since: now, minutes: 5}], requests: [], closed: []};
+  assert.equal(sweep(state, {now, alive: () => false}).length, 1);
+  const order = [];
+  await Promise.all([1, 2, 3].map(async number => withLock(async () => { order.push('in' + number); await new Promise(done => setTimeout(done, 20)); order.push('out' + number); }, world())));
+  assert.deepEqual(order.map(item => item.slice(0, 2)), ['in', 'ou', 'in', 'ou', 'in', 'ou'], 'one holder of the lock at a time');
+  assert.equal(existsSync(file + '.lock'), false, 'the lock folder is gone');
+  assert.ok(!readFileSync(file, 'utf8').includes('undefined'));
+  assert.equal(decideStart({standing: 20, closed: [], turns: [], requests: []}, {who: 'a', minutes: 5, now}).ok, true);
+  // LAPTOP-TURNS-GAPS: a job waiting for a turn shows in status and leaves it when it starts; renew keeps a turn that is making progress.
+{
+  reset();
+  for (const [name, pid] of [['a', 41], ['b', 42], ['c', 43]]) { live.add(pid); await takeTurn(name, {pid, minutes: 20}); }
+  live.add(44);
+  const waits = await takeTurn('d', {pid: 44, minutes: 20, maxWaitMs: 1000});
+  assert.ok(waits.timedOut, 'a fourth job waits');
+  assert.match(describe(await status(world())), /waiting: d, 20 min, since .*3 heavy jobs are held/, 'status lists the waiting job and why');
+  await release('a', world()); live.delete(41);
+  const starts = await takeTurn('d', {pid: 44, minutes: 20, maxWaitMs: 1000});
+  assert.ok(starts.turn, 'it starts when a turn frees');
+  assert.ok(!describe(await status(world())).includes('waiting:'), 'and leaves the waiting list');
+  live.delete(42);   // a waiting job whose process ends is dropped
+  live.add(45); await takeTurn('e', {pid: 45, minutes: 20, maxWaitMs: 1000}); await takeTurn('f', {pid: 46, minutes: 20, maxWaitMs: 1000});
+  live.delete(46); assert.ok(!describe(await status(world())).includes('waiting: f'), 'a waiting job whose process is gone is dropped');
+  reset(); live.add(51); await takeTurn('long', {pid: 51, minutes: 20});
+  now += 30 * MIN; assert.ok(await renew('long', world()), 'a turn in progress is renewed');
+  now += 30 * MIN; assert.match(describe(await status(world())), /turn: long/, 'and is not freed for age 30 minutes after its renewal (stated 20, grace 15)');
+  now += 10 * MIN; assert.match(describe(await status(world())), /freed long's turn/, 'but is freed when it makes no progress for the stated minutes plus the grace');
+}
+// An unreadable schedule file is never written over as empty; a missing one is a new schedule; the copy kept at the last write rescues a damaged one.
+{
+  const damaged = join(mkdtempSync(join(tmpdir(), 'turns-damaged-')), 'schedule.json');
+  assert.deepEqual(readState(damaged).turns, [], 'a missing file is a new schedule');
+  writeFileSync(damaged, JSON.stringify({standing: 20, closed: [{n: 1, from: 1, to: 2, reason: 'x'}], turns: [], requests: [], next: 2}));
+  await withLock(async () => { const state = readState(damaged); state.next = 3; writeFileSync(damaged + '.tmp', JSON.stringify(state)); copyFileSync(damaged, damaged + '.bak'); renameSync(damaged + '.tmp', damaged); }, {file: damaged});
+  writeFileSync(damaged, '{"standing": 20, "clos');
+  assert.equal(readState(damaged).closed.length, 1, 'a half-written file is read from the copy kept at the last write');
+  rmSync(damaged);
+  assert.equal(readState(damaged).closed.length, 1, 'a file caught mid-replacement (gone, with its copy kept) is read from the copy, not as an empty schedule');
+  rmSync(damaged + '.bak');
+  writeFileSync(damaged, '{"standing": 20, "clos');
+  assert.throws(() => readState(damaged), /cannot be read/, 'with no usable copy the tool stops instead of starting empty');
+}
+// LAPTOP-TURNS-PATH: one schedule in the home folder; the fullest old copy is carried over once; an old copy is warned of; a fresh schedule is never
+// written over a used one.
+{
+  const {spawnSync} = await import('node:child_process');
+  const home = mkdtempSync(join(tmpdir(), 'turns-home-'));
+  const oldReal = join(home, 'real.json'), oldPackage = join(home, 'package.json');
+  writeFileSync(oldReal, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 1}));
+  writeFileSync(oldPackage, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [{n: 25, who: 'a', job: 'j', minutes: 30}, {n: 26, who: 'b', job: 'k', minutes: 30}], next: 27}));
+  const run = (...args) => {
+    const env = {...process.env, HOME: home, USERPROFILE: home, LAPTOP_TURN_OLD_COPIES: [oldReal, oldPackage].join(';'), LOCALAPPDATA: home};
+    delete env.LAPTOP_TURN_FILE; delete env.LAPTOP_TURN_HELD;
+    return spawnSync(process.execPath, [join(import.meta.dirname, 'laptop-turn.mjs'), ...args], {env, encoding: 'utf8'});
+  };
+  const first = run('status');
+  assert.match(first.stdout, /schedule file: .*\.duel-laptop[\\/]schedule\.json/, 'the schedule is in the home folder');
+  assert.equal(JSON.parse(readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).requests.length, 2, 'the fuller old copy was carried over');
+  assert.equal(JSON.parse(readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).next, 27, 'and is the file now');
+  assert.match(first.stdout, /WARNING: an old copy of the schedule is still at /, 'status warns while an old copy exists');
+  writeFileSync(oldPackage, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 99}));
+  assert.equal(JSON.parse(run('status') && readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).next, 27, 'an old copy is read once, never again');
+  const file = join(home, 'guard.json');
+  writeFileSync(file, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 30}));
+  assert.throws(() => writeState({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 1}, file), /Refusing to write a schedule/, 'a fresh schedule is never written over a used one');
+  writeState({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 31}, file);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).next, 31, 'a later one is written');
+  rmSync(home, {recursive: true, force: true});
+}
+console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
+} finally {
+  rmSync(dir, {recursive: true, force: true});
+}

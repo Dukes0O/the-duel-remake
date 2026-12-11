@@ -89,6 +89,10 @@ cards in order, on `codex/<CARD>` branches, and hands each back for integration:
 | Radio marks | after `RADIO-CALLS` merges: `RADIO-LOOKOUT`, `RADIO-RIM`, `RADIO-WATCH-LINE`, `RADIO-OUTPOST-MAST`, `RADIO-MARKS-TROUBLE` |
 | Show Night challenge | after the insane-mode batch frees the Bowl's locks: `SHOW-NIGHT-CHALLENGE-BOUT`, `-CANNON`, `-WAGON`, `-HOME`, `-RADIO` |
 | People photographs (Astra) | `PEOPLE-PHOTOS-REST` |
+| Raider Run (Kyle, 10 December 2026: build the arcade games out) | `RAIDER-RUN-POWER-UPS`, `RAIDER-RUN-LOADOUT`, `RAIDER-RUN-TWO-PLAYER` |
+| Lines (Kyle, 10 December 2026: use the quota; owed since 19 November) | `FIVE-COLD-NIGHTS-LINES`, a laptop session on Fable |
+| Arcade looks (Kyle, 10 December 2026: build the arcade games out, graphics too) | `ARCADE-GAMES-LOOK`, a laptop session on Fable |
+| Sound (Kyle, 10 December 2026: every sound and piece of music plays a clear role, at the right time and loudness) | `SOUND-CUE-SHEET`, a laptop session on Fable |
 
 The radio's fight cards stay with the Claude cloud line (`RADIO-HOME-KEEPERS`, `RADIO-RAID-MATCHES-DEFENCE`,
 `RADIO-HOME-TIMBER`), and the arcade's with the arcade line. A card that only adds saved fields with defaults takes no

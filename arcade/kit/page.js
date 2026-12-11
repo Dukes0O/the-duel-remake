@@ -12,7 +12,9 @@
 //
 // For both: begin(page) returns the game's state for a new go; step(state, keys, seconds, page) moves it on by one
 // fixed step and returns it (or a new state). `keys` is {held, pressed}: the codes held now, and the codes pressed since
-// the last step, so a tap shorter than a frame still counts. `page` is {address, link, play(cue), win, doc}.
+// the last step, so a tap shorter than a frame still counts. `page` is {address, link, play, hold, music, win, doc}.
+// Sound (arcade/kit/beeps.js): play(cue, how) plays a cue from the game's table, hold(cue, on, how) keeps a repeating
+// cue going while something is true, and music(tune, now) sets the tune (null for none).
 // `clock` is the seconds the go has been running, and stands still while the cabinet pauses the game, so a picture
 // that is drawn from it holds still too.
 import {createBeeps} from './beeps.js';
@@ -56,7 +58,8 @@ export function startGamePage({win = globalThis.window, fill = false, prepare = 
   link.on('resume', () => { paused = false; last = null; });
   link.on('muted', value => { muted = value; });
 
-  const page = {address, link, win, doc, play: cue => (cue ? beeps.play(cue, sounds) : false)};
+  const page = {address, link, win, doc, play: (cue, how) => (cue ? beeps.play(cue, sounds, how) : false),
+    hold: (cue, on, how) => beeps.hold(cue, sounds, on, how), music: (tune, now) => beeps.music(tune, now)};
   let state = null, last = null, left = 0, clock = 0, prepared = !prepare;
   if (prepare) {
     // Whether the game's files came or not, the go starts: a game decides for itself what it draws without them.
@@ -77,6 +80,7 @@ export function startGamePage({win = globalThis.window, fill = false, prepare = 
         pressed.clear();
       }
     }
+    beeps.tick();
     draw(ctx, state, clock, page);
     link.ready();
   }

@@ -13,7 +13,7 @@ const settle = async (context, seconds = 3) => {
 
 const measure = () => {
   const scene = window.__render.scene, look = scene.getObjectByName("Old Smoke's furnace, stopped, doors open");
-  const rig = scene.getObjectByName("Old Smoke's moving furnace rig"), figure = scene.getObjectByName('story-person-clinker-folk');
+  const rig = scene.getObjectByName("Old Smoke's moving furnace rig"), figure = scene.getObjectByName('story-person-old-smoke');
   rig.updateMatrixWorld(true);
   const inverse = rig.matrixWorld.clone().invert(), local = node => node.getWorldPosition(node.position.clone()).applyMatrix4(inverse);
   let pelvis = null;

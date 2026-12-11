@@ -746,6 +746,9 @@ export const SOUND_BANK = {
   'story.lights.far': cue('ambience', {flag: 'story-choices', volume: .29, limit: 1,
     layers: [{...noise(320, 1.29, .61, 'lowpass'), attack: .33, endFrequency: 610},
       {...noise(1180, .89, .21, 'bandpass'), delay: .4, attack: .22, endFrequency: 520}]}),
+  // SOUND-STORY-FIRE (docs/audio/cue-sheet.md section 3.3): a recorded fire for the hearth, the kiln, the forge and the
+  // braziers, in the Bed seat (16 dB under an alarm at the fire itself). The nearest two lit fires are heard.
+  'story.fire.hearth': cue('ambience', {flag: 'story-choices', file: 'story/fire-hearth.ogg', volume: .77, loop: true, priority: 30, limit: 2}),
   'story.hearth.out': cue('impacts', {flag: 'story-choices', volume: .48, limit: 1,
     layers: [{...noise(2200, .96, .55, 'bandpass'), attack: .015, endFrequency: 250},
       tone(109, .75, .18, 'sine', .17, 42), {...noise(390, .34, .27, 'lowpass'), delay: .71}]}),

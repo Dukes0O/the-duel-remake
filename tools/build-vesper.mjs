@@ -5,6 +5,11 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+// LAPTOP-TURNS-GAPS: a Blender build takes a turn that counts as using the graphics card (docs/FACTORY.md section 8); a child of a job that
+// holds a turn inherits it, and --no-turn skips it. The turn is freed when this process ends.
+const {gate}=await import('./laptop-turn.mjs');
+const held=await gate('build-vesper-'+process.pid,process.argv.slice(2),{browser:true,minutes:20,exempt:process.env.LAPTOP_TURN_EXEMPT==='1'})
+  .catch(cause=>{console.error('build-vesper: '+cause.message);process.exit(2);});
 const output=join(root,'.qa-dist',`vesper-install-${randomUUID()}`);
 const blender=process.env.BLENDER || 'C:/Users/kyleb/AppData/Local/Programs/Blender/current/blender.exe';
 const built=spawnSync(blender,['-b','--python-exit-code','1','--python',

@@ -335,8 +335,10 @@ tools/test-review-evidence.mjs tools/test-story-people.mjs
 `.trim().split(/\s+/);
 // 56 on 8 December, then 58 the same day: WALL-PEOPLE-POSTS recorded as stand-ins the two Ratchet guards named on
 // 5 December, whom the town already drew on road-rat-lamp; no new person took an old figure. They are on
-// PEOPLE-REBUILD-BORROWERS-6.
-const OLD_FIGURE_PEOPLE = 58;
+// PEOPLE-REBUILD-BORROWERS-6. 57 on 10 December: Clinker's boy left Tin Town's child for his own body
+// (PEOPLE-REBUILD-LATER-NIGHTS), then 56 the same day when Bo left Wim's old figure for his own, then 55 when Miss Quill
+// left walker 6's, then 54 when Old Smoke left the clinker folk's.
+const OLD_FIGURE_PEOPLE = 54;
 const root = new URL('../', import.meta.url);
 const readers = [];
 function readersIn(dir) {
