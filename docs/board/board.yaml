@@ -1132,6 +1132,18 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
+  - id: WEST-STREET-STANDING
+    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [SCABLANDS-LAND-REST]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-STANDING.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
