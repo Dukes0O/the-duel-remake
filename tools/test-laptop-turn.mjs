@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock,
+import {adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -248,6 +248,33 @@ try {
   rmSync(damaged + '.bak');
   writeFileSync(damaged, '{"standing": 20, "clos');
   assert.throws(() => readState(damaged), /cannot be read/, 'with no usable copy the tool stops instead of starting empty');
+}
+// LAPTOP-TURNS-PATH: one schedule in the home folder; the fullest old copy is carried over once; an old copy is warned of; a fresh schedule is never
+// written over a used one.
+{
+  const {spawnSync} = await import('node:child_process');
+  const home = mkdtempSync(join(tmpdir(), 'turns-home-'));
+  const oldReal = join(home, 'real.json'), oldPackage = join(home, 'package.json');
+  writeFileSync(oldReal, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 1}));
+  writeFileSync(oldPackage, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [{n: 25, who: 'a', job: 'j', minutes: 30}, {n: 26, who: 'b', job: 'k', minutes: 30}], next: 27}));
+  const run = (...args) => {
+    const env = {...process.env, HOME: home, USERPROFILE: home, LAPTOP_TURN_OLD_COPIES: [oldReal, oldPackage].join(';'), LOCALAPPDATA: home};
+    delete env.LAPTOP_TURN_FILE; delete env.LAPTOP_TURN_HELD;
+    return spawnSync(process.execPath, [join(import.meta.dirname, 'laptop-turn.mjs'), ...args], {env, encoding: 'utf8'});
+  };
+  const first = run('status');
+  assert.match(first.stdout, /schedule file: .*\.duel-laptop[\\/]schedule\.json/, 'the schedule is in the home folder');
+  assert.equal(JSON.parse(readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).requests.length, 2, 'the fuller old copy was carried over');
+  assert.equal(JSON.parse(readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).next, 27, 'and is the file now');
+  assert.match(first.stdout, /WARNING: an old copy of the schedule is still at /, 'status warns while an old copy exists');
+  writeFileSync(oldPackage, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 99}));
+  assert.equal(JSON.parse(run('status') && readFileSync(join(home, '.duel-laptop', 'schedule.json'), 'utf8')).next, 27, 'an old copy is read once, never again');
+  const file = join(home, 'guard.json');
+  writeFileSync(file, JSON.stringify({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 30}));
+  assert.throws(() => writeState({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 1}, file), /Refusing to write a schedule/, 'a fresh schedule is never written over a used one');
+  writeState({standing: 20, closed: [], turns: [], waiting: [], requests: [], next: 31}, file);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).next, 31, 'a later one is written');
+  rmSync(home, {recursive: true, force: true});
 }
 console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
 } finally {

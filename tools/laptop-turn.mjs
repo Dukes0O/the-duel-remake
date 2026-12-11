@@ -19,11 +19,12 @@
 //   refuse <n> <reason> | assign <who> <job> <HH:MM> <minutes> [--alone] [--browser] | standing <minutes>
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
-// %LOCALAPPDATA%\duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
+// ~\.duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
 // Nothing here reads another process's command line, so it works in a Codex lane: it counts the turns in the file only. A turn whose
 // owner's process has gone, or that is held past its stated minutes plus 15, is freed with a note.
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
+import {homedir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
@@ -34,8 +35,33 @@ export const BOOKING_GRACE_MIN = 20;
 export const TURN_GRACE_MIN = 15;
 const MIN = 60000;
 
-export const scheduleFile = () => process.env.LAPTOP_TURN_FILE
-  || join(process.env.LOCALAPPDATA || join(process.env.HOME || '.', '.local'), 'duel-laptop', 'schedule.json');
+// LAPTOP-TURNS-PATH (10 December 2026): the schedule lives in the home folder, which every shell sees as the same folder. It used to live in
+// %LOCALAPPDATA%, and the Claude app's own sessions (a packaged app) were given a private copy of that folder: the Bash tool read one file and
+// the PowerShell tool, Codex lanes and the Watcher read another, so a booking made in one was not there in the other.
+export const scheduleFile = () => process.env.LAPTOP_TURN_FILE || join(homedir(), '.duel-laptop', 'schedule.json');
+
+// The two places the schedule used to be: the real folder, and the app's private copy of it. Never read for a schedule except to carry it over once.
+export function oldCopies(env = process.env) {
+  if (env.LAPTOP_TURN_FILE || !env.LOCALAPPDATA) return [];
+  const found = [join(env.LOCALAPPDATA, 'duel-laptop', 'schedule.json')];
+  try {
+    const packages = join(env.LOCALAPPDATA, 'Packages');
+    for (const name of readdirSync(packages)) if (/^Claude_/.test(name)) found.push(join(packages, name, 'LocalCache', 'Local', 'duel-laptop', 'schedule.json'));
+  } catch { /* no packaged app */ }
+  return (env.LAPTOP_TURN_OLD_COPIES ? env.LAPTOP_TURN_OLD_COPIES.split(';').filter(Boolean) : found).filter(path => existsSync(path));
+}
+const weight = state => ['closed', 'turns', 'waiting', 'requests'].reduce((sum, key) => sum + (state[key]?.length || 0), 0);
+// The fullest old copy (most entries, then the newest), or null.
+function fullestOld(env = process.env) {
+  let best = null;
+  for (const path of oldCopies(env)) {
+    try {
+      const state = JSON.parse(readFileSync(path, 'utf8')); const at = statSync(path).mtimeMs;
+      if (!best || weight(state) > best.weight || (weight(state) === best.weight && at > best.at)) best = {path, weight: weight(state), at, next: state.next || 1};
+    } catch { /* unreadable, skipped */ }
+  }
+  return best;
+}
 
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 // The laptop's own clock is Windows', and its zone is not always the one Node's tables give (on 10 December 2026 Windows read 11:26 while
@@ -68,7 +94,12 @@ export function readState(file = scheduleFile()) {
   for (let tries = 0; tries < 4; tries++) {
     try { return {...fresh(), ...attempt(file)}; } catch (cause) {
       // No file and no copy of one: a new schedule. No file but a copy: the file is mid-replacement (another tool is renaming it), so read again.
-      if (cause.code === 'ENOENT' && !existsSync(file + '.bak')) return fresh();
+      if (cause.code === 'ENOENT' && !existsSync(file + '.bak')) {
+        // The first read in the new place: carry over the fullest schedule from the old places, once.
+        const old = file === scheduleFile() ? fullestOld() : null;
+        if (old) { try { mkdirSync(dirname(file), {recursive: true}); copyFileSync(old.path, file); return {...fresh(), ...attempt(file)}; } catch { /* fall through to a new schedule */ } }
+        return fresh();
+      }
       failure = cause;
       const until = Date.now() + 50; while (Date.now() < until) { /* a short pause */ }
     }
@@ -77,8 +108,13 @@ export function readState(file = scheduleFile()) {
   throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
-function writeState(state, file) {
+export function writeState(state, file) {
   mkdirSync(dirname(file), {recursive: true});
+  // Booking numbers only grow, so a state that numbers lower than the file it would replace is a fresh schedule written over a used one.
+  try {
+    const there = JSON.parse(readFileSync(file, 'utf8'));
+    if ((state.next || 1) < (there.next || 1)) throw Error('Refusing to write a schedule that starts at booking ' + (state.next || 1) + ' over one that has reached ' + there.next + ': ' + file);
+  } catch (cause) { if (/^Refusing/.test(cause.message)) throw cause; /* no readable file there: nothing to protect */ }
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
   try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
@@ -403,6 +439,7 @@ async function cli(argv) {
       console.log(describe(await status()));
       // Which file this read, so two lines that see different schedules can tell at once.
       let written = 'not there yet'; try { written = clock(statSync(scheduleFile()).mtimeMs); } catch { /* none */ }
+      for (const old of oldCopies()) console.log('WARNING: an old copy of the schedule is still at ' + old + ' (no longer read; lines on a version before LAPTOP-TURNS-PATH still use it: have them merge integration, then delete it)');
       console.log('schedule file: ' + scheduleFile() + ' (written ' + written + (process.env.LAPTOP_TURN_FILE ? ', set by LAPTOP_TURN_FILE' : '') + ')');
       return 0;
     }

@@ -788,7 +788,7 @@ tasks:
     cloud: "no"
     lane: "STORY"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/FIVE-COLD-NIGHTS-LINES"
     needs: []
     locks: []
@@ -1039,6 +1039,32 @@ tasks:
     needs: []
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
+
+  - id: OPEN-T-ROAD-SECOND-DRIVE
+    title: "The road storylines after their second drive: warnings at the axle stop, Tally seen, the roadblock's wrecks and wait, fair Ash Men at the wagon"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Road storylines, on branch cloud/OPEN-T-ROAD-SECOND-DRIVE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
+
+  - id: LAPTOP-TURNS-PATH
+    title: "One schedule file for every shell: PowerShell and Bash saw two different copies"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LAPTOP-TURNS-PATH"
+    needs: []
+    locks: [tools-saves]
+    details: "docs/board/cards/LAPTOP-TURNS-PATH.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
