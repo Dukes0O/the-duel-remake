@@ -65,6 +65,12 @@ only what the player sees.
   Picture 8 again, and picture 4 for the stacks' smoke. Left, the branch with the roof blow merged and no air
   (`f6c814a57`), as in `look-14.jpg`; right, the branch now. Drawn with
   `node tools/arcade-look/trial.mjs giant --set walls --only 4,8 --before f6c814a57`.
+- `look-18.jpg`, `look-19.jpg` and `look-20.jpg`: card ARCADE-GAMES-LOOK-2, the look's last five items, two moments
+  to a sheet, each with a cut at full size. Left, the branch as it merges in the arcade batch (`7ece4d0a7`); right,
+  the card's branch. `look-18`: the lamp light in windows with someone in them, at Tin Town and at Ratchet's Wall.
+  `look-19`: people running in the street by day and their shadows; the fires in smashed windows. `look-20`: the
+  Giant on an edge whose side wall is out of sight, for his far leg; the stacks' smoke while he climbs at dusk. Drawn
+  with `node tools/arcade-look/trial.mjs giant --set last --before 7ece4d0a7`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
@@ -257,9 +263,35 @@ throw a beam along the road, and red lamps behind. The helicopter's searchlight 
 - **Big Henny** gets the same shadow, dust and light as the Giant. Nothing more is planned for her: she already reads
   well, and best of all against the new skies.
 - **The people.** At the two dusk places, a warm light in windows that still have someone in them, so the player sees
-  at a glance which windows are worth a punch. Walkers get a small shadow.
-- **The fires** are soft shapes in these pictures. The build draws them as tongues of flame that move.
+  at a glance which windows are worth a punch. Walkers get a small shadow. Built in card ARCADE-GAMES-LOOK-2
+  (`look-18.jpg`, `look-19.jpg`); the shadow shows only a little, as "The last five items" below says.
+- **The fires** are soft shapes in these pictures. The build draws them as tongues of flame that move. Built in card
+  ARCADE-GAMES-LOOK-2 (`look-19.jpg`).
 - **The bonus day** gets a sky of its own, as it has today.
+
+### The last five items (card ARCADE-GAMES-LOOK-2)
+
+Built on a branch of its own, made from `7ece4d0a7`, so the tip that merges in the arcade batch did not move.
+
+- **Lamp light in the windows.** At Tin Town and Ratchet's Wall a window with a person in it glows warm, with a little
+  light on the wall round it. The glow is drawn in front of the glass, because the glass hides most of what stands
+  behind it. A steel shutter shows no light, so someone behind a shutter is still a surprise. Food and harmful things
+  have no light: the light means a person. The Dead Mall, the Boneyard and the bonus day have none, because a lamp
+  does not show by day.
+- **The runners' shadows.** A soft patch on the road at each runner's feet and another on the pavement's edge behind.
+  This item did not come to much. The camera sees the street nearly edge-on, so a shadow on it is a sliver a few
+  pixels high, and the road is dark, by day too. The runners already cast a true shadow, which shows as a small
+  smudge on the pavement. Moving the runners onto the pale pavement would show a shadow better, but the Arcade line
+  placed them in the road, in front of the monsters' boots, and that was left alone.
+- **The fires.** Each fire is a bed of fire in the window with three tongues of flame over it. A tongue is born at
+  the sill, climbs as it thins and leans from side to side, and is gone above the window's top as the next is born,
+  so the fire is never the same shape twice.
+- **The Giant's far leg.** On an edge whose side wall the camera cannot see, the leg round the corner stands in the
+  building's shadow and was nearly black. Each leg now has its own copies of its materials, and the leg round the
+  corner is given a little glow while he is on a building's edge. A lamp near his boot was not used: one more light
+  would cost every lit thing in the scene a little on every frame.
+- **The stacks' smoke at dusk.** The nearer stack smoked half as much as the far one and its puffs were smaller. Both
+  now smoke about alike, with larger puffs, and at the dusk places the smoke is paler, warmer and thicker.
 
 ### How far the monsters stand out
 
@@ -412,5 +444,7 @@ Neither touches `rules.js`.
   black pole while he climbs. Tin Town's dusk air stays as it is.
 - Nothing is open with the look judge now. Left for later cards: a little light on the far boot, more smoke on the
   nearer stack at dusk, and the list below.
-- Still not built, from "Not in the pictures yet": the warm light in windows with people in them, the walkers'
-  shadows, and fires drawn as moving tongues of flame.
+- Card ARCADE-GAMES-LOOK-2 built the rest on a branch of its own: the warm light in windows with people in them, the
+  walkers' shadows, fires drawn as moving tongues of flame, a little light on the Giant's far leg and more smoke from
+  his stacks at dusk (`look-18.jpg` to `look-20.jpg`, for the look judge). One thing to judge there: the walkers'
+  shadows show only a little, for the reasons under "The last five items".

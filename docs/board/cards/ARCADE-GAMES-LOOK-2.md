@@ -7,3 +7,11 @@ warm light in windows where people are; the walkers' shadows; fires drawn as mov
 Giant's far boot; more smoke on the nearer stack at dusk. Built on a branch made from 7ece4d0a7, merged after the
 11 December arcade batch. Checks: the arcade suites, `arcade-games` headed with the 55 fps floor, look sheets at the
 play camera for the look judge, the four guards and the build.
+
+**Built** on `lane/ARCADE-GAMES-LOOK-2`, one commit for each item: the lamp light in windows (410f52326), the runners'
+shadows (77a2e6818), the tongues of flame (ca590b616), the light on the Giant's far leg (6c4869fcb) and the stacks'
+smoke at dusk (b20de3a54). Sheets `look-18.jpg` to `look-20.jpg` are with the look judge. The runners' shadows show
+only a little: the street is seen nearly edge-on and the road is dark. The change note is
+`docs/changes/ARCADE-GAMES-LOOK-2.md`; the plan's section "The last five items" says how each was made.
+
+Still owed: the look judge's score, and `arcade-games` with a window on a laptop alone after the 11 December batch.
