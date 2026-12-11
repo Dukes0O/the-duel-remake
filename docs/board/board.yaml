@@ -1021,7 +1021,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
     needs: []
     locks: [arcade-raider-run]
@@ -1076,6 +1076,19 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
+
+  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
+  - id: SHOVE-STALE-SWEEP
+    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
