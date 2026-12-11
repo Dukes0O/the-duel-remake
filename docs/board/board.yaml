@@ -1037,7 +1037,7 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 10 December 2026, line Road storylines, on branch cloud/OPEN-T-ROAD-SECOND-DRIVE"
     needs: []
     locks: []
@@ -1050,7 +1050,8 @@ tasks:
     cloud: "yes"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (cloud), since 11 December 2026, line Road storylines, on branch cloud/VEHICLE-LOAD-NO-HANG"
     needs: []
     locks: []
     details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
