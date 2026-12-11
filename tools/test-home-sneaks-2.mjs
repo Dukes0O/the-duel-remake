@@ -4,7 +4,9 @@ import {newWorld} from '../src/world/open/open-record.js';
 import {beginOpenLand, stepOpenLand} from '../src/world/open/open-land.js';
 import {homePart} from '../src/world/open/parts/home.js';
 import {newHome, greenhousePots, groundPoint, readableHome} from '../src/world/open/home-rule.js';
-import {HOME_CROPS, HOME_RAID} from '../src/world/open/content/home-ground.js';
+import {HOME_CROPS, HOME_CUES, HOME_RAID, HOME_SNEAK} from '../src/world/open/content/home-ground.js';
+import {HOME_SIDES} from '../src/world/open/content/home-bounds.js';
+import {worldHudModel} from '../src/world/world-hud.js';
 import {startHomeRaid, stepHomeRaid, finishHomeRaid} from '../src/world/open/home-raid-rule.js';
 import {savedOpenRecord} from '../src/world/open/open-save.js';
 
@@ -119,6 +121,58 @@ test('quitting through App saves the dropped food back in its pots', () => {
   assert(app.returnToYard());
   assert.deepEqual(savedOpenRecord(app.profile).home.pots, home.pots);
   assert.deepEqual(savedOpenRecord(app.profile).home.foods, home.foods);
+});
+
+// RAID-AND-RACE-SIGNALS: the raid's start is said in words naming its side, also after Hetty's early call; the marker
+// stands where the riders come in and goes with the raid; the compass points there; the sneak is out 8 s in.
+test('the raid is called by its side, marked where the riders come in, and the sneak is out within ten seconds', () => {
+  const due = {...home, raids: {...home.raids, sittings: 4, testDone: true, nextDue: 0}};
+  const inYard = {...view, fighter: {...view.fighter, position: {...groundPoint(10, 10), y: 0}}};
+  const atDusk = mast => {
+    let open = beginOpenLand({id: 'test', open: {world: worldOf(due)}});
+    open = stepOpenLand(open, {...inYard, partOfDay: 'day'}, 0, [homePart]).open;
+    if (mast) open.parts.home = {...open.parts.home, mastNight: open.world.ledger.night};
+    return stepOpenLand(open, {...inYard, partOfDay: 'dusk'}, .1, [homePart]);
+  };
+  for (const mast of [false, true]) {
+    const out = atDusk(mast), raid = out.open.parts.home.raid;
+    assert(raid, 'the raid starts at dusk');
+    const side = HOME_SIDES[raid.side];
+    const call = out.requests.find(r => r.type === 'say' && r.lineId === 'open/home-ground/raid-call');
+    assert.equal(call?.text, `Rats are on the road from the ${side}, so get up the tower!`, 'a finished tower sends him up it');
+    assert.equal(call.urgent, true);
+    assert.equal(out.events.some(e => e.cue === HOME_CUES.raidCall), !mast, "Hetty's early call has its own sound");
+    const marker = out.requests.find(r => r.type === 'marker');
+    assert.ok(marker?.place && Math.hypot(marker.place.x - raid.entry.x, marker.place.z - raid.entry.z) < 1e-9 &&
+      marker.place.radius === 6, 'the marker stands where the riders come in');
+    assert.equal(out.open.parts.home.raidMarked, true);
+    // The compass points there, named, while nothing else gives it a place.
+    const worldJob = {open: out.open, job: {steps: [{kind: 'roam'}], stepIndex: 0, stepState: {}}, definition: {steps: [{kind: 'roam'}]}};
+    const hud = worldHudModel({worldJob, player: inYard.fighter.position, onFoot: true});
+    assert.equal(hud.target?.name, 'The Rats');
+    assert.ok(Math.hypot(hud.target.x - raid.entry.x, hud.target.z - raid.entry.z) < 1e-9 && hud.bearing !== null);
+    // The raid's end clears the marker, once.
+    const open = out.open;
+    open.parts.home = {...open.parts.home, raid: {...raid, seconds: HOME_RAID.seconds - .05}};
+    const ended = stepOpenLand(open, {...inYard, partOfDay: 'dusk'}, .1, [homePart]);
+    assert.equal(ended.open.parts.home.raid, null, 'the raid has ended');
+    assert.deepEqual(ended.requests.filter(r => r.type === 'marker'), [{type: 'marker', place: null}]);
+    assert.equal(ended.open.parts.home.raidMarked, false);
+    assert.equal(worldHudModel({worldJob: {...worldJob, open: ended.open}, player: inYard.fighter.position}).target, null);
+  }
+  // Without a tower the call sends him to the fence on that side.
+  const bare = {...due, builds: [glass]};
+  let open = beginOpenLand({id: 'test', open: {world: worldOf(bare)}});
+  open = stepOpenLand(open, {...inYard, partOfDay: 'day'}, 0, [homePart]).open;
+  const out = stepOpenLand(open, {...inYard, partOfDay: 'dusk'}, .1, [homePart]);
+  const side = HOME_SIDES[out.open.parts.home.raid.side];
+  assert.ok(out.requests.some(r => r.text === `The Rats are coming from the ${side}, so meet them at the ${side} fence.`));
+  // The sneak is out 8 s into the raid, 62 m beyond the far fence, and a sneak walking back out is gone at 60 m.
+  assert.equal(HOME_SNEAK.dropSeconds, 8);
+  assert.ok(HOME_SNEAK.dropMetres > HOME_SNEAK.lostMetres);
+  let raid = startHomeRaid(home, seed, false), record = home;
+  for (let n = 0; n < 80 && !raid.sneaks.length; n++) ({home: record, raid} = stepHomeRaid(record, raid, {...view, partOfDay: 'dusk'}, .1, seed));
+  assert.ok(Math.abs(raid.seconds - 8) < .11, 'the sneak drops at 8 s: ' + raid.seconds);
 });
 
 if (failures.length) throw new AggregateError(failures, failures.map(e => e.message).join('\n'));

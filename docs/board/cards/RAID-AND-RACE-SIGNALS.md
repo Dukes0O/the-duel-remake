@@ -51,8 +51,9 @@ The design:
    ground's edge) and the HUD's compass points there, named "The Rats", while the raid lasts. The ring is cleared when
    the raid ends. The compass is taken only when nothing else gives it a target.
 3. **A raider in sight sooner.** The riders stay as built. The sneak, the raider who gets inside, drops 8 s into the
-   raid instead of 30 s and 45 m beyond the far fence instead of 80 m, so he comes into sight while the call is still
-   fresh: at the fence about 25 s after dusk instead of about 60 s.
+   raid instead of 30 s and 62 m beyond the far fence instead of 80 m, so he comes into sight while the call is still
+   fresh: at the fence about 30 s after dusk instead of about 60 s. (He drops beyond the 60 m at which a sneak walking
+   back out counts as gone; nearer than that, a sneak going home would stop short of it at the place he came from.)
 4. **Where the fighter starts.** In play the player reaches Home Ground by the road and the gate, outside the fence;
    that is meant. The start outside the fence that the play-tester saw is the `open-home-sneaks` scene's own stand-in
    place for its inspection camera (ground cell 2, 16), which does not move. The new scene for this card,

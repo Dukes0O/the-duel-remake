@@ -379,6 +379,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.line = 'The gate is open. Save at the hearth.';
     next.target = markerOf({id: 'hearth', name: "Tin Town's hearth", position: NIGHT_2_SITES.hearthFront.position}, places);
   }
+  // RAID-AND-RACE-SIGNALS: while Home Ground's raid lasts, the compass points where its riders come in, unless something
+  // else already gives it a place.
+  const homeRaid = worldJob?.open?.parts.home?.on === true ? worldJob.open.parts.home.raid : null;
+  if (!next.target && homeRaid && !homeRaid.outcome && finitePoint(homeRaid.entry))
+    next.target = markerOf({id: 'home-raid', name: 'The Rats', position: homeRaid.entry}, places);
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
     (step.barriers ?? []).some(barrier => (!worldJob.night1 || barrier.burnable !== false) &&

@@ -625,7 +625,13 @@ const given = () => {
     raids: {...home.raids, sittings: 4, testDone: true, nextDue: 0}};
   out = stepOpenLand(openLand({...world, open: {...world.open, home: due}}), viewOf(groundPoint(10, 10), {}, {partOfDay: 'day'}), 0, parts);
   out = stepOpenLand(out.open, viewOf(groundPoint(10, 10), {}, {partOfDay: 'dusk'}), .1, parts);
-  check(out.requests.some(row => row.text === 'The Rats are coming. Meet them at the fence.'), 'a coop without a tower calls him to the fence');
+  // RAID-AND-RACE-SIGNALS: the call names the side the riders come from, and the marker stands where they come in.
+  const calledSide = HOME_SIDES[out.open.parts.home.raid.side];
+  check(out.requests.some(row => row.text === `The Rats are coming from the ${calledSide}, so meet them at the ${calledSide} fence.` &&
+    row.urgent === true), 'a coop without a tower calls him to the fence on the riders\' side');
+  const raidMarker = out.requests.find(row => row.type === 'marker' && row.place);
+  check(raidMarker && Math.hypot(raidMarker.place.x - out.open.parts.home.raid.entry.x, raidMarker.place.z - out.open.parts.home.raid.entry.z) < 1e-9,
+    'the marker stands where the riders come in');
 }
 
 
@@ -4368,8 +4374,9 @@ const memory = values => {
     try { test(); } catch (err) { failures.push(new Error(name + ': ' + err.message)); }
   };
   sneakCase('arrival', () => {
-    const pre = advance(raidCase(home), 29.75);
-    equal(pre.raid.sneaks?.length, 0, 'waits for the thirtieth second');
+    // RAID-AND-RACE-SIGNALS: the sneak drops in the eighth second (it was the thirtieth).
+    const pre = advance(raidCase(home), 7.75);
+    equal(pre.raid.sneaks?.length, 0, 'waits for the eighth second');
     const due = advance(pre, .25);
     equal(due.raid.sneaks?.length, 1, 'a real raid drops one foot Rat');
     const late = {...home, raids: {...home.raids, lost: 2, won: 3}};

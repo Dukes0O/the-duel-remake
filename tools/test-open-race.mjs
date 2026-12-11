@@ -229,3 +229,95 @@ test('the arena brakes on the soft shoulder only while over the row cap', () => 
     cleanupWorldJobLoan(duel);
   }
 });
+
+// RAID-AND-RACE-SIGNALS: the count, GO at the instant the car is free, the finish ahead, the end line in the gap call's
+// place, and the words for a stop.
+const saysOf = result => result.requests.filter(r => r.type === 'say');
+test('the count and GO share one caption group, each giving way to the next, and GO comes when the car is free', () => {
+  const race = MISSION_KINDS.race, route = race.prepare(mission, key => key);
+  const begun = race.begin(mission, route, {});
+  const three = saysOf(begun)[0];
+  assert.equal(three.text, '3');
+  const r = run(), said = [three];
+  for (let i = 0; i < 40; i++) said.push(...saysOf(r.tick(.1)).filter(s => s.lineId !== 'test/race/gap').map(s => ({...s, at: r.state.elapsed})));
+  assert.deepEqual(said.map(s => s.text), ['3', '2', '1', 'Go! Drive for the first pair of drums.']);
+  assert.ok(said.every(s => s.group === 'test/race/count' && s.givesWay === true && s.urgent === true),
+    'each count word gives way to the next at once');
+  assert.ok(Math.abs(said.at(-1).at - 3) < 1e-6, 'GO is said at three seconds');
+  // A jump start is told why it waits, and GO comes at four seconds, when the car is let go.
+  const early = run(), jumped = [], held = [];
+  for (let i = 0; i < 50; i++) {
+    const result = early.tick(.1, early.car, i === 2 ? 8 : 0);
+    held.push(result.requests.some(q => q.type === 'threadCarPosition'));
+    jumped.push(...saysOf(result).filter(s => s.lineId !== 'test/race/gap').map(s => ({text: s.text, at: early.state.elapsed, tick: i})));
+  }
+  assert.deepEqual(jumped.map(s => s.text), ['2', '1', 'You moved before the go, so your car is held for one more second.',
+    'Go! Drive for the first pair of drums.']);
+  assert.ok(Math.abs(jumped[2].at - 3) < 1e-6 && Math.abs(jumped[3].at - 4) < 1e-6);
+  // The step that reaches a second is the last one held, at three seconds as at four: the car is free from GO on.
+  assert.ok(held[jumped[2].tick + 1] && !held[jumped[3].tick + 1], 'the car is held after the jump-start line and free after GO');
+});
+
+test('past the last mark the race says where the finish is, once, in the gap call\'s place', () => {
+  const r = run();
+  r.tick(3);
+  const lines = [];
+  for (const at of [{x: mark.x, z: mark.z - 2}, {x: mark.x, z: mark.z + 2}, {x: mark.x, z: mark.z + 30}])
+    lines.push(...saysOf(r.tick(.1, at, 40)).filter(s => s.lineId === 'test/race/finish-ahead'));
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].text, 'The finish line is under the banner at the last pair of drums.');
+  assert.equal(lines[0].group, 'test/race/gap');
+  assert.ok(lines[0].givesWay !== true, 'it is not dropped by the next gap call');
+  // A straight race with no mark has nothing to say.
+  const straight = {...mission, rule: {...mission.rule, marks: []}};
+  const race = MISSION_KINDS.race, route = race.prepare(straight, key => key);
+  let state = race.begin(straight, route, {}).state;
+  const out = race.step(straight, {...state, elapsed: 5}, {carPosition: {...start, z: start.z + 10}, carSpeedMph: 30}, .1, {world: worldFor(1)});
+  assert.ok(!saysOf(out).some(s => s.lineId === 'test/race/finish-ahead'));
+});
+
+test('a stop is warned at ten seconds and the end line says why the race counts the driver out', () => {
+  const r = run();
+  r.tick(3);
+  const warned = [];
+  for (let i = 0; i < 199; i++) warned.push(...saysOf(r.tick(.1)).filter(s => s.lineId === 'test/race/stopped').map(s => r.state.stalled));
+  assert.equal(warned.length, 1, 'the warning is said once');
+  assert.ok(Math.abs(warned[0] - 10) < .11, 'at ten seconds: ' + warned[0]);
+  const end = r.tick(.1);
+  assert.equal(end.outcome, 'left');
+  const line = saysOf(end).find(s => s.lineId === 'test/race/left');
+  assert.equal(line.text, 'You have not gained any ground for twenty seconds, so the race counts you as having left it.');
+  assert.equal(line.group, 'test/race/gap', 'the end line takes the gap call\'s place');
+  // Moving on clears the warning, and a second stop is warned again.
+  const s = run();
+  s.tick(3);
+  let warnings = 0;
+  for (let i = 0; i < 120; i++) warnings += saysOf(s.tick(.1)).filter(q => q.lineId === 'test/race/stopped').length;
+  warnings += saysOf(s.tick(.1, {x: s.car.x, z: s.car.z + 40}, 40)).filter(q => q.lineId === 'test/race/stopped').length;
+  assert.equal(s.state.warned, false);
+  for (let i = 0; i < 120; i++) warnings += saysOf(s.tick(.1, {x: s.car.x, z: s.car.z}, 0)).filter(q => q.lineId === 'test/race/stopped').length;
+  assert.equal(warnings, 2);
+  // Driving off the course is told so.
+  const away = run();
+  away.tick(3);
+  const gone = away.tick(.1, {...start, x: start.x + 151});
+  assert.equal(saysOf(gone).find(q => q.lineId === 'test/race/left').text,
+    'You drove too far from the drums, so the race counts you as having left it.');
+});
+
+test('the end lines name the rival and take the gap call\'s place', () => {
+  const race = MISSION_KINDS.race;
+  const row = {...mission, rule: {...mission.rule, start: {x: 0, z: 0}, marks: [], finish: {x: 0, z: 100}, closeLengths: 2}};
+  const route = race.prepare(row, key => key);
+  // The rival covers the last ten metres halfway through the step; a car from 99.5 m to 101.5 m crosses a quarter of the way.
+  const endOf = (gap, player) => {
+    const state = {...race.begin(row, route, {}).state, elapsed: 5, along: 90, pace: 20,
+      rival: {x: 2, z: 90, heading: 0}, previous: {x: -2, z: player ?? 100 - gap - 6}};
+    const out = race.step(row, state, {carPosition: {x: -2, z: player === undefined ? 100 - gap + 6 : player + 2}, carSpeedMph: 27}, 1, {});
+    return saysOf(out).find(s => s.lineId === 'test/race/' + out.outcome);
+  };
+  assert.equal(endOf(9).text, 'Lug just beat you to the line.');
+  assert.equal(endOf(20).text, 'Lug crossed the line first.');
+  assert.equal(endOf(0, 99.5).text, 'You crossed the line first.');
+  for (const line of [endOf(9), endOf(20), endOf(0, 99.5)]) assert.ok(line.group === 'test/race/gap' && line.urgent === true);
+});

@@ -39,7 +39,8 @@ export const missionsPart = {
       const {id, holder, mission, route, thread, beat, keepHold, runAfterEnd, outcomeEnds} = start;
       if (leave) return {release: holder, events: [{type: 'threadMissionCancelled', id}]};
       const kind = kindOf(mission);
-      const started = kind.begin(mission, route, view);
+      // RAID-AND-RACE-SIGNALS: the kind is told whose storyline it belongs to, so its words can join that storyline's captions.
+      const started = kind.begin(mission, route, {...view, missionThread: thread});
       active = {id, holder, mission, thread, beat, keepHold, runAfterEnd, outcomeEnds, state: started.state};
       return {state: {active}, requests: started.requests};
     }
