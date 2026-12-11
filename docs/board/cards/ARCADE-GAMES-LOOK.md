@@ -28,7 +28,9 @@ game beside it (`look-1.jpg` Raider Run, `look-2.jpg` Junk Giant).
 **Raider Run's look is built in the game**, on top of Codex's two-player round (`aeeb06318`): the painted lands and
 their banks, the light, the shots, the blasts and wrecks, the crates and pickups. Its code is `look.js`, `ground.js`
 and `look-fx.js` in `arcade/games/raider-run/`, called from `scene.js`; `rules.js` is not touched. The
-before-and-after sheets from the play camera are `look-3.jpg` and `look-4.jpg`, for the look judge. The change
+before-and-after sheets from the play camera are `look-3.jpg` and `look-4.jpg`, for the look judge, whose verdict
+was to merge with a round 2 for the raiders' shots. Round 2 (the shots drawn solid, a crimson ball in a black ring;
+the wrecks' fire dimmed) is in `look-5.jpg` and `look-6.jpg`. The change
 note is `docs/changes/ARCADE-GAMES-LOOK.md`.
 
 **Junk Giant's look is not built.** Its game files are unchanged; its test pages are in `tools/arcade-look/`. It is

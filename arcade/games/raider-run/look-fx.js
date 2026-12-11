@@ -67,6 +67,27 @@ export const tracer = doc => paint(doc, 64, 256, (ctx, w, h) => {
   ctx.fillStyle = across; ctx.fillRect(0, 0, w, h);
 });
 
+// A raider's shot: a crimson ball in a thick black ring, with a soft dark edge beyond the ring. It is painted in its
+// own colours and its pool leaves it untinted. It covers what is behind it (it is not added light), so it is as red on
+// white salt as it is on black crust, and the ring shows on every land.
+export const shotBall = doc => paint(doc, 128, 128, (ctx, w) => {
+  const c = w / 2;
+  const edge = ctx.createRadialGradient(c, c, w * .37, c, c, w * .5);
+  edge.addColorStop(0, 'rgba(8,0,0,.6)'); edge.addColorStop(1, 'rgba(8,0,0,0)');
+  ctx.fillStyle = edge; ctx.fillRect(0, 0, w, w);
+  ctx.fillStyle = 'rgb(12,2,2)'; ctx.beginPath(); ctx.arc(c, c, w * .4, 0, 7); ctx.fill();
+  const body = ctx.createRadialGradient(c, c, 0, c, c, w * .28);
+  body.addColorStop(0, 'rgb(240,44,12)'); body.addColorStop(.6, 'rgb(216,26,8)'); body.addColorStop(1, 'rgb(150,8,4)');
+  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(c, c, w * .28, 0, 7); ctx.fill();
+});
+
+// The hot middle of a raider's shot: a disc with a narrow soft edge, tinted by its pool.
+export const hotDot = doc => paint(doc, 64, 64, (ctx, w) => {
+  const g = ctx.createRadialGradient(w / 2, w / 2, w * .3, w / 2, w / 2, w / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+});
+
 // A ring of light: thin and bright, soft on both sides.
 export const ring = doc => paint(doc, 256, 256, (ctx, w) => {
   const g = ctx.createRadialGradient(w / 2, w / 2, w * .3, w / 2, w / 2, w / 2);

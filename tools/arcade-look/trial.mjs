@@ -3,7 +3,9 @@
 // twice. Raider Run's look is built: its "before" is the game's own files as they were at a commit (read from git and
 // served under /before/), its "after" the game in this folder. Junk Giant's look is still a plan: its "after" is the
 // plan's look laid over the game's scene from outside, and no Junk Giant file is changed. Usage:
-//   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--before commit] [--no-turn]
+//   node tools/arcade-look/trial.mjs raider [--only 1,3] [--out folder] [--before commit] [--set shots] [--no-turn]
+// `--set shots` takes the round of pictures the look judge asked for instead: the raiders' shots on each of the four
+// lands and a burning wreck, each with one shot (or the fire) cut out at full size beside it and measured.
 //   node tools/arcade-look/trial.mjs giant
 // It serves this folder on a private port (The Duel's models and textures from public/assets, as the game's server
 // serves them), opens the laptop's Chrome without a window, and writes the sheet (before on the left, after on the
@@ -23,7 +25,7 @@ const argv = process.argv.slice(2), game = argv[0];
 if (!['raider', 'giant'].includes(game)) { console.error('Usage: node tools/arcade-look/trial.mjs raider|giant [--only 1,3] [--out folder]'); process.exit(2); }
 const option = name => { const at = argv.indexOf(name); return at >= 0 ? argv[at + 1] : null; };
 const out = resolve(option('--out') ?? join(root, '.evidence/arcade-games-look', game));
-const only = option('--only') ?? '';
+const only = option('--only') ?? '', set = option('--set') ?? 'look';
 // Raider Run before its look: Codex's two-player round, which the look was built on.
 const before = option('--before') ?? 'aeeb06318';
 const old = new Map();
@@ -50,7 +52,7 @@ const nodeModules = modules();
 
 const page = `<!doctype html><meta charset=utf-8><body style="margin:0;background:#000;overflow:hidden">
 <script type=importmap>{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script>
-<script>window.LOOK_ONLY = ${JSON.stringify(only)}; window.addEventListener('error', e => fetch('/log', {method: 'POST', body: 'error: ' + e.message + ' ' + (e.filename || '') + ':' + (e.lineno || '')}));
+<script>window.LOOK_ONLY = ${JSON.stringify(only)}; window.LOOK_SET = ${JSON.stringify(set)}; window.addEventListener('error', e => fetch('/log', {method: 'POST', body: 'error: ' + e.message + ' ' + (e.filename || '') + ':' + (e.lineno || '')}));
 window.addEventListener('unhandledrejection', e => fetch('/log', {method: 'POST', body: 'rejection: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)}));</script>
 <script type=module src="/tools/arcade-look/${game}-trial.js"></script>`;
 
@@ -103,6 +105,7 @@ try {
   sheets.forEach((sheet, i) => writeFileSync(join(out, sheets.length > 1 ? `sheet-${i + 1}.jpg` : 'sheet.jpg'), jpeg(sheet.data)));
   for (const frame of done.frames) for (const side of ['before', 'after']) if (frame[side]) writeFileSync(join(out, `${frame.n}-${side}.jpg`), jpeg(frame[side]));
   writeFileSync(join(out, 'costs.json'), JSON.stringify(done.costs, null, 2) + '\n');
+  for (const cost of done.costs) if (cost.measure) console.log(`  ${cost.n} ${cost.name}: ${cost.measure}`);
   console.log(`Sheets in ${out}: ${sheets.map(sheet => Math.round(jpeg(sheet.data).length / 1024) + ' KB at quality ' + sheet.quality.toFixed(2)).join(', ')}; drawn by ${done.drawnBy}`);
   if (done.ready) console.log(`  ready in: before ${done.ready.before} ms, after ${done.ready.after} ms`);
   for (const cost of done.costs) if (cost.after.ms) console.log(`  ${cost.n} ${cost.name}: before ${cost.before.calls} draw calls, ${cost.before.triangles} triangles, ${cost.before.ms.middle} ms a frame (95 in 100 under ${cost.before.ms.slow}); after ${cost.after.calls}, ${cost.after.triangles}, ${cost.after.ms.middle} ms (95 in 100 under ${cost.after.ms.slow})`);

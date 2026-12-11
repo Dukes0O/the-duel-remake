@@ -971,7 +971,8 @@ export function createScene(win, doc) {
       const p = new THREE.Vector3(wx(x), lift, wz(y)).project(camera);
       return {x: (p.x + 1) / 2 * width * ratio, y: (1 - p.y) / 2 * height * ratio};
     },
-    stats: () => ({look: look.stats(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,
+    // The look's own figures are gathered only when they are read (the game reads the sizes every frame).
+    stats: () => ({get look() { return look.stats(); }, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,
       textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries}),
   };
 }

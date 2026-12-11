@@ -5,18 +5,32 @@
 // flash, fire, smoke, sparks, a ring on the ground, thrown scrap, a scorch and a burning wreck left behind, all carried
 // away by the ground); the glow and the burst of a pickup; headlamps in the Everburn; a darkened edge to the picture.
 //
-// One rule holds on every land: nothing on the ground is as bright as a raider's shot.
+// One rule holds on every land: nothing on the ground is as bright as a raider's shot, or could be taken for one.
 // It changes no rule. The scene (scene.js) makes it once and calls `frame` before it draws.
 import * as THREE from 'three';
 import {POWER_COLOURS, STAGES} from './rules.js';
-import {beam, createChunks, createPool, fireBall, flare, puff, ring, scorch, softDot, tracer} from './look-fx.js';
+import {beam, createChunks, createPool, fireBall, flare, puff, hotDot, ring, scorch, shotBall, softDot, tracer} from './look-fx.js';
 import {createGround, landLook} from './ground.js';
 
 // One of the rules' points in metres, as the scene draws it.
 const POINT = .3;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-const OWNER = [{core: 0xfff4c0, glow: 0xff8a20}, {core: 0xd0f6ff, glow: 0x209cff}];
+// Each player's shots: the tracer's hot middle, its light on the ground, and its solid colour on a pale land.
+const OWNER = [{core: 0xfff4c0, glow: 0xff8a20, solid: 0xe06000}, {core: 0xd0f6ff, glow: 0x209cff, solid: 0x0070e0}];
+// A raider's shot is the same black-ringed crimson ball on every land; its middle differs with the land's own
+// brightness, so that it stands out from the ground round it. On the pale Wash and the road the middle is white hot.
+// On the white salt a white middle would be lost, so it stays a hot red, and the players' tracers get a solid streak
+// of their colour under them. On the Everburn's dark crust the ball also throws a red glow.
+const SHOT = {
+  wash: {core: 0xfff4d0, size: 1.5},
+  road: {core: 0xfff4d0, size: 1.5},
+  salt: {core: 0xf02c0c, size: 1.5, pale: true},
+  ash: {core: 0xfffce0, size: 1.7, glow: true},
+};
 const SCRAP = [0x2a2624, 0x5a3420, 0x7a2418, 0x3a3634, 0x141210];
+// What goes on burning on the ground (a wreck, a boss's shot-away part): a deep orange, thin, so that it is never as
+// bright as a raider's shot.
+const EMBER = [0xe0621a, 0x7a1804];
 const PLANKS = [0x8a6a48, 0x6e5238, 0xa07c54, 0x4e3a28];
 // How big each raider is on the ground, in metres: its soft shadow, its dust and its wreck.
 const BODY = {bike: {w: 2.2, d: 5.4, dust: 1}, buggy: {w: 5.4, d: 8, dust: 1.6}, truck: {w: 6.4, d: 13, dust: 2.2}, turret: {w: 7.4, d: 7.4, dust: 0}};
@@ -25,8 +39,9 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
   const wx = x => (x - field.width / 2) * POINT, wz = y => (y - field.height / 2) * POINT, halfWidth = field.width / 2 * POINT;
   const ground = createGround(scene, doc, photo);
   const dot = softDot(doc);
-  // The raiders' shots are written first each frame into `shade` and `light`, so however much else is on the screen
-  // none of them is ever left out. The light under the players' shots has a pool of its own for the same reason.
+  // The raiders' shots have pools of their own (`ball`, `hot`), and their shadows and glows are written first each
+  // frame into `shade` and `light`, so however much else is on the screen none of them is ever left out. The light
+  // under the players' shots has a pool of its own for the same reason.
   const pools = {
     soot: createPool(scene, scorch(doc), {most: 80, order: 1}),
     shade: createPool(scene, dot, {most: 400, order: 2}),
@@ -37,7 +52,11 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
     smoke: createPool(scene, puff(doc), {most: 500, order: 6}),
     fire: createPool(scene, fireBall(doc), {most: 300, additive: true, order: 7}),
     flare: createPool(scene, flare(doc), {most: 300, additive: true, order: 8}),
-    tracer: createPool(scene, tracer(doc), {most: 1240, additive: true, order: 9}),
+    streak: createPool(scene, tracer(doc), {most: 1240, order: 9}),
+    tracer: createPool(scene, tracer(doc), {most: 1240, additive: true, order: 10}),
+    // The raiders' shots are drawn last, over everything else the look draws.
+    ball: createPool(scene, shotBall(doc), {most: 420, order: 11}),
+    hot: createPool(scene, hotDot(doc), {most: 420, order: 12}),
   };
   const chunks = createChunks(scene);
   // The picture's edge, darkened: a sheet held in front of the camera.
@@ -164,14 +183,17 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
     for (const pool of Object.values(pools)) pool.begin();
     const ash = land === 'ash';
 
-    // The raiders' shots first: a white-hot middle in a red glow, on a dark ring, pulsing.
-    const pulse = 1 + Math.sin(clock * 20) * .14;
+    // The raiders' shots first: a crimson ball in a black ring with a hot middle, pulsing, and its shadow on the ground.
+    const pulse = 1 + Math.sin(clock * 20) * .1, style = SHOT[land] ?? SHOT.wash;
     if (playing) for (const shot of go.shots) {
       const x = wx(shot.x), z = wz(shot.y);
-      pools.shade.now(x, 1.3, z, 4.4 * pulse, 4.4 * pulse, 0, 0x200000, .62, false, camera);
-      pools.light.now(x, .2, z + .6, 7, 7, 0, 0xff2a08, .34, true, camera);
-      pools.light.now(x, 1.6, z, 4.6 * pulse, 4.6 * pulse, 0, 0xff3410, 1, false, camera);
-      pools.light.now(x, 1.7, z, 2.3 * pulse, 2.3 * pulse, 0, 0xfff2c8, 1, false, camera);
+      pools.shade.now(x + .5, .12, z + .8, 4.6, 4.6, 0, 0x000000, .45, true, camera);
+      if (style.glow) {
+        pools.light.now(x, .2, z + .6, 8, 8, 0, 0xff2a08, .4, true, camera);
+        pools.light.now(x, 1.5, z, 6.4 * pulse, 6.4 * pulse, 0, 0xff3410, .7, false, camera);
+      }
+      pools.ball.now(x, 1.6, z, 4.5 * pulse, 4.5 * pulse, 0, 0xffffff, 1, false, camera);
+      pools.hot.now(x, 1.7, z, style.size * pulse, style.size * pulse, 0, style.core, 1, false, camera);
     }
 
     // Under every raider, a soft dark patch that sits it on the ground; behind every wheel, dust.
@@ -211,7 +233,7 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
         if (Math.random() < .5) pools.smoke.spawn({x: spot.x, y: spot.y + 1.5, z: spot.z, vx: 1.5, vy: 3 + Math.random() * 2, vz: 3 + Math.random() * 2, life: 1.2 + Math.random(), size: [2.2, 6 + Math.random() * 3],
           colour: [0x14100e, 0x4a4440], alpha: .6, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.1, fadeIn: .2});
         if (Math.random() < .4) pools.fire.spawn({x: spot.x + (Math.random() - .5) * 1.5, y: spot.y + 1, z: spot.z + (Math.random() - .5) * 1.5, vy: 3 + Math.random() * 3, life: .3 + Math.random() * .3,
-          size: [1.2, 2.6 + Math.random() * 1.6], colour: [0xffd070, 0xb02404], turn: Math.random() * 6, power: 1.2});
+          size: [1.2, 2.6 + Math.random() * 1.6], colour: EMBER, alpha: .5, turn: Math.random() * 6, power: 1.2});
       }
     }
 
@@ -232,6 +254,7 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
         continue;
       }
       const main = bullet.kind === 'gun';
+      if (style.pale) pools.streak.now(x + Math.sin(angle) * 1.2, 1.5, z + Math.cos(angle) * 1.2, main ? 1.9 : 1.5, main ? 6.4 : 5, angle, tint.solid, .9, true, camera);
       pools.under.now(x, .22, z + 1, main ? 3.6 : 2.8, main ? 7 : 5.5, angle, tint.glow, main ? .3 : .22, true, camera);
       pools.tracer.now(x + Math.sin(angle) * 1.2, 1.6, z + Math.cos(angle) * 1.2, main ? 1.25 : 1, main ? 5.6 : 4.4, angle, tint.core, 1, true, camera);
     }
@@ -247,11 +270,11 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
       item.age += dt; item.z += drift;
       if (item.age > item.life || item.z > 80) { burning.splice(i, 1); continue; }
       const fade = 1 - item.age / item.life;
-      if (dt > 0 && Math.random() < .6 * fade + .15) pools.fire.spawn({x: item.x + (Math.random() - .5) * item.size * .5, y: 1, z: item.z + (Math.random() - .5) * item.size * .5, vy: 3 + Math.random() * 3, life: .3 + Math.random() * .3,
-        size: [item.size * .3, item.size * (.5 + Math.random() * .4)], colour: [0xffd070, 0xb02404], turn: Math.random() * 6, power: 1.2});
+      if (dt > 0 && Math.random() < .45 * fade + .12) pools.fire.spawn({x: item.x + (Math.random() - .5) * item.size * .5, y: 1, z: item.z + (Math.random() - .5) * item.size * .5, vy: 3 + Math.random() * 3, life: .3 + Math.random() * .3,
+        size: [item.size * .3, item.size * (.5 + Math.random() * .4)], colour: EMBER, alpha: .5, turn: Math.random() * 6, power: 1.2});
       if (dt > 0 && Math.random() < .35) pools.smoke.spawn({x: item.x, y: 2, z: item.z, vx: 1.5, vy: 2.5 + Math.random() * 2, vz: -1, life: 1.4 + Math.random(), size: [item.size * .5, item.size * (1.6 + Math.random())],
         colour: [0x14100e, 0x4a4440], alpha: .5 * fade + .15, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.1, fadeIn: .2});
-      pools.light.now(item.x, .25, item.z, item.size * 3.4, item.size * 3.4, 0, 0xff6a18, .28 * fade * (.8 + .2 * Math.sin(clock * 17 + i)), true, camera);
+      pools.light.now(item.x, .25, item.z, item.size * 3.4, item.size * 3.4, 0, 0xd0440c, .2 * fade * (.8 + .2 * Math.sin(clock * 17 + i)), true, camera);
     }
 
     for (const pool of Object.values(pools)) pool.update(dt, camera, drift);
@@ -270,6 +293,7 @@ export function createLook({scene, doc, field, photo, sun, hemi, renderer}) {
     // Paints the first stage's land before a go opens. The others are painted a little in each frame (`frame`).
     prepare() { ground.prepare(STAGES[0].ground); },
     reset() { clear(); last = 0; lastMetres = 0; wasPlaying = false; },
-    stats: () => ({painting, longestPaint: longest, sprites: Object.fromEntries(Object.entries(pools).map(([name, pool]) => [name, pool.mesh.count]))}),
+    // `wrecks` is where each wreck burns, in the field's points (the picture runner measures the fire there).
+    stats: () => ({painting, longestPaint: longest, wrecks: burning.map(item => ({x: item.x / POINT + field.width / 2, y: item.z / POINT + field.height / 2})), sprites: Object.fromEntries(Object.entries(pools).map(([name, pool]) => [name, pool.mesh.count]))}),
   };
 }

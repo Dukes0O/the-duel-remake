@@ -19,7 +19,11 @@ only what the player sees.
 - `look-1.jpg`: seven moments of Raider Run. Left, the game as it draws today. Right, the plan's look.
 - `look-2.jpg`: seven moments of Junk Giant, the same way.
 - `look-3.jpg` and `look-4.jpg`: ten moments of Raider Run with its look built, five to a sheet. Left, the game as
-  it was before the look (commit `aeeb06318`, Codex's two-player round). Right, the game on this branch.
+  it was before the look (commit `aeeb06318`, Codex's two-player round). Right, the game on this branch. These are
+  round 1: the raiders' shots and the wrecks' fire were redrawn after the look judge's verdict on them.
+- `look-5.jpg` and `look-6.jpg`: round 2. The raiders' shots on each of the four lands, the two salt moments of
+  round 1 again, and a wreck burning on the salt and on the Wash. Beside each pair, one raider's shot (or the wreck's
+  fire) is cut out at full size, before over after. Drawn with `node tools/arcade-look/trial.mjs raider --set shots`.
 
 Every picture is a moment of a real go, played by the game's own scripted players and drawn at 1920 by 1080 from the
 play camera by the laptop's graphics card, with the game's own words on top. The left and right pictures are the same
@@ -69,8 +73,28 @@ the Wash, hard white on the salt, dim and red on the Everburn, where the cars' h
 The picture darkens a little towards its edges.
 
 **Shots.** The players' shots are bright tracers that light the ground under them, warm for player 1 and blue for
-player 2, with a flash at the gun. A raider's shot is a red glow with a white-hot middle inside a dark ring, and it
-pulses, so it shows on every land.
+player 2, with a flash at the gun. On the white salt each tracer also has a solid streak of its player's colour under
+it, because light alone does not show on white.
+
+A raider's shot is a crimson ball in a thick black ring, with a hot middle, and it pulses. It is drawn solid: it
+covers the ground behind it. Round 1 drew it as light added to the ground, and added light is lost on white salt (the
+look judge measured it). The ring and the crimson are the same on every land. Only the middle differs: white hot on
+the Wash, the road and the Everburn (where the ball also throws a red glow on the dark crust), and a hot red on the
+salt, where a white middle would be lost.
+
+Measured in round 2 on one shot per land, as the brightness of one part over the other:
+
+| Land | Before: middle against the ground | After: middle against the ground | After: ring against the ground | After: middle against its ring |
+| --- | --- | --- | --- | --- |
+| The Wash | 6.6 to 1 | 1.75 to 1 | 9.56 to 1 | 16.74 to 1 |
+| The Salt Crust | 1.81 to 1 | 2.65 to 1 | 13.12 to 1 | 4.95 to 1 |
+| The Everburn | 18.44 to 1 | 16.96 to 1 | 1.16 to 1 | 19.74 to 1 |
+| The Dead Mall road | 7.18 to 1 | 2.75 to 1 | 6.74 to 1 | 18.54 to 1 |
+
+The middle alone stands out less from the ground on the Wash and the road than it did, because those two lands are
+now painted much paler than the old dark carpet, and a white middle is close to pale sand. What makes the shot show
+there is the black ring against the sand and the white middle inside the ring. On the Everburn the ring cannot show
+on black crust, and the white middle and the red glow do the work, as before.
 
 **Blasts and what they leave.** A flash, a ring, a ball of fire, smoke that drifts off, sparks and thrown scrap. Then
 a scorch on the ground and a burning wreck in three pieces, which the ground carries away down the screen. A boss
@@ -81,9 +105,12 @@ on a star pickup. The bosses throw a large shadow, which sets the gunship above 
 
 ### One rule found while tuning
 
-**Nothing on the ground may be as bright as a raider's shot.** The Everburn's cracks were first drawn bright orange and
-its embers thick, and both competed with shots. The cracks are now a deep red and the embers few. The build keeps this
-rule and its checks look for it on every land.
+**Nothing on the ground may be as bright as a raider's shot, or be taken for one.** The Everburn's cracks were first
+drawn bright orange and its embers thick, and both competed with shots. The cracks are now a deep red and the embers
+few. In round 1 a wreck's fire broke the rule: its middle measured 255, 255, 212 to 218, as white as a shot's. The
+fire is now a thin, deep orange: its brightest point measures 252, 130, 55 on the salt and 255, 149, 58 on the Wash,
+against 255, 243, 207 for a shot's middle. On the salt a shot is told by its black ring and its crimson, which
+nothing else on the ground has: a wreck's fire is orange, ragged and wrapped in smoke.
 
 ### Drawn in the build (in `look-3.jpg` and `look-4.jpg`, not in `look-1.jpg`)
 
