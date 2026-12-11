@@ -26,7 +26,7 @@
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync, statSync} from 'node:fs';
 import {homedir} from 'node:os';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 export const MAX_JOBS = 3;
@@ -117,7 +117,7 @@ export function readState(file = scheduleFile()) {
   throw Error('The schedule file cannot be read (' + failure.message + '); it was left as it is: ' + file);
 }
 
-export function writeState(state, file) {
+export function writeState(state, file, renaming = {}) {
   mkdirSync(dirname(file), {recursive: true});
   // Booking numbers only grow, so a state that numbers lower than the file it would replace is a fresh schedule written over a used one.
   try {
@@ -127,7 +127,21 @@ export function writeState(state, file) {
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, JSON.stringify(state, null, 1));
   try { copyFileSync(file, file + '.bak'); } catch { /* none yet */ }
-  renameWithRetry(temporary, file);
+  try { renameWithRetry(temporary, file, renaming); } catch (cause) { try { rmSync(temporary, {force: true}); } catch { /* left for the sweep below */ } throw cause; }
+  removeStaleTemporaries(file);
+}
+
+// A write that was stopped (its process ended mid-rename) leaves `<file>.<pid>.tmp` behind; any such file over 10 minutes old is gone with the next write.
+export function removeStaleTemporaries(file, {now = Date.now(), maxAgeMs = 10 * 60000} = {}) {
+  const removed = [], base = basename(file) + '.';
+  try {
+    for (const name of readdirSync(dirname(file))) {
+      if (!name.startsWith(base) || !/^\d+\.tmp$/.test(name.slice(base.length))) continue;
+      const path = join(dirname(file), name);
+      try { if (now - statSync(path).mtimeMs > maxAgeMs) { rmSync(path, {force: true}); removed.push(name); } } catch { /* in use or already gone */ }
+    }
+  } catch { /* the folder cannot be read: nothing to sweep */ }
+  return removed;
 }
 
 // On Windows a rename onto a file that another process has open for reading fails with EPERM or EBUSY for a moment (a waiter polling the
