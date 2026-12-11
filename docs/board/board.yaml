@@ -732,30 +732,6 @@ tasks:
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
 
-  - id: NIGHT-5-ROAD-STUCK
-    title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: [NIGHT-5-FURNACE-WORDS]
-    locks: [story-night-5]
-    details: "docs/board/cards/NIGHT-5-ROAD-STUCK.md"
-
-  - id: NIGHT-5-FURNACE-WORDS
-    title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-night-5]
-    details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
-
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
     owner: "codex"
@@ -1151,18 +1127,6 @@ tasks:
     needs: [DAY-4-SCREENS]
     locks: []
     details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
-
-  - id: CAPTION-BACKING
-    title: "Captions read at under 2 to 1 over pale sky: a soft dark backing behind every caption"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/CAPTION-BACKING.md"
 
   - id: RAID-START-PROMPT
     title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
