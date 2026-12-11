@@ -997,7 +997,7 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
     needs: []
     locks: [tools-saves]
@@ -1010,7 +1010,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BULLETIN-TIDY"
     needs: [LANE-TIER-DEEP]
     locks: [tools-saves]
     details: "docs/board/cards/BULLETIN-TIDY.md"
@@ -1085,7 +1086,7 @@ tasks:
     model: "astra"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
     needs: []
     locks: []
