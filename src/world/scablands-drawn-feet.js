@@ -19,8 +19,10 @@ export function createScablandsDrawnFeet({near, gorge, riverField, course, roads
     const bins=new Map(), positions=geometry.attributes.position, order=geometry.index;
     // A road's ribbon also carries how far across the road each corner lies (aRoad.x, 1 at the edge).
     const road=geometry.attributes.aRoad;
-    for(let k=0;k<order.count;k+=3) {
-      const a=order.getX(k),b=order.getX(k+1),c=order.getX(k+2);
+    // A piece with no index (the Iron Line re-lays the Salt Road's loop piece that way) is read three corners at a time.
+    const corners=order?order.count:positions.count,corner=n=>order?order.getX(n):n;
+    for(let k=0;k<corners;k+=3) {
+      const a=corner(k),b=corner(k+1),c=corner(k+2);
       const ax=positions.getX(a),az=positions.getZ(a),ay=positions.getY(a);
       const bx=positions.getX(b),bz=positions.getZ(b),by=positions.getY(b);
       const cx=positions.getX(c),cz=positions.getZ(c),cy=positions.getY(c);
