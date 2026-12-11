@@ -541,7 +541,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line People photographs, on branch codex/PEOPLE-PHOTOS-REST"
     needs: []
     locks: ["people-photos"]
@@ -790,7 +790,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
     needs: []
     locks: []
@@ -985,7 +985,7 @@ tasks:
     cloud: "yes"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
     needs: []
     locks: []
@@ -1081,19 +1081,6 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
-  - id: DIALOGUE-PASS-2
-    title: "Second whole-sentence dialogue pass: the Iron Mule, Under the Wall, Home Ground's smaller files, the later storylines"
-    owner: "claude"
-    model: "fable"
-    cloud: "no"
-    lane: "STORY"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/DIALOGUE-PASS-2"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DIALOGUE-PASS-2.md"
-
   - id: RAID-AND-RACE-SIGNALS
     title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
     owner: "claude-cloud"
@@ -1119,6 +1106,103 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
+
+  - id: DIALOGUE-PASS-3
+    title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-T-ROAD-SECOND-DRIVE]
+    locks: []
+    details: "docs/board/cards/DIALOGUE-PASS-3.md"
+
+  - id: ARCADE-GAMES-LOOK-2
+    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
+
+  - id: WEST-STREET-STANDING
+    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/WEST-STREET-STANDING"
+    needs: [SCABLANDS-LAND-REST]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-STANDING.md"
+
+  - id: RADIO-WANTS-SAVE-MENDS
+    title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RADIO-WANTS]
+    locks: []
+    details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
+
+  - id: PEOPLE-WALK-NATURAL
+    title: "People march in step and stop with a left-right stamp: each walks to their own rhythm and settles when they stop"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-WALK-NATURAL.md"
+
+  - id: FLATBED-SPEED-AND-GEARS
+    title: "The flatbed is slow: a top speed that keeps hauls lively, gear upgrades to 8 or 9, and a load that can come loose"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "SIM"
+    size: "L"
+    status: "ready"
+    needs: [WASTE-CARS-IN-CHASES]
+    locks: []
+    details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
+
+  - id: WATCHER-IDLE-LAPTOP
+    title: "The Watcher tells the Director when the laptop is free before the next booking, so bookings can move up"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: [WATCHER-WAKE-BOOKINGS]
+    locks: [tools-saves]
+    details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
+
+  - id: DAY-4-PILE-AND-PROMPTS
+    title: "Day 4: the truck noses into the bomber at the pile, and empty combat prompts show during the crane"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [DAY-4-SCREENS]
+    locks: []
+    details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1258,7 +1342,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Show Night challenge, on branch codex/SHOW-NIGHT-CHALLENGE-BOUT"
     needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
@@ -1348,7 +1432,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
     needs: []
     locks: []

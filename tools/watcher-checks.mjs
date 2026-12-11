@@ -1,0 +1,54 @@
+// WATCHER-WAKE-BOOKINGS and WATCHER-READY-NOT-MERGED: the two things the Watcher (the scheduled task `duel-alarm-clock`, its script
+// line-watch.mjs, outside this repository) asks of the schedule and of the branches. They are plain functions that return what to tell
+// and to whom; line-watch.mjs sends the words and remembers each key, so every message goes once. The Watcher builds and merges nothing.
+import {SEAT_LINES, BOOKING_GRACE_MIN} from './laptop-turn.mjs';
+
+const MIN = 60000;
+export const WAKE_MINUTES = 35;
+export const READY_HOURS = 3;
+const clock = at => { const d = new Date(at); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+
+// The session that holds a booking: the id the Director gave (--session), else the one the Watcher's lines.json names for the seat's line.
+// `sessions` maps a line name to a session id (lines.json, plus the Integrator and the Director that the script adds).
+export function bookingSession(row, sessions) {
+  return row.session ?? sessions[row.line ?? SEAT_LINES[row.who]] ?? null;
+}
+
+// An approved booking that starts within 35 minutes, whose seat holds no turn and has no `wait --booking` running, wakes its session once.
+// An early wake costs nothing: `wait --booking` blocks until the booking's time.
+export function bookingWakes(state, {now, sessions}) {
+  const wakes = [];
+  for (const row of state.requests ?? []) {
+    if (row.status !== 'approved' || !(row.at - now <= WAKE_MINUTES * MIN) || now > row.at + BOOKING_GRACE_MIN * MIN) continue;
+    if ((state.turns ?? []).some(turn => turn.who === row.who) || (state.waiting ?? []).some(wait => wait.who === row.who)) continue;
+    const to = bookingSession(row, sessions);
+    if (!to) { wakes.push({to: null, key: `wake-nobody:${row.n}`, who: row.who, n: row.n}); continue; }
+    wakes.push({to, key: `wake:${row.n}:${row.at}`, n: row.n, who: row.who,
+      text: `Alarm clock: booking ${row.n} starts at ${clock(row.at)} (${row.job}). Run \`node tools/laptop-turn.mjs wait ${row.who} --booking ${row.n}\` ` +
+        'in the background now, and start your job when it grants.'});
+  }
+  return wakes;
+}
+
+// A booking that lapsed unused goes once to the Director, with its seat and session.
+export function lapsedBookings(state, {sessions, director}) {
+  return (state.requests ?? []).filter(row => row.status === 'lapsed').map(row => ({
+    to: director, key: `lapsed:${row.n}:${row.at}`,
+    text: `Alarm clock: booking ${row.n} (${row.who}, ${row.job}) at ${clock(row.at)} lapsed unused. Its session: ${bookingSession(row, sessions) ?? 'not known'}.`}));
+}
+
+// A branch whose change note says "Status: ready to merge" and whose tip is not on integration after 3 hours goes once per tip to the Director.
+// `branches`: [{branch, card, sha, status, tipAt, merged}]; a card a laptop-turn booking names is reported as booked, not as waiting.
+export function readyNotMerged(branches, state, {now, director, hours = READY_HOURS}) {
+  const booked = id => (state.requests ?? []).find(row => ['open', 'approved'].includes(row.status) && row.job?.includes(id));
+  const found = [];
+  for (const row of branches) {
+    if (row.merged || !/^ready/i.test(row.status ?? '') || now - row.tipAt < hours * 3600000) continue;
+    const waited = Math.floor((now - row.tipAt) / 60000), hoursText = `${Math.floor(waited / 60)} h ${waited % 60} min`;
+    const booking = booked(row.card);
+    found.push({to: director, key: `ready-unmerged:${row.branch}:${row.sha}`, text: booking
+      ? `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) has waited ${hoursText} since it was handed back; it is booked (booking ${booking.n}, ${booking.who}).`
+      : `Alarm clock: ${row.card} on ${row.branch} (${row.sha.slice(0, 9)}) says Status: ready to merge and is not on integration after ${hoursText}. Nobody has booked it.`});
+  }
+  return found;
+}

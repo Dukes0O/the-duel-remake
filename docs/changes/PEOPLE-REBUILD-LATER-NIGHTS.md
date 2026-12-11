@@ -1,11 +1,12 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 5a (the line of families: their bodies, bedding and Day 4's queue); parts 1 to 4b
-(Clinker's boy, Bo, Miss Quill, Old Smoke) are with the integrator. The card stays open.
+Status: ready to merge, part 5a round 2 (the line of families: their bedding redrawn); parts 1 to 5a (Clinker's boy,
+Bo, Miss Quill, Old Smoke, the families in Day 4's queue) are with the integrator. The card stays open.
 
 Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
-has passed all four. The line of families is built for Day 4 (part 5a) and waits for the look judge; Night 5's fence
-(part 5b) comes next, then Clinker sitting. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
+has passed all four. The line of families is built for Day 4 (part 5a); the look judge passed round 1 to merge and
+asked for the bedding again, and round 2 waits for the look judge. Night 5's fence (part 5b) comes next, then Clinker
+sitting. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
 half-built.
 
 ## Clinker's boy
@@ -167,8 +168,8 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
 | Who | Id | Body, face | Bedding, built in code |
 | --- | --- | --- | --- |
 | A man | `day-4-family-1` | walker 1's body, its second face (walker 5's) | A rolled mattress on his right shoulder, his right hand up on it |
-| A woman | `day-4-family-2` | walker 2's body, its first face | A cloth bundle on her left hip under her arm, a pan hanging from her right hand |
-| An old woman | `day-4-family-3` | walker 4's body, its first face (silver hair) | A blanket round her shoulders, held shut in front |
+| A woman | `day-4-family-2` | walker 2's body, its first face | A knotted cloth bundle hanging from her left hand (round 1: on her hip), a pan hanging from her right hand |
+| An old woman | `day-4-family-3` | walker 4's body, its first face (silver hair) | A blanket round her shoulders, held shut in front by her hands |
 | A child | `day-4-family-4` | Wim's body | Holding the man's left hand |
 
 - The faces repeat the Walkers' only where a face cannot be read: Day 4's queue camera stands 13 to 20 m from them, its
@@ -196,6 +197,42 @@ with its own coat shade, and carries bedding built in code. When the Tin Town fo
   from its own body at both levels, with that body's face pictures, its coat shade on coat points only, and its
   bedding bound to a joint.
 - `tools/scenarios/people-stand/families.mjs`: the camera stand for the sheet.
+
+## The line of families, round 2: the bedding redrawn
+
+- Asked (the look judge, round 1; verdict on `c/look-verdicts` at 03ec584a0): the four read apart well as people, but
+  the loads read as smooth shapes at the school-talk camera (mattress roll 2, blanket 2, pan 2, bundle 3). Round 1
+  merges; round 2 is wanted before the card closes and before Day 4's queue reaches a release.
+- `src/world/family-bedding.js` (new; the bedding moved here out of `src/world/story-people-view.js`): each load is one
+  shape with one cloth picture drawn in code (`FAMILY_PICTURES`: ticking, wool, check cloth, iron) and a height picture
+  from the same drawing, so the light reads weave, stitches and rope. No model file and no stock picture.
+  - The mattress roll (`mattressRoll`): ticking stripes ring it, two ropes pull it in, the ends show the rolled layers,
+    the outer edge lies along it, and it sags over his shoulder.
+  - The blanket (`woolBlanket`): mottled wool with woven bands, a darned patch and blanket stitch; wider than deep,
+    lapped in front, in narrow hanging folds with a doubled, uneven hem.
+  - The pan (`fryingPan`): base, wall, rolled rim and handle; rust outside, soot inside.
+  - The bundle (`clothBundle`): faded check, pear-shaped, gathered to a knot with two ends; it hangs from her left hand.
+- `src/world/story-people-view.js`, `FAMILY_POSES`: the man's right hand comes up under the roll's front end; the
+  woman's arms hang with her loads; the old woman's forearms fold up so her hands hold the blanket shut at its edge.
+- Draws: the man's load one (three in round 1), the woman's two (three), the old woman's one.
+- Triangles: `test-story-people` allows a whole dressed figure 8,000, and a body takes up to 6,500, so each load is cut
+  to about 1,500 or fewer. The first round 2 shapes went over (that suite failed once on the man). The roll and the
+  blanket were made coarser, and the blanket's folds are drawn into its wool picture and its height picture from the
+  same rule as its shape (`blanketFold`), so the folds show whatever the shape's fineness. No check changed.
+- `tools/test-walker-looks.mjs`: the families' own checks (added in part 5a, no older assertion touched) now count
+  those pieces and ask that each has a drawn cloth picture, a height picture, its place on the picture and its shading.
+- `tools/scenarios/people-stand/families.mjs`: the sheet now shows each load from 4 m at full size in place of the
+  queue camera and far level, which round 1 passed.
+- Look: `docs/board/looks/people-later-nights-families/round-2.jpg`, with its review note.
+
+## Checks (the families' bedding, round 2, on this lane)
+
+- 29 suites passed (`tools/run-tests.mjs`): the four guards, `test-walker-looks`, `test-story-people`,
+  `test-people-whole`, `test-people-motion`, `test-people-bodies`, `test-day-4`, `test-day-3-screens`,
+  `test-night-5`, `test-night-5-last`, `test-night-2`, `test-open-long-haul`, `test-open-state`, `test-open-routines`,
+  `test-crew-motion`, `test-art-sourcing`, `test-review-evidence`, `test-repo-hygiene` and their matches.
+  `npm run build` passed.
+- Scenes passed: `story-day-4`, `story-night-5`, `people-ground`. The camera stand (`people-stand`, families) passed.
 
 ## Checks (the line of families, on this lane, with integration merged at 1e8d30e48)
 

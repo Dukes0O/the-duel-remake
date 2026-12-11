@@ -316,6 +316,9 @@ a different file for the Claude app's own sessions, LAPTOP-TURNS-PATH), so it wo
 - `request <who> <job> <minutes> [--alone] [--browser] [--after HH:MM] [--before HH:MM]` files a request and prints its number. The
   Director approves it at a time, refuses it (with a reason) or assigns a time unasked. `wait <who> --booking <n>` waits for that
   time and takes the booking, with its own length and `--alone`.
+  `approve` and `assign` write the seat's line on the booking (`SEAT_LINES` in `tools/laptop-turn.mjs`), or the session when given
+  `--session <id>`; the Watcher (`tools/watcher-checks.mjs`, run by line-watch) wakes that session once, up to 35 minutes before its
+  time, to run `wait <seat> --booking <n>`, and tells the Director once of a booking that lapsed unused.
 - Every HH:MM is the laptop's own (Windows') clock, which on 10 December 2026 read an hour ahead of Node's: the tool asks Windows for its
   offset.
 - `status` shows who holds what, who is waiting and why (a job waiting for a turn is listed until it starts or its process ends), the next
