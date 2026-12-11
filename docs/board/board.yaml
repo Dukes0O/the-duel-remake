@@ -713,7 +713,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
     needs: []
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
@@ -749,7 +750,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-POWER-UPS"
     needs: []
     locks: [arcade-raider-run]
@@ -762,7 +763,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-LOADOUT (built on codex/RAIDER-RUN-POWER-UPS)"
     needs: [RAIDER-RUN-POWER-UPS]
     locks: [arcade-raider-run]
@@ -1303,7 +1304,7 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 9 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN"
     needs: []
     locks: []
