@@ -927,6 +927,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
+  - id: WALK-SOLIDS-STANDS
+    title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: [WALK-SOLIDS-REST]
+    locks: []
+    details: "docs/board/cards/WALK-SOLIDS-STANDS.md"
+
   - id: WALK-SOLIDS-REST
     title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
     owner: "claude"
