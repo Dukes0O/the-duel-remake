@@ -21,6 +21,9 @@
 // The tools that start heavy work call this themselves (run-tests, the browser scenario runner, hand-drive, full-check); `--no-turn`
 // skips it for a suite run inside a job that already holds a turn. The schedule is one small file outside every repository folder,
 // ~\.duel-laptop\schedule.json (LAPTOP_TURN_FILE overrides it, for the test), changed only under a lock and written whole.
+// LAPTOP-QUEUE (Kyle, 11 December 2026): the laptop is a next-in-line queue. A free place goes to the job that has waited longest among those
+// that fit, the Integrator's waiting turn goes ahead of every other (that one seat only), and a job still running when a closed window starts is
+// stopped by its own process id (never by name), its turn given back and listed under "stopped" in status; its line reruns it after the window.
 // Nothing here reads another process's command line, so it works in a Codex lane: it counts the turns in the file only. A turn whose
 // owner's process has gone, or that is held past its stated minutes plus 15, is freed with a note.
 import {execFileSync} from 'node:child_process';
@@ -188,8 +191,38 @@ export function parseTime(text, now) {
 
 // ---- the rules (pure, so the test can drive them) ---------------------------------------------------------------------------------
 // Frees turns whose owner is gone or too old, and notes approved bookings nobody took in time. Returns the notes.
-export function sweep(state, {now, alive = processAlive}) {
+export const QUEUE_SEEN_MIN = 2;      // a waiting row not refreshed for this long is not in the queue (its tool stopped polling)
+export const STOPPED_KEEP_MIN = 24 * 60;
+let defaultStop = null;
+// The command line turns stopping on; a test or another tool that only reads the schedule never stops a process.
+export const enableStopping = () => { defaultStop = stopTree; };
+// Ends a process and everything it started, by its own id. Returns true when it is gone.
+export function stopTree(pid) {
+  if (!(pid > 0) || pid === process.pid || pid === process.ppid) return false;
+  try {
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore'});
+    else process.kill(pid, 'SIGKILL');
+  } catch { /* gone already, or refused: the check below says which */ }
+  return !processAlive(pid);
+}
+
+export function sweep(state, {now, alive = processAlive, stop = defaultStop}) {
   const notes = [];
+  // A job still running when a closed window starts is stopped, by its own process id. A booked turn, an exempt one and one with no process
+  // id (a `wait` from the command line) are left: the first two are the Director's own doing, the last has nothing to stop; each is only noted.
+  const shut = (state.closed || []).find(window => window.from <= now && now < window.to);
+  if (shut) {
+    state.stopped = state.stopped || [];
+    state.turns = state.turns.filter(turn => {
+      if (turn.exempt || turn.booking || !(turn.pid > 0) || !alive(turn.pid)) return true;
+      if (!stop) return true;
+      if (!stop(turn.pid)) { notes.push(`could not stop ${turn.who}'s job (process ${turn.pid}) in the closed window ${clock(shut.from)} to ${clock(shut.to)}`); return true; }
+      state.stopped.push({who: turn.who, pid: turn.pid, at: now, minutes: turn.minutes, window: shut.id, reason: shut.reason, from: shut.from, to: shut.to});
+      notes.push(`stopped ${turn.who}'s job (process ${turn.pid}): a closed window started at ${clock(shut.from)} (${shut.reason}); its turn is given back, rerun it after ${clock(shut.to)}`);
+      return false;
+    });
+  }
+  if (state.stopped) state.stopped = state.stopped.filter(row => row.at > now - STOPPED_KEEP_MIN * MIN);
   state.turns = state.turns.filter(turn => {
     if (turn.pid && !alive(turn.pid)) { notes.push(`freed ${turn.who}'s turn: its process ${turn.pid} is gone`); return false; }
     if (!turn.exempt && now - turn.since > (turn.minutes + TURN_GRACE_MIN) * MIN) {
@@ -198,7 +231,7 @@ export function sweep(state, {now, alive = processAlive}) {
     return true;
   });
   // A job waiting for a turn is listed so others can see the queue; one whose process is gone is dropped.
-  state.waiting = (state.waiting || []).filter(row => !row.pid || alive(row.pid));
+  state.waiting = (state.waiting || []).filter(row => (!row.pid || alive(row.pid)) && !(row.seen && now - row.seen > 10 * MIN));
   for (const request of state.requests) {
     if (request.status === 'approved' && now > request.at + BOOKING_GRACE_MIN * MIN) {
       request.status = 'lapsed'; notes.push(`booking ${request.n} (${request.who}, ${request.job}) lapsed: not taken within ${BOOKING_GRACE_MIN} minutes of ${clock(request.at)}`);
@@ -213,7 +246,11 @@ const overlaps = (from, to, otherFrom, otherTo) => from < otherTo && to > otherF
 
 // May `who` start now? Returns {ok: true}, or {ok: false, refuse: true, why} (it must be requested, or the request cannot run), or
 // {ok: false, why} (wait). `booking` is a request number.
-export function decideStart(state, {who, minutes, browser = false, alone = false, booking = null, exempt = false, now}) {
+// Who is next in line: the Integrator's waiting turn first (that seat only), then the one that has waited longest.
+export const queueRank = row => [row.who === 'integrator' ? 0 : 1, row.since ?? 0, row.who];
+const ranksBefore = (a, b) => { const x = queueRank(a), y = queueRank(b); return x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); };
+
+export function decideStart(state, {who, minutes, browser = false, alone = false, booking = null, exempt = false, now, since = now, queue = true}) {
   if (exempt) return {ok: true, minutes, browser, alone};
   const others = state.turns.filter(turn => turn.who !== who);
   const aloneHolder = others.find(turn => turn.alone);
@@ -255,6 +292,22 @@ export function decideStart(state, {who, minutes, browser = false, alone = false
   if (browser && others.filter(turn => turn.browser).length + inForce.filter(row => row.browser).length >= MAX_BROWSER_JOBS) {
     return {ok: false, why: `${MAX_BROWSER_JOBS} jobs already use a browser or the graphics card`};
   }
+  // First come, first served: a waiting job ahead of this one in line (the Integrator's, then the longest waiting) that fits now takes its place
+  // first; this job goes on only if it still fits with that place taken. A booking keeps its own place and is not in the queue.
+  if (queue && !request) {
+    const ahead = (state.waiting || []).filter(row => row.who !== who && !row.booking && !row.alone && !(row.seen && now - row.seen > QUEUE_SEEN_MIN * MIN)
+      && ranksBefore(row, {who, since}) < 0).sort(ranksBefore);
+    const sim = {...state, turns: [...state.turns]}, first = [];
+    for (const row of ahead) {
+      if (decideStart(sim, {who: row.who, minutes: row.minutes, browser: !!row.browser, now, queue: false}).ok) {
+        sim.turns.push({who: row.who, since: now, minutes: row.minutes, browser: !!row.browser, alone: false}); first.push(row.who);
+      }
+    }
+    if (first.length) {
+      const after = decideStart(sim, {who, minutes, browser, alone, now, queue: false});
+      if (!after.ok) return {ok: false, why: `${first.join(' and ')} ${first.length === 1 ? 'is' : 'are'} next in line (waiting ${first.length === 1 ? 'longer' : 'longer, or the Integrator'})`};
+    }
+  }
   return {ok: true, minutes, browser, alone, ...(request ? {request: request.n} : {})};
 }
 
@@ -271,14 +324,14 @@ export async function takeTurn(who, {minutes = DEFAULT_STANDING_MIN, browser = f
     const result = await withLock(async () => {
       const state = readState(file);
       for (const note of sweep(state, {now: now(), alive})) log('laptop-turn: ' + note);
-      const verdict = decideStart(state, {who, minutes, browser, alone, booking, exempt, now: now()});
+      const verdict = decideStart(state, {who, minutes, browser, alone, booking, exempt, now: now(), since: started});
       state.waiting = (state.waiting || []).filter(row => row.who !== who);
       if (!verdict.ok) {
-        if (!verdict.refuse) state.waiting.push({who, pid, since: started, minutes, browser: !!browser, alone: !!alone, why: verdict.why});
+        if (!verdict.refuse) state.waiting.push({who, pid, since: started, seen: now(), minutes, browser: !!browser, alone: !!alone, ...(booking !== null ? {booking} : {}), why: verdict.why});
         writeState(state, file); return verdict;
       }
       state.turns = state.turns.filter(turn => turn.who !== who);
-      const turn = {who, pid, since: now(), minutes: verdict.minutes, browser: !!verdict.browser, alone: !!verdict.alone, ...(exempt ? {exempt: true} : {})};
+      const turn = {who, pid, since: now(), minutes: verdict.minutes, browser: !!verdict.browser, alone: !!verdict.alone, ...(exempt ? {exempt: true} : {}), ...(verdict.request ? {booking: verdict.request} : {})};
       state.turns.push(turn);
       if (verdict.request) state.requests.find(row => row.n === verdict.request).status = 'taken';
       writeState(state, file);
@@ -376,6 +429,7 @@ export function describe(result) {
   if (!result.turns.length) lines.push('no turn held');
   for (const turn of result.turns) lines.push(`turn: ${turn.who}${turn.alone ? ' (alone)' : ''}${turn.browser ? ' (browser)' : ''}${turn.exempt ? ' (exempt)' : ''}, since ${clock(turn.since)} (${Math.round((result.now - turn.since) / MIN)} min of ${turn.minutes}), process ${turn.pid ?? 'none'}`);
   for (const row of result.waiting || []) lines.push(`waiting: ${row.who}${row.browser ? ' (browser)' : ''}${row.alone ? ' (alone)' : ''}, ${row.minutes} min, since ${clock(row.since)}: ${row.why}`);
+  for (const row of result.stopped || []) lines.push(`stopped by a closed window: ${row.who}, process ${row.pid}, at ${clock(row.at)} (${row.reason}); rerun it after ${clock(row.to)}`);
   const browser = result.turns.filter(turn => turn.browser).length;
   lines.push(`held: ${result.turns.length} of ${MAX_JOBS} (${browser} of ${MAX_BROWSER_JOBS} using a browser or the graphics card); standing approval ${result.standing} minutes`);
   const next = result.closed.filter(window => window.to > result.now).sort((a, b) => a.from - b.from);
@@ -460,6 +514,7 @@ async function cli(argv) {
     else if (argument.startsWith('--')) flags.push(argument); else words.push(argument);
   }
   const [command, ...rest] = words;
+  enableStopping();
   try {
     if (DIRECTOR.includes(command)) { console.log(await director(command, rest, {flags, session: values.session ?? null})); return 0; }
     if (command === 'wait' && rest[0]) {

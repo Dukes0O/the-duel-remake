@@ -1,0 +1,14 @@
+# LAPTOP-QUEUE
+
+Status: ready to merge (one independent review owed before the merge: it touches the laptop turn rules)
+
+Kyle, 11 December 2026: the laptop is a next-in-line queue. Three things were added to `tools/laptop-turn.mjs`; no limit of rule 7 changed and `standing` is still the Director's number.
+
+- **First come, first served.** A job that cannot start waits and is listed with the time it began and when it was last seen. When a place frees, a waiting job ahead of another in line (the longer waiter) that fits takes it first; the other goes on only if it still fits with that place taken, so a free place is never left empty. A waiting row whose tool has not polled for 2 minutes is not in the line, and one not seen for 10 minutes is dropped.
+- **The Integrator first.** A waiting turn whose `who` is `integrator` goes ahead of every other waiting turn that fits. That one seat only. A booking keeps its own place and is not part of the line.
+- **A job still running when a closed window starts** is stopped by its own process id (`taskkill /PID <id> /T /F`, the job and what it started; never by name, never the calling process or its parent). Its turn is given back and listed under "stopped by a closed window" in `status` for 24 hours, with the time to rerun after. A booked turn, an exempt one and one with no process id (a `wait` from the command line, which has nothing to stop) are left and not stopped. Only the command line stops anything: the test and tools that only read the schedule never do.
+- Also in this change: the Watcher's "ready, not merged" line now says "not yet merged" instead of "Nobody has booked it", since merges no longer get bookings (`tools/watcher-checks.mjs`).
+
+Checked: `test-laptop-turn` (new cases: the longer waiter first, a later job goes too when both fit, the Integrator ahead of a longer waiter, a job that cannot fit does not hold others, a stale row is not in the line, a real two-job order through the file, a job stopped in a closed window with a booked, an exempt and a processless turn left alone, a failed stop kept and noted), `test-watcher-checks` 40, `test-doorbell` 31, `test-repo-hygiene`. A real tree stop was tried on a throwaway process with a child: both ended; the calling process is refused.
+
+What a stopped job leaves behind (read in the code, not run): a browser scene leaves its `the-duel-browser-*` profile folder in Temp; the next harness run sweeps folders older than a day and uses a fresh folder of its own, so nothing breaks, only disk is held for a day. A half-written file in a lane's `.evidence` is overwritten by the rerun. A Blender render writes its picture at the end, so a stop leaves the earlier picture or none. A stopped lane-tier or suite run may leave a `.qa-dist` bundle half built: the runner rebuilds it each start. I could not prove these on this machine without stopping a real job.
