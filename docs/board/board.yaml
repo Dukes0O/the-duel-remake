@@ -1530,6 +1530,17 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
+  - id: TIN-TOWN-ARCADE-BACK-ROOM
+    title: "A back room on Odessa's forge shed for the arcade's next cabinet, Junk Karts, shut until the keeper's gift"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TIN-TOWN-ARCADE-BACK-ROOM.md"
+
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
     owner: "codex"
@@ -1537,7 +1548,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-GOODWILL]
+    needs: [RADIO-GOODWILL, TIN-TOWN-ARCADE-BACK-ROOM]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 

@@ -191,7 +191,8 @@ check (from ARCADE-CABINET-1), `src/world/open/open-cues.js`, `src/sound-bank.js
 
 ## How this lane works
 
-- Branch `cloud/RADIO-ARCADE-TREAT` from `origin/integration/wasteland`, once the cards it needs have merged. Push
+- Codex builds it in a laptop lane (Kyle prefers the laptop to the cloud): branch `codex/RADIO-ARCADE-TREAT` from
+  `origin/integration/wasteland`, once the cards it needs have merged. Push
   that branch when a round is ready; never push `integration/wasteland` or `master`, and never merge. The laptop's
   integration session merges after its checks.
 - First commit: this card, with anything still open settled in writing under "Design". Code comes after.
