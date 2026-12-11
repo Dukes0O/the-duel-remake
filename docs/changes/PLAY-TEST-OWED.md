@@ -285,3 +285,21 @@ The hand-drive tool's page cannot capture the mouse on foot ("Mouse capture unav
 4. OPEN-T-ROAD: the Tally walk-off, the wagon tail leg and the roadblock failure side.
 
 Bookings 37 (Day 4, 22:15) and 38 (Ash vehicles, riders and sacks, 23:15) are set. The Night 5 stand script is `tools/hand-drive-night5-stand.mjs` in this lane, uncommitted until it has run once.
+
+## 17. DAY-4-HAUL-MARKER and DAY-4-CRANE-AND-KILN (10 Dec, booking 46, Medium, memory-only, built preview server)
+
+Driven by the real route: Day 4 gate, Dot, school, Odessa, then Cinder's outing ("Haul girders for a tower", the open west fence, Rell's people), the flatbed, the girders, the crane, the kiln. Real keys for the crane and the driving; I placed the truck by script to skip the 3 km legs (so the marker's index was reset by hand once, at the gate).
+
+**DAY-4-HAUL-MARKER: reads right.**
+- Out to the Boneyard the marker ring sits about 100 m ahead of the truck on the road and moves on one point at a time (5975,247 then 5947,342 then 5890,430 and so on); it never ran back, never jumped to the end of the leg.
+- Home loaded, it goes 247, then 143, then the gate (5975,40), and only after the truck passes the gate does it show the forge yard (6017,18). The picture at the gate shows the ring across the road in front of Tin Town's gate, with the tower and fence behind it. The load readout ("360 kg on the bed") and four girders strapped on the bed read well.
+- A girder that falls off moves the marker to the girder (and the caption says "A girder fell off. Go back and stop beside it to load it again."). It happened at 79 km/h through the gate: the player's speed, not a fault. Loading again by stopping beside it worked.
+- Fault, for the director to card: the pile and the Boneyard's wrecked bomber stand in the truck's way. After loading, the truck faces south straight at the plane's nose (40 m on) and a plain W press leaves it nosed against the fuselage at 1 km/h; turning back takes a three-point turn. It reads as a trap on the first try. A turning bay at the pile, or the truck set facing the road, would fix it.
+
+**DAY-4-CRANE-AND-KILN: reads right, sound not judged.**
+- F hooks, the frame lies on the ground by the crane (picture), Right swings it (3.9 s held), W raises it (4.5 s held): frame upright on the hook, two of the three folk start to wave. Tin Town's standing folk stand clear of the tower this time (the old fault, them inside it, is gone). The hint captions ("Hold up or W to raise the frame. It takes about four seconds, and then it has to stand for three.") read clearly.
+- Cinder's first kiln frame: Cinder in front of the cold kiln, the player on foot with no gun in hand, "The kiln stayed cold today. We'll burn one ember tonight and bake none." No "0 of 0" counter.
+- Fault: three combat foot prompts (`combat-foot-reticle`, `combat-foot-car`, `combat-foot-action`) were in the page layout during the first kiln frame (empty text, nothing legible in the picture, a faint box under the Performance samples panel at the bottom right). The scenario's check says none should be present; I did not see them as words, so this is small.
+- Not judged: the pins' sound as the tower stands (the QA page showed "SOUND ON" but I cannot listen); the standing-tower picture after the three-second hold (the page paused between my calls and the picture is of the pause screen).
+
+**Drive-tool fault, for the director to card (QA page, not the game):** the game pauses itself ("JOB ON HOLD") every time a hand-drive call starts or ends, so each call's screenshot can be the pause screen and held keys are lost. I worked around it by clicking "Back to the job" from a second program after each call start. A fix in `tools/hand-drive.mjs` (resume after each call, or no pause on the tool's own focus change) would stop this costing minutes in every drive.
