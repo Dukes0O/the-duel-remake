@@ -541,7 +541,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line People photographs, on branch codex/PEOPLE-PHOTOS-REST"
     needs: []
     locks: ["people-photos"]
@@ -1126,11 +1126,35 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
     needs: []
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
+
+  - id: WEST-STREET-STANDING
+    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [SCABLANDS-LAND-REST]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-STANDING.md"
+
+  - id: WATCHER-READY-NOT-MERGED
+    title: "The Watcher reports finished branches left unmerged for 3 hours"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: [tools-saves]
+    details: "docs/board/cards/WATCHER-READY-NOT-MERGED.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1270,7 +1294,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Show Night challenge, on branch codex/SHOW-NIGHT-CHALLENGE-BOUT"
     needs: []
     locks: [bowl-night, bowl-rivals, bowl-screens]
@@ -1360,7 +1384,7 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
     needs: []
     locks: []
