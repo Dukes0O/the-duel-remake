@@ -58,3 +58,11 @@ everywhere.
 - `tools/test-caption-backing.mjs` (new): the band reads at 4.5 to 1 or better over white for the cream, the small line
   and the crash orange; the ink is a warm dark and lets some picture through; the band is blurred and the words lie two
   feathers inside it; the words do not move; the plated captions keep their plates; the file loads after `style.css`.
+
+### The look judge's verdict
+
+Round 1 passes and merges with no round 2 (`c/look-verdicts` 54bd20514): legible on the hard backgrounds 5, a soft band
+and not a box 4, keeps the game's look 4, the words stay where they were 5, the dark night control 5. The judge agrees
+with every caption left alone, the arcade words included. Not held: the small line above a call has its own strip with a
+firmer top edge, a stepped shape at the forge; if the band is touched again, the small line should share the main band's
+soft edge. The review note is `docs/board/looks/caption-backing/round-1-review.md`.
