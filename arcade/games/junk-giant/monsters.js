@@ -2,7 +2,8 @@
 // and posed each frame from the rules' monster (arcade/games/junk-giant/rules.js):
 // - the Junk Giant, Odessa's scrap giant: girder legs, an oil-barrel chest, tyre shoulders, plate arms, engine-block
 //   fists and a bucket head with ember eyes and a scoop jaw, in The Duel's own Town materials (rusted steel,
-//   galvanised tin, red oxide, iron);
+//   galvanised tin, red oxide, iron); on his back a boiler with a firebox and two smoking stacks that rise above his
+//   head (ARCADE-GAMES-LOOK), which the player sees whenever he climbs;
 // - Big Henny, a Home Ground hen grown huge: a feathered body, hackles, a tail fan and wings of layered feathers, a red
 //   comb and wattles, big comic eyes, and a beak that opens. Her peck plays in full: the wind-up, the dart and the bob
 //   back. Her flap beats both wings; off a falling building she flutters down.
@@ -10,6 +11,7 @@
 // A monster is built facing +z with its feet at the origin, 56 points tall (the rules' MONSTER.height), and the scene
 // turns it to face along the street.
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {HENNY, MONSTER} from './rules.js';
 import {featherTexture, scrapTexture, sparkTexture} from './textures.js';
 
@@ -174,6 +176,42 @@ export function createGiant(assets) {
     for (let i = 0; i < 4; i++) mesh(fist, new THREE.CylinderGeometry(1.15, 1.15, 1.8, 10), m.tin, -3.6 + i * 2.4, -6.4, 4.4).rotation.x = Math.PI / 2;
     return {shoulder, upper, elbow, fist, side};
   });
+  // ARCADE-GAMES-LOOK: the pack on his back, which faces the player whenever he climbs: a boiler with a domed top and
+  // iron bands, a firebox door with three glowing bars, a red valve wheel, two stacks that rise above his head (Kyle,
+  // 10 December 2026, on the stacks above his head: "those are fine") and a hose to each shoulder. It is joined into
+  // three pieces, one for each material. The chest's barrel stands from 0 to 18 points up, its back at z = -10.
+  const STACKS = [{x: 4.2, from: 18, to: 41, wide: [1.8, 2.2]}, {x: -4.4, from: 17, to: 35.5, wide: [1.35, 1.7]}], PACK_Z = -13.5;
+  const packGlow = new THREE.MeshBasicMaterial({map: sparkTexture(), color: 0xff7a18, blending: THREE.AdditiveBlending, depthWrite: false,
+    transparent: true, toneMapped: false, opacity: .5});
+  {
+    const at = (geometry, x, y, z, turn = null) => { if (turn) geometry.rotateX(turn); return geometry.translate(x, y, z); };
+    const boiler = [at(new THREE.CylinderGeometry(6.6, 6.6, 16, 18), 0, 9, -12.5),
+      at(new THREE.SphereGeometry(6.6, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 17, -12.5),
+      ...STACKS.map(stack => at(new THREE.CylinderGeometry(stack.wide[1] + .5, stack.wide[1] + .5, 1.3, 12), stack.x, stack.to - .2, PACK_Z))];
+    const iron = [...[2.5, 9, 15.5].map(y => at(new THREE.TorusGeometry(6.7, .55, 6, 24), 0, y, -12.5, Math.PI / 2)),
+      at(new THREE.BoxGeometry(7.6, 7.4, 1.4), 0, 6.4, -18.9),
+      at(new THREE.CylinderGeometry(.4, .4, 2, 6), -3.6, 14.4, -18.2, Math.PI / 2),
+      ...STACKS.map(stack => at(new THREE.CylinderGeometry(stack.wide[0], stack.wide[1], stack.to - stack.from, 12), stack.x, (stack.from + stack.to) / 2, PACK_Z)),
+      ...[-1, 1].map(side => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(side * 5, 13, -10),
+        new THREE.Vector3(side * 11, 19.5, -7), new THREE.Vector3(side * 13, 17.5, -2)]), 10, .9, 6))];
+    // The bars' own light and the valve's red paint: one unlit piece, each part in its own colour.
+    const tint = (geometry, colour) => { const c = new THREE.Color(colour), n = geometry.attributes.position.count, colours = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) colours.set([c.r, c.g, c.b], i * 3);
+      return geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3)); };
+    const bright = [...[4.2, 6.4, 8.6].map(y => tint(at(new THREE.BoxGeometry(5.6, .85, .5), 0, y, -19.7), 0xffa030)),
+      tint(at(new THREE.TorusGeometry(2.2, .45, 6, 16), -3.6, 14.4, -18.9), 0xa82418),
+      // A pressure gauge: a pale dial in a dark ring, facing back.
+      tint(at(new THREE.CircleGeometry(1.5, 14).rotateY(Math.PI), 3.3, 14.2, -19.35), 0xd8d0b4),
+      tint(at(new THREE.TorusGeometry(1.6, .3, 5, 14), 3.3, 14.2, -19.2), 0x2a2624),
+      tint(at(new THREE.BoxGeometry(.25, 1.2, .1).rotateZ(-.7), 3.55, 14.5, -19.45), 0xa82418)];
+    mesh(chest, mergeGeometries(boiler), m.rust);
+    mesh(chest, mergeGeometries(iron), m.iron);
+    mesh(chest, mergeGeometries(bright), new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false})).castShadow = false;
+    // The firebox's glow in the air just behind the door: a sheet that faces back, so it shows only from behind him.
+    const fire = new THREE.Mesh(new THREE.PlaneGeometry(19, 19).rotateY(Math.PI), packGlow);
+    fire.position.set(0, 6.4, -20.4);
+    chest.add(fire);
+  }
   // The neck: a collar; the head: an upturned bucket, wide at the rim, with two glowing ember eyes under an iron brow,
   // and a scoop for a jaw.
   const neck = pivot(chest, 0, 18.2, .5);
@@ -314,6 +352,11 @@ export function createGiant(assets) {
     for (const ghost of ghosts) ghost.material.opacity = ghost.userData.opacity * (1 - clamp01((t - .5) / .3));
   };
   return {
+    // Where the top of stack `i` (0 the tall one, 1 the short one) is in the world, for the scenery's smoke.
+    stackTop(i, out) {
+      chest.updateWorldMatrix(true, false);
+      return out.set(STACKS[i].x, STACKS[i].to + 1, PACK_Z).applyMatrix4(chest.matrixWorld);
+    },
     object: root, held, legs, arms, head, jaw, eyes, ember, ghosts,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
     // On a wall, `corner` is the building's corner from him: along the street, and out of its face (negative: behind him).
@@ -375,6 +418,7 @@ export function createGiant(assets) {
       if (wall) grip(monster, corner ?? {x: ((monster.facing ?? 1) > 0 ? 1 : -1) * MONSTER.edge, z: -WALL_GAP}, monster.punch > 0);
       flash(blinkFor(monster, clock));
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
+      packGlow.opacity = .46 + .12 * Math.sin(clock * 13) + .06 * Math.sin(clock * 29);
     },
   };
 }

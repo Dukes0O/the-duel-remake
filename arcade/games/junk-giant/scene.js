@@ -13,7 +13,7 @@ import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
 import {WALL_GAP, createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
-import {dirtTexture, rockTexture, skyTexture} from './textures.js';
+import {dirtTexture, rockTexture} from './textures.js';
 import {createLook} from './look.js';
 
 const METRE = 4;
@@ -22,13 +22,6 @@ const TURN_SPEED = 16;
 const MONSTER_Z = 10, ROOF_Z = -5, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
-const SKIES = Object.freeze({
-  'TIN TOWN': {sky: ['#3a5a88', '#c88a5a', '#f0c890'], sun: 0xffd8a0, fog: 0xd8a878, ground: 0x8a6a48},
-  'THE DEAD MALL': {sky: ['#2a4a70', '#8aa0a8', '#d8d0b8'], sun: 0xfff0d8, fog: 0xc0c0b0, ground: 0x8a8070},
-  'RATCHETS WALL': {sky: ['#4a3048', '#c86a3a', '#f0b060'], sun: 0xffb070, fog: 0xc88a58, ground: 0x7a5034},
-  'THE BONEYARD': {sky: ['#3a6a8a', '#a8b890', '#e8e0b0'], sun: 0xfff4d0, fog: 0xc8c8a0, ground: 0x9a8a60},
-});
-const BONUS_SKY = {sky: ['#6a2a48', '#f08a3a', '#ffd070'], sun: 0xffc080, fog: 0xf0a060, ground: 0x9a6a40};
 // Which car model each of the rules' five car models is.
 const CAR_MODELS = ['cars', 'scarab', 'buggy', 'cars', 'scarab'];
 const WALKER_MODELS = ['jax', 'wren', 'nell', 'rook'];
@@ -99,13 +92,6 @@ export function createScene(win, doc) {
   scene.add(hemi, sun, sun.target);
   scene.fog = new THREE.Fog(0xd8a878, 700, 2600);
 
-  // The sky: a gradient far behind, with a low sun.
-  const skyMaterial = new THREE.MeshBasicMaterial({fog: false, depthWrite: false});
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(9000, 3000), skyMaterial);
-  sky.position.set(FIELD.width / 2, 1200, -2400);
-  sky.renderOrder = -10;
-  scene.add(sky);
-
   // Far mesas: the Scablands' flat-topped hills in the haze.
   const mesas = new THREE.Group();
   {
@@ -129,7 +115,7 @@ export function createScene(win, doc) {
   }
   scene.add(mesas);
 
-  // The street: dirt, a pavement under the buildings, a cracked road with a worn line.
+  // The bare ground. The sky, the road, the pavement and each place's light and colours are the scenery's (look.js).
   // Round 5: dust, pebbles and tyre tracks on the dirt, one tile to every 120 points.
   const dirt = dirtTexture().clone();
   dirt.repeat.set(6000 / 120, 4000 / 120);
@@ -140,21 +126,10 @@ export function createScene(win, doc) {
   ground.position.set(FIELD.width / 2, 0, -1800);
   ground.receiveShadow = true;
   scene.add(ground);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(4000, 50), new THREE.MeshStandardMaterial({color: 0x3a3430, roughness: .95}));
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(FIELD.width / 2, .05, 48);
-  road.receiveShadow = true;
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(4000, 1.2, 22), new THREE.MeshStandardMaterial({color: 0x9a8a72, roughness: .95}));
-  kerb.position.set(FIELD.width / 2, .3, 11);
-  kerb.receiveShadow = true;
-  const line = new THREE.InstancedMesh(new THREE.PlaneGeometry(14, 1.2), new THREE.MeshStandardMaterial({color: 0xd8c890, roughness: .9}), 60);
-  for (let i = 0; i < 60; i++) line.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(-600 + i * 26, .1, 50));
-  line.receiveShadow = true;
-  scene.add(road, kerb, line);
-  // ARCADE-GAMES-LOOK: the scenery (look.js) draws a painted sky, the street and each place's light. It hides the flat
-  // sky, road, kerb and road line above and draws its own in their place.
+  // ARCADE-GAMES-LOOK: the scenery (look.js) draws a painted sky for each place, the street, and each place's light,
+  // air and colours.
   const scenery = createLook({scene, doc, field: FIELD, square: SQUARE, monsterHigh: MONSTER.height, sun, hemi, renderer,
-    hills: [mesas.children[0].material, mesas.children.at(-1).material], dirt: groundMaterial, hide: [sky, road, kerb, line]});
+    hills: [mesas.children[0].material, mesas.children.at(-1).material], dirt: groundMaterial});
 
   // The flying bits are made once the Town materials have come (prepare), so wall chunks wear them.
   let effects = null;
@@ -244,12 +219,6 @@ export function createScene(win, doc) {
       return;
     }
     world.place = key;
-    const look = bonus ? BONUS_SKY : SKIES[place] ?? SKIES['TIN TOWN'];
-    skyMaterial.map = skyTexture(...look.sky);
-    skyMaterial.needsUpdate = true;
-    sun.color.set(look.sun);
-    scene.fog.color.set(look.fog);
-    groundMaterial.color.set(look.ground);
     for (const [name, group] of world.backdrops) group.visible = name === place;
     showBackdrop(place);
     scenery.setPlace(place, bonus);
@@ -742,7 +711,7 @@ export function createScene(win, doc) {
     for (const id of seenShots) if (!current.has(id)) seenShots.delete(id);
     world.shots.instanceMatrix.needsUpdate = true;
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
-    scenery.frame(go, events, clock, camera);
+    scenery.frame(go, events, clock, camera, world.giant);
 
     effects.update(clock);
     // Every other frame, and at once after a gap (a look sheet's picture, a tab shown again). A paused go draws nothing

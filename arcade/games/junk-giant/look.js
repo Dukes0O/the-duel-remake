@@ -16,19 +16,22 @@ const TAU = Math.PI * 2;
 
 // Each place's sky: its colours from the top down to the horizon, where its sun stands (across, up, both 0 to 1),
 // the colour of its clouds' lit undersides, and the far hills' colours in its air; then its light: the light from
-// behind (`key`), the sky's light and the ground's (`fill`, `floor`), the air (`haze`), the sun and the bare ground.
+// behind (`key`), the sky's light and the ground's (`fill`, `floor`), the air (`haze`), the sun and the bare ground;
+// then what sets the monsters apart from the town: the colour and strength of the air that hangs between the
+// buildings in play and the town behind them (`veil`), and of the glow in the air behind each monster (`halo`).
+// `smoke` is how strongly the far smoke shows, where a sky needs other than the usual (Ratchet's dark red sunset).
 // BONUS is the bonus round's sky, whatever the place: a gold evening under green-blue, unlike any place's own.
 export const SKIES = {
   'TIN TOWN': {bands: ['#1a2a5c', '#4a4a86', '#b8607a', '#f09a5c', '#ffd896'], sun: [.75, .2], glow: '255,206,140', cloud: ['66,50,92', '255,158,98'], hills: [0x6a5470, 0x94605a],
-    key: 0xffc890, fill: 0x9ab0e0, floor: 0x7a5a48, haze: 0xd8a090, sunColour: 0xffd09a, dirt: 0x7c6454},
+    key: 0xffc890, fill: 0x9ab0e0, floor: 0x7a5a48, haze: 0xd8a090, sunColour: 0xffd09a, dirt: 0x7c6454, veil: [0x3a3870, .5], halo: [0xffc070, .3]},
   'THE DEAD MALL': {bands: ['#1e4c8c', '#3e78b4', '#7eaed2', '#bcd6de', '#ece8d4'], sun: [.28, .7], glow: '255,250,232', cloud: ['252,252,248', '132,150,170'], hills: [0x74869a, 0x9c9a8c],
-    key: 0xfff0d8, fill: 0xb8d0f0, floor: 0x8a8070, haze: 0xccd8d8, sunColour: 0xfff2dc, dirt: 0x8c8678},
+    key: 0xfff0d8, fill: 0xb8d0f0, floor: 0x8a8070, haze: 0xccd8d8, sunColour: 0xfff2dc, dirt: 0x8c8678, veil: [0xc6d6e6, .36], halo: [0xfff0d0, .14]},
   'RATCHETS WALL': {bands: ['#141030', '#3a2058', '#8a3058', '#e06030', '#ffb85c'], sun: [.2, .1], glow: '255,160,84', cloud: ['46,30,64', '255,120,58'], hills: [0x4a3450, 0x70403c],
-    key: 0xffa060, fill: 0x8a8ad0, floor: 0x6a4434, haze: 0xb8684e, sunColour: 0xffb478, dirt: 0x6c4838},
+    key: 0xffa060, fill: 0x8a8ad0, floor: 0x6a4434, haze: 0xb8684e, sunColour: 0xffb478, dirt: 0x6c4838, veil: [0x221c4c, .55], halo: [0xff9a50, .32], smoke: .64},
   'THE BONEYARD': {bands: ['#1e5a84', '#4a8ca8', '#94b8a8', '#d8d8a4', '#f6ecc0'], sun: [.62, .5], glow: '255,246,200', cloud: ['255,248,216', '122,148,142'], hills: [0x628078, 0x96926c],
-    key: 0xfff4d0, fill: 0xa8d0d8, floor: 0x8a8060, haze: 0xd8d8b0, sunColour: 0xfff4d0, dirt: 0x948a68},
-  BONUS: {bands: ['#0c3440', '#2a6a70', '#9aa070', '#f0b04a', '#ffe48a'], sun: [.5, .14], glow: '255,214,120', cloud: ['28,60,70', '255,196,96'], hills: [0x4a6460, 0x8a7448],
-    key: 0xffd080, fill: 0x90c4c0, floor: 0x7a6038, haze: 0xe0b070, sunColour: 0xffd890, dirt: 0x8a7040},
+    key: 0xfff4d0, fill: 0xa8d0d8, floor: 0x8a8060, haze: 0xd8d8b0, sunColour: 0xfff4d0, dirt: 0x948a68, veil: [0xd2dcc8, .36], halo: [0xfff4d0, .14]},
+  BONUS: {bands: ['#0c3440', '#2a6a70', '#9aa070', '#f0b04a', '#ffe48a'], sun: [.34, .14], glow: '255,214,120', cloud: ['28,60,70', '255,196,96'], hills: [0x4a6460, 0x8a7448],
+    key: 0xffd080, fill: 0x90c4c0, floor: 0x7a6038, haze: 0xe0b070, sunColour: 0xffd890, dirt: 0x8a7040, veil: [0x1c4a50, .48], halo: [0xffd070, .3]},
 };
 const skyOf = (place, bonus) => bonus ? 'BONUS' : SKIES[place] ? place : 'TIN TOWN';
 
@@ -90,7 +93,7 @@ function skyPicture(doc, name, seed) {
     }
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.globalAlpha = look.sun[1] > .4 ? .16 : .42;
+    ctx.globalAlpha = look.smoke ?? (look.sun[1] > .4 ? .16 : .42);
     ctx.drawImage(small, 0, 0, w, h);
     ctx.restore();
     // A few birds.
@@ -142,9 +145,8 @@ const pavementPicture = doc => paint(doc, 1024, 256, (ctx, w, h) => {
   for (let i = 0; i < 2500; i++) { ctx.fillStyle = `rgba(40,30,24,${rand() * .3})`; ctx.fillRect(rand() * w, rand() * h, 2, 2); }
 }, {repeat: true});
 
-// `hills` are the far hills' two materials and `dirt` the bare ground's, which take each place's colours. `hide` is
-// what of the scene's own picture this look draws instead (its flat sky, road, kerb and road line).
-export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, renderer, hills, dirt, hide = []}) {
+// `hills` are the far hills' two materials and `dirt` the bare ground's, which take each place's colours.
+export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, renderer, hills, dirt}) {
   const dot = softDot(doc);
   const pools = {
     shade: createPool(scene, dot, {most: 40, order: 2}),
@@ -157,23 +159,38 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
   const poolList = Object.values(pools);
   const chunks = createChunks(scene, {most: 120});
   const add = object => { scene.add(object); return object; };
-  for (const object of hide) object.visible = false;
 
   // ----- the sky, on a sheet of its own far behind, as wide as the camera sees. A place's sky is painted the first
-  // time the place opens (between days, never in play), and kept.
-  const skyMaterial = new THREE.MeshBasicMaterial({fog: false, depthWrite: false, toneMapped: false});
+  // time the place opens (between days, never in play), and kept. It is drawn after the solid things and after the
+  // air behind the buildings (below), wherever nothing solid stands in front, so that air never dulls the sky.
+  const skyMaterial = new THREE.MeshBasicMaterial({fog: false, depthWrite: false, toneMapped: false, transparent: true});
   const sky = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), skyMaterial));
-  sky.renderOrder = -9;
+  sky.renderOrder = -4;
   sky.frustumCulled = false;
-  const SKY_FAR = 3000, ahead = new THREE.Vector3();
+  const ahead = new THREE.Vector3();
   const skies = new Map();
   const skyFor = name => { if (!skies.has(name)) skies.set(name, skyPicture(doc, name, name.length * 37)); return skies.get(name); };
 
-  // ----- a light from behind and to the left, low: it rims every roof, shoulder and feather.
+  // ----- a low light from behind, on the side where the place's painted sun stands: it catches the sun-side edges
+  // of every roof, wall and monster.
   const rim = add(new THREE.DirectionalLight(0xffc890, 0));
-  rim.position.set(-260, 300, -520);
   rim.target.position.set(field.width / 2, 60, 0);
   scene.add(rim.target);
+
+  // ----- the air between the buildings in play and the town behind them: a sheet that stands just behind the
+  // buildings and tints the ground, the town and the hills beyond it, darker and cooler at dusk, paler by day, so
+  // the monsters and the buildings in play stand out. It thickens over its lowest part, through which the camera
+  // sees the ground just behind it, so that ground darkens with distance and shows no line.
+  const VEIL_HIGH = 520;
+  const veilMap = paint(doc, 4, 512, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, h, 0, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(18 / VEIL_HIGH, 'rgba(255,255,255,.7)'); g.addColorStop(44 / VEIL_HIGH, 'rgba(255,255,255,1)');
+    g.addColorStop(.92, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+  const veil = add(new THREE.Mesh(new THREE.PlaneGeometry(8000, VEIL_HIGH), new THREE.MeshBasicMaterial({map: veilMap, transparent: true, depthWrite: false, fog: false, toneMapped: false})));
+  veil.position.set(field.width / 2, VEIL_HIGH / 2, -62);
+  veil.renderOrder = -5;
 
   // ----- the street.
   const roadMap = roadPicture(doc);
@@ -252,11 +269,14 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
 
   // The place's sky, light and air: a warmer, stronger sun and a cooler sky light, so lit sides and shaded sides part.
   let place = null, last = 0, owed = 0;
+  const stackTop = new THREE.Vector3();
   function apply() {
     const look = SKIES[place];
     if (!look) return;
     if (skyMaterial.map !== skyFor(place)) { skyMaterial.map = skyFor(place); skyMaterial.needsUpdate = true; }
-    rim.color.set(look.key); rim.intensity = 2.4;
+    rim.color.set(look.key); rim.intensity = 2.3;
+    rim.position.set(field.width / 2 + (look.sun[0] - .5) * 2600, 200 + look.sun[1] * 260, -760);
+    veil.material.color.set(look.veil[0]); veil.material.opacity = look.veil[1];
     scene.fog.near = 620; scene.fog.far = 2300; scene.fog.color.set(look.haze);
     dirt.color.set(look.dirt);
     sun.color.set(look.sunColour); sun.intensity = 3;
@@ -278,12 +298,16 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
       pools.light.now(car.x - dir * long, 4.6, z + 4, 4.5, 4.5, 0, 0xff2a18, .8, false, camera);
     }
   }
-  function frame(go, events, clock, camera) {
+  // `giant` is the scene's Junk Giant (monsters.js): the smoke from his stacks starts where he says their tops are.
+  function frame(go, events, clock, camera, giant = null) {
     const dt = Math.max(0, Math.min(.1, clock - last));
     last = clock;
     if (skyOf(go.plan.place, go.plan.bonus) !== place) setPlace(go.plan.place, go.plan.bonus);
-    const tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * SKY_FAR;
-    sky.position.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), SKY_FAR);
+    // The sky stands behind the far hills (the last of them 1,980 points back) and before the ground's far edge
+    // (3,800 points back). The game draws nothing below the ground, the sky included, and from here the line where
+    // the sky is cut off stays hidden behind the ground.
+    const far = Math.min(camera.far * .9, camera.position.z + 2400), tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * far;
+    sky.position.copy(camera.position).addScaledVector(camera.getWorldDirection(ahead), far);
     sky.quaternion.copy(camera.quaternion);
     sky.scale.set(tall * camera.aspect, tall, 1);
     if (postsFor !== go.towers) buildPosts(go.towers);
@@ -323,10 +347,23 @@ export function createLook({scene, doc, field, square, monsterHigh, sun, hemi, r
       }
     }
 
-    // The monsters: a soft shadow on the pavement, and dust at their feet as they walk.
+    // The monsters: a glow in the air behind each (between him and the wall he is on), a soft shadow on the pavement,
+    // and dust at their feet as they walk.
+    const halo = SKIES[place].halo;
+    if (giant && go.monsters[0].state === 'walk') for (let k = 0; k < ticks; k++) for (const [i, chance] of [[0, .36], [1, .2]]) {
+      if (Math.random() >= chance) continue;
+      giant.stackTop(i, stackTop);
+      pools.smoke.spawn({x: stackTop.x, y: stackTop.y, z: stackTop.z, vx: 3 + Math.random() * 3, vy: 12 + Math.random() * 6, life: 1.1 + Math.random() * .8,
+        size: [i ? 2.4 : 3, (i ? 8 : 11) + Math.random() * 5], colour: [0x2a2428, 0x7a7478], alpha: .5, turn: Math.random() * 6, spin: Math.random() - .5, power: 1.2, fadeIn: .1});
+    }
     for (const monster of go.monsters) {
       if (monster.state !== 'walk') continue;
       const up = monster.h + monster.jump, near = Math.max(0, 1 - up / 70);
+      // The glow only where a building stands behind his chest: on a roof he stands against the sky, which needs none.
+      const chest = up + monsterHigh * .52;
+      if (go.towers.some(tower => (tower.state === 'standing' || tower.state === 'shaking') && chest < tower.rows * square
+        && monster.x > tower.left - 22 && monster.x < tower.left + tower.cols * square + 22))
+        pools.light.now(monster.x, chest, 4.5, 150, 150, 0, halo[0], halo[1], false, camera);
       if (near > 0) pools.shade.now(monster.x, 1.15, MONSTER_Z + 3, 44 * (1.2 - near * .2), 17, 0, 0x000000, .5 * near, true, camera);
       const moved = Math.abs(monster.x - (lastX[monster.index] ?? monster.x)) > .05;
       lastX[monster.index] = monster.x;

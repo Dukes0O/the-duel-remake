@@ -3,15 +3,13 @@
 // from git at the commit the runner names, served under /before/) and the game as it is in this folder. Real goes are
 // played once by the game's scripted players, and each chosen moment is drawn by both scenes from the play camera,
 // with the game's own words on top. The page also times both: what the scene's own work costs each frame, and how long
-// each takes to get ready. Two pictures also show the plan for the Giant's back (giant-look.js), laid over the
-// "after" scene from outside: it is not built in the game yet.
+// each takes to get ready.
 import * as R from '/arcade/games/junk-giant/rules.js';
 import {createScene} from '/arcade/games/junk-giant/scene.js';
 import {createScene as createBefore} from '/before/arcade/games/junk-giant/scene.js';
 import {createHud} from '/arcade/games/junk-giant/hud.js';
 import {createBot} from '/tools/junk-giant-bot.mjs';
-import {createGiantBack} from './giant-look.js';
-import {FAR_SMOKE} from '/arcade/games/junk-giant/look.js';
+import {FAR_SMOKE, SKIES} from '/arcade/games/junk-giant/look.js';
 
 const WIDTH = 1920, HEIGHT = 1080;
 const say = text => fetch('/log', {method: 'POST', body: String(text)});
@@ -19,47 +17,40 @@ const say = text => fetch('/log', {method: 'POST', body: String(text)});
 const win = {innerWidth: WIDTH, innerHeight: HEIGHT, devicePixelRatio: 1, addEventListener() {}};
 const hud = createHud(document);
 const sides = {};
-// The "after" scene's own scene object is not handed out: it is caught the first time the game draws it, so that the
-// plan for the Giant's back can be laid over it.
-let S = null, back = {frame() {}, show() {}, reset() {}}, option = {}, pending = null;
-const found = {};
+// The "after" scene's own scene object and camera are not handed out: they are caught as the game draws.
+let S = null, pending = null, playCamera = null;
 for (const [name, make] of [['before', createBefore], ['after', createScene]]) {
   const start = performance.now(), scene = make(win, document);
   if (name === 'after') {
     const draw = scene.renderer.render.bind(scene.renderer);
     scene.renderer.render = (what, camera) => {
       if (!S && what.children.length > 4) S = what;
-      if (what === S && pending && found.giant) {
-        const giant = pending.go.monsters[0], wall = giant.on !== null && giant.h > 0;
-        // On a wall the Giant faces the wall (Kyle's choice of 10 December; the Arcade line's change does it in the game).
-        if (option.faceWall && wall && giant.state === 'walk') { found.giant.rotation.y = (giant.facing > 0 ? 1 : -1) * (Math.PI / 2 + 1.05); found.chest.rotation.x = .1; }
-        back.frame(pending.go, pending.go.seconds, camera, {chest: option.faceWall ? found.chest : null, faceWall: option.faceWall});
-      }
+      if (what === S) playCamera = camera;
       draw(what, camera);
     };
   }
   await scene.prepare(R.newGo(1));
-  sides[name] = {scene, ready: Math.round(performance.now() - start), ms: []};
+  sides[name] = {scene, ready: Math.round(performance.now() - start), ms: [], whole: [], gl: scene.renderer.getContext()};
   await scene.assets.all();
 }
 // A frame clock that never looks slow, so each scene keeps its full resolution through the long gaps between pictures.
 let tick = 0;
+const onePixel = new Uint8Array(4);
 function frame(go, events, timed = false) {
   tick += 16.6;
   pending = {go, events};
   for (const side of Object.values(sides)) {
     const start = performance.now();
     side.scene.frame(go, events, go.seconds, tick);
-    if (timed) side.ms.push(performance.now() - start);
+    if (!timed) continue;
+    side.ms.push(performance.now() - start);
+    // The whole frame, to the end of its drawing: reading one pixel back waits for the graphics card to finish.
+    side.gl.readPixels(0, 0, 1, 1, side.gl.RGBA, side.gl.UNSIGNED_BYTE, onePixel);
+    side.whole.push(performance.now() - start);
   }
 }
 frame(R.newGo(1), []);
 if (!S) throw new Error('the game drew no scene');
-found.giant = S.children.find(item => { let ember = false; item.traverse(part => { if (part.material?.emissive?.getHex?.() === 0xff7010) ember = true; }); return item.isGroup && ember; });
-found.giant?.traverse(part => { if (part.geometry?.type === 'CylinderGeometry' && part.geometry.parameters.radiusTop === 10 && part.geometry.parameters.height === 18) found.chest = part.parent; });
-found.rust = found.chest?.children.find(part => part.geometry?.type === 'TorusGeometry')?.material;
-for (const name of ['giant', 'chest']) if (!found[name]) throw new Error('not found in the game\'s scene: ' + name);
-back = createGiantBack({scene: S, doc: document, metal: {rust: found.rust}});
 
 const none = {move: 0, climb: 0, punch: false, jump: false};
 // A go played by the scripted players, as tools/junk-giant-look.mjs plays it. The second drops in after a second.
@@ -80,7 +71,6 @@ function moment(seed, until, {second = true, limit = 60 * 300, prepare = null} =
   let at = -1;
   for (let i = 0; i < limit; i++) { const events = probe.step(); if (until(probe.go, events)) { at = i; break; } }
   if (at < 0) throw new Error('no such moment in seed ' + seed);
-  back.reset();
   const play = player(seed, second, prepare);
   let events = [];
   for (let i = 0; i <= at; i++) {
@@ -89,6 +79,12 @@ function moment(seed, until, {second = true, limit = 60 * 300, prepare = null} =
   }
   return play.go;
 }
+// The first of several goes in which a moment comes (a change to the rules moves a moment from one go to another).
+function anySeed(seeds, make) {
+  let last = null;
+  for (const seed of seeds) { try { return make(seed); } catch (error) { last = error; } }
+  throw last;
+}
 // A moment a few steps after an event, so what the event throws up is in the air.
 const afterEvent = (type, steps) => { let since = -1; return (go, events) => { since = since >= 0 ? since + 1 : events.some(event => event.type === type) ? 0 : -1; return since === steps; }; };
 const holes = go => go.towers.reduce((sum, tower) => sum + (tower.state === 'standing' || tower.state === 'shaking' ? tower.hp.filter(hp => hp <= 0).length : 0), 0);
@@ -96,9 +92,9 @@ const walking = go => go.monsters.every(m => m.state === 'walk');
 const SHOTS = [
   ['Tin Town: a city in play, both monsters', () => moment(11, go => go.phase === 'play' && go.seconds > 16 && walking(go) && go.monsters.some(m => m.h > 40) && Math.abs(go.monsters[0].x - go.monsters[1].x) < 140 && holes(go) >= 5, {limit: 60 * 400})],
   ['Tin Town: a building coming down', () => moment(12, afterEvent('towerDown', 30), {limit: 60 * 400})],
-  ['A helicopter over Ratchet\'s Wall', () => moment(5, go => go.helis.some(h => h.state === 'hover' && h.seconds > .8) && go.shots.length > 0, {second: false, limit: 60 * 600})],
-  ['The Junk Giant climbing (after: the plan for his back, not built yet)', () => moment(11, go => go.monsters[0].state === 'walk' && go.monsters[0].on !== null && go.monsters[0].h > 35 && go.monsters[0].punch <= 0, {second: false}), {faceWall: true}],
-  ['The same, close (the plan for his back, not built yet)', () => moment(11, go => go.monsters[0].state === 'walk' && go.monsters[0].on !== null && go.monsters[0].h > 35 && go.monsters[0].punch <= 0, {second: false}), {faceWall: true, close: true}],
+  ['A helicopter over the Giant', () => anySeed([5, 6, 7, 8, 9, 10, 12, 14], seed => moment(seed, go => go.helis.some(h => h.state === 'hover' && h.seconds > .8) && go.shots.length > 0, {second: false, limit: 60 * 600}))],
+  ['The Junk Giant climbing, his pack to the player', () => moment(11, go => go.monsters[0].state === 'walk' && go.monsters[0].on !== null && go.monsters[0].h > 35 && go.monsters[0].punch <= 0, {second: false})],
+  ['The same, close', () => moment(11, go => go.monsters[0].state === 'walk' && go.monsters[0].on !== null && go.monsters[0].h > 35 && go.monsters[0].punch <= 0, {second: false}), {close: true}],
   ['The Dead Mall, day 2', () => moment(11, go => go.day === 2 && go.phase === 'play' && go.monsters.some(m => m.state === 'walk' && m.h > 30) && holes(go) >= 7, {limit: 60 * 900})],
   ['Ratchet\'s Wall, day 3', () => moment(11, go => go.day === 3 && go.phase === 'play' && go.monsters.some(m => m.state === 'walk' && m.h > 30) && holes(go) >= 7, {limit: 60 * 1500})],
   // The scripted players do not reach day 4, the first bonus day: its sky is shown over day 1's buildings.
@@ -107,8 +103,60 @@ const SHOTS = [
 // `--set smoke`: the round the look judge asked for. Three skies, and under each picture the far smoke cut out at full
 // size, with how much one pixel differs from the next in the smoke and in the plain sky beside it.
 const SMOKE = window.LOOK_SET === 'smoke', CUT_HIGH = 300;
+// `--set walls`: how well the monsters stand out from the town, and the Giant's pack. A monster on a wall in each
+// place, and under each picture that monster cut out at full size. Each monster is measured: the picture is drawn
+// again without the monsters, and the pixels that differ are the monster (the "after" scene's glow in the air behind
+// a monster is put out for that pair of pictures, so the glow is not counted as the monster). `apart` is how far the monster's mean colour is from the mean
+// colour of what surrounds it; `edge` is the mean change in colour across the monster's outline (both out of 441).
+const WALLS = window.LOOK_SET === 'walls', CUT = SMOKE || WALLS;
 const ONLY = String(window.LOOK_ONLY ?? '').split(',').filter(Boolean).map(Number);
-const chosen = SHOTS.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : !SMOKE || [1, 7, 8].includes(i + 1));
+const chosen = SHOTS.filter((_, i) => ONLY.length ? ONLY.includes(i + 1) : SMOKE ? [1, 7, 8].includes(i + 1) : WALLS ? [1, 2, 4, 5, 6, 7, 8].includes(i + 1) : true);
+const plain = document.createElement('canvas');
+plain.width = WIDTH; plain.height = HEIGHT;
+// The scene's picture as it was just drawn, without the game's words.
+function pictureOf(scene) {
+  const pen = plain.getContext('2d', {willReadFrequently: true});
+  pen.drawImage(scene.renderer.domElement, 0, 0, WIDTH, HEIGHT);
+  return pen.getImageData(0, 0, WIDTH, HEIGHT).data;
+}
+// The square of the picture a monster stands in, one and a half times as high as the monster.
+function boxOf(monster) {
+  const Vector = playCamera.position.constructor, y = monster.h + monster.jump;
+  const at = (x, y) => { const v = new Vector(x, y, 10).project(playCamera); return {x: (v.x + 1) / 2 * WIDTH, y: (1 - v.y) / 2 * HEIGHT}; };
+  const feet = at(monster.x, y), head = at(monster.x, y + R.MONSTER.height), half = Math.round((feet.y - head.y) * .75);
+  const cx = Math.round(feet.x), cy = Math.round((feet.y + head.y) / 2);
+  return {left: Math.max(0, cx - half), top: Math.max(0, cy - half), right: Math.min(WIDTH, cx + half), bottom: Math.min(HEIGHT, cy + half), cx, cy};
+}
+// The monster's pixels in its square: those that differ between the picture with the monsters and the one without.
+function maskOf(withThem, without, box) {
+  const wide = box.right - box.left, high = box.bottom - box.top, bits = new Uint8Array(wide * high);
+  let count = 0;
+  for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) { const i = ((box.top + y) * WIDTH + box.left + x) * 4;
+    if (Math.abs(withThem[i] - without[i]) + Math.abs(withThem[i + 1] - without[i + 1]) + Math.abs(withThem[i + 2] - without[i + 2]) > 60) { bits[y * wide + x] = 1; count++; } }
+  return {box, wide, high, bits, count};
+}
+function standsOut(data, mask) {
+  if (mask.count < 300) return null;
+  const {box, wide, high, bits} = mask, inside = [0, 0, 0], around = [0, 0, 0];
+  const pixel = (x, y) => { const i = ((box.top + y) * WIDTH + box.left + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  let edge = 0, edges = 0;
+  for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+    const p = pixel(x, y), on = bits[y * wide + x], sum = on ? inside : around;
+    sum[0] += p[0]; sum[1] += p[1]; sum[2] += p[2];
+    if (!on) continue;
+    // Across the outline: three pixels inside against three pixels outside, wherever the monster's edge is.
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ox = x + dx * 3, oy = y + dy * 3, ix = x - dx * 2, iy = y - dy * 2;
+      if (ox < 0 || oy < 0 || ox >= wide || oy >= high || ix < 0 || iy < 0 || ix >= wide || iy >= high) continue;
+      if (bits[(y + dy) * wide + x + dx] || bits[oy * wide + ox] || !bits[iy * wide + ix]) continue;
+      edge += far(pixel(ix, iy), pixel(ox, oy)); edges++;
+    }
+  }
+  const rest = wide * high - mask.count, mean = (sum, n) => sum.map(v => v / n);
+  return {apart: Math.round(far(mean(inside, mask.count), mean(around, rest)) * 10) / 10, edge: edges ? Math.round(edge / edges * 10) / 10 : null};
+}
+
 // The mean change from one pixel to the next across a square of the picture, over red, green and blue.
 function rough(ctx, cx, cy, half = 36) {
   const size = half * 2, data = ctx.getImageData(Math.round(cx) - half, Math.round(cy) - half, size, size).data;
@@ -118,8 +166,8 @@ function rough(ctx, cx, cy, half = 36) {
   return Math.round(sum / count * 100) / 100;
 }
 // Four moments to a sheet, so each sheet keeps a good quality within the 500 KB a kept sheet may be.
-const SCALE = .46, w = Math.round(WIDTH * SCALE), h = Math.round(HEIGHT * SCALE), bar = 30, gap = 8, ROWS = SMOKE ? 2 : 4;
-const rowHigh = h + bar + gap + (SMOKE ? CUT_HIGH + gap : 0);
+const SCALE = .46, w = Math.round(WIDTH * SCALE), h = Math.round(HEIGHT * SCALE), bar = 30, gap = 8, ROWS = CUT ? 2 : 4;
+const rowHigh = h + bar + gap + (CUT ? CUT_HIGH + gap : 0);
 const sheets = [];
 for (let first = 0; first < chosen.length; first += ROWS) {
   const sheet = document.createElement('canvas');
@@ -143,14 +191,12 @@ function snap(side, go) {
   const f = full.getContext('2d');
   f.drawImage(scene.renderer.domElement, 0, 0, WIDTH, HEIGHT);
   f.drawImage(hud.canvas, 0, 0, WIDTH, HEIGHT);
-  return {data: full.toDataURL('image/jpeg', .9), calls: stats.calls, triangles: stats.triangles, ms: {middle: share(side.ms, .5), slow: share(side.ms, .95)}};
+  return {data: full.toDataURL('image/jpeg', .9), calls: stats.calls, triangles: stats.triangles, ms: {middle: share(side.ms, .5), slow: share(side.ms, .95)}, whole: {middle: share(side.whole, .5), slow: share(side.whole, .95)}};
 }
 for (const [i, [name, make, options = {}]] of chosen.entries()) {
   const n = SHOTS.findIndex(shot => shot[0] === name) + 1, y = gap + (i % ROWS) * rowHigh, out = sheets[Math.floor(i / ROWS)].getContext('2d');
   try {
-    option = options;
-    back.show(Boolean(options.faceWall));
-    for (const side of Object.values(sides)) side.ms = [];
+    for (const side of Object.values(sides)) { side.ms = []; side.whole = []; }
     const go = make(), giant = go.monsters[0], shot = {};
     // The moment's sky is painted (by the "after" scene) before either picture is measured.
     pending = {go, events: []};
@@ -175,13 +221,37 @@ for (const [i, [name, make, options = {}]] of chosen.entries()) {
         out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
         out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
       }
+      if (WALLS) {
+        let box = {cx: WIDTH / 2, cy: HEIGHT / 2};
+        shot[key].out = [];
+        if (!options.close) {
+          // The monsters that are up, the one highest on a wall first.
+          const who = go.monsters.filter(m => m.state === 'walk').sort((a, b) => (b.on !== null) - (a.on !== null) || b.h - a.h);
+          const seen = pictureOf(scene), xs = go.monsters.map(m => m.x), halo = SKIES[go.plan.bonus ? 'BONUS' : go.plan.place].halo, strength = halo[1];
+          let withThem = seen;
+          if (key === 'after') { halo[1] = 0; scene.frame(go, [], go.seconds, tick); withThem = pictureOf(scene); }
+          for (const m of go.monsters) m.x -= 4000;
+          scene.frame(go, [], go.seconds, tick);
+          const without = pictureOf(scene);
+          go.monsters.forEach((m, i) => { m.x = xs[i]; });
+          halo[1] = strength;
+          const masks = who.map(m => maskOf(withThem, without, boxOf(m)));
+          shot[key].out = who.map((m, i) => ({who: go.monsters.indexOf(m) ? 'Big Henny' : 'the Giant', where: m.on !== null && m.h > 0 ? 'on a building' : 'in the street', ...standsOut(seen, masks[i])}));
+          box = masks[0].box;
+        }
+        const left = Math.max(0, Math.min(WIDTH - w, box.cx - Math.round(w / 2))), top = Math.max(0, Math.min(HEIGHT - CUT_HIGH, box.cy - CUT_HIGH / 2));
+        out.drawImage(full, left, top, w, CUT_HIGH, x, y + bar + h + gap, w, CUT_HIGH);
+        out.strokeStyle = '#f2e6c8'; out.lineWidth = 1;
+        out.strokeRect(x + left * SCALE, y + bar + top * SCALE, w * SCALE, CUT_HIGH * SCALE);
+      }
       if (options.close) scene.closeUp(null);
     }
     frames.push({n, before: shot.before.data, after: shot.after.data});
-    const smoke = SMOKE ? ['before', 'after'].map(key => `${key}: the smoke ${shot[key].smoke.smoke}, the sky beside it ${shot[key].smoke.beside}`).join('; ') : undefined;
-    costs.push({n, name, place: go.plan.place, day: go.day, measure: smoke && 'change from one pixel to the next, ' + smoke, before: {calls: shot.before.calls, triangles: shot.before.triangles, ms: shot.before.ms},
-      after: {calls: shot.after.calls, triangles: shot.after.triangles, ms: shot.after.ms}});
-    say(`drawn ${n} ${name}: the scene's own work each frame, before ${shot.before.ms.middle} ms (95 in 100 under ${shot.before.ms.slow}), after ${shot.after.ms.middle} ms (95 in 100 under ${shot.after.ms.slow})`);
+    const walls = WALLS ? shot.before.out.map((b, i) => { const a = shot.after.out[i]; return `${b.who} ${b.where}: apart ${b.apart} to ${a.apart}, edge ${b.edge} to ${a.edge}`; }).join('; ') || undefined : undefined;
+    const smoke = WALLS ? walls : SMOKE ? ['before', 'after'].map(key => `${key}: the smoke ${shot[key].smoke.smoke}, the sky beside it ${shot[key].smoke.beside}`).join('; ') : undefined;
+    costs.push({n, name, place: go.plan.place, day: go.day, measure: smoke && (WALLS ? 'how far each monster stands out (before to after, out of 441), ' : 'change from one pixel to the next, ') + smoke, before: {calls: shot.before.calls, triangles: shot.before.triangles, ms: shot.before.ms, whole: shot.before.whole},
+      after: {calls: shot.after.calls, triangles: shot.after.triangles, ms: shot.after.ms, whole: shot.after.whole}});
+    say(`drawn ${n} ${name}: the scene's own work each frame, before ${shot.before.ms.middle} ms (95 in 100 under ${shot.before.ms.slow}), after ${shot.after.ms.middle} ms (95 in 100 under ${shot.after.ms.slow}); the whole frame to the end of its drawing, before ${shot.before.whole.middle} ms (95 in 100 under ${shot.before.whole.slow}), after ${shot.after.whole.middle} ms (95 in 100 under ${shot.after.whole.slow})`);
   } catch (error) { failures.push(name + ': ' + (error.stack || error.message)); frames.push({n}); say('failed ' + name + ': ' + (error.stack || error.message)); }
   out.fillStyle = '#f2e6c8'; out.font = '19px sans-serif';
   out.fillText(n + '  ' + name + ': before', gap, y + bar - 9);
