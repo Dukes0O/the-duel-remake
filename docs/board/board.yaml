@@ -1126,7 +1126,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
     needs: []
     locks: []
