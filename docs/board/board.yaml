@@ -104,18 +104,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
-  - id: LAPTOP-QUEUE
-    title: "The laptop as a queue: first come first served, the Integrator first, and a job running into a call is stopped"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LAPTOP-QUEUE.md"
-
   - id: CLOUD-REGISTER
     title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
     owner: "claude"
