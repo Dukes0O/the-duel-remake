@@ -16,5 +16,5 @@ hanging clear of the child's hand. Both pans now read as held.
 
 Not held, and the line says so: whether the families look as bright as the four Walkers who stood on the fence before,
 on the real night screen. The old woman's tone makes her brighter than a Walker and the other three darker, and the line
-has not put them side by side at night. If a night picture of the fence beside Day 5's old one is cheap to take, it
+has not put them side by side at night. If a night picture of the fence with the Walkers who stood there before, beside the fence with the families, is cheap to take, it
 would settle it; it is not needed for this merge.
