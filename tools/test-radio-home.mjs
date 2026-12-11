@@ -445,13 +445,14 @@ if (!process.argv.includes('--no-measure')) {
   const player = fileURLToPath(new URL('./holdout-home-keepers-measure.mjs', import.meta.url));
   // RADIO-RAID-MATCHES-DEFENCE (docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md): the war party grows with the defence standing, so
   // Easy at War party is won 55 to 70 of 100 on a bare ground and 55 to 75 with every keeper at post, and the keepers alone with
-  // the fence braced win a third or more, as the card says. Every other size and difficulty is measured on the first 30
+  // the fence braced win a fifth or more (the card's own third was lowered by the director's answer of 11 December 2026,
+  // pick (a) of its row 7: the same table cannot give both a third and a player under 76). Every other size and difficulty is measured on the first 20
   // seeds, bare and with every keeper at post, and the keepers never do worse.
   const sizes = ['easy', 'medium', 'hard'].flatMap(difficulty => ['Raiding', 'Hunting', 'War party']
     .filter(word => !(difficulty === 'easy' && word === 'War party')).map(word => ({difficulty, word})));
   const settings = [{mode: 'player', args: [], low: 55, high: 75, say: 'the steady player with every keeper at post wins 55 to 75 of 100 at Easy and War party'},
     {mode: 'player', args: ['bare'], low: 55, high: 70, say: 'the steady player on a bare ground wins 55 to 70 of 100 at Easy and War party'},
-    {mode: 'alone-braced', args: [], low: 33, high: 100, say: 'the keepers alone, with the fence braced, win at least a third of 100 at Easy and War party'},
+    {mode: 'alone-braced', args: [], low: 20, high: 100, say: 'the keepers alone, with the fence braced, win at least a fifth of 100 at Easy and War party'},
     {mode: 'alone', args: [], low: 1, high: 100, say: 'the keepers alone win some of 100 where a bare ground wins none'},
     ...sizes.flatMap(({difficulty, word}) => [false, true].map(bare => ({mode: 'player', args: [...(bare ? ['bare'] : []),
       'seeds=20', 'difficulty=' + difficulty, 'word=' + word.replace(' ', '_')], low: 0, high: 100,

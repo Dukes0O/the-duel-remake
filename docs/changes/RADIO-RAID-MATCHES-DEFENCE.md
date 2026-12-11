@@ -2,15 +2,17 @@
 
 Built by Claude (cloud session, the radio's fight lane), 10 December 2026, on `cloud/RADIO-RAID-MATCHES-DEFENCE`, cut from
 `origin/integration/wasteland` and merged with it (batch 14, 7221dd6b6) before hand-back. The design is the card's
-(`docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md`); the choices it left open are rows 1 to 6 of
-`docs/board/questions/RADIO-RAID-MATCHES-DEFENCE.md`, each with a pick that is in the build.
+(`docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md`). The choices it left open were settled before the code, each with a
+pick that is in the build, and are listed here.
 
-Status: one check waits on the director. Everything else passes. The card asks the keepers alone, with the fence braced,
-to win a third or more of 100 at Easy and War party. They win 23, and no table I could build gives them a third while the
-steady player with every keeper stays at 75 or under (row 7 of the questions file has the seven pairs measured and three
-picks). `tools/test-radio-home.mjs` asserts the card's third as written, so it fails on that one check until the director
-picks. Pick (a) is a one-number change in that test (`low: 33` to `low: 20`), after which this note reads "Status: ready to
-merge."
+Status: ready to merge.
+
+The card asked three things at once on Easy at War party: the steady player wins 55 to 70 bare and 55 to 75 with every
+keeper, and the keepers alone with a braced fence win a third. No table I built gave all three (seven were measured at 60
+to 100 seeds, and the keepers alone always landed about 45 points under the player's figure). The director answered on the
+card, 11 December 2026, pick (a): the player's bands stand and the keepers-alone floor is a fifth, under rule 18. The
+test asserts a fifth (`low: 20`), and the keepers alone win 23. Because these are design numbers, an independent review
+of them comes before the merge.
 
 ## What was built
 
@@ -36,6 +38,18 @@ the raid (`raid.defence`, outing state, never saved).
 - **The measurement tools.** `tools/holdout-home-keepers-measure.mjs` takes `bare`, `word=`, `difficulty=`, `seeds=`,
   `folk=` and `no-second` as well as its mode, so one command measures any size on any ground.
 
+## Choices settled before the code
+
+- **What counts as defence.** A tower or step is manned when a keeper holds it, so Finch, Rook and Wren are the towers'
+  points and Slack is the gate's; the table gives no second point for the tower itself. Hetty's mast is a call and
+  holds nothing, so she is worth none. A braced fence is worth its share of braced panels, and each braced tower one
+  point. The braced gate and the firing steps do not exist yet; RADIO-HOME-TIMBER builds them and adds their rows to the
+  table in the same change.
+- **When the table is read.** Once, when the raid starts, from the ground as it stands then. A keeper whose post stands
+  empty (no tank, no gate, no second tower) is worth nothing.
+- **The heart's bar** is unchanged: a bigger party is more riders against the same heart, which is the card's "the raid
+  stays the same raid".
+
 ## The measurement
 
 The steady player of `tools/holdout-home-player.mjs`, 100 seeds each. "Bare" is the probe ground with Hetty only and no
@@ -55,7 +69,7 @@ second tower; "keepers" is every keeper at post with the fence as the probe has 
 
 Easy at War party is 64 bare (the card's 55 to 70) and 67 with every keeper at post (55 to 75). Before this card it was
 98 with every keeper. The player does no worse with keepers on any difficulty or size, and better on every one but Easy at
-Raiding, where both are 100 of 100. The keepers alone with the fence braced win 23 of 100 (the card asks 33, row 7). The
+Raiding, where both are 100 of 100. The keepers alone with the fence braced win 23 of 100 (the card asked for a third, and the director lowered it to a fifth). The
 bare figures are the raid as built, so the bands of RADIO-HOLDOUT-HOME for Hunting and Raiding stand, and
 `tools/test-radio-holdout-home.mjs` still passes them. In `tools/test-radio-home.mjs` the Easy at War party figures are
 asserted on 100 seeds, and the other eight sizes are asserted on the first 20 seeds, bare and with every keeper.
