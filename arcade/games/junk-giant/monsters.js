@@ -126,6 +126,9 @@ export const holdHeight = (climbed, {top, phase}) => {
   return p < holding ? top - p * stride : top - holding * stride + ease((p - holding) / (1 - holding)) * holding * stride;
 };
 
+// The light given to the Giant's far leg on a building's edge: each of its materials' own glow.
+const FAR_LEG_LIGHT = Object.freeze({rust: 0x5a321a, tin: 0x403c36, oxide: 0x562418, sole: 0x2a2622});
+
 export function createGiant(assets) {
   const m = townMaterials(assets);
   // Lighter than the Town's own walls, so the giant stands out against them.
@@ -143,18 +146,23 @@ export function createGiant(assets) {
     const a = i / 8 * Math.PI * 2;
     mesh(hips, new THREE.BoxGeometry(2.6, 4.4, 2.2), m.rust, Math.cos(a) * 9.2, 0, Math.sin(a) * 9.2).rotation.y = -a;
   }
+  // ARCADE-GAMES-LOOK-2: each leg has its own copies of its materials, so the leg that stands round a building's
+  // corner, in the building's shadow, can be given a little light of its own (the look judge: from behind that leg was
+  // nearly black, and could pass for a hanging leg). `lit` is each material with the light it is given there.
   const legs = [-1, 1].map(side => {
+    const rust = m.rust.clone(), tin = m.tin.clone(), oxide = m.oxide.clone(), sole = rubber.clone();
     const hip = pivot(hips, side * 6.4, -1.4, 0);
-    girder(hip, 10.6, m.rust, 5.4, 4.4);
+    girder(hip, 10.6, rust, 5.4, 4.4);
     const knee = pivot(hip, 0, -10.6, 0);
     // A hubcap for a knee.
-    mesh(knee, new THREE.CylinderGeometry(3.4, 3.4, 1.2, 16), m.tin, 0, 0, 2.6).rotation.x = Math.PI / 2;
-    girder(knee, 9.6, m.rust, 5, 4);
+    mesh(knee, new THREE.CylinderGeometry(3.4, 3.4, 1.2, 16), tin, 0, 0, 2.6).rotation.x = Math.PI / 2;
+    girder(knee, 9.6, rust, 5, 4);
     const ankle = pivot(knee, 0, -9.6, 0);
     // A boot: an oil drum cut down, its lid a sole.
-    mesh(ankle, new THREE.CylinderGeometry(4, 4.6, 3.4, 16), m.oxide, 0, -1, 1);
-    mesh(ankle, new THREE.BoxGeometry(7.6, 1.4, 10.4), rubber, 0, -2.4, 1.6);
-    return {hip, knee, ankle};
+    mesh(ankle, new THREE.CylinderGeometry(4, 4.6, 3.4, 16), oxide, 0, -1, 1);
+    mesh(ankle, new THREE.BoxGeometry(7.6, 1.4, 10.4), sole, 0, -2.4, 1.6);
+    return {hip, knee, ankle, blinks: [rust, tin, oxide], sole,
+      lit: [[rust, new THREE.Color(FAR_LEG_LIGHT.rust)], [tin, new THREE.Color(FAR_LEG_LIGHT.tin)], [oxide, new THREE.Color(FAR_LEG_LIGHT.oxide)], [sole, new THREE.Color(FAR_LEG_LIGHT.sole)]]};
   });
   // The chest: an oil barrel, beaten and banded, a radiator grille on its front.
   const chest = pivot(hips, 0, 2.2, 0);
@@ -238,7 +246,7 @@ export function createGiant(assets) {
   const jaw = pivot(head, 0, .6, 1.6);
   mesh(jaw, new THREE.CylinderGeometry(6, 5.6, 3.2, 16, 1, false, -Math.PI / 2, Math.PI), m.rust, 0, -1.4, 0);
   for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.75, 1.8, 5), m.tin, -3 + i * 1.5, .4, 5.4);
-  const flash = flashing(Object.values(m));
+  const flash = flashing([...Object.values(m), ...legs.flatMap(leg => leg.blinks)]);
   const held = pivot(arms[1].fist, 0, -5, 4);
   // ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof. The fist on the side he faces goes up over his head and
   // hammers down in front of him onto the roof's front edge, bent over it on bent knees, his other arm thrown up and
@@ -423,6 +431,10 @@ export function createGiant(assets) {
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 9) * .3;
       if (wall) grip(monster, corner ?? {x: ((monster.facing ?? 1) > 0 ? 1 : -1) * MONSTER.edge, z: -WALL_GAP}, monster.punch > 0);
       flash(blinkFor(monster, clock));
+      // On a building's edge, a little light on the leg that stands round the corner (the blink has just set each
+      // material's own glow, so this is added after it).
+      const far = wall && !(monster.jump > 0 || monster.leaping) ? 1 - punchingArm(monster.facing ?? 1, true) : -1;
+      legs.forEach((leg, i) => { leg.sole.emissive.setScalar(0); if (i === far) for (const [material, light] of leg.lit) material.emissive.add(light); });
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
       packGlow.opacity = .46 + .12 * Math.sin(clock * 13) + .06 * Math.sin(clock * 29);
     },
