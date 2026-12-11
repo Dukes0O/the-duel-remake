@@ -99,7 +99,8 @@ tasks:
     owner: "claude"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES"
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
@@ -713,7 +714,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
     needs: []
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
@@ -749,7 +751,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-POWER-UPS"
     needs: []
     locks: [arcade-raider-run]
@@ -762,7 +764,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-LOADOUT (built on codex/RAIDER-RUN-POWER-UPS)"
     needs: [RAIDER-RUN-POWER-UPS]
     locks: [arcade-raider-run]
@@ -788,7 +790,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK"
     needs: []
     locks: []
@@ -996,7 +998,7 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
     needs: []
     locks: [tools-saves]
@@ -1009,7 +1011,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BULLETIN-TIDY"
     needs: [LANE-TIER-DEEP]
     locks: [tools-saves]
     details: "docs/board/cards/BULLETIN-TIDY.md"
@@ -1021,7 +1024,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
     needs: []
     locks: [arcade-raider-run]
@@ -1052,18 +1055,6 @@ tasks:
     locks: []
     details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
 
-  - id: PEOPLE-ASLEEP-POSE
-    title: "Every sleeper raises both hands to the face: rest the hands in the lap, chin down"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-ASLEEP-POSE.md"
-
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
     owner: "claude"
@@ -1076,6 +1067,82 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
+
+  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
+  - id: SHOVE-STALE-SWEEP
+    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "review"
+    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
+
+  - id: RAID-AND-RACE-SIGNALS
+    title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
+
+  - id: LOOK-IRON-LINE-DUSK
+    title: "look-iron-line times out on integration waiting for dusk at the dam's lake bed (null count)"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LOOK-IRON-LINE-DUSK"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
+
+  - id: DIALOGUE-PASS-3
+    title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "M"
+    status: "ready"
+    needs: [OPEN-T-ROAD-SECOND-DRIVE]
+    locks: []
+    details: "docs/board/cards/DIALOGUE-PASS-3.md"
+
+  - id: ARCADE-GAMES-LOOK-2
+    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
+
+  - id: WEST-STREET-STANDING
+    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    needs: [SCABLANDS-LAND-REST]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-STANDING.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1277,7 +1344,7 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 9 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN"
     needs: []
     locks: []

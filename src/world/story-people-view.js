@@ -9,6 +9,7 @@ import {clone as cloneSkin} from 'three/addons/utils/SkeletonUtils.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {disposeFigureAsset} from '../rigged-fighter.js';
 import {createHandcartView, createCampStool} from './handcart-view.js';
+import {addFamilyBedding} from './family-bedding.js';
 import {showStoryWrap} from './story-wrap.js';
 import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
@@ -87,6 +88,14 @@ export const WALKER_LOOKS = Object.freeze({
   'walker-7': Object.freeze({body: 'walker-3', head: 1, shade: 1}),
   'walker-4': Object.freeze({body: 'walker-4', head: 0, shade: 0}),
   'walker-8': Object.freeze({body: 'walker-4', head: 1, shade: 1}),
+  // The line of families (FAMILY_BODIES in src/world/cast.js): a face of the body's two, and a coat shade of their own
+  // (`tone`, multiplying the photographed cloth: undyed, and a clear step from both walkers who wear the body).
+  // Wim's body has one face and no garment mark: the child's shade takes every point not carried by the head, neck or
+  // hands.
+  'day-4-family-1': Object.freeze({body: 'walker-1', head: 1, shade: 0, tone: Object.freeze([.8, .8, .8])}),
+  'day-4-family-2': Object.freeze({body: 'walker-2', head: 0, shade: 0, tone: Object.freeze([.86, .74, .64])}),
+  'day-4-family-3': Object.freeze({body: 'walker-4', head: 0, shade: 0, tone: Object.freeze([1.3, 1.26, 1.22])}),
+  'day-4-family-4': Object.freeze({body: 'wim', head: 0, shade: 0, tone: Object.freeze([.62, .58, .5])}),
 });
 // Each body's second shade of its outer garment, multiplying the photographed cloth: another undyed tone, a clear step
 // lighter or darker than the first, never a dyed colour. Body 1's brown coat and body 2's oatmeal tabard both become
@@ -112,14 +121,15 @@ function walkerLook(person, drawn) {
 // positions take the first's place when the look asks for the second head, and only the points marked as the outer
 // garment take the second shade.
 function wearLook(mesh, look, looks, source) {
-  const key = source + '|' + look.head + '|' + look.shade;
+  const key = source + '|' + look.head + '|' + look.shade + '|' + (look.tone ?? '');
   let worn = looks.get(key);
   if (!worn) {
     const geometry = mesh.geometry.clone();
-    const second = geometry.getAttribute('uv1'), marks = geometry.getAttribute('_garment');
-    if (!second || !marks) throw new Error('A walker body without its second face or garment mark: ' + source);
+    const second = geometry.getAttribute('uv1');
+    const marks = geometry.getAttribute('_garment') ?? (look.tone ? clothesMarks(mesh) : null);
+    if ((look.head && !second) || !marks) throw new Error('A walker body without its second face or garment mark: ' + source);
     if (look.head) geometry.setAttribute('uv', second.clone());
-    const tone = look.shade ? WALKER_SHADES[look.body] : [1, 1, 1];
+    const tone = look.tone ?? (look.shade ? WALKER_SHADES[look.body] : [1, 1, 1]);
     const colours = new Float32Array(marks.count * 3).fill(1);
     for (let i = 0; i < marks.count; i++) if (marks.getX(i) > .5) colours.set(tone, i * 3);
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
@@ -131,6 +141,19 @@ function wearLook(mesh, look, looks, source) {
   }
   mesh.geometry = worn.geometry;
   mesh.material = worn.material;
+}
+
+// A body without a garment mark (Wim's): its clothes are every point not carried mostly by the head, neck or hands.
+function clothesMarks(mesh) {
+  const names = mesh.skeleton.bones.map(bone => bone.name.replace(/_\d+$/, '').replace(/\./g, ''));
+  const skin = new Set(names.flatMap((name, i) => /^(head|neck|hand|finger|thumb)/i.test(name) ? [i] : []));
+  const {skinIndex, skinWeight} = mesh.geometry.attributes, marks = new Float32Array(skinIndex.count);
+  for (let i = 0; i < skinIndex.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (skin.has(skinIndex.getComponent(i, k))) w += skinWeight.getComponent(i, k);
+    marks[i] = w > .5 ? 0 : 1;
+  }
+  return new THREE.BufferAttribute(marks, 1);
 }
 
 function poseBone(joint, pitch = 0, yaw = 0, roll = 0, under = null) {
@@ -786,6 +809,37 @@ function hangMittens(figure) {
   }
 }
 
+// Asleep on a stool, added to the seated pose (radians): the chest slumps forward and leans a little to one side, the
+// neck and head drop the chin to the chest, the upper arms hang closer to the body and the forearms lie along the
+// thighs, turned in so the hands rest together in the lap.
+const STOOL_SLEEP = Object.freeze({chest: .28, lean: .06, neck: .36, head: .34, tilt: .12, arm: .2, armIn: .12, forearm: -.2,
+  forearmIn: .34, slightForearm: .7, slightForearmIn: .3});
+// How slight a body is, from 0 (shoulders .95 of the usual width or broader) to 1 (.88, Dace's): a slight sleeper's
+// forearms open further so his hands come down onto his thighs and together in his lap, where a broad or heavy one's
+// stay higher, on his belly (PEOPLE-ASLEEP-POSE, round 2).
+const slightness = width => Math.min(1, Math.max(0, (.95 - width) / .07));
+
+// The line of families (PEOPLE-REBUILD-LATER-NIGHTS) carry bedding drawn in code (src/world/family-bedding.js). These
+// are the arms that hold it, in place of the free arms' swing (radians, as poseBone takes them): the man's right hand
+// up on his mattress and his left hand down for the child's; the woman's arms hanging, the bundle from her left hand
+// and the pan from her right; the old woman's forearms folded up under her blanket, holding it shut from inside; the
+// child's right hand up in the man's. Each is [upper arm pitch, yaw, roll, forearm pitch, roll], left arm then right.
+const FAMILY_POSES = Object.freeze({
+  'day-4-family-1': Object.freeze({L: [.05, 0, .28, -.15, 0], R: [-.72, 0, -1.05, -2.2, 0]}),
+  'day-4-family-2': Object.freeze({L: [.04, 0, .12, -.12, 0], R: [.04, 0, -.12, -.12, 0]}),
+  'day-4-family-3': Object.freeze({L: [.05, 0, .25, -1.7, .95], R: [.05, 0, -.25, -1.7, -.95]}),
+  'day-4-family-4': Object.freeze({L: [0, 0, .06, -.1, 0], R: [-.1, 0, .9, -.2, 0]}),
+});
+
+function poseFamily({joints}, id) {
+  const pose = FAMILY_POSES[id];
+  for (const side of ['L', 'R']) {
+    const [pitch, yaw, roll, forearm, twist] = pose[side];
+    poseBone(joints['upper_arm' + side], pitch, yaw, roll);
+    poseBone(joints['forearm' + side], forearm, 0, twist);
+  }
+}
+
 function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob = false, wave = false) {
   const {root, joints, facing, model} = figure, profile = STORY_FIGURES[person.figure ?? person.id];
   // Wim also appears in the older fence scene. Only the open land changes her rest.
@@ -815,6 +869,10 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const flatSleep = (openResident || person.id === 'clinker') && !seatedSleep;
   const sideRest = flatSleep ? sleep : 0;
   const campSleep = flatSleep || seatedSleep ? 0 : sleep;
+  // Asleep on a stool the body slumps forward, the chin drops to the chest and the hands rest in the lap
+  // (PEOPLE-ASLEEP-POSE: the look judge found the lying sleepers' arms, bent up by the face, read on a stool as hands
+  // rubbing the eyes). Asleep lying down, the hands stay by the head.
+  const stoolSleep = seatedSleep ? sleep : 0, lyingSleep = sleep - stoolSleep;
   // The legs are drawn from where the feet are (fitLegs), except while the person lies or sleeps, or climbs, when the
   // old pose holds them and the lowest boot is put on the ground.
   const feet = sideRest <= .0001 && sleep < .02 && !person.homeSneak?.climb;
@@ -837,11 +895,12 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   // Each leg keeps its own line under the turning, rocking hips: a planted foot would swing with them.
   const turn = pelvisTurn.setFromEuler(angles.set(0, hipTurn, hipRoll));
   const hips = legLine.copy(turn).invert();
-  poseBone(joints.chest, .17 * running + (push * .12 + sit * .06 - sleep * .28) * (1 - running) + .011 * breath,
-    -.07 * stride + .06 * gesture, .017 * settle + .28 * sleep);
-  poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * sleep, facing.headYaw * .68 - .10 * sleep);
-  poseBone(joints.head, .035 * gesture * Math.sin(clock * 3.1) + .38 * sleep,
-    facing.headYaw * .32 - .10 * sleep, .33 * sleep);
+  poseBone(joints.chest, .17 * running + (push * .12 + sit * .06 - lyingSleep * .28 + stoolSleep * STOOL_SLEEP.chest) *
+    (1 - running) + .011 * breath, -.07 * stride + .06 * gesture, .017 * settle + .28 * lyingSleep + STOOL_SLEEP.lean * stoolSleep);
+  poseBone(joints.neck, .007 * breath + .045 * gesture + .46 * lyingSleep + STOOL_SLEEP.neck * stoolSleep,
+    facing.headYaw * .68 - .10 * sleep);
+  poseBone(joints.head, .035 * gesture * Math.sin(clock * 3.1) + .38 * lyingSleep + STOOL_SLEEP.head * stoolSleep,
+    facing.headYaw * .32 - .10 * sleep, .33 * lyingSleep + STOOL_SLEEP.tilt * stoolSleep);
   let drop = 0;
   if (gait) {
     // The hips come down to sit, run a little low, and rise and fall over each running step.
@@ -862,10 +921,14 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (.31 + .19 * running) * (1 - push) -
-      .68 * push - .43 * sit - .23 * gestureSide, 0, -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * sleep));
-    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * sleep - .69 * running - .5 * gestureSide,
-      0, -sign * (sign < 0 ? .34 : .25) * sleep);
+      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
+      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
+    const slight = slightness(profile.width);
+    poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep +
+      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide, 0,
+      -sign * ((sign < 0 ? .34 : .25) * lyingSleep + (STOOL_SLEEP.forearmIn + STOOL_SLEEP.slightForearmIn * slight) * stoolSleep));
   }
+  if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') poseFamily(figure, person.id);
   if (wave || person.action === 'wave') {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
@@ -1613,6 +1676,7 @@ export function createStoryPeopleView(loadAsset) {
         figure.look = look;
       }
       addCarriedThings(figure, person.id, open);
+      if (Object.hasOwn(FAMILY_POSES, person.id)) addFamilyBedding(figure, person.id);
       // Rell's rake, Dace's lantern and Moss's tools go with their rebuilt bodies, not with a borrower's old drawing.
       const rebuilt = !!trial || drawn.source.startsWith(STORY_SOURCES.people);
       if (figureId === 'rell' && rebuilt) addSaltRake(figure);
