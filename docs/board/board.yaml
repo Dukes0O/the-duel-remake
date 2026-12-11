@@ -104,6 +104,18 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
+  - id: BROWSER-HARNESS-START-HANG
+    title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BROWSER-HARNESS-START-HANG.md"
+
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
@@ -1081,6 +1093,18 @@ tasks:
     locks: []
     details: "docs/board/cards/WEST-STREET-STANDING.md"
 
+  - id: WEST-STREET-MARKET-SIGN
+    title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [WEST-STREET-STANDING]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-MARKET-SIGN.md"
+
   - id: RADIO-WANTS-SAVE-MENDS
     title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
     owner: "codex"
@@ -1241,6 +1265,18 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
 
+  - id: OPEN-ROAM-TIN-COOK
+    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put the cook back"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/OPEN-ROAM-TIN-COOK.md"
+
   - id: PEOPLE-REBUILD-TRAVELLERS
     title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
     owner: "claude"
@@ -1316,6 +1352,19 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
+
+  - id: DAY-3-UNSEEN-BY-HAND
+    title: "Day 3 by hand: the rider's car wrecked on Bess's deck, and a burnt ash bank walked past from the ground"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "FINISH"
+    size: "S"
+    status: "ready"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line FIRST-CUT-PLAY, inside booking 64"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-UNSEEN-BY-HAND.md"
 
   # Left by DAY-4-RAID-STALLS, 9 December 2026.
   - id: DAY-4-JOB-START-STALL
