@@ -1,14 +1,13 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 5b (the line of families on Night 5's fence and at the hearth); parts 1 to 5a (Clinker's
-boy, Bo, Miss Quill, Old Smoke, the families in Day 4's queue and their bedding's round 2) are with the integrator.
-The card stays open.
+Status: building, part 6 (Clinker sitting); parts 1 to 5b (Clinker's boy, Bo, Miss Quill, Old Smoke, the line of
+families on Day 4 and on Night 5) are with the integrator.
 
 Where I am (10 December 2026, night): Clinker's boy, Bo, Miss Quill and Old Smoke are on the lane, and the look judge
-has passed all four. The line of families is built for Day 4 (part 5a); the look judge passed round 1 to merge and
-asked for the bedding again, and round 2 waits for the look judge. Night 5's fence and hearth (part 5b) are built and
-wait for the look judge. Clinker sitting comes next. `PEOPLE-ASLEEP-POSE` is on this lane with its own change note. Nothing is
-half-built.
+has passed all four. The line of families is built for Day 4 (part 5a; the look judge passed its bedding's round 2,
+and the bedding is done) and for Night 5's fence and hearth (part 5b, which waits for the look judge). Clinker sitting
+is being built. `PEOPLE-ASLEEP-POSE` is closed. Not built, and the Director's to decide: the queue's shuffle on
+Day 4.
 
 ## Clinker's boy
 
