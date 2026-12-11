@@ -1911,6 +1911,36 @@ console.log(seamRows.join('\n'));
       reference.integratedLufs-20*Math.log10(.15))<=1,'Kogane bed within 1 dB of forest at authored gains');
   }
 }
+// SOUND-CUE-SHEET part 4: the story's own sounds through the game's real cue path (tools/test-story-sound.mjs holds
+// what plays when; this holds that the real path plays it, gives way and keeps the gap).
+{
+  const {audio, context} = await makeAudio();
+  const furnace = {id: 'old-smoke-furnace', position: {x: 30, y: 0, z: 0}, furnace: {dead: false}};
+  const st = state({mode: 'wasteland', maxArmor: 100, wastelandGateDiscovered: true,
+    arena: {mode: 'world-job', worldJob: {definition: {id: 'story-night-5'}, job: {steps: [{id: 'hearth'}], stepIndex: 0, stepState: {}},
+      actors: [furnace], chapter: {}}}});
+  const heard = [], play = audio._playCue.bind(audio);
+  audio._playCue = (id, options) => { const voice = play(id, options); heard.push([id, !!voice]); return voice; };
+  audio.update(st);
+  check(heard.length === 0, 'with the story switch off a story job plays no bell');
+  audio.flags = {enabled: id => id === 'story-choices'};
+  const tones = () => context.nodes.filter(node => ['sine', 'triangle'].includes(node.type)).length, before = tones();
+  audio.update(st);
+  check(JSON.stringify(heard) === JSON.stringify([['story.night.begins.5', true]]), 'with it on, Night 5 opens on its five tolls');
+  check(tones() - before === 15, 'five tolls of three partials each are really made');
+  check(audio.mixer.ducks.some(duck => duck.kind === 'turn'), 'and the air and the music give way to them');
+  const tell = cue => audio.event({arenaTell: {id: furnace.id, targetId: 'player', seconds: 0, cue, position: furnace.position}}, st, null);
+  tell('arena.tell'); tell('arena.tell'); tell('gate.latch');
+  check(JSON.stringify(heard.slice(1)) === JSON.stringify([['story.furnace.stoke', true], ['story.furnace.stoke', false], ['story.furnace.door-open', true]]),
+    'the furnace plays its own sounds, and a second stoke inside its gap is not played');
+  check(audio.mixer.ducks.some(duck => duck.kind === 'alarm'), 'the stoke is an alarm to the mixer');
+  audio.event({arenaResult: {result: {winnerId: 'player', reason: 'job-complete'}}}, st, null);
+  check(heard.at(-1)[0] === 'story.night.held' && heard.at(-1)[1], 'and the night\'s result plays its three notes');
+  audio.flags = {enabled: () => false};
+  heard.length = 0;
+  tell('arena.tell');
+  check(heard[0][0] === 'arena.tell', 'with the switch off again the furnace asks for the borrowed tick');
+}
 console.log(
   `Six-second PCM mixes at three band transitions and full speed across the ${Object.keys(CARS).length} roster cars plus Skyline: maximum 100ms envelope swing ${maximumBlendSwing.toFixed(2)}dB.`,
 );

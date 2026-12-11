@@ -335,6 +335,16 @@ Measured from the bank as it stands on 10 December 2026, each cue alone, at the 
   `story-choices` alone gives the whole of its sound.
 - **The race music stops** for the length of a story job and its result.
 
+**Built on 10 December 2026, behind `story-choices`** (`src/story-sound.js`, `tools/test-story-sound.mjs`): the two
+new kinds of giving way, the shortest gap, the race music stopping, and the cues of section 3.3 and of the furnace in
+section 3.9 that are marked built. A new cue names its seat in the bank, and the check measures it against that seat.
+A scene file plays a cue where its own event fires. The cues built here are different: no scene asks for them by
+name. `src/story-sound.js` reads what the story's state already shows (which job is up, which step, how the night
+ended, where the furnace is, which fires are lit) and plays them from that, so that no scene file had to change.
+**Still to build:** noise played as written (it changes released sounds, so each is measured before and after), a cue
+with no place, the story's own copy of each cue that needs a second switch, and the levels of the cues the scenes
+already play.
+
 ### 3.3 The story's own instruments (all new, made in code)
 
 The act already has two voices that the player learns in the first hour: **the town's bell** and **the Ash Men's
@@ -343,28 +353,28 @@ Turn: the air and any music drop under it.
 
 | Cue | Plays when | Tells the player | How |
 | --- | --- | --- | --- |
-| `story.night.begins` | Dusk, as a night's first scene opens | Which night it is: the bell tolls once for each night, one to five | The gate bell's own partials, 0.9 s apart. Five tolls on the last night take four seconds, and that weight is the point |
-| `story.day.begins` | First light on Day 3 and Day 4 | A day, not a night: work, not watch | Two bright strokes of the forge's iron, a fifth apart |
-| `story.night.held` | The night's result, when the hearth is still lit | The fire held | Three bell notes rising |
-| `story.night.lost` | The night's result, when the night was lost | It did not | One low bell, damped short |
-| `story.midnight` | Midnight on Night 5 | The last night is half gone | One bell, far off and low |
+| `story.night.begins.1` to `.5` | As a night's job opens: Night 1, Night 2 and Night 5 today | Which night it is: the bell tolls once for each night, one to five | **Built.** The gate bell's own partials, 0.9 s apart. Five tolls on the last night take four seconds, and that weight is the point. Three and four tolls are in the bank for the dusk of Day 3 and Day 4, which no state marks yet |
+| `story.day.begins` | As the job of Day 3 or Day 4 opens | A day, not a night: work, not watch | **Built.** Two bright strokes of the forge's iron, a fifth apart |
+| `story.night.held` | The night's result, when the job was finished | The fire held | **Built.** Three bell notes rising |
+| `story.night.lost` | The night's result, when the job was lost. A townsperson run down keeps its own sound and this one stays out | It did not | **Built.** One low bell, damped short |
+| `story.midnight` | Midnight on Night 5 | The last night is half gone | **Built.** One low bell |
 | `story.seen` | Night 1, "The Ash Men saw you" | The feud has just changed, and it will cost you later | The horn, far away, answering itself once. Today the general warning tick plays |
-| `story.ending.friends` | Ending 1, the hearth holds with friends on the fence | The best ending | The three rising notes, answered by a second bell a fifth above, five notes in all |
-| `story.ending.alone` | Ending 2, the hearth holds, alone | Won, and nobody answers | The three rising notes from one bell, and silence where the answer was |
-| `story.ending.shared` | Ending 3, Old Smoke sits at a shared fire | The two sides are one sound | The bell and the horn together for the first time, on notes that agree |
-| `story.ending.cold-town` | Ending 4, the hearth is put out | The fire is gone from here | `story.hearth.out` (kept), then one low bell |
-| `story.ending.cold-night` | Ending 5, one cold night and the hearth lit again at dawn | Lost tonight, not for good | One low bell, a long pause, then the three rising notes, soft |
+| `story.ending.friends` | Ending 1, the hearth holds with friends on the fence | The best ending | **Built.** The three rising notes, answered by a second bell a fifth above, five notes in all |
+| `story.ending.alone` | Ending 2, the hearth holds, alone | Won, and nobody answers | **Built.** The three rising notes from one bell, and silence where the answer was |
+| `story.ending.shared` | Ending 3, Old Smoke sits at a shared fire | The two sides are one sound | **Built.** The bell and the horn together for the first time, on notes that agree |
+| `story.ending.cold-town` | Ending 4, the hearth is put out | The fire is gone from here | **Built.** `story.hearth.out` (kept), then one low bell |
+| `story.ending.cold-night` | Ending 5, one cold night and the hearth lit again at dawn | Lost tonight, not for good | **Built.** One low bell, a long pause, then the three rising notes, soft |
 
 **Beds.**
 
 | Cue | Plays | Tells the player | Mark |
 | --- | --- | --- | --- |
-| `story.fire.hearth` | Within about 25 m of a lit hearth, the kiln, the forge or a brazier, louder as the player nears | Where the fire is, and that it is still lit: it stops when the fire is put out | **New**, recorded (section 4). The quiet after it stops is the alarm |
+| `story.fire.hearth` | Within 25 m of a lit fire, louder as the player nears; the nearest two are heard | Where the fire is, and that it is still lit: it stops when the fire is put out | **Built** for the hearth in a town raid and the braziers of the Night 1 road, where the step itself says the fire is lit. The hearth in the talk scenes, the kiln and the forge wait for each night's card: a fire that sounded after it was out would undo what the sound is for |
 | `story.air.tin-town` | In Tin Town, day and night | A sheltered yard, not the open land | **New**, recorded wind (section 4), lower and darker by night |
 | `ambience.scablands` | On the open land | Open, empty ground | **Keep.** By night its hiss is cut above 900 Hz, so night is heard as well as seen |
 | `story.danger` | From the first rider or raider of a fight until the last one is down or gone | The fight is still on. When it stops, it is over | **New.** Two low notes a little apart in pitch, so that they beat slowly, 18 dB under an alarm. It fades over two seconds |
-| `story.furnace.roll` | Night 5, while the furnace is on the road | Old Smoke's furnace is near, and how near | **New**, recorded fire and a low code-made rumble |
-| `music.sequence` | Race menus and races | | **Remove** from story jobs and their results |
+| `story.furnace.roll` | While the furnace is moving, on any job | Old Smoke's furnace is near, and how near | **Built** as a low code-made roll. The recorded fire in it is `SOUND-STORY-FURNACE` |
+| `music.sequence` | Race menus and races | | **Built:** it stops for a story job and its result |
 
 ### 3.4 Heard on every night
 
@@ -491,25 +501,25 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 
 | Cue | Plays when | Tells the player | Seat | Today | Mark |
 | --- | --- | --- | --- | --- | --- |
-| `story.night.begins` | The hearth, at dusk | The last night: five tolls | Turn | none | **New** |
+| `story.night.begins.5` | The hearth, at dusk | The last night: five tolls | Turn | none | **Built** |
 | `town.gate.bell` | The boy at the gate | Somebody is at the gate | Turn | -15.3, -24.5 | **Keep** |
 | `story.ledger.bell` | The boy is answered | Section 3.6 | Turn | none | **New** |
 | `story.lights.far` | From the tower: lights on the road | They are coming, and there are many | World | -36.4, -46.8 | **Change.** Not heard today. Far engines, low, growing |
-| `story.midnight` | Midnight | Section 3.3 | Turn | none | **New** |
+| `story.midnight` | Midnight | Section 3.3 | Turn | none | **Built** |
 | `story.furnace.doors` | The furnace stops at the gate; "his fire" | Iron doors as big as a house | Turn | -19.8, -32.7 | **Keep** the sound, played as written |
-| `story.furnace.roll` | The furnace on the road | Section 3.3 | Bed | none | **New** |
-| `story.furnace.stoke` | The furnace is stoked before it throws cinders | Cinders are coming: get clear | Alarm | the warning tick | **New.** A bellows drawing breath, about a second |
-| `story.furnace.door-open` | Its door opens (the time to hit it) | Now | Reward | mute | **New** |
-| `story.furnace.door-slam` | Its door slams | Too late | World | a borrowed landing thump | **New** |
-| `story.furnace.hit` | A hit on the open furnace | That hurt it | Reward | a borrowed hit tick at 1.8 | **New** |
-| `story.furnace.cinders` | Its cinders land | Fire on the road | Alarm less 6 dB | a borrowed flame start | **New** |
-| `story.furnace.dead` | The furnace dies | The fight is won: the biggest sound of the act | Turn | none | **New.** The roll stops, the doors fall, and the fire in it goes out in one long hiss |
+| `story.furnace.roll` | The furnace on the road | Section 3.3 | Bed | none | **Built** |
+| `story.furnace.stoke` | The furnace is stoked before it throws cinders | Cinders are coming: get clear | Alarm | the warning tick | **Built.** A bellows drawing breath, about a second |
+| `story.furnace.door-open` | Its door opens (the time to hit it) | Now | Reward | mute | **Built** |
+| `story.furnace.door-slam` | Its door slams | Too late | World | a borrowed landing thump | **Built** |
+| `story.furnace.hit` | A hit on the open furnace | That hurt it | Reward | a borrowed hit tick at 1.8 | **Built** |
+| `story.furnace.cinders` | Its cinders land | Fire on the road | Alarm less 6 dB | a borrowed flame start | **Built** |
+| `story.furnace.dead` | The furnace dies | The fight is won: the biggest sound of the act | Turn | none | **Built.** The roll stops, the doors fall, and the fire in it goes out in one long hiss |
 | `story.riders.horn`, `night.whistle` | The party in the tunnel, hostile or friendly; the riders for the last lump | Section 3.4 | Alarm, Alarm less 6 dB | | **Keep** |
 | The raid's cues of section 3.8 | The fight in the town | | | | |
 | `world.brand.out` | His fire is put out | A choice: you were as he is | Turn | -22.4, -34.1 | **Change.** Turn seat here, and the ledger's bell |
 | `world.ember.scoop` | His fire is banked; embers given or lent | Section 3.4 | Reward | | **Change** |
 | `story.hearth.out` | The hearth is put out | The fire is gone | Turn | -21.2, -31.1 | **Keep** the sound, played as written |
-| `story.ending.*` | The ending | Section 3.3 | Turn | none for four of five | **New** |
+| `story.ending.*` | The ending | Section 3.3 | Turn | none for four of five | **Built** |
 
 ## 4. Recorded sounds, as proposed cards
 
@@ -544,9 +554,9 @@ Integrator with a change note.
 | 1. The kit: seats, gaps, parts together, lasting noise, soft starts, pitch and level steps, lasting sounds, music | `arcade/kit/beeps.js`, the kit's page | None on the board. **Built** 10 December 2026 on the Director's word |
 | 2. Raider Run's sounds and tunes | `arcade/games/raider-run/sounds.js`, and its page for the music, the armour warning and the garage | `arcade-raider-run` |
 | 3. Junk Giant's sounds and tunes | `arcade/games/junk-giant/sounds.js`, and its page for the music, the rotor, the count and day 1 | `arcade-junk-giant` |
-| 4. The story's mixer rules: giving way, gaps, noise as written, a cue with no place, the race music off | `src/sound-mixer.js`, `src/audio.js`, the `DUCKING` table | `sound-bank`, and the Director's word on `src/audio.js` |
-| 5. The story's code-made cues, a night at a time: levels by seat, the new cues of sections 3.3 to 3.9 | `src/sound-bank.js`, and the line in each night's rule that names a cue | `sound-bank` with `story-day-4` or `story-night-5` for those two; Nights 1 and 2 and Day 3 have no lock held today |
-| 6. The main game's sound drops 12 dB while a go is up | `src/arcade/cabinet-screen.js`, `src/audio.js` | Approved by the Director, 10 December 2026; built with part 4 |
+| 4. The story's mixer rules: giving way, gaps, noise as written, a cue with no place, the race music off | `src/sound-mixer.js`, `src/audio.js`, `src/story-sound.js`, the `DUCKING` table | `sound-bank`, and the Director's word on `src/audio.js`. **Built** 10 December 2026, except noise as written and a cue with no place |
+| 5. The story's code-made cues, a night at a time: levels by seat, the new cues of sections 3.3 to 3.9. **Built** 10 December 2026: the cues of section 3.3 and the furnace's, which need no scene file | `src/sound-bank.js`, and the line in each night's rule that names a cue | `sound-bank` with `story-day-4` or `story-night-5` for those two; Nights 1 and 2 and Day 3 have no lock held today |
+| 6. The main game's sound drops 12 dB while a go is up | `src/arcade/cabinet-screen.js`, `src/audio.js` | Approved by the Director, 10 December 2026; built with the cabinet's two cues, beside part 2 |
 | 7. The recorded sounds of section 4 | `tools/audio/` recipes, `public/assets/audio/story/` | `sound-bank`, a card each |
 
 **The Director's rulings, 10 December 2026.** Raider Run's `sounds.js` follows the day's Raider Run batch, and keeps
