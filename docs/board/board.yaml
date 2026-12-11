@@ -713,7 +713,8 @@ tasks:
     cloud: "yes"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
     needs: []
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
@@ -749,7 +750,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-POWER-UPS"
     needs: []
     locks: [arcade-raider-run]
@@ -762,7 +763,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "M"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-LOADOUT (built on codex/RAIDER-RUN-POWER-UPS)"
     needs: [RAIDER-RUN-POWER-UPS]
     locks: [arcade-raider-run]
@@ -996,7 +997,7 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
     needs: []
     locks: [tools-saves]
@@ -1009,7 +1010,8 @@ tasks:
     cloud: "no"
     lane: "TOOLS"
     size: "S"
-    status: "ready"
+    status: "review"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BULLETIN-TIDY"
     needs: [LANE-TIER-DEEP]
     locks: [tools-saves]
     details: "docs/board/cards/BULLETIN-TIDY.md"
@@ -1021,7 +1023,7 @@ tasks:
     cloud: "no"
     lane: "SIM"
     size: "S"
-    status: "building"
+    status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
     needs: []
     locks: [arcade-raider-run]
@@ -1064,6 +1066,45 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
+
+  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
+  - id: SHOVE-STALE-SWEEP
+    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
+    owner: "codex"
+    model: "astra"
+    lane: "SIM"
+    size: "S"
+    status: "review"
+    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
+
+  - id: DIALOGUE-PASS-2
+    title: "Second whole-sentence dialogue pass: the Iron Mule, Under the Wall, Home Ground's smaller files, the later storylines"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "STORY"
+    size: "M"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Lines, on branch lane/DIALOGUE-PASS-2"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DIALOGUE-PASS-2.md"
+
+  - id: RAID-AND-RACE-SIGNALS
+    title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "UI"
+    size: "S"
+    status: "building"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
 
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
@@ -1265,7 +1306,7 @@ tasks:
     cloud: "yes"
     lane: "UI"
     size: "L"
-    status: "building"
+    status: "review"
     claimed_by: "Claude (cloud), since 9 December 2026, line Arcade, on branch cloud/ARCADE-RAIDER-RUN"
     needs: []
     locks: []
