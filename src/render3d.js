@@ -54,6 +54,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createChickens } from './chickens.js';
 import { createVehicleAssets } from './vehicle-assets.js';
+import { createVehicleLoadGate } from './vehicle-load-gate.js';
 import { updateDriver } from './driver.js';
 import { createAmbientShading } from './ambient-shading.js';
 import { styleGhostVehicle } from './ghost-vehicle.js';
@@ -497,18 +498,21 @@ export function attachRenderer(host, app) {
     app.holdVisualReadiness?.(readinessOwner);return false;
   }
   const vehicleAssets=createVehicleAssets();
+  // VEHICLE-LOAD-NO-HANG: a failed model is tried once more; then any vehicle but the player's own is drawn as a stand-in.
+  const vehicleLoads=createVehicleLoadGate({assets:vehicleAssets}),vehicleBody=vehicleLoads.body;
   // A road opponent keeps its physical garage car when its job draws a different body.
   const vehicleLook = (actor, fallback) => actor?.vehicleLook && vehicleAssets.source(actor.vehicleLook) ? actor.vehicleLook : fallback;
   // A job's car whose model is switched off is drawn as the Heritage, so the game does not wait for a model it will never
   // load (SALT-MILE-AND-TOLL: Nan's Rattler at the toll while `wasteland-cars` is off).
   const jobVehicleLook = actor => {const key=vehicleLook(actor,actor.renderCar);return vehicleAssets.source(key)?key:'falcone_heritage';};
   const workVehicleView=createWorkVehicleView(); // TOWN-VEHICLES: a job's work vehicle is drawn in place of the garage car
-  function prepareVehicle(key,{retry=false,finish}={}) {
+  // `standIn` is for any vehicle but the player's own car: after one retry it is drawn as a stand-in rather than waited for.
+  function prepareVehicle(key,{retry=false,finish,standIn=false}={}) {
     if(disposed)return false;
-    let status=vehicleAssets.status(key,{finish});
-    if(status==='idle'||status==='error'&&retry){vehicleAssets.load(key,{retry,finish});status=vehicleAssets.status(key,{finish});}
+    const status=vehicleLoads.prepare(key,{retry,finish,standIn});
     host.dataset.vehicleKey=key;host.dataset.vehicleFinish=finish??'factory';host.dataset.vehicleAsset=status;host.dataset.heroAsset=status;
     host.dataset.vehicleSource=vehicleAssets.source(key)||'unknown';
+    if(status==='stand-in'){host.dataset.vehicleStandIns=vehicleLoads.standIns().join(' ');return true;}
     if(status!=='ready'){
       // Hide the previous selection; a loading model must not show an old body.
       renderer.domElement.style.visibility='hidden';
@@ -800,12 +804,12 @@ export function attachRenderer(host, app) {
     const convoy=!menu&&(st.arena?.mode==='convoy-raid'||st.arena?.format==='convoy-raid');
     const rivalCarKey=convoy?'convoy-tanker':!menu&&vehicleLook(st.rival,st.rival?.car)||carKey;
     if(convoy&&!prepareTanker()){frameMetrics.suspend();adaptiveResolution.reset();return;}
-    if(!convoy&&rivalCarKey!==carKey&&!prepareVehicle(rivalCarKey)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    if(!convoy&&rivalCarKey!==carKey&&!prepareVehicle(rivalCarKey,{standIn:true})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!menu)for(const opponent of opponents.slice(1)){
       const key=vehicleLook(opponent,opponent.car);
-      if(key!==carKey&&!prepareVehicle(key)){frameMetrics.suspend();adaptiveResolution.reset();return;}
+      if(key!==carKey&&!prepareVehicle(key,{standIn:true})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     }
-    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(jobVehicleLook(actor))){frameMetrics.suspend();adaptiveResolution.reset();return;}
+    if(!menu)for(const actor of jobActors)if(actor.renderCar&&!prepareVehicle(jobVehicleLook(actor),{standIn:true})){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if(!terrainReady(next)){frameMetrics.suspend();adaptiveResolution.reset();return;}
     if (course !== next || worldKey!==kitWorldKey(next)) {
       if(world&&worldKey===kitWorldKey(next)&&!winterEnabled(next)){course=next;lighting.apply({course,mood:app.lightingMood,winter:winterEnabled(course)?winterLightingSettings:undefined});}
@@ -827,7 +831,7 @@ export function attachRenderer(host, app) {
     // A Grand Prix racer wears its own paint; every other rival keeps the usual grey.
     const rivalPaint=!menu&&st.rival?.paint?st.rival.paint:null,rivalPaintKey=rivalPaint?rivalPaint.color:0;
     if(rival&&(loadedRivalCar!==rivalCarKey||loadedRivalPaint!==rivalPaintKey)){retireObject(rival);rival=null;}
-    if (!rival) { rival = convoy?tanker.group:vehicleAssets.create(rivalCarKey,{color:rivalPaint?.color??0xbfcace,accent:rivalPaint?.accent??0x142a36}); loadedRivalCar=rivalCarKey;loadedRivalPaint=rivalPaintKey;scene.add(rival);sceneRevision++;ambientShading.refresh(); }
+    if (!rival) { rival = convoy?tanker.group:vehicleBody(rivalCarKey,{color:rivalPaint?.color??0xbfcace,accent:rivalPaint?.accent??0x142a36}); loadedRivalCar=rivalCarKey;loadedRivalPaint=rivalPaintKey;scene.add(rival);sceneRevision++;ambientShading.refresh(); }
     if(convoy){
       tanker.setValveHealth(st.arena.convoy.valves);
       tanker.setLampSignal(st.rival?.convoyLampSignal,st.stageTimeSec);
@@ -842,7 +846,7 @@ export function attachRenderer(host, app) {
       if(entry?.carKey===carKey&&entry.drone===drone&&entry.paintKey===(paint?.color??0))continue;
       if(entry)retireObject(entry.mesh, () => entry.droneStyle?.restore());
       // A copy wears its original's colours so the three cars match.
-      const mesh=vehicleAssets.create(carKey,{color:paint?.color??(opponents[index].decoy?0xbfcace:index%2?0xb7a479:0x9bb9ba),accent:paint?.accent??0x142a36});
+      const mesh=vehicleBody(carKey,{color:paint?.color??(opponents[index].decoy?0xbfcace:index%2?0xb7a479:0x9bb9ba),accent:paint?.accent??0x142a36});
       const droneStyle=drone?styleGhostVehicle(mesh):null;
       droneStyle?.opacity(.3);
       if(drone)mesh.name='Arsenal Decoy Drone';
@@ -857,7 +861,7 @@ export function attachRenderer(host, app) {
       if(!actor.renderCar)continue;
       let entry=worldJobVehicles.find(item=>item.id===actor.id);
       if(!entry){
-        const mesh=vehicleAssets.create(jobVehicleLook(actor),{color:0x806a4d,accent:0x32291e});
+        const mesh=vehicleBody(jobVehicleLook(actor),{color:0x806a4d,accent:0x32291e});
         mesh.name=`World job actor: ${actor.id}`;scene.add(mesh);
         entry={id:actor.id,mesh};worldJobVehicles.push(entry);sceneRevision++;ambientShading.refresh();
       }
