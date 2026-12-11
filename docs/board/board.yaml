@@ -972,6 +972,18 @@ tasks:
     locks: []
     details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
 
+  - id: PEOPLE-ASLEEP-POSE
+    title: "Every sleeper raises both hands to the face: rest the hands in the lap, chin down"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-ASLEEP-POSE.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
