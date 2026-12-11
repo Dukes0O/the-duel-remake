@@ -201,7 +201,7 @@ export function stopTree(pid) {
   // Never the caller, its parent, or the job whose tool is calling (LAPTOP_TURN_HELD names the job that started this process).
   if (!(pid > 0) || pid === process.pid || pid === process.ppid || pid === Number(process.env.LAPTOP_TURN_HELD)) return false;
   try {
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore'});
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], {stdio: 'ignore', timeout: 20000});
     else process.kill(pid, 'SIGKILL');
   } catch { /* gone already, or refused: the check below says which */ }
   return !processAlive(pid);

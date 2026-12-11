@@ -159,8 +159,11 @@ export function lookNow({dir = doorbellDir(), now = Date.now(), sessions = known
 // starts is stopped by its own process id within one pass, and the Director hears of it once. Returns the findings to ring.
 export async function stopPass({sweep = sweepAndStop, now = Date.now()} = {}) {
   const result = await sweep();
-  return (result.stopped ?? []).filter(row => now - row.at < 60 * MIN).map(row => ({kind: 'job-stopped', key: `stopped:${row.who}:${row.pid}:${row.at}`,
+  const stopped = (result.stopped ?? []).filter(row => now - row.at < 60 * MIN).map(row => ({kind: 'job-stopped', key: `stopped:${row.who}:${row.pid}:${row.at}`,
     text: `${row.who}'s job (process ${row.pid}) was stopped at ${clock(row.at)} because a closed window started (${row.reason}); it reruns after ${clock(row.to)}.`}));
+  // A stop that failed (said once by the sweep, with the job's name and process id) is rung too: the job keeps running through the window.
+  const failed = (result.notes ?? []).filter(note => /^could not stop /.test(note)).map(note => ({kind: 'job-not-stopped', key: `not-stopped:${note}`, text: `Doorbell: ${note}; it keeps running.`}));
+  return [...stopped, ...failed];
 }
 
 async function cli(argv) {
@@ -181,8 +184,9 @@ async function cli(argv) {
     const {pid} = files(); mkdirSync(doorbellDir(), {recursive: true}); writeFileSync(pid, String(process.pid));
     const every = Number(flag('--every') || WATCH_SECONDS) * 1000;
     for (;;) {
-      try { ring(collect(lookNow())); } catch (cause) { console.error('doorbell: ' + cause.message); }
+      // The stop first: the look runs git and can be slow, and a job running into a window should not wait for it.
       try { ring(await stopPass()); } catch (cause) { console.error('doorbell: ' + cause.message); }
+      try { ring(collect(lookNow())); } catch (cause) { console.error('doorbell: ' + cause.message); }
       if (rest.includes('--once')) return 0;
       await sleep(every);
     }

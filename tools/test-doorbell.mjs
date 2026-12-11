@@ -106,6 +106,8 @@ try {
     const dir = fresh();
     ring(found, {dir, now}); ring(await stopPass({now, sweep: async () => ({stopped: [row]})}), {dir, now});
     check(unread({dir}).length === 1, 'the same stop rings once across passes');
+    const notStopped = await stopPass({now, sweep: async () => ({notes: ["could not stop runner's job (process 4242) in the closed window 10:00 to 11:00"]})});
+    check(notStopped.length === 1 && notStopped[0].kind === 'job-not-stopped' && /keeps running/.test(notStopped[0].text), 'a stop that failed rings too');
     check((await stopPass({now, sweep: async () => ({notes: []})})).length === 0, 'a pass with nothing stopped rings nothing');
   }
 } finally {
