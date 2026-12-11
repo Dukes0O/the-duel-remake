@@ -69,6 +69,7 @@ import './screen-results.css';
 import './screen-hud.css';
 import './combat-hud.css';
 import './style.css';
+import './caption-backing.css';
 import {CARS, COURSE, CPU_DIFFICULTY} from './config.js';
 import {frontDoorFacts, chooseNextUp, doorList, doorTile, nextUpMarkup, driveSummary, lastTimeLine} from './menu-front-door.js';
 import {createProfile, isCarUnlocked} from './progression.js';
