@@ -150,7 +150,8 @@ export function createFalconeF42Vehicle({ key = 'falcone_f42', color = 0xc81d11,
   const grille = new THREE.MeshStandardMaterial({ name: 'Grille mesh', color: 0x0a0b0c, roughness: .9, metalness: 0 });
   const cover = new THREE.MeshPhysicalMaterial({ name: 'Slatted engine cover glass', color: 0x7f888b, metalness: .3, roughness: .12,
     clearcoat: 1, transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide });
-  const lamp = new THREE.MeshPhysicalMaterial({ name: 'Lamp lens', color: 0xd9dfdc, emissive: 0x6d7774, emissiveIntensity: .25, roughness: .1, clearcoat: 1 });
+  // Named as every car's headlamps are, so the night lighting finds them and lights them.
+  const lamp = new THREE.MeshPhysicalMaterial({ name: 'Headlamp lenses', color: 0xd9dfdc, emissive: 0x6d7774, emissiveIntensity: .25, roughness: .1, clearcoat: 1 });
   const indicator = new THREE.MeshStandardMaterial({ name: 'Indicator lenses', color: 0xe0862a, emissive: 0x6b3008, roughness: .25 });
   const reflector = new THREE.MeshStandardMaterial({ name: 'Rear reflectors', color: 0x9b1712, emissive: 0x3a0503, roughness: .3 });
   const lining = new THREE.MeshStandardMaterial({ name: 'Cabin lining', color: 0x2a2c2f, roughness: .9 });
