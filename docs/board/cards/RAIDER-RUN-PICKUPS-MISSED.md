@@ -27,16 +27,18 @@ coordinates, at 0.3 metres per point, but draws a Rattler at scale 1.7: its body
 A car touching that ring can therefore have its centre well outside the collection circle. The check also
 samples only the end of a step; a grazing touch between samples can be missed. Both players use this check.
 The existing steering requirement excludes an idle car (including a car pushing against the field edge).
-See the questions file for the decision that preserves the card's unchanged assertions.
+The Director answered on 10 December: every active car collects on visible contact, even still or held at an edge.
+The first contact wins; player 1 wins exact ties. Wrecked and unjoined cars cannot collect.
 
 ## Mend and handover
 
 The collection shape is the car's visible ground footprint, with 14-point half extents for its body and gun
 fittings, touching the crate's 15-point ground ring. Relative motion includes both steering and crate drift.
 The check measures the shortest distance from that path to the car's rectangle, including rounded corners,
-so a tangent between step endpoints counts. Only touching moving cars compete for a crate; nearest wins,
-with the first driver winning exact ties. Collection keeps the existing level, flash, popup, ring and sound.
+so a tangent between step endpoints counts. Part 2 measures the first contact within that step, including
+still cars and cars held at an edge; player 1 wins exact ties. Collection keeps the existing level, flash, popup, ring and sound.
 
 The rules suite adds 134 assertions across both drivers, both directions, slow/full steering, through/across/
 beside paths and between-step corner contact. It checks one award, the driver, crate removal and feedback.
-No existing assertion changes. Claude owns the headed `arcade-games` scene and pickup look/sound check.
+Part 2 adds still/edge and first-contact checks. The Director approved changing only the idle-blocking assertion
+and dropping the idle run's no-power clause if needed. Claude owns the headed `arcade-games` scene and pickup look/sound check.
