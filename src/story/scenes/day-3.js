@@ -8,10 +8,10 @@ const choice = (id, words) => ({id, words});
 const question = (id, speaker, words, answer) => ({id, words, lines: [line(speaker, answer)]});
 
 export const DAY_3_WAYS = Object.freeze([
-  {id: 'bridge', name: 'The Girder Bridge', known: "Short. The Ash Men's ground. A toll or a fight."},
-  {id: 'ships', name: 'The long road, by the ships', known: 'Long. There will be riders. Somebody lives on those ships.'},
-  {id: 'ford', name: 'The South Ford, by night', known: 'Only with the Walkers. No riders at the ford. Bess will weep gas the whole way.'},
-  {id: 'mesa', name: 'Under the mesa', known: 'No run today. A road under the Ash Men from tomorrow, for good.'},
+  {id: 'bridge', name: 'The Girder Bridge', known: "This is the short road, but it crosses the Ash Men's ground, and they will want a toll or a fight."},
+  {id: 'ships', name: 'The long road, by the ships', known: 'This is the long road. There will be riders on it, and somebody lives on the ships beside it.'},
+  {id: 'ford', name: 'The South Ford, by night', known: 'The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground.'},
+  {id: 'mesa', name: 'Under the mesa', known: 'Bess makes no gas run today. You start cutting a tunnel instead, and when it is finished it is a road under the Ash Men for good.'},
 ]);
 
 const morning = [
@@ -52,9 +52,9 @@ export function day3Bridge({canPay, rookAboard}) {
     line('moss', "He doesn't want the ember, he just wants to watch it die. That isn't a toll, it's a hobby.", {radio: true}),
     ...(rookAboard ? [line('rook', 'The third gap from the left clears every nine seconds. I counted them, because I get bored.')] : []),
   ], choices: [
-    ...(canPay ? [choice('pay-toll', 'Pay. Cinder hands down the pot.')] : []),
-    choice('fight-bridge', 'Refuse, and fight Bess across.'),
-    choice('turn-back', 'Turn back for the long road.'),
+    ...(canPay ? [choice('pay-toll', 'Pay the toll. Cinder hands down the pot with one ember in it.')] : []),
+    choice('fight-bridge', 'Refuse the toll, and fight to get Bess across the bridge.'),
+    choice('turn-back', 'Turn back, and take the long road by the ships.'),
   ]};
 }
 
@@ -114,17 +114,17 @@ export function day3HomeRadio({gas, riders, tollPaid, overPlate}) {
   const waiting = riders === 1 ? "There's one rider waiting at the bend before the gate."
     : `There are ${NUMBERS[riders] ?? riders} riders waiting at the bend before the gate.`;
   const sum = embersAfter === embers
-    ? `Over the plate, she'll come home with ${unitWords(after)}, and that's still ${emberWords(embers)}.`
-    : `Over the plate, she'll come home with ${unitWords(after)}, which is ${emberWords(embersAfter)} instead of ${emberCount(embers)}.`;
+    ? `Over the open ground, she'll come home with ${unitWords(after)}, and that's still ${emberWords(embers)}.`
+    : `Over the open ground, she'll come home with ${unitWords(after)}, which is ${emberWords(embersAfter)} instead of ${emberCount(embers)}.`;
   const moss = words => line('moss', words, {radio: true});
   return {lines: [
     ...(tollPaid ? [moss('Clinker sold us his bridge. He never said a word about the road.')] : []),
     moss(`That scout got home before us. ${waiting}`),
-    moss(`She has ${unitWords(units)} in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.`),
+    moss(`She has ${unitWords(units)} in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.`),
     moss(sum),
   ], choices: [
     choice('keep-road', "Keep to the road. I'll keep them off her."),
-    choice('take-plate', 'Take her over the plate.'),
+    choice('take-plate', 'Take her over the open ground.'),
   ]};
 }
 
