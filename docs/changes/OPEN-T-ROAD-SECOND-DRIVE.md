@@ -44,14 +44,15 @@ at a2021c8ab).
 - The radio waits within 300 m rather than being cut, so the night mail's call is not lost, only heard later.
 - Rell's and Tally's warnings take the side from where the player faces as each man sets out, as the camera shows it.
 
-**Checks** on `136cb120f9`, which holds `integration/wasteland` at `1771807bbf`. The lane tier (`--tier lane --since
-origin/integration/wasteland`) ran 99 suites, the four guards among them, and 97 passed. `test-full-check` fails on its
+**Checks** on `93b825cc22`, which holds `integration/wasteland` at `ed7d335f64`. The lane tier (`--tier lane --since
+origin/integration/wasteland`) ran 99 suites, the four guards among them, and 98 passed. `test-full-check` fails on its
 Windows copy test, which needs `pwsh`, and this machine has none. It failed the same way on the first OPEN-T-ROAD.
-`test-browser-scenarios` failed in the lane only because a scratch scenario of mine was in `tools/scenarios` at the
-time, and it passes (36) run again without it. Of the five suites the lane leaves to the night, `test-night-2`,
+`npm run build` passes. Before that merge, on `136cb120f9` (integration at `1771807bbf`), the same lane passed too, and
+`test-browser-scenarios`, which failed there only because a scratch scenario of mine was in `tools/scenarios`, passes
+(36) run again without it. On that commit, of the five suites the lane leaves to the night, `test-night-2`,
 `test-radio-home`, `test-radio-holdout-home` and `test-arena-shove` pass. `test-convoy-tanker-art` cannot run here,
 because it reads the art library from the laptop's own folder. `node tools/thread-crossings.mjs --check` finds no
-faults, and `npm run build` passes.
+faults.
 
 Browser scenarios (headless Chromium with software drawing): `open-rolling-roadblock`, `open-ash-wagon` and
 `open-ash-wagon-stand` pass. With the men now coming one at a time, the stand's last picture shows the road man at the
