@@ -1116,18 +1116,6 @@ tasks:
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
 
-  - id: DAY-4-PILE-AND-PROMPTS
-    title: "Day 4: the truck noses into the bomber at the pile, and empty combat prompts show during the crane"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: [DAY-4-SCREENS]
-    locks: []
-    details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
-
   - id: RAID-START-PROMPT
     title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
     owner: "claude-cloud"
@@ -1593,18 +1581,4 @@ tasks:
     needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST]
     locks: []
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
-
-  # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: BOWL-SHOW-3-FINISH
-    title: "Show Night's insane mode, last faults: a readable billboard in the burst's light, larger green bursts, broken smoke, the frame time with eight trucks"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [bowl-night]
-    flag: "bowl-insane"
-    details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
 
