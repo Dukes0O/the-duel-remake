@@ -30,7 +30,7 @@ const WINDOW = [1920, 1200];
 const NEAR = 1;
 // His card's height and an adult's usual head count, for the measures.
 const TABLE = {height: 1.83, heads: 7.5};
-const ROUND = 'Old Smoke on foot, the furnace\'s keeper, round 1: dressed from his photographs on the male jointed body, his hands black with soot';
+const ROUND = 'Old Smoke on foot, the furnace\'s keeper, round 2: his collar and shoulder tops shaded as tipped outward, so the furnace\'s light above him no longer whitens them';
 const home = NIGHT_1_SITES.home.position;
 let at = {x: home.x, y: home.y, z: home.z - 6};
 const script = (fn, ...args) => '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';

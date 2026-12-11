@@ -1,7 +1,7 @@
 # PEOPLE-REBUILD-LATER-NIGHTS
 
-Status: ready to merge, part 4 (Old Smoke on foot, and the furnace step's lower tread in `src/world/furnace-open-look.js`);
-parts 1 to 3 (Clinker's boy, Bo, Miss Quill) are with the integrator. The card stays open.
+Status: ready to merge, part 4b (Old Smoke round 2, his collar on the furnace's step); parts 1 to 4 (Clinker's boy,
+Bo, Miss Quill, Old Smoke) are with the integrator. The card stays open.
 
 Where I am (10 December 2026, evening): Clinker's boy, Bo, Miss Quill (her look done in round 2) and Old Smoke are on
 the lane. Next on the card: the line of four families (the first is the cream sweeper with Moss's broom and bucket in Day
@@ -147,6 +147,11 @@ the lane. Next on the card: the line of four families (the first is the cream sw
 - **Camera stand**: `tools/scenarios/people-stand/old-smoke.mjs` (`PEOPLE_STAND=old-smoke`), Miss Quill's, with his
   photographs, walk frames from behind, and him sitting and asleep on the game's stool.
 - **Sheet**: `docs/board/looks/people-later-nights-old-smoke/round-1.jpg`, with the builder's note `round-1-review.md`.
+- **Round 2** (Argus passed round 1 at 2cf4340f5 and asked for this; it did not hold the merge): on the step his collar
+  and shoulder tops, which face up, caught the furnace's light above him as a white band (146 against 33 for the coat
+  below). Their colour stays; their shading is tipped outward to at most 25 degrees above level (`tip_collar` in the
+  builder), so the band now reads 110 against 40 and shows as the coat's brown. By day it looks as it did. Sheet
+  `round-2.jpg` with `round-2-review.md`.
 
 ## Checks (Old Smoke, on this lane)
 

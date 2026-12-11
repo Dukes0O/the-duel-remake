@@ -271,6 +271,34 @@ def thin_to(obj, limit):
     return count
 
 
+def tip_collar(obj, person):
+    """Round 2 (Argus): his collar and the tops of his shoulders face straight up, and the furnace's light, hung close
+    above him on the step, lit them to a white band (146 against 33 for the coat below) that read as a fur collar.
+    Darkening their colour drew a grey plate round his shoulders by day, so the surface is turned instead: every corner
+    between his shoulders and his chin whose face looks up is shaded as if tipped outward, away from his neck, to at
+    most 25 degrees above level. The shape and the colour stay as they were; only the light they catch changes."""
+    mesh = obj.data
+    low, high = person.z(400), person.z(255)
+    axis = np.array(person.joints['chest'][:2])
+    corners = np.array([c.vector[:] for c in mesh.corner_normals])
+    tipped = 0
+    for polygon in mesh.polygons:
+        if polygon.normal[2] < .35 or not low < polygon.center[2] < high:
+            continue
+        for index in polygon.loop_indices:
+            point = np.array(mesh.vertices[mesh.loops[index].vertex_index].co[:])
+            out = point[:2] - axis
+            if np.linalg.norm(out) < 1e-4:
+                out = np.array(polygon.normal[:2]) if np.linalg.norm(polygon.normal[:2]) > 1e-4 else np.array((0., -1.))
+            out = out / np.linalg.norm(out)
+            normal = corners[index]
+            if normal[2] > np.sin(np.radians(25)):
+                corners[index] = (*(out * np.cos(np.radians(25))), np.sin(np.radians(25)))
+                tipped += 1
+    mesh.normals_split_custom_set([tuple(n / np.linalg.norm(n)) for n in corners])
+    print(f'  {obj.name}: {tipped} corners round his collar and shoulders shaded as tipped outward')
+
+
 def build(key, spec):
     print(f'{key}: dressed from {spec["photos"]}')
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -325,6 +353,7 @@ def build(key, spec):
     body.modifiers.new('joints', 'ARMATURE').object = rig
 
     count = thin_to(body, spec['max_triangles'])
+    tip_collar(body, person)
     body['lod'] = 'near'
     far = body.copy()
     far.data = body.data.copy()
@@ -332,6 +361,7 @@ def build(key, spec):
     far.name = far.data.name = body.name + '-far'
     far['lod'] = 'far'
     far_count = thin_to(far, spec['far_triangles'])
+    tip_collar(far, person)
     OUT.mkdir(parents=True, exist_ok=True)
     target = OUT / spec['out']
     bpy.ops.object.select_all(action='DESELECT')
