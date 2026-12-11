@@ -526,8 +526,8 @@ async function dayThree(context, snapshots) {
     await call(context, converge);
     const frame = await call(context, menFrame), hole = await call(context, holeSeen);
     const shot = {name, since: values.since, flight, frame, hole};
-    await check(frame, hole, shot);
     await context.screenshot(name);
+    await check(frame, hole, shot);
     snapshots.push(shot);
     return shot;
   };
