@@ -283,6 +283,7 @@ The hand-drive tool's page cannot capture the mouse on foot ("Mouse capture unav
 2. Aim fairness against the Ash Men at the wagon camp (110 to 26 health in about 2 seconds).
 3. HOME-SNEAKS: the latch case (arms at the latch), the lamplight turn-back, felling a sneak and taking the sack back, and guarding the greenhouse instead of staying at the fence.
 4. OPEN-T-ROAD: the Tally walk-off, the wagon tail leg and the roadblock failure side.
+5. Skylark Downs, The Brow: "The Brow lifts a casual car only a hand's width (0.15 to 0.28 m). Say if you want it livelier: a 1.4 m crest gives about half a metre and keeps a child's pace on the ground."
 
 Bookings 37 (Day 4, 22:15) and 38 (Ash vehicles, riders and sacks, 23:15) are set. The Night 5 stand script is `tools/hand-drive-night5-stand.mjs` in this lane, uncommitted until it has run once.
 
@@ -312,3 +313,7 @@ Stand: `tools/hand-drive-night5-stand.mjs` (new, worked first time): Night 5's f
 - Frame rate with all four in view at night, headed Chrome, default graphics: mean 17.6 ms (57 frames a second), 95th percentile 18.2 ms, worst 19.7 ms over 180 frames. No stall.
 - Fault: the player's car cannot get among the buggies; it stops dead (0 km/h) against the front buggy and cannot reverse out (the others box it in). Real Ash buggies will move, so this is only the stand's; but a parked buggy as a hard wall at 15 km/h with no push or bump reads as a wall.
 - Drive-tool correction: see section 17's correction.
+
+## 19. Owed list: repeat of the stop about 100 m after The Brow (Skylark Downs)
+
+Runs after WHEEL-COURSES merges (night of 10 December). Repeat the drive that stopped about 100 m after The Brow. With each speed sample record: `state.stageCrashes`, `state.lastCrashReason`, `state.impactTimer`, the brake key (held or not), and any car within 20 m. Note whether the IMPACT callout showed. The answers to my earlier Skylark Downs questions are on the card, cloud/WHEEL-COURSES 17d57f62d, under "Claude answers, 10 December 2026".
