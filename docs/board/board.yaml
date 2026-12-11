@@ -1168,6 +1168,17 @@ tasks:
     locks: [tools-saves]
     details: "docs/board/cards/WATCHER-WAKE-BOOKINGS.md"
 
+  - id: RADIO-WANTS-SAVE-MENDS
+    title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "ready"
+    needs: [RADIO-WANTS]
+    locks: []
+    details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
