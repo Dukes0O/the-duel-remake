@@ -52,12 +52,12 @@ export const GIRDER_MEN = Object.freeze({
   // below his hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky,
   // while its pale trail stands out against the dark girders. On Day 3 the burst on her tank is `tankPuff` times the lamp
   // fight's puff, lasts `tankPuffSeconds` and is a paler ash (`tankAsh`), so that it shows against her rusted tank.
-  puffSeconds: .53, sackScale: 1.8, sackCloth: 0x4f4a44, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
+  puffSeconds: .53, sackScale: 2.6, sackCloth: 0xa89468, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
   tankAsh: 0xa8a196,
   // The trail: while the sack flies it drops a cloud of the puff's dust every `every` seconds of its flight. Each cloud
   // starts `from` metres across, spreads to `to`, sinks at `sink` m/s and fades from `fade` to nothing over `life` seconds,
   // so a grey streak several metres long follows the sack and lies a moment after it. At most `most` are drawn.
-  trail: Object.freeze({every: .05, life: .8, from: .9, to: 2.2, sink: .5, fade: 1, most: 18}),
+  trail: Object.freeze({every: .04, life: 1, from: 1.1, to: 2.6, sink: .4, fade: 1, most: 24}),
   // Big Bess's tank in her rig's metres (+z forward, y up from the road): its crown is 3 m up over the tank's middle
   // (`BESS_TANK_TOP` in src/world/scablands-scene.js), it runs from z -3.65 to 1.45 and is 1.32 m wide each side of the
   // middle at 2 m up (measured with rays for src/world/bess-plate-look.js). Its top is drawn as an arch between the two.
