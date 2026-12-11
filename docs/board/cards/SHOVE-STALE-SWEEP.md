@@ -23,3 +23,8 @@ fence is not the fault: moving one run 1 km away leaves the other's failure; any
 
 Checks: `test-scenery-fence-bounce` on the SCABLANDS-LAND-REST branch, the arena shove suites, the four guards (the
 replays may move: rule 18), the build.
+
+## Step 1: confirmed cause on a4f8b890a
+
+The suspected stale previous pose is not reproduced: both native actors record their actual step-start pose on all 72 rams. `stepKnock` records `prevS` and `prevLateral` before moving, including while the CPU skips `pilotStep`.
+The first gate ram instead separates its attacker by about 30.48 world metres in one tick. `_vehicleContact` and `armoredVehicleContact` use oval-coordinate distances except during `worldJob.riderFight`. Far outside that oval, a small longitudinal correction spans tens of world metres. This is the live contact path too. Use the existing world-space contact frame for Scablands armored pairs; preserve the step-start pose and bound each sweep by motion plus body-separation allowance.
