@@ -71,7 +71,10 @@ export const SYSTEMS = Object.freeze({
 });
 export const SLOTS = Object.freeze(['main', 'special', 'defence']);
 export const EQUIPMENT = Object.freeze({main: ['standard', 'scatter'], special: ['standard', 'breaker'], defence: ['standard', 'plate', 'pull', 'block']});
-export const STANDARD_NAMES = Object.freeze({main: 'MAIN GUN', special: 'BIG ONE', defence: 'STANDARD'});
+// The free starting gear, named for what it is (the garage look sheet, round 1: STANDARD said nothing), and each slot's name.
+export const STANDARD_NAMES = Object.freeze({main: 'STRAIGHT GUN', special: 'BIG ONE', defence: 'BARE HULL'});
+export const STANDARD_EFFECTS = Object.freeze({main: 'ONE STRAIGHT STREAM OF SHOTS', special: 'A BLAST THAT HITS EVERY RAIDER AND CLEARS THEIR SHOTS', defence: 'NO EXTRA DEFENCE'});
+export const SLOT_NAMES = Object.freeze({main: 'GUN', special: 'SPECIAL', defence: 'DEFENCE'});
 export const systemCost = level => level === 0 ? 60 : upgradeCost(level);
 export const GARAGE_ROWS = 2 + UPGRADES.length + SLOTS.length;
 const newEquipment = () => Object.fromEntries(SLOTS.flatMap(slot => [0, 1].map(index => [slot + index, 0])));
