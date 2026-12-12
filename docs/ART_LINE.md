@@ -1323,12 +1323,17 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
 - **A thumb that stands off the palm turns toward the first finger in three dimensions.** The base thumb stands off
   the palm as well as across it, so turning it within the palm's plane closed little of the gap (12 degrees of 27).
   `thumb_in` (0.55) turns it at its first joint straight toward the first finger's line (23 of 43 degrees).
-- **Keep a skinned arm's bends gentle (round 5).** The walker bodies' sleeves bend with the bones by weight alone. An
-  elbow bent 93 to 95 degrees folded the sleeve into a flap or a square box and thinned the upper arm behind it; a
-  forearm turned 0.3 radian off the upper arm's line at the elbow squashed it flat; a wrist bent 31 degrees lifted the
-  hand out of its cuff over the sleeve's empty inside. Search poses with the elbow bent about 75 degrees at most, the
-  forearm within 0.1 of the upper arm's line, and the wrist bent 0.2 radian at most each way; turn the palm with the
-  upper arm instead, and let a wave rock the hand at the wrist, not turn the forearm.
+- **Before easing an arm's angles, look at the body (PEOPLE-REST-ARMS-AND-SKIRT rounds 5 and 6).** Easing the walker
+  bodies' elbows from 93 to 75 degrees ended walker-1's flap but not walker-3's block: his shoulders and elbows were set
+  on his arms' upper edges, 4 cm outside the middle of the arm measured across the front photograph, so his elbow
+  turned about the sleeve's surface, and his upper arm, which runs into his vest on that photograph, was drawn 1.4 to
+  1.9 cm thick (the reach from the bone's line to the one edge found). Measure each arm across the front photograph
+  (its two edges at points along shoulder, elbow and wrist) and set the joints on its middle line; where only one edge
+  shows, give the ring the width of the rings whose two edges were found (a `one_edge` option for `limb`, tried for
+  PEOPLE-WAVE-AND-SHOWN-HANDS). A sleeve's closing disc painted in the wrist's skin reads as the pink inside of an
+  empty sleeve as soon as the wrist bends: turn the cuff's cloth in toward the wrist and leave its middle dark. Gentle
+  angles still help (a forearm turned off the upper arm's line at the elbow squashes it; a wrist bent 31 degrees lifts
+  the hand out of its cuff), but a wider pose to spare the elbow read as a shrug.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 

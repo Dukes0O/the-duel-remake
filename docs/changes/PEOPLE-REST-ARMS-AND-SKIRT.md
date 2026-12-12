@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 5 waits for the look judge. On the walker bodies the wave and the shown hands now bend the elbow about 75 degrees with no turn at it and bend the wrist 16 degrees at most, so the sleeve keeps its thickness and the hand stays in its cuff; the open fingers are a little apart. The look judge held round 4 on the elbows and the cuff (c/look-verdicts bafd931db) and passed the skirt in round 2. Round 1 went to the integrator as a step (the Director, 12 December).
+Status: ready. The look judge passed the arms and hands at rest and the long skirt at 4. The Director split the card after round 5 (12 December): it merges with them, and the wave, the shown hands, walker-3's elbow and walker-1's cuff go on in PEOPLE-WAVE-AND-SHOWN-HANDS. For this merge the wave is round 5's and the shown hands are round 4's, each the better-scored of the rounds and both better than integration's poses (see Merge).
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
@@ -266,6 +266,27 @@ Picture: `docs/board/looks/people-rest-hands-at-work/round-5.jpg`. The wave's ro
 1.3 m; the shown hands' row, filmed from 3 m so that both hands stay in the frame, ends in walker-3's left hand and
 walker-1's right at about 1.3 m. The rest sheet is not sent again: the resting hand did not change.
 
+## Merge: what goes to integration (12 December 2026)
+
+After round 5 the Director took the look judge's split: this card merges with the resting hands and the skirt (both
+passed at 4), and the wave, the shown hands, walker-3's elbow and walker-1's cuff go on in PEOPLE-WAVE-AND-SHOWN-HANDS,
+together with the other bodies' waves. The Director asked that the wave and the shown hands be no worse than on
+integration, which still has the poses from before this card with the fingers open: the look judge scored those poses
+2 for the wave and 2.5 for the shown hands (round 3, the same poses with the fingers open).
+
+- **The wave is round 5's** (look judge 3.5; round 4 3): upper arm -1.06, 0.71, 0.15; forearm -1.25, 0, 0.1; wrist
+  -0.2, -0.17, 0.15, rocking 0.15.
+- **The shown hands are round 4's** (look judge 3; round 5's wider pose 2.5 read as a shrug): upper arm -0.55, 0.06,
+  0.01; forearm -1.72, 0.3, 0.3; wrist -0.42, -0.49, 0.3 (round 5: -0.66, 0.86, -0.34; -1.25, 0, 0.1; -0.2, -0.07,
+  0.15). The bodies stay round 5's; the shown hands' row of the work sheet is filmed from 2.5 m again.
+- Not in this merge, left to PEOPLE-WAVE-AND-SHOWN-HANDS: walker-3's sleeve at the elbow (his shoulders and elbows
+  were set on his arms' upper edges, 4 cm outside the arm's middle on the front photograph, and his upper arms are
+  1.4 to 1.9 cm thick because the arm runs into his vest there) and the cuff (its closing disc is painted in the
+  wrist's skin and shows as the pink inside of an empty sleeve when the wrist bends). A first try at both, unfilmed and
+  unjudged, is kept on the local branch `wip/PEOPLE-WAVE-AND-SHOWN-HANDS-r6`.
+
+The work sheet of what merges was filmed (`.evidence/work-m1`): the four waves as in round 5, and the shown hands
+raised in front of the chest, palms forward, as in round 4.
 ## Round 1 checks (12 December 2026)
 
 On the lane with integration 327be815f: 57 of 58 suites passed in one run (the four guards, `test-story-people`,
@@ -304,3 +325,10 @@ and `["cart",-1,3,-2,-1]` and `["cart",-1,3,1,2]` gone). The build passed, and t
 
 The same list, 58 suites in one run, all passed; the Night 2 outlines, cut again after the rebuild, did not change. The
 build passed, and the scenes `story-night-5`, `story-day-4` and `people-ground` passed at the first try.
+
+## Merge checks (12 December 2026)
+
+With round 5's wave and round 4's shown hands on round 5's bodies: the same list, 58 suites in one run, all passed; the
+build passed, and the scenes `story-night-5`, `story-day-4` and `people-ground` passed at the first try. The record
+checks (`test-review-evidence`, `test-repo-hygiene`, `test-repo-hygiene-rules`, `test-board`, `test-boarding`,
+`test-story-people`) passed.

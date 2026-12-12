@@ -217,8 +217,8 @@ async function workSheet(context, call, row, getY, setY, report) {
   const families = [null, 'day-4-family-2', 'day-4-family-3', null];
   for (const [k, [action, words]] of actions.entries()) {
     // A raised hand stands out of a frame aimed at the body's middle, so the wave's frames aim higher and toward it, and
-    // the shown hands' frames higher and from 3 m.
-    const aim = action === 'wave' ? {height: 1.3, across: -.2} : action === 'show-hands' ? {height: 1.25, distance: 3} : {};
+    // the shown hands' frames higher and from 2.5 m.
+    const aim = action === 'wave' ? {height: 1.3, across: -.2} : action === 'show-hands' ? {height: 1.25, distance: 2.5} : {};
     const extra = closeUps[action] ?? [];
     await next(words + ': the four walker bodies (walker-1 to walker-4), ' + (aim.distance ?? hands.distance) + ' m' +
       (families[k] ? '; then ' + families[k] + ' with the bedding' : extra.length ? '; then ' + extra.map(c => c.label).join(' and ') : ''));
