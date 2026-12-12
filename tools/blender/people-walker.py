@@ -34,6 +34,16 @@ import sys
 from pathlib import Path
 
 
+# Resting hands (PEOPLE-REST-ARMS-AND-SKIRT round 2, the Director's choice): every walker body's fingers are posed when
+# the body is built (its rig has no finger bones), so they are posed as a hand hangs at rest and as it grips: bent most
+# at the knuckle and least at the tip, more toward the little finger, and drawn together (`gather`, the share by which
+# each finger turns toward the middle finger at its first knuckle). Nearly straight (8 to 16 degrees a joint) on the
+# base hand's spread, the look judge read them at 1 m as a stiff, spread claw.
+RELAXED_HANDS = {s: {'index': (30, 25, 12), 'middle': (34, 28, 14), 'ring': (38, 30, 15), 'pinky': (42, 32, 16),
+                     'thumb': (8, 12, 8)} for s in 'LR'}
+RELAXED_GATHER = .7
+
+
 def body_scale(height):
     """Metres for each pixel of the walkers' body photographs: the crown at row 72, the soles at row 1463."""
     return height / (1463 - 72)
@@ -95,10 +105,9 @@ BODIES = {
         # His palms face forward on the body photographs: the skin in each hand's box is brought to his face's colour,
         # from these rows and columns of the first front head photograph (his cheek).
         'hand_skin': ((790, 870), (380, 450)),
-        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
-                          'thumb': (4, 6, 4)} for s in 'LR'},
+        'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((890, 705), (965, 800)) * H1,
-        'hands': {'curl': 1.2, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
             'front': {'L': (25, 690, 150, 820), 'R': (870, 690, 995, 820)},
             'rear': {'L': (870, 690, 995, 820), 'R': (25, 690, 150, 820)},
             'side': (860, 690, 975, 820), 'left': (860, 690, 975, 820)}},
@@ -176,10 +185,9 @@ BODIES = {
                         'walker-2-alt-head-front.jpg': ((830, 950), (350, 740), 30, 1.3, 118, (60, 20)),
                         'walker-2-alt-head-left.jpg': ((930, 1055), (170, 480), 30, 1.3, 118, (60, 20))},
         'hand_skin': ((690, 760), (360, 440)),
-        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
-                          'thumb': (4, 6, 4)} for s in 'LR'},
+        'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((875, 692), (950, 812)) * body_scale(1.63),
-        'hands': {'curl': 1.2, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
             'front': {'L': (40, 685, 165, 830), 'R': (855, 685, 975, 830)},
             'rear': {'L': (855, 685, 975, 830), 'R': (40, 685, 165, 830)},
             'side': (840, 680, 935, 810), 'left': (840, 680, 935, 810)}},
@@ -303,13 +311,12 @@ BODIES = {
         'grey_hair': {'walker-3-head-front.jpg': ((585, 705), (285, 725), 32, (1.22, 1.24, 1.28), 15),
                       'walker-3-head-left.jpg': ((730, 850), (150, 340), 32, (1.22, 1.24, 1.28), 15)},
         'hand_skin': ((480, 560), (330, 420)),
-        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
-                          'thumb': (4, 6, 4)} for s in 'LR'},
+        'hand_pose': RELAXED_HANDS,
         # The finger bends are bodies 1 and 2's. His hand as measured on the photograph (10.4% of his height) is a
         # quarter longer than body 1's, and the same bends read splayed and clawed: the hand is drawn at bodies 1 and
         # 2's mean share of the height, 9.4%.
         'hand_length': math.dist((882, 700), (950, 828)) * body_scale(1.83) * .9,
-        'hands': {'curl': 1.2, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
             'front': {'L': (25, 690, 165, 845), 'R': (845, 690, 990, 845)},
             'rear': {'L': (845, 690, 990, 845), 'R': (25, 690, 165, 845)},
             'side': (800, 680, 905, 835), 'left': (800, 680, 905, 835)}},
@@ -399,16 +406,17 @@ BODIES = {
                         'walker-4-alt-head-front.jpg': ((600, 695), (330, 680), 30, 1.3, 140, (40, 20)),
                         'walker-4-alt-head-left.jpg': ((450, 545), (110, 330), 30, 1.3, 140, (40, 20))},
         'hand_skin': ((470, 540), (330, 400)),
-        'hand_pose': {s: {'index': (8, 10, 6), 'middle': (10, 12, 7), 'ring': (12, 14, 8), 'pinky': (14, 16, 9),
-                          'thumb': (4, 6, 4)} for s in 'LR'},
+        'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((895, 690), (948, 780)) * body_scale(1.69),
-        'hands': {'curl': 1.2, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
             'front': {'L': (40, 670, 165, 800), 'R': (865, 665, 985, 795)},
             'rear': {'L': (865, 665, 985, 795), 'R': (40, 670, 165, 800)},
             'side': (830, 680, 940, 800), 'left': (830, 680, 940, 800)}},
         'shells': [
             {'name': 'smock', 'kind': 'column', 'rows': (265, 1185), 'around': 14, 'power': 2.4, 'limit': 'armpits',
-             'outline_error': .01, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .5),
+             # The back follows the legs fully (PEOPLE-REST-ARMS-AND-SKIRT round 2): at half, a leg swinging back left the
+             # smock at mid-thigh, side on.
+             'outline_error': .01, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., 1.),
              # The slit laps (PEOPLE-REST-ARMS-AND-SKIRT): it opens a third of the legs' spread, as a leg pushes it;
              # each edge wholly on its own leg parted the front by the whole stride, and the far leg showed through.
              'slits': {'front': 880}, 'slit_part': .35, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},

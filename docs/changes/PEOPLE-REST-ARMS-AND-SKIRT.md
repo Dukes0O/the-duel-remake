@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: ready to merge, round 1 as a step (the Director, 12 December: every part is better than before). The look judge held round 1 for a round 2 (c/look-verdicts 7dfc5a0b9, round-1-verdict.md): the hands at rest and the skirt side on. The card stays open for round 2.
+Status: not ready: round 2 waits for the look judge. Round 1 went to the integrator as a step (the Director, 12 December). Round 2 builds a relaxed hand into every walker body, turns the hand at the wrist at rest, and makes Walker 4's smock follow the back leg fully.
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
@@ -88,6 +88,60 @@ quarter and side on, over two strides. Shots of one person draw that person alon
 Checks: `test-people-motion`, `test-story-people`, `test-people-whole`, `test-walk-solids`, `test-walker-looks`,
 `test-people-bodies`, the scenes `story-day-4`, `story-night-5` and `people-ground`, the four guards and the build.
 
+## Round 2: the hands at rest and the skirt side on (12 December 2026)
+
+The look judge held round 1 (c/look-verdicts 7dfc5a0b9) for two faults: the fingers spread stiffly like a claw and
+lay across the clothes, and side on the back leg left Walker 4's skirt at mid-thigh. The walker bodies have no finger
+bones (17 bones; a hand is one bone), so the Director chose to build a relaxed, loosely closed hand into each walker
+body, which also suits the carries, and to judge every carry and wave on the round 2 sheets together.
+
+- **The skirt.** Walker 4's smock followed a leg swinging back only halfway (`follow` (1, 0.5)), so side on the thigh
+  showed above the hem. It now follows both legs fully (`follow` (1, 1)). Compared with the round 1 file, only the
+  skin weights changed (78 of the near body's points, 26 of the far body's).
+- **The fingers.** Every walker body is rebuilt with `RELAXED_HANDS`: bent most at the knuckle and least at the tip,
+  more toward the little finger, where the old bends were nearly straight on the base hand's spread. A new option of
+  `add_hands`, `gather` (0.7), turns each finger toward the middle finger at its first knuckle, so the fingers lie
+  together.
+- **The palms.** The bodies' hands are built palm forward, and with the fingers bent the palms still faced forward,
+  in front of the body (film `b2`). At rest the hand now turns at the wrist (`EASE.wrist`, 0.9 radian, mirrored by
+  side, by the ease) so the palm faces the thigh. The turn never applies to a hand that holds something (a held thing
+  hangs from the hand's bone) or to an arm that a wave, a carry, work or a seat poses.
+
+| | Round 1 | Round 2 |
+| --- | --- | --- |
+| Finger bends, knuckle, middle, tip (index to little finger) | 8, 10, 6 to 14, 16, 9 degrees | 30, 25, 12 to 42, 32, 16 degrees |
+| Thumb bends | 4, 6, 4 degrees | 8, 12, 8 degrees |
+| Fingers drawn toward the middle finger | none | 0.7 of the way at the first knuckle |
+| Hand turned at the wrist at rest | none | 0.9 radian, palm to the thigh |
+| Walker 4's smock following the back leg | half | fully |
+
+The rebuilt bodies, against round 1 (near and far triangles, file size; limits 6,500, 1,740 and 520,000 bytes):
+
+| Body | Triangles | Points | Bytes |
+| --- | --- | --- | --- |
+| walker-1 | 6,493 and 1,687 to 6,493 and 1,686 | 3,737 and 1,132 to 3,737 and 1,127 | 505,204 to 504,760 |
+| walker-2 | 6,367 and 1,687, the same | 3,671 and 1,109 to 3,672 and 1,105 | 508,444 to 508,492 |
+| walker-3 | 6,213 and 1,686, the same | 3,577 and 1,122, the same | 499,424 to 499,800 |
+| walker-4 | 6,423 and 1,686, the same | 3,707 and 1,115 to 3,708 and 1,116 | 501,484 to 501,644 |
+
+Every near point that moved lies on a hand (408, 466, 422 and 450 points). The far bodies, which are thinned from the
+near body after it is built, moved a few points elsewhere too (21 to 53 points, at most 7.8 cm), where the thinning
+fell differently; at the far body's distance that does not show. The picture of each body was laid out again around
+the new hands.
+
+**Night 2's walk outlines.** They are cut from the drawn bodies, and walker-1 pushes a cart there, so the new hands
+changed three rows of walker-1's cart outline (`test-walk-solids` stopped on it). They were cut again with
+`node tools/world-outlines.mjs night-2 --write`, as earlier body changes did: at three heights the two hand spans, -0.5
+to -0.25 m and 0.25 to 0.5 m, joined into one, -0.5 to 0.5 m. Nothing else in the file changed.
+
+Pictures: the rest sheet as round 1 (`round-2.jpg`); a close sheet (`docs/board/looks/people-rest-hands-close/round-2.jpg`) with each Walker's hands at
+rest at about 1 m and Walker 4 side on through one stride, a frame every 0.1 s; and a work sheet
+(`docs/board/looks/people-rest-hands-at-work/round-2.jpg`) with the four walker bodies waving, hauling a sack,
+carrying a bucket and showing their hands, and the three Day 4 families with their bedding. The stand draws the sack
+and the bucket only for the people who carry them in the game, so on the walker bodies those rows show the carrying
+arms and hands without the load. The stand makes the close views and the carries on sheets of their own
+(`PEOPLE_WALK_SHEET=close` and `work`), because the 500 KB limit on a looks sheet holds four rows.
+
 ## Round 1 checks (12 December 2026)
 
 On the lane with integration 327be815f: 57 of 58 suites passed in one run (the four guards, `test-story-people`,
@@ -97,3 +151,11 @@ rest of the people list); the build passed; the scene `people-ground` passed. `t
 its timing under load (twelve river shifts 0.167 ms against 0.15; DRAWN-FEET-TIMING-UNDER-LOAD) and passed alone
 (0.121 ms). The scenes `story-night-5` and `story-day-4` stopped while the browser was starting ("Runtime.evaluate
 timed out", three heavy jobs running) and both passed when run again.
+
+## Round 2 checks (12 December 2026)
+
+The same list as round 1, 58 suites in one run: 57 passed and `test-walk-solids` stopped on walker-1's cart outline in
+Night 2 (see Night 2's walk outlines above). After the outlines were cut again, `test-walk-solids` passed, with
+`test-story-people`, `test-open-routines`, `test-repo-hygiene`, `test-repo-hygiene-rules`, `test-review-evidence`,
+`test-board` and `test-boarding`. The build passed, and the scenes `story-night-5`, `story-day-4` and `people-ground`
+passed at the first try.

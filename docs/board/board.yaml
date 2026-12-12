@@ -1086,6 +1086,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "building"
+    claimed_by: "Claude (Imogen, the people builder), since 11 December 2026, on branch lane/PEOPLE-REST-ARMS-AND-SKIRT: round 1 went to the integrator as a step; round 2 waits for the look judge"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"

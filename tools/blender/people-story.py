@@ -800,6 +800,11 @@ def add_hands(person, base):
         hand[:3, :3] = turn * hands['scale']
         hand[:3, 3] = joints['wrist' + side] - hand[:3, :3] @ wrist
         moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
+        # `gather` (PEOPLE-REST-ARMS-AND-SKIRT round 2): the share by which each finger turns at its first knuckle, across
+        # the palm, toward the middle finger, so a resting hand's fingers lie together instead of spread as the base
+        # hand's are (0, every body until now). The thumb is left as it is.
+        gather = hands.get('gather', 0.)
+        middle = unit(base.tail[f'middle_01_{suffix}'] - base.head[f'middle_01_{suffix}'])
         for finger, angles in CURL.items():
             parent = hand
             curl = hands['curl'] * hands.get('finger_curl', {}).get(finger, 1.0)
@@ -808,6 +813,14 @@ def add_hands(person, base):
                 bone = unit(base.tail[name] - base.head[name])
                 axis = unit(np.cross(bone, (0, 0, -1)))
                 bend = np.array(Matrix.Rotation(math.radians(angle) * curl, 3, Vector(axis)))
+                if i == 1 and gather and finger not in ('middle', 'thumb'):
+                    # Across the palm: about the palm's normal (the base hand's palm faces down, -Z, square to the
+                    # bend's axis), from this finger's line toward the middle finger's, both seen square to it.
+                    normal = unit(np.cross(axis, bone))
+                    flat = lambda v: unit(v - normal * (v @ normal))
+                    a, b = flat(bone), flat(middle)
+                    turn_by = math.atan2(np.cross(a, b) @ normal, a @ b) * gather
+                    bend = np.array(Matrix.Rotation(turn_by, 3, Vector(normal))) @ bend
                 parent = moves[name] = parent @ about(base.head[name], bend)
             moves[f'{finger}_04_leaf_{suffix}'] = parent
         grip = sum(base.weights[name] for name in chain)

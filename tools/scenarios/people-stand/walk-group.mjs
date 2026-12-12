@@ -147,12 +147,67 @@ async function restSheet(context, call, row, getY, setY, side, report) {
   await call(walkOn, 7);
   report.runs.walk = await call(run, 10, [...shots1, ...shots2, ...shots3, ...shots4]);
   report.sheet = 'rest';
+  await writeSheet(context, call, report);
+}
+
+async function writeSheet(context, call, report) {
   const jpg = await call(page.sheet);
   const path = join(context.outputDir, 'walk-group.jpg');
   await writeFile(path, Buffer.from(jpg, 'base64'));
   context.screenshots.push(path);
   await writeFile(join(context.outputDir, 'walk-group.json'), JSON.stringify(report) + '\n');
-  console.log('walk-group: ' + JSON.stringify({round: report.round, stopped: report.runs.walk.stopped, taken: report.runs.walk.taken.map(s => s.label + ' @' + s.t)}));
+  console.log('walk-group: ' + JSON.stringify({round: report.round, sheet: report.sheet, stopped: report.runs.walk?.stopped,
+    taken: Object.values(report.runs).flatMap(r => r.taken.map(s => s.label + ' @' + s.t))}));
+}
+
+// Round 2 (the look judge, PEOPLE-REST-ARMS-AND-SKIRT): PEOPLE_WALK_SHEET=close. Each Walker's hands at rest at about
+// 1 m, and Walker 4 side on through one stride, a frame every 0.1 s.
+async function closeSheet(context, call, row, getY, setY, report) {
+  const near = {distance: 3.2, rise: .2, height: .9, fov: 45, window: [1920, 1200], scale: .62};
+  const hands = {...near, distance: 1.05, height: .78, rise: 0};
+  let y = getY();
+  const next = async words => { setY(y); await row(words); y = getY(); };
+  await next('Hands at rest, about 1 m: 2.5 s after the first stops, each Walker from ahead and a little to the side, then the hat Walker side on');
+  const shots1 = [...GROUP.map(([id], i) => ({...hands, angle: 1.2, only: id, x: i * W, y, w: W, h: H, event: 'stop', after: 2.5, label: id + '\'s hands'})),
+    {...hands, angle: .1, only: 'walker-5', x: 3 * W, y, w: W, h: H, event: 'stop', after: 2.5, label: 'walker-5\'s hands, side on'}];
+  y += H + 8;
+  const narrow = 4 * W / 5, side4 = (t, i) => ({...near, angle: .12, only: 'walker-4', x: i * narrow, y, w: narrow, h: H, at: t, label: t.toFixed(1) + ' s'});
+  await next('Walker 4 side on through one stride, a frame every 0.1 s from 2.6 s, 3.2 m');
+  const shots2 = [2.6, 2.7, 2.8, 2.9, 3.0].map(side4);
+  y += H + 8;
+  await next('Walker 4 side on, continued');
+  const shots3 = [3.1, 3.2, 3.3, 3.4, 3.5].map(side4);
+  await call(walkOn, 7);
+  report.runs.walk = await call(run, 10, [...shots1, ...shots2, ...shots3]);
+  report.sheet = 'close';
+  await writeSheet(context, call, report);
+}
+
+// Round 2: PEOPLE_WALK_SHEET=work. The four walker bodies at about 1.4 m, each wave and carry their hands take in the
+// game (a wave, a hauled sack, a bucket, hands shown), and the Day 4 families, who wear three of the bodies, with
+// their bedding; the hands are the bodies' own, curled when the body is built.
+const WORK = [['walker-1', -3.6, 0], ['walker-2', -1.2, 0], ['walker-3', 1.2, 0], ['walker-4', 3.6, 0],
+  ['day-4-family-1', -3.6, 5], ['day-4-family-2', 0, 5], ['day-4-family-3', 3.6, 5]];
+async function workSheet(context, call, row, getY, setY, report) {
+  const hands = {distance: 2.1, rise: .1, height: 1.15, fov: 45, window: [1920, 1200], scale: .62, angle: 1.15};
+  const narrow = 4 * W / 5;
+  let y = getY();
+  const next = async words => { setY(y); await row(words); y = getY(); };
+  const actions = [['wave', 'Waving'], ['haul-sack', 'Hauling a sack'], ['carry-bucket', 'Carrying a bucket'], ['show-hands', 'Showing the hands']];
+  const families = ['day-4-family-1', 'day-4-family-2', 'day-4-family-3', null];
+  for (const [k, [action, words]] of actions.entries()) {
+    await next(words + ': the four walker bodies (walker-1 to walker-4), 2.1 m' + (families[k] ? '; then ' + families[k] + ' with the bedding' : '; then walker-3 at rest'));
+    const shots = WORK.slice(0, 4).map(([id], i) => ({...hands, only: id, x: i * narrow, y, w: narrow, h: H, at: 1.4, label: id + ', ' + action}));
+    shots.push({...hands, only: families[k] ?? 'walker-3', x: 4 * narrow, y, w: narrow, h: H, at: 1.4, label: (families[k] ?? 'walker-3') + ', ' + (families[k] ? 'the bedding' : 'at rest')});
+    await call(setActions, WORK.slice(0, 4).map(([id]) => id), action, families[k] ? null : 'walker-3');
+    report.runs[action] = await call(run, 1.5, shots);
+    y += H + 8;
+  }
+  report.sheet = 'work';
+  await writeSheet(context, call, report);
+}
+function setActions(ids, action, rest) {
+  for (const person of window.familyStand.w.storyPeople) if (ids.includes(person.id)) person.action = person.id === rest ? 'stand' : action;
 }
 
 export async function walkGroupStand(context) {
@@ -172,23 +227,31 @@ export async function walkGroupStand(context) {
   job.steps = [start, ...job.steps.filter(s => s !== start)];
   await call(job => { if (!window.__qaApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job})) throw Error('World job did not start'); }, job);
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'Scablands world job', 120000);
-  const height = 50 + 4 * (26 + H + 8) + 10;
+  const mode = process.env.PEOPLE_WALK_SHEET, people = mode === 'work' ? WORK : GROUP;
+  const height = 50 + (mode === 'close' ? 3 : 4) * (26 + H + 8) + 10;
   await call(page.prepare, at, null, createNight2({seed: 29}), '() => null', height);
   await context.evaluate('window.familyLabel = ' + page.label.toString() + '; window.walkShot = ' + walkShot.toString());
-  const placed = GROUP.map(([id, across, along]) => {
+  const placed = people.map(([id, across, along]) => {
     const x = at.x + along, z = at.z - across;
     return {id, position: {x, y: scablandsSurfaceHeightAt(x, z), z}, yaw: Math.PI / 2, cart: false};
   });
-  await call(page.setPeople, createStoryPeople(placed), GROUP.map(([id]) => id));
-  await context.waitFor(script(page.loaded), 'the three Walkers', 30000);
+  await call(page.setPeople, createStoryPeople(placed), people.map(([id]) => id));
+  await context.waitFor(script(page.loaded), 'the people on the stand', 30000);
   await call(page.settle, 30);
-  await call(page.text, ['A group walking, stopping and setting off (' + round + '): three Walkers told to walk on one frame, by the game\'s own walk'], 10, 28, 22, '#fff', true);
+  const title = mode === 'work' ? 'Hands at work (' + round + '): the four walker bodies\' waves and carries, and the Day 4 families'
+    : mode === 'close' ? 'Hands and the long skirt, close (' + round + '): three Walkers told to walk on one frame, by the game\'s own walk'
+    : 'A group walking, stopping and setting off (' + round + '): three Walkers told to walk on one frame, by the game\'s own walk';
+  await call(page.text, [title], 10, 28, 22, '#fff', true);
   const side = {angle: .75, distance: 7.5, rise: .5, height: .85, fov: 40, window: [1920, 1200], scale: .62};
   let y = 50;
   const row = words => call(page.text, [words], 8, y + 16, 15).then(() => { y += 26; });
-  const report = {round, at, group: GROUP, runs: {}};
-  if (process.env.PEOPLE_WALK_SHEET === 'rest') {
-    await restSheet(context, call, row, () => y, value => { y = value; }, side, report);
+  const report = {round, at, group: people, runs: {}};
+  const sheets = {rest: () => restSheet(context, call, row, () => y, value => { y = value; }, side, report),
+    close: () => closeSheet(context, call, row, () => y, value => { y = value; }, report),
+    work: () => workSheet(context, call, row, () => y, value => { y = value; }, report)};
+  if (sheets[mode]) {
+    await context.evaluate('window.setActions = ' + setActions.toString());
+    await sheets[mode]();
     return;
   }
   await row('Setting off: told to walk on one frame; three-quarter from ahead, 7.5 m from the group\'s middle, from a 1920 x 1200 window cut at 0.62');

@@ -1269,6 +1269,28 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   takes 0.35. A rebuild for weights alone keeps the points, picture positions and picture: compare the old and new
   file attribute by attribute before committing it.
 
+### Hands at rest, and a skirt that follows both legs (PEOPLE-REST-ARMS-AND-SKIRT round 2, 12 December 2026)
+
+- **The walker bodies have no finger bones.** Their rig has 17 bones, and a hand is one bone. The fingers are posed
+  when the body is built (`hand_pose` in `tools/blender/people-walker.py`), so the build sets how every hand of that
+  body looks, at rest and on a carry. Bends of 8 to 16 degrees a joint, on the base hand's spread, read at 1 m as a
+  stiff, spread claw. `RELAXED_HANDS` bends most at the knuckle and least at the tip (index 30, 25, 12 degrees, up to
+  the little finger's 42, 32, 16), and `gather` (0.7, an option of `add_hands` in `people-story.py`) turns each finger
+  toward the middle finger at its first knuckle, so the fingers lie together.
+- **Check a rebuilt hand by where the points went, not point by point.** A new bend changes the hand's points and
+  their places in the picture, so a file compared attribute by attribute differs nearly everywhere. Instead, find each
+  old point in the new file: in the four rebuilt bodies, every near point that moved lies on a hand.
+- **The palm faces the thigh from a turn at the wrist.** The bodies' hands are built palm forward, as photographed. A
+  turned forearm alone swings the hand in front of the body. `EASE.wrist` turns the hand bone about the upright, mirrored
+  by side, by the ease. It never turns a hand that holds something (a held thing hangs from the hand's bone) or an arm
+  that a wave, a carry, work or a seat poses.
+- **A long skirt's back follows the back leg fully.** With `follow` (1, 0.5), a leg swinging back pulled the smock's
+  back only halfway, so side on the thigh showed above the hem. Walker 4's smock now follows both legs fully
+  (`follow` (1, 1)); only the weights changed.
+- **Film the close views on a sheet of their own.** The 500 KB limit on a looks sheet holds a sheet of four rows of
+  four. The stand makes the hands and side-on views as `PEOPLE_WALK_SHEET=close`, and the carries and waves as
+  `PEOPLE_WALK_SHEET=work`.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,

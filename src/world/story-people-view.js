@@ -542,12 +542,14 @@ function walkHabit(person) {
 // PEOPLE-REST-ARMS-AND-SKIRT: arms at ease. A person standing carries each forearm bent at the elbow (`elbow`, from the
 // person's id), the upper arm a little forward (`forward`) and in to the side (`in`; the bodies are built with the arms
 // about 15 degrees out), so the hands hang over the front of the thighs, and the forearm turned (`turn`, about the
-// upright, mirrored for the left arm or one elbow bends more than the other) so the palms face the thighs, not forward;
+// upright, mirrored for the left arm or one elbow bends more than the other) and the hand turned at the wrist (`wrist`,
+// round 2: the bodies' hands are built palm forward, as photographed, and a turned forearm alone swung the hands in
+// front of the body) so the palms face the thighs, not forward;
 // the ease comes in at `rate` a second as the walk stops and goes as it starts. Walking, the elbow bends up to
 // `swingElbow` more on the forward swing. The arm swing is a pendulum (`swing` radians a second, damped by `damp`) that
 // follows the stride while the person walks and is let go as the walk ends, so the arms come to rest over about half a
 // second instead of on the frame the feet do.
-const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, in: .12, rate: 4, swingElbow: .2, swing: 6, damp: .45});
+const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, wrist: -.9, in: .12, rate: 4, swingElbow: .2, swing: 6, damp: .45});
 function easeHabit(id) {
   return {elbow: between(EASE.elbow, personNumber(id, 9)), forward: between(EASE.forward, personNumber(id, 10))};
 }
@@ -1111,6 +1113,16 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   }
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
+  // The wrist turns only on an arm at ease: never on an arm a wave, a carry, work or a seat poses, and never on a hand
+  // that holds something (a held thing hangs from the hand's bone and would turn with it). It is posed every frame,
+  // straight but for the ease, so a hand once turned does not keep the turn.
+  const posedArms = wave || person.action === 'wave' || tinCast.has(person.id) || carrying.has(person.action) || figure.work ||
+    ['cook', 'bank-kiln', 'show-hands', 'home-carry-sheet', 'home-hammer'].includes(person.action) || person.homeSneak ||
+    sideRest > .0001 || girderSit > .0001;
+  for (const [side, sign] of SIDES) {
+    const hand = joints['hand' + side];
+    if (hand) poseBone(hand, 0, posedArms || hand.bone.children.length ? 0 : sign * EASE.wrist * ease, 0);
+  }
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
   else if (girder) poseGirderSit(figure, girderSit);
   else if (flatSleep || seatedSleep) {
