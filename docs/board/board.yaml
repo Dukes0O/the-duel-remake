@@ -669,19 +669,6 @@ tasks:
 
 
 
-  - id: ARCADE-JUNK-GIANT-ROOF-BLOW
-    title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
-    needs: []
-    locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
-
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
     owner: "codex"
