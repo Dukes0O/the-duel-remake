@@ -378,3 +378,19 @@ move.
 
 BOXES-ASIDE-LOOK: three of four boxes stand clear and one (the SEEN bar) has nothing left to picture; the two fault lines
 above (the dead SEEN code, the height box over the standings) and the half-hidden mouse hint are the cards to write.
+
+## 22. HUD-BOXES-OVERLAP-2: the jump box in an arena race (12 December, booking 89)
+
+Signed: Cyrus (K). Integration at 6f495d5e1, built preview server, memory-only player, Scrapdome, one rival, chase camera. The car was set 25 m before the first ramp at about 150 km/h with the accelerator held; the jump itself is the game's. Picture kept in `.evidence` only.
+
+**Passes.** Mid-air at 2.0 m, the "HEIGHT ABOVE GROUND" box sits to the left of the speed number. It is well below the standings table (about 110 page pixels of clear space between them) and overlaps neither the speed number nor the weapon boxes.
+
+## 23. The stop after The Brow, driven again (12 December, booking 89): it happened once
+
+Signed: Cyrus (K). Same build. Skylark Downs, Falcone F42, Grand Prix of 8 on Medium, casual, seed 1989. The keys were pressed by the small real-time driver from section 3, not by a person. Each sample recorded speed, stage crashes, last crash reason, impact timer, brake key, any car within 20 m and whether the IMPACT callout showed.
+
+- **Passes of The Brow:** two laps at about 196 km/h and six first laps at about 169 to 172 km/h. Seven were clean. One first lap at 170 km/h stopped.
+- **The stop.** Driving straight down the middle at 166 km/h, the car jumped to 187 km/h in under a quarter of a second (s 2121 to 2134). The driver touched the brake for one sample. By s 2156 the car had turned about 90 degrees and was down to 22 km/h. It then rolled backwards at up to 51 km/h, ran off the road and finished about 26 m from the centre, where it sat at 0 to 3 km/h for about half a minute. Part of that half minute is my driver's fault, because it held the accelerator and never backed away.
+- **What was recorded:** stage crashes 0, last crash reason none, impact timer 0, no IMPACT callout. A rival was 6.6 m away (centre to centre), behind and to one side, when the speed jumped.
+- **Likely cause, not proved:** the jump in speed looks like a shove from that rival. In `src/sim-contacts.js`, a contact too light to count as a crash still goes to the physics that can spin a car. The contact events were not being recorded on that lap, and none of the four later laps with recording on had any contact.
+- **This differs from the card's answer of 10 December**, which says a light contact is a scrape and "never a stop". Here the car spun with no crash counted and no message on screen. For the director to card: a spin from a light touch at speed, with nothing on screen to say why.
