@@ -713,3 +713,53 @@ None new. The Night 5 East Road fight on Easy has no verdict yet.
 ### Tools
 
 None changed.
+
+
+## Round 14: Day 3 on Medium after DAY-3-UNFAIR-LOSSES, and Night 5's East Road again (12 December 2026, booking 85, 02:10 to about 02:55)
+
+### How it was played
+
+Medium, read back from the page each time. Hand-drive tool in a visible Chrome with sound on, the lane merged with integration at 7facd8633 (batch 66), memory-only saves, a hand-made ledger. Steering and the weapon keys were real key presses in bursts of 0.45 to 0.8 seconds, chosen by a small page-reading helper, so the driving is clumsier than a person's. Two shortcuts were used and are named: in Night 5 the bridge road was jumped (played on Easy in round 13), and in Day 3 the drive from the forge to the bridge was jumped to Clinker's toll talk (the first road was played to the well and the scout was left alone).
+
+### Day 3 on Medium, the Girder Bridge fight (the card's own checks)
+
+Played twice, picking "Refuse the toll, and fight to get Bess across the bridge." Both runs ended with "Bess is towed in at dawn"; the losses were mine (I did not send the riders off in time), and neither felt unfair in the way round 12's did.
+
+| The mend | What the hand play showed |
+|---|---|
+| Moss warns about the flamer before the tank is hit | Seen in both runs, when the riders reached Bess: "Moss: The tank is leaking, so keep the flamer away from Bess. Ram the riders instead, or draw them away before you burn them." It came before any flame was used and says what to do instead. Good. |
+| "She needs a minute. Hold on." with no reason | Not heard. The one line seen was "Moss: I need to stop for a minute to plug the holes in her tank. Keep the riders off us while I work." It shows once in a stretch, with the reason and a job for the player. Not heard repeating in about two minutes of game time each run. Good. |
+| A rider's car cannot rest on the player's car | Not reproduced. In run 2 a rider's car (a sent-off one, `gasDrivenOff`) stood 4 m from my car for 14 seconds and never touched it; when I pressed the accelerator my car left at once (96 km/h in 3 seconds). No rider rode up onto the car in either run, so the pin of round 12 did not come back. It is not proof that it cannot. |
+| "Press R" works on this step | Seen working once: with the car 130 m past Bess the line "Press R to put the car back on the road behind Bess." came, and R gave "Moss: You're back on the road, just behind Bess." (picture d3-r-works.jpg). |
+
+Other lines seen on the step, all full sentences: "Moss: Riders are coming in from the north!", "Moss: You hit one of them, and now he is coming for your car.", "An Ash rider is coming for your car. Burn him with 4 to send him off.", "The flamethrower is recharging: 3 s. Press 4 again when it is ready.", "Burn the block: get within 9 m and hold 4." (picture d3-flamer-prompt.jpg).
+
+### Seen, not judged: the car held behind Bess
+
+In both runs, once Bess stopped to plug her tank, my car sat against her rear at 1 to 6 km/h with the accelerator held, about 7 seconds in run 1 and about 4.5 seconds in run 2 (car near x 3180, z 341, Bess at 3181, 338, her gas draining about a unit a second). No "Press R" line came in that time, and the run ended in the tow. I could not tell whether the deck leaves room to pass her on the right, because a stopped rider's car stood there and I never drove round. A person at the keys should try it: stop behind Bess while she plugs, then go past her to the first ash bank at about (3202, 324). If the way is shut, the player loses by waiting and gets no line.
+
+### Not seen
+
+The rider's car left wrecked on Bess's deck, and a burnt ash bank from the ground: neither bank was burnt in either run (the first bank lies beyond Bess). DAY-3-UNSEEN-BY-HAND stays open.
+
+### Night 5 on Medium, the East Road again: not won
+
+Reached by the same route as round 13 up to the parley (the bridge road was jumped), then "Listen", the tower, and the last-stand choice "I'll take the car and stop the furnace on the East Road." Three tries, about 25 minutes, no door was hit.
+
+- The furnace comes out about 30 seconds after the start, behind Bess, once the two riders at her road are cleared.
+- Its door rhythm was seen as the design page says: the door shows "stoke", then "glow" (about four and a half seconds on Medium), then "shut". The door stays "shut" while the furnace is out of cinder range of Bess, and the stoke starts again only when it catches her. After Bess rests and restarts, the furnace and Bess go back to the start of the stretch and the door waits shut for the whole way back to her.
+- Bess's bar fell from 100 to 0 in about 60 seconds each time the furnace was near her, and she rested and restarted twice.
+- I sat 5 to 12 m behind the furnace for a long run but did not get beside a glowing door inside the glow: my steering in 0.45-second bursts swung the car 5 to 10 m either side. This is my driving and the tool, not a verdict on the fight. The East Road door "from the side" was not done.
+- Once the reported place of the car jumped about 5,400 m in a burst while the armour read full again; that is most likely my helper reading a changed course, but it was not checked.
+
+### Not played
+
+Day 4's girders outing and the pile prompts and turning bay (the Director moved it to the next booking), Day 3 on Easy again, Night 5 on Easy and Hard, sound judged (the page had it on; nobody listened).
+
+### Faults for the lines that built them
+
+None found as faults. One thing to judge by hand: the car behind a stopped Bess (above).
+
+### Tools
+
+None changed.
