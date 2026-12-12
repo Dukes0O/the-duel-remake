@@ -1,7 +1,7 @@
 # Look judge's verdict, 10 December 2026 (Argus)
 
 PEOPLE-PHOTOS-REST part 2, the first borrowers batch: Captain Imre, Mr Penny, Gasket and Pim, 20 photographs
-(`borrowers-1.jpg` at 69853efff on `codex/PEOPLE-PHOTOS-REST`).
+(`round-1.jpg`, then `people-photos/borrowers-1.jpg`, at 69853efff on `codex/PEOPLE-PHOTOS-REST`).
 
 **Verdict: pass. All four are ready to be built from; none needs remaking. The card stays open for its later parts.**
 

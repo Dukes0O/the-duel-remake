@@ -34,7 +34,7 @@ Five calls, first take each. Compared face, moustache, cap, jacket length and co
 
 ## Batch 1 review sheet
 
-`docs/board/looks/people-photos/borrowers-1.jpg` places the four people in card order, one row each, with front, left, rear, head-front and head-left columns. Each thumbnail is 288 by 432 on a 1,500 by 1,940 canvas. JPEG quality 82 with full colour resolution gives 495,077 bytes. Claude judges the sheet; this batch adds no runtime art or player lines.
+`docs/board/looks/people-photos-borrowers-1/round-1.jpg` places the four people in card order, one row each, with front, left, rear, head-front and head-left columns. Each thumbnail is 288 by 432 on a 1,500 by 1,940 canvas. JPEG quality 82 with full colour resolution gives 495,077 bytes. Claude judges the sheet; this batch adds no runtime art or player lines.
 
 ## Old Tam
 
@@ -62,4 +62,4 @@ Seven calls; rear and head-left each took two tries. Compared all five: face, ca
 
 ## Batch 2 review sheet
 
-`docs/board/looks/people-photos/borrowers-2.jpg`: Old Tam, Lug, Mrs Vane and Nan Tallow in card order; front, left, rear, head-front and head-left columns. Same 1,500 by 1,940 layout as batch 1, thumbnails 288 by 432. JPEG quality 81, full colour resolution, 498,435 bytes. Claude judges the sheet. Built-in picture tool used for all views; deterministic blue-field flattening and uniform body registration only afterwards. No runtime art or player text.
+`docs/board/looks/people-photos-borrowers-2/round-1.jpg`: Old Tam, Lug, Mrs Vane and Nan Tallow in card order; front, left, rear, head-front and head-left columns. Same 1,500 by 1,940 layout as batch 1, thumbnails 288 by 432. JPEG quality 81, full colour resolution, 498,435 bytes. Claude judges the sheet. Built-in picture tool used for all views; deterministic blue-field flattening and uniform body registration only afterwards. No runtime art or player text.
