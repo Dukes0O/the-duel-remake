@@ -932,7 +932,8 @@ tasks:
     model: "sol"
     lane: "SIM"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 12 December 2026, on branch codex/RADIO-WANTS-SAVE-MENDS"
     needs: []
     locks: []
     details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
@@ -1202,7 +1203,8 @@ tasks:
     cloud: "no"
     lane: "DRIVE"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 12 December 2026, on branch codex/BROW-SPUN-NO-CONTACT"
     needs: []
     locks: []
     details: "docs/board/cards/BROW-SPUN-NO-CONTACT.md"
