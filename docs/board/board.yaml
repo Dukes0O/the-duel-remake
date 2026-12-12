@@ -104,18 +104,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
-  - id: BROWSER-HARNESS-START-HANG
-    title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/BROWSER-HARNESS-START-HANG.md"
-
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
@@ -1284,31 +1272,9 @@ tasks:
     lane: "WORLD"
     size: "S"
     status: "ready"
-    needs: [TIN-TOWN-ARCADE-BACK-ROOM]
+    needs: []
     locks: []
     details: "docs/board/cards/BACK-ROOM-LOOK.md"
-
-  - id: HUD-BOXES-OVERLAP-2
-    title: "Three screen boxes: the jump height over the arena standings, the mouse hint behind the weapon box, the dead SEEN bar"
-    owner: "codex"
-    model: "sol"
-    lane: "UI"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HUD-BOXES-OVERLAP-2.md"
-
-  - id: DAY-4-POT-LOST-WORD
-    title: "Day 4: say so when the ember pot goes out on the road, not only on the ending card"
-    owner: "codex"
-    model: "sol"
-    lane: "FINISH"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DAY-4-POT-LOST-WORD.md"
 
   - id: DAY-3-UNSEEN-BY-HAND
     title: "Day 3 by hand: the rider's car wrecked on Bess's deck, and a burnt ash bank walked past from the ground"
@@ -1487,17 +1453,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
-  - id: TIN-TOWN-ARCADE-BACK-ROOM
-    title: "A back room on Odessa's forge shed for the arcade's next cabinet, Junk Karts, shut until the keeper's gift"
-    owner: "codex"
-    model: "sol"
-    lane: "WORLD"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TIN-TOWN-ARCADE-BACK-ROOM.md"
-
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
     owner: "codex"
@@ -1505,7 +1460,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-GOODWILL, TIN-TOWN-ARCADE-BACK-ROOM]
+    needs: [RADIO-GOODWILL]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
