@@ -1277,6 +1277,17 @@ tasks:
     locks: []
     details: "docs/board/cards/THE-DIG-SCENE-BUTTON.md"
 
+  - id: BACK-ROOM-LOOK
+    title: "The arcade back room's look: a sheet that does not wash out under the lamp, and a shut door that reads as a door"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "ready"
+    needs: [TIN-TOWN-ARCADE-BACK-ROOM]
+    locks: []
+    details: "docs/board/cards/BACK-ROOM-LOOK.md"
+
   - id: HUD-BOXES-OVERLAP-2
     title: "Three screen boxes: the jump height over the arena standings, the mouse hint behind the weapon box, the dead SEEN bar"
     owner: "codex"
