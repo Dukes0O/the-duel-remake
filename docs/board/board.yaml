@@ -669,19 +669,6 @@ tasks:
 
 
 
-  - id: RAIDER-RUN-POWER-UPS
-    title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-POWER-UPS"
-    needs: []
-    locks: [arcade-raider-run]
-    details: "docs/board/cards/RAIDER-RUN-POWER-UPS.md"
-
   - id: RAIDER-RUN-TWO-PLAYER
     title: "Raider Run: a plain two-player round, keyboard and joystick, each with their own lives, stars and loadout"
     owner: "codex"
@@ -887,19 +874,6 @@ tasks:
     needs: [RAIDER-RUN-TWO-PLAYER]
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
-
-  - id: RAIDER-RUN-PICKUPS-MISSED
-    title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-PICKUPS-MISSED (built on codex/RAIDER-RUN-TWO-PLAYER)"
-    needs: []
-    locks: [arcade-raider-run]
-    details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
@@ -1229,7 +1203,7 @@ tasks:
     lane: "SOUND"
     size: "M"
     status: "ready"
-    needs: [RAIDER-RUN-POWER-UPS, RAIDER-RUN-LOADOUT]
+    needs: [RAIDER-RUN-LOADOUT]
     locks: ["arcade-raider-run"]
     details: "docs/board/cards/ARCADE-SOUNDS-RAIDER-RUN.md"
 
