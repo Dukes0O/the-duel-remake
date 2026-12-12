@@ -11,7 +11,7 @@ import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
   day4TowerKeepers, deliverDay4Friend, DOT_PROMISE, finishDay4Promises, FIRE_RULES, giveDay4Pie, IMRE_PROMISE,
   sendDay4Friend, settleDay4Gas, settleDay4Ships, settleDay4Tower, spendDay4RoadHelp, takeDay4Outing, TOWERS} from '../src/world/jobs/day-4-rule.js';
-import {day4CraneStep, day4GirdersStep, day4ShipsPot, day4ShipsStep, day4ShipsWhat, DAY_4_SHIPS_POT, GIRDER_KG, stepDay4Crane, stepDay4Girders,
+import {day4CraneStep, day4GirdersStep, day4HaulLine, day4ShipsPot, day4ShipsStep, day4ShipsWhat, DAY_4_SHIPS_POT, GIRDER_KG, stepDay4Crane, stepDay4Girders,
   stepDay4Ships} from '../src/world/jobs/day-4-outing.js';
 import {worldJobPosition} from '../src/arena/modes/world-job.js';
 import {prepareShipsSolids, shipsHullSolids} from '../src/world/ships-solids.js';
@@ -293,6 +293,10 @@ test('a girder can fall, be picked up at its resting place, and be raised only w
   for (let i = 0; i < 4; i++) result = stepDay4Girders(step, result.state, parked, 3.01);
   assert.equal(result.state.loaded, 4);
   assert.equal(result.state.loadKg, 4 * GIRDER_KG);
+  // A truck that moves off part way through the loading is told to come back for the rest.
+  const half = stepDay4Girders(step, {loaded: 2, picked: 2}, {carPosition: step.pile.position, speedKmh: 6}, .1).state;
+  assert.equal(day4HaulLine(step, half), 'Stop in the ring at the Boneyard to load the rest of the girders.');
+  assert.equal(day4HaulLine(step, {}), step.what);
   const hitAt = step.path[Math.floor(step.path.length / 2)].position;
   result = stepDay4Girders(step, result.state, {carPosition: hitAt, speedKmh: 38, hitKmh: 42}, .03);
   assert.equal(result.state.loaded, 3);

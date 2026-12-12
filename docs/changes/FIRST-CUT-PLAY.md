@@ -763,3 +763,36 @@ None found as faults. One thing to judge by hand: the car behind a stopped Bess 
 ### Tools
 
 None changed.
+
+## Round 15: Day 4 on Easy, the girders outing, the pile and the turning bay (12 December 2026, booking 87, 10:11 to 10:37)
+
+### How it was played
+
+`tools/hand-drive.mjs` on Easy, sound on in the page (nobody listened). The job was moved on to the ships radio talk, and from there the talks were played: choice 2 at the outing talk ("Haul girders for a tower."), the west fence for the tower, a keeper from the fence. To save the 3.3 km road out, the truck was set on the road about 300 m short of the pile, and on the way home about 300 m short of Tin Town's gate. The rest was driven with keys.
+
+### The pile
+
+"Hold still while the four girders are loaded." shows when the truck stops in the ring, and it reads clearly. The girders appear on the bed one at a time and the load gauge counts up to 360 kg. Then the screen says "Take all four girders to the forge. Drive slowly over rough ground."
+
+**Mended:** a truck that moved with only some girders on board was told "Drive the flatbed to the Boneyard." while standing at the Boneyard. It now says "Stop in the ring at the Boneyard to load the rest of the girders." Seen in the game with two on board; `tools/test-day-4.mjs` covers it.
+
+### The turning bay
+
+It works. The truck stops facing home, and holding W alone took it 120 m and up to 60 km/h with nothing in the way; no girder fell. The truck runs beside the road, on its east side, so the player steers left to join it; the ring on the ground shows where.
+
+### The crane and the kiln
+
+No foot prompts showed on either (no action line, aiming mark or "your car" label). The three crane instructions read clearly, the frame stood, and the kiln count followed.
+
+### Fault for another line
+
+**No girder pile is drawn at the Boneyard.** The truck stands on open sand in an empty ring and the girders appear on its bed. The pile has not been drawn since Day 4 was built. It needs a card for the art line.
+
+### Day 3's two unseen sights (DAY-3-UNSEEN-BY-HAND), Easy
+
+- **A burnt ash bank from the ground:** the first bank was burned, then walked past on its open side and across the place where it stood. The burnt bank is still drawn: low black pieces lie where it stood. The walk crossed the middle, where nothing stood in the way. The burnt shape also holds charred drums and short posts (src/world/ash-men-look.js), and nobody has tried walking into one, so this sight is only partly proven. One stop on the way was against my own parked car, not the bank.
+- **The ride home after a wreck:** the car was wrecked by setting its armour to nothing, not by a rider. Moss says "Your car can't go any farther. Ride home on Bess's running board." The ride lasts six seconds and shows Bess's side and cab and Tin Town's gate, then the kiln count. **No wrecked car is shown in the ride**, so whether a wreck reads as the player's car cannot be judged from it. A rider's car wrecked on the bridge was not staged.
+
+### Not played
+
+Day 4 past the kiln count, and Night 5's East Road, which waits for a person at the keys.
