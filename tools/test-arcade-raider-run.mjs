@@ -697,9 +697,13 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     go.bullets.push({id: go.nextId++, x: e.x, y: e.y, vx: 0, vy: 0, dmg: 1, kind: 'gun', owner: 0});
     return stepGo(go);
   };
-  for (const number of [1, 2, 3, 4]) {
-    const go = poweredStage(123, number), same = poweredStage(123, number);
-    const rhythm = number < 3 ? 4 : 3;
+  // The crate rate as ruled on 12 December 2026 (the card's "The crate rate, ruled"): Normal every 6 kills on stages 1 and
+  // 2 and every 4 on 3 and 4; Hard every 8, then every 5.
+  for (const [number, difficulty] of [1, 2, 3, 4].flatMap(n => [[n, 0], [n, 1]])) {
+    const hardStage = () => { const g = poweredStage(123, number); if (difficulty) { startStage(g, number, 1); g.script = []; g.phase = 'play'; } return g; };
+    const go = hardStage(), same = hardStage();
+    const rhythm = difficulty ? (number < 3 ? 8 : 5) : (number < 3 ? 6 : 4);
+    equal(R.powerDropEvery(number, difficulty), rhythm, `stage ${number} ${difficulty ? 'Hard' : 'Normal'}: a crate every ${rhythm} kills`);
     const drops = [], repeat = [];
     for (let i = 1; i <= rhythm * 4; i++) {
       drops.push(...ofType(destroy(go), 'powerDrop')); repeat.push(...ofType(destroy(same), 'powerDrop'));
@@ -712,7 +716,17 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     equal(go.powerDrops, before + 1, `stage ${number}: a lead truck always carries a crate`);
     check(stageScript(number, 1).filter(e => e.kind === 'truck').every((e, i) => e.carrier === (i % 2 === 0)), `stage ${number}: only each convoy's lead truck is guaranteed`);
   }
-  const overlap = poweredStage(); for (let i = 0; i < 3; i++) destroy(overlap);
+  // The ruling's other two numbers: the fan's outer streams at 0.7 of the centre, and Normal tougher only with crates on.
+  {
+    const fan = poweredStage(5); fan.cars[0].power.fan = 2; fan.bullets = []; fan.cars[0].fire = 0; stepGo(fan);
+    const shots = fan.bullets.filter(b => b.kind === 'gun' && b.owner === 0).sort((a, b) => a.vx - b.vx).slice(0, 5);
+    const centre = shots[2].dmg;
+    equal(shots.map(b => Math.round(b.dmg / centre * 100) / 100), [.7, .7, 1, .7, .7], 'five fan streams: the centre at full damage, the outer four at 0.7');
+    const tough = (difficulty, powerUps) => { const g = poweredGo(5, null, {powerUps, loadouts: false}); g.difficulty = difficulty; return R.toughness(g); };
+    equal([tough(0, true), tough(0, false), tough(1, true)], [{raider: 1.45, boss: 1.45}, {raider: 1, boss: 1}, {raider: 1.35, boss: 1.3}],
+      'raiders and boss parts take 1.45 times the hits on Normal with crates on, the first balance without, Hard unchanged');
+  }
+  const overlap = poweredStage(); for (let i = 0; i < R.powerDropEvery(1) - 1; i++) destroy(overlap);
   destroy(overlap, 'truck', true); equal(overlap.powerDrops, 1, 'a carrier on the rhythm drops once');
   const escape = poweredStage(); enemy(escape, 'truck', 40, FIELD.height + 19, {carrier: true}); steps(escape, 5);
   equal(escape.powerDrops, 0, 'an escaped carrier drops nothing');
