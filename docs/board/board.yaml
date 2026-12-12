@@ -1257,6 +1257,18 @@ tasks:
     locks: []
     details: "docs/board/cards/HAND-PLAY-KEEPS-THE-KEYBOARD.md"
 
+  - id: ARCADE-SHOW-THE-DIFFICULTY
+    title: "The play screen says HARD while a hard go runs, so a player knows which difficulty he is reading the game through"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ARCADE"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["arcade-raider-run"]
+    details: "docs/board/cards/ARCADE-SHOW-THE-DIFFICULTY.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"

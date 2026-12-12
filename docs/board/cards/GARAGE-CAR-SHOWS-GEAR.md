@@ -15,6 +15,16 @@ One more thing the look judge saw on the same sheet, kept outside round 2 becaus
 card lines at the bottom left have no heading, so a player does not know what they are. Give them one, in the same voice
 as the group headings that passed in round 2. It is in this card because it is the same screen and takes the same sheet.
 
+Two more things the arcade lead found playing the merged garage by hand on 12 December 2026, both small and both on
+this screen:
+
+- The help line says "SPACE BUYS, EQUIPS, LEVELS UP OR RIDES OUT", and "FIRE BUYS, EQUIPS OR LEVELS UP" for player 2.
+  "EQUIPS" brings back the word round 1 took out: the rows say ON and the footer says "PUT IT ON, FREE". Put "PUTS ON"
+  in its place, in both lines.
+- The HOW HARD row answers only to Space. Left and Right do nothing on it, although the help line says "LEFT AND RIGHT
+  BROWSE" and they do change the stage on the RIDE OUT row. He pressed Right twice before finding it. Make Left and
+  Right change the difficulty on that row, like every other row that browses.
+
 This changes the garage's drawing only. No rule, price, save or go changes, and the car in a go is not touched by this
 card.
 
