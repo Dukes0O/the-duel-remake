@@ -358,7 +358,10 @@ export async function takeTurn(who, {minutes = DEFAULT_STANDING_MIN, browser = f
 export async function gate(who, argv, options = {}) {
   const args = [];
   let skip = options.skip === true, booking = null;
-  const name = () => { const at = argv.indexOf('--as'); return at >= 0 ? argv[at + 1] : who; };
+  // HARNESS-HELD-TURN: a tool started inside a turn its seat already holds (a `wait` from the command line, which has no process to inherit
+  // from) names the seat with `--as <seat>`, or LAPTOP_TURN_AS=<seat> in the shell, and uses that turn instead of queueing for a second one.
+  const named = () => { const at = argv.indexOf('--as'); return at >= 0 ? argv[at + 1] : process.env.LAPTOP_TURN_AS || null; };
+  const name = () => named() ?? who;
   for (let index = 0; index < argv.length; index++) {
     if (argv[index] === '--no-turn') skip = true;
     else if (argv[index] === '--booking') booking = Number(argv[++index]);
@@ -366,7 +369,19 @@ export async function gate(who, argv, options = {}) {
     else args.push(argv[index]);
   }
   const owner = name();
+  // `--no-turn` says the caller holds the turn: what this tool starts must not queue for its own, so it carries the mark takeTurn reads.
+  if (argv.includes('--no-turn') && !(Number(process.env.LAPTOP_TURN_HELD) > 0 && (options.alive ?? processAlive)(Number(process.env.LAPTOP_TURN_HELD))))
+    process.env.LAPTOP_TURN_HELD = String(options.pid ?? process.pid);
   if (skip) return {args, turn: {}, who: owner, done: async () => {}, renew: async () => {}};
+  if (named() && booking === null) {
+    const at = (options.now ?? (() => Date.now()))(), file = options.file ?? scheduleFile();
+    const held = readState(file).turns.find(row => row.who === owner && (row.exempt || at - row.since <= (row.minutes + TURN_GRACE_MIN) * MIN));
+    if (held) {
+      (options.log ?? console.error)(`laptop-turn: ${owner} already holds a turn; this tool uses it`);
+      process.env.LAPTOP_TURN_HELD = String(options.pid ?? process.pid);
+      return {args, turn: {inherited: true}, who: owner, done: async () => {}, renew: async () => {}};
+    }
+  }
   const turn = await takeTurn(owner, {...options, booking});
   if (turn.refused || turn.timedOut) throw Error(turn.why);
   return {args, turn, who: owner, done: async () => { if (turn.turn) await release(owner, {file: options.file}); },
@@ -527,6 +542,7 @@ async function cli(argv) {
       const booking = values.booking !== undefined ? Number(values.booking) : null;
       // This command ends at once, so no process holds the turn: it is kept until released, or freed when its minutes plus 15 pass.
       const result = await takeTurn(rest[0], {minutes: Number(rest[1]), browser: flags.includes('--browser'), alone: flags.includes('--alone'), booking, pid: null, log: console.log});
+      if (result.turn) console.log(`tools you start in this turn: add --as ${rest[0]} (or set LAPTOP_TURN_AS=${rest[0]} in the shell) and they use it instead of queueing; --no-turn also works`);
       return result.turn || result.inherited ? 0 : 1;
     }
     if (command === 'request' && rest.length >= 3) {
