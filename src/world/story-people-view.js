@@ -539,6 +539,18 @@ function walkHabit(person) {
     pause: between(HABIT.pause, personNumber(id, 6)), wave: between(HABIT.wave, personNumber(id, 7)),
     phase: 2 * Math.PI * personNumber(id, 8)};
 }
+// PEOPLE-REST-ARMS-AND-SKIRT: arms at ease. A person standing carries each forearm bent at the elbow (`elbow`, from the
+// person's id), the upper arm a little forward (`forward`) and in to the side (`in`; the bodies are built with the arms
+// about 15 degrees out), so the hands hang over the front of the thighs, and the forearm turned (`turn`, about the
+// upright, mirrored for the left arm or one elbow bends more than the other) so the palms face the thighs, not forward;
+// the ease comes in at `rate` a second as the walk stops and goes as it starts. Walking, the elbow bends up to
+// `swingElbow` more on the forward swing. The arm swing is a pendulum (`swing` radians a second, damped by `damp`) that
+// follows the stride while the person walks and is let go as the walk ends, so the arms come to rest over about half a
+// second instead of on the frame the feet do.
+const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, in: .12, rate: 4, swingElbow: .2, swing: 6, damp: .45});
+function easeHabit(id) {
+  return {elbow: between(EASE.elbow, personNumber(id, 9)), forward: between(EASE.forward, personNumber(id, 10))};
+}
 // The person's share of the stride with its wander, `walked` metres on.
 const strideShare = (habit, walked) => habit.stride * (1 + HABIT.wander * Math.sin(2 * Math.PI * walked / habit.wave + habit.phase));
 // PEOPLE-WALK-NATURAL round 2: over the last `strides` strides of a walk, a walker lengthens or shortens the stride
@@ -975,12 +987,21 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   else figure.gait = null;
   const gait = figure.gait;
   const motion = gait ? gait.motion : 0, running = gait ? gait.run : 0;
-  // Positive while the right foot is ahead, for the arms, hips and chest.
+  // Positive while the right foot is ahead, for the arms, hips and chest. A walk counts it against the person's usual
+  // step, never less (PEOPLE-REST-ARMS-AND-SKIRT): counted against the step of the moment, which falls to almost nothing
+  // as a walk ends, feet 5 cm apart at the stop read as a full stride the other way and threw the arms across. A foot in
+  // the air counts where it is drawn in its swing (as fitLegs places it): counted where it left the ground until it
+  // landed, the arms jumped from one end of their swing to the other on the frame each foot came down.
   let stride = 0;
   if (gait) {
     const s = Math.sin(facing.yaw), c = Math.cos(facing.yaw);
-    const along = side => { const f = gait.feet[side]; return (f.x - root.position.x + gait.ground.x) * s + (f.z - root.position.z + gait.ground.z) * c; };
-    stride = Math.max(-1, Math.min(1, (along('R') - along('L')) / (2 * gait.ahead))) * motion;
+    const along = side => {
+      const foot = gait.feet[side], f = foot.swing ? swingPlace(foot, foot.swing.timed ? foot.swing.rise ?? STEP.lift * figure.rig.length : gait.rise,
+        foot.swing.timed ? .8 : gait.early) : foot;
+      return (f.x - root.position.x + gait.ground.x) * s + (f.z - root.position.z + gait.ground.z) * c;
+    };
+    const ahead = gait.running ? gait.ahead : Math.max(gait.ahead, walkStride(figure.rig.length, profile.height, gait.habit.stride) * WALK_STANCE / 2);
+    stride = Math.max(-1, Math.min(1, (along('R') - along('L')) / (2 * ahead))) * motion;
   }
   const breath = Math.sin(clock * 1.87 + profile.index * 1.5);
   const settle = Math.sin(clock * .63 + profile.index * 2.1);
@@ -1006,8 +1027,22 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     drop = gait.drop + (gait.running ? RUN.bob * leg * Math.cos(4 * Math.PI * (p - mid)) * running : 0);
     drop = fitLegs(figure, root.position, facing.yaw, turn, hips, drop);
   }
+  // The arms' own swing and their ease (EASE): the swing follows the stride while the person walks and swings on as a
+  // pendulum once the walk lets it go (held by the cube of the gait's motion, so it is let go as the stop begins); the
+  // ease comes in as the walk stops. A frame without time (a pose fitted to a cart, a check) moves neither.
+  const arms = figure.ease ??= {swing: stride, speed: 0, ease: 1 - motion, habit: easeHabit(person.id)};
+  if (dt > 0) {
+    const step = Math.min(dt, .1), w = EASE.swing, held = motion ** 3, before = arms.swing;
+    arms.speed += (w * w * (stride - arms.swing) - 2 * EASE.damp * w * arms.speed) * step;
+    arms.swing += arms.speed * step;
+    arms.swing += (stride - arms.swing) * held;
+    arms.speed += ((arms.swing - before) / step - arms.speed) * held;
+    arms.ease += (1 - motion - arms.ease) * (1 - Math.exp(-EASE.rate * dt));
+  }
+  const ease = arms.ease * (1 - push) * (1 - sit) * (1 - sleep) * (1 - running);
+  const walking = motion * (1 - push) * (1 - running);
   for (const [side, sign] of SIDES) {
-    const swing = sign * stride;
+    const swing = sign * arms.swing;
     if (!gait) {
       const longLeg = sign < 0 ? campSleep : 0;
       poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg, 0, sign * .23 * sit, hips);
@@ -1016,11 +1051,12 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (.31 * (gait?.habit.arms ?? 1) + .19 * running) * (1 - push) -
-      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
-      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
+      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep - arms.habit.forward * ease, 0,
+      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep + EASE.in * ease));
     const slight = slightness(profile.width);
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep +
-      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide, 0,
+      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide -
+      (arms.habit.elbow - .09) * ease - EASE.swingElbow * Math.max(0, -swing) * walking, sign * EASE.turn * ease,
       -sign * ((sign < 0 ? .34 : .25) * lyingSleep + (STOOL_SLEEP.forearmIn + STOOL_SLEEP.slightForearmIn * slight) * stoolSleep));
   }
   if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') {

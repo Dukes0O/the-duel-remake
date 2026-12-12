@@ -1085,7 +1085,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"

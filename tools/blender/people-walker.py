@@ -409,7 +409,9 @@ BODIES = {
         'shells': [
             {'name': 'smock', 'kind': 'column', 'rows': (265, 1185), 'around': 14, 'power': 2.4, 'limit': 'armpits',
              'outline_error': .01, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .5),
-             'slits': {'front': 880}, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
+             # The slit laps (PEOPLE-REST-ARMS-AND-SKIRT): it opens a third of the legs' spread, as a leg pushes it;
+             # each edge wholly on its own leg parted the front by the whole stride, and the far leg showed through.
+             'slits': {'front': 880}, 'slit_part': .35, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
              'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': (.86, .01)}},
             # Under the long smock each leg keeps the width it has just below the hem (row 1217), as Moss's and Rell's

@@ -4,7 +4,9 @@
 // They are moved by the game itself (the world job's own frame, `__qaApp.advance`, a twentieth of a second at a time)
 // and drawn by the game's view a frame for each, so the walk, the stop and the start are the game's own.
 // The sheet shows them setting off, walking and stopping (a frame every 0.1 s from the first stop to 0.6 s),
-// three-quarter from ahead. The report has, for every frame, each person's place, the height of each foot and of the
+// three-quarter from ahead. PEOPLE_WALK_SHEET=rest (PEOPLE-REST-ARMS-AND-SKIRT) shows instead the arms: walking, the
+// stop and the arms settling, the three at rest near and from ahead, and the Walker in the long skirt in mid-stride,
+// near. The report has, for every frame, each person's place, the height of each foot and of the
 // hips, so the steps, their length and the hips' drop can be measured.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -22,15 +24,16 @@ const GROUP = [['walker-2', -1.25, .2], ['walker-4', 0, -.35], ['walker-5', 1.3,
 
 // Runs the group for `seconds`, a twentieth of a second of game a frame, each frame drawn at least 52 ms of real time
 // after the last (the view counts at most a twentieth of a second a frame). `shots` are taken on the frames they ask
-// for: `at` seconds after the run began, `after` seconds after the first of the group stopped (`event: 'stop'`), or
-// when the first of them is `left` metres from where the walk ends (`event: 'near'`).
+// for: `at` seconds after the run began, `after` seconds after the first of the group stopped (`event: 'stop'`),
+// when the first of them is `left` metres from where the walk ends (`event: 'near'`), or, `from` seconds on, when the
+// feet of the one person shot (`only`) are `spread` metres or more apart along the way they walk (`event: 'stride'`).
 // Returns, for every frame, each person's place, action and foot heights above the ground under them.
 async function run(seconds, shots) {
   const q = window.familyStand, app = q.app, api = q.api, scene = api.scene, people = q.w.storyPeople;
   const group = scene.getObjectByName('Wasteland story people'), feet = {};
   for (const person of people) {
     const root = group.getObjectByName('story-person-' + person.id), found = {};
-    root.traverse(n => { if (n.isBone) { const name = n.name.replace(/_\d+$/, '').replace(/\./g, ''); if (/^(foot[LR]|pelvis)$/.test(name) && !found[name]) found[name] = n; } });
+    root.traverse(n => { if (n.isBone) { const name = n.name.replace(/_\d+$/, '').replace(/\./g, ''); if (/^(foot[LR]|pelvis|upper_arm[LR]|forearm[LR]|hand[LR])$/.test(name) && !found[name]) found[name] = n; } });
     feet[person.id] = found;
   }
   const p = new (api.camera.position.constructor)();
@@ -51,13 +54,23 @@ async function run(seconds, shots) {
       row[person.id] = {x: +person.position.x.toFixed(3), z: +person.position.z.toFixed(3), action: person.action,
         L: +(l.y - y).toFixed(3), R: +(r.y - y).toFixed(3), Lx: +l.x.toFixed(3), Rx: +r.x.toFixed(3),
         H: hips ? +(hips.y - y).toFixed(3) : null};
+      // Each arm: the elbow's bend in degrees, and how far the wrist is ahead of the hips along the way they walk (+x).
+      for (const side of ['L', 'R']) {
+        if (!f['forearm' + side] || !hips) continue;
+        const s = f['upper_arm' + side].getWorldPosition(p.clone()), e = f['forearm' + side].getWorldPosition(p.clone()), w = f['hand' + side].getWorldPosition(p.clone());
+        const bend = e.clone().sub(s).angleTo(w.clone().sub(e)) * 180 / Math.PI;
+        row[person.id]['elbow' + side] = +bend.toFixed(1);
+        row[person.id]['hand' + side] = +(w.x - hips.x).toFixed(3);
+      }
     }
     frames.push(row);
     for (const shot of shots) {
       if (shot.done) continue;
       const left = Math.min(...people.map(person => person.path?.length ? Math.hypot(person.path.at(-1).x - person.position.x, person.path.at(-1).z - person.position.z) : 0));
       const due = shot.event === 'stop' ? stopped !== null && now >= stopped + shot.after - 1e-6
-        : shot.event === 'near' ? stopped === null && left <= shot.left : now >= shot.at - 1e-6;
+        : shot.event === 'near' ? stopped === null && left <= shot.left
+        : shot.event === 'stride' ? now >= shot.from - 1e-6 && Math.abs(row[shot.only].Lx - row[shot.only].Rx) >= shot.spread
+        : now >= shot.at - 1e-6;
       if (due) { shot.done = true; taken.push({label: shot.label, t: now, metres: window.walkShot(shot)}); }
     }
   }
@@ -70,6 +83,9 @@ function walkShot(spec) {
   const q = window.familyStand, {api} = q, {camera, scene, renderer} = api;
   const group = scene.getObjectByName('Wasteland story people');
   const roots = (spec.only ? [spec.only] : q.ids).map(id => group.getObjectByName('story-person-' + id));
+  // A shot of one person (`only`) draws that person alone, so the others walking beside do not stand in the way.
+  const hidden = spec.only ? q.ids.filter(id => id !== spec.only).map(id => group.getObjectByName('story-person-' + id)).filter(root => root.visible) : [];
+  for (const root of hidden) root.visible = false;
   const centre = new camera.position.constructor();
   for (const root of roots) centre.add(root.getWorldPosition(camera.position.clone()));
   centre.multiplyScalar(1 / roots.length); centre.y += spec.height;
@@ -89,6 +105,7 @@ function walkShot(spec) {
     g.drawImage(view, Math.round(left), Math.round(top), cw, ch, spec.x, spec.y, spec.w, spec.h);
     metres = roots.map(root => +camera.position.distanceTo(root.getWorldPosition(centre.clone())).toFixed(1));
   } finally {
+    for (const root of hidden) root.visible = true;
     renderer.setSize(wide, tall, false); renderer.setPixelRatio(ratio);
     camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix(); renderer.setRenderTarget(target);
   }
@@ -105,6 +122,37 @@ function walkOn(metres) {
     person.nextPoint = 0;
     delete person.loop;
   }
+}
+
+// PEOPLE-REST-ARMS-AND-SKIRT: the arms walking, settling after the stop and at rest, and the long skirt in mid-stride.
+async function restSheet(context, call, row, getY, setY, side, report) {
+  const near = {distance: 3.2, rise: .2, height: .9, fov: 45, window: [1920, 1200], scale: .62};
+  let y = getY();
+  const next = async words => { setY(y); await row(words); y = getY(); };
+  await next('Walking: one Walker (walker-2) through a step, a frame every 0.1 s, side on, 3.2 m: the arms swing, not jump');
+  const shots1 = [2.6, 2.7, 2.8, 2.9].map((t, i) => ({...near, angle: .12, only: 'walker-2', x: i * W, y, w: W, h: H, at: t, label: 'Walking, ' + t + ' s'}));
+  y += H + 8;
+  await next('The stop and the arms settling: from the moment the first of them stops');
+  const shots2 = [0, .4, .8, 1.2].map((after, i) => ({...side, x: i * W, y, w: W, h: H, event: 'stop', after, label: after * 1000 + ' ms after the first stops'}));
+  y += H + 8;
+  await next('At rest, near: 2.5 s after the first stops, each from ahead and a little to the side, 3.2 m');
+  const shots3 = [...GROUP.map(([id], i) => ({...near, angle: 1.2, only: id, x: i * W, y, w: W, h: H, event: 'stop', after: 2.5, label: id + ' at rest'})),
+    {...near, angle: 1.57, distance: 5.5, height: .85, x: 3 * W, y, w: W, h: H, event: 'stop', after: 2.5, label: 'The three at rest, from ahead'}];
+  y += H + 8;
+  await next('The Walker in the long skirt (walker-4) in mid-stride, near: two strides, each three-quarter from ahead and side on, 3.2 m');
+  const stride = (from, angle, x, label) => ({...near, angle, only: 'walker-4', x, y, w: W, h: H, event: 'stride', from, spread: .42, label});
+  const shots4 = [stride(2.4, .75, 0, 'Mid-stride, three-quarter'), stride(2.4, .12, W, 'Mid-stride, side on'),
+    stride(3.0, .75, 2 * W, 'The next stride, three-quarter'), stride(3.0, .12, 3 * W, 'The next stride, side on')];
+  setY(y + H + 8);
+  await call(walkOn, 7);
+  report.runs.walk = await call(run, 10, [...shots1, ...shots2, ...shots3, ...shots4]);
+  report.sheet = 'rest';
+  const jpg = await call(page.sheet);
+  const path = join(context.outputDir, 'walk-group.jpg');
+  await writeFile(path, Buffer.from(jpg, 'base64'));
+  context.screenshots.push(path);
+  await writeFile(join(context.outputDir, 'walk-group.json'), JSON.stringify(report) + '\n');
+  console.log('walk-group: ' + JSON.stringify({round: report.round, stopped: report.runs.walk.stopped, taken: report.runs.walk.taken.map(s => s.label + ' @' + s.t)}));
 }
 
 export async function walkGroupStand(context) {
@@ -136,9 +184,13 @@ export async function walkGroupStand(context) {
   await call(page.settle, 30);
   await call(page.text, ['A group walking, stopping and setting off (' + round + '): three Walkers told to walk on one frame, by the game\'s own walk'], 10, 28, 22, '#fff', true);
   const side = {angle: .75, distance: 7.5, rise: .5, height: .85, fov: 40, window: [1920, 1200], scale: .62};
-    let y = 50;
+  let y = 50;
   const row = words => call(page.text, [words], 8, y + 16, 15).then(() => { y += 26; });
   const report = {round, at, group: GROUP, runs: {}};
+  if (process.env.PEOPLE_WALK_SHEET === 'rest') {
+    await restSheet(context, call, row, () => y, value => { y = value; }, side, report);
+    return;
+  }
   await row('Setting off: told to walk on one frame; three-quarter from ahead, 7.5 m from the group\'s middle, from a 1920 x 1200 window cut at 0.62');
   const shots1 = [.3, .6, .9, 1.4].map((t, i) => ({...side, x: i * W, y, w: W, h: H, at: t, label: (t * 1000) + ' ms after being told to walk'}));
   await call(walkOn, 7);

@@ -1246,6 +1246,29 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   person walking steadily. The camera stand (`tools/scenarios/people-stand/walk-group.mjs`) records feet and hips for
   every frame.
 
+### Arms at ease, and a slit that laps (PEOPLE-REST-ARMS-AND-SKIRT, 11 December 2026)
+
+- **A standing person's arms are not straight.** At rest each forearm bends 0.24 to 0.38 radian at the elbow (from
+  the person's id), the upper arm comes a little forward and in, and the forearm turns so the palms face the thighs
+  (`EASE` in `src/world/story-people-view.js`). The ease comes in as the walk stops and goes as it starts; a carry, a
+  wave, a task, sitting, sleeping, a cart and a run pose the arms their own way.
+- **A gesture's yaw is about the upright, not along the bone** (`poseBone` takes the standing figure's axes). Turned
+  by yaw, a bent forearm swings sideways, so the same yaw on both arms bends one elbow more than the other (12 degrees
+  apart on the stand). Mirror a forearm's yaw by side, and measure both elbows after any turn.
+- **Measure a swing frame by frame, not from stills.** The arms followed a stride counted from where each foot last
+  stood, so a foot in the air counted where it had left the ground: the hands jumped from one end of the swing to the
+  other in one frame at every footfall (0.27 to 0.30 m in 0.05 s). Every still looked right. The stand now records
+  each hand and elbow every frame (`walk-group.json`); a hand moving more than about 0.12 m in a twentieth of a second
+  while walking is a jump. Count anything that follows the feet from where they are drawn (`swingPlace`), and against
+  the person's usual step, never the step of the moment: that falls to almost nothing as a walk ends, and 5 cm between
+  the feet then read as a full stride the other way.
+- **A slit opens as far as a leg pushes it.** With each edge of a front slit weighted wholly to its own thigh, a
+  stride parts the two halves by the whole distance between the legs, and the far leg shows through from the thigh
+  down. `slit_part` in the shared builder (`tools/blender/people-story.py`) sets the share of the legs' spread by which
+  a front slit opens; the cloth beside it eases to its usual weights over twice the vent's width. Walker 4's smock
+  takes 0.35. A rebuild for weights alone keeps the points, picture positions and picture: compare the old and new
+  file attribute by attribute before committing it.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,

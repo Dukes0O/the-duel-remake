@@ -640,6 +640,16 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
         for column_index, value, below in slit[2]:
             index = np.arange(len(rings)) * around + column_index
             left[index[z[index] < below]] = value
+        # `slit_part` (PEOPLE-REST-ARMS-AND-SKIRT): the share of the gap between the legs by which a slit opens. At 1
+        # each edge goes wholly with its own leg, and in a stride the two halves part by the whole distance between the
+        # legs. Below it, each edge goes partly with the other leg, and the cloth beside the slit eases from that to its
+        # usual weights over twice the vent's width, so the slit opens only as far as a leg pushes it. A front slit only.
+        part = spec.get('slit_part', 1.)
+        if part < 1 and 'front' in spec.get('slits', {}):
+            vent = spec.get('vent', .03)
+            ease = part + (1 - part) * smooth(0., 2 * vent, np.abs(x))
+            front = (z < person.z(spec['slits']['front'])) & (verts[:, 1] < rings[:, :, 1].mean())
+            left[front] = .5 + (left[front] - .5) * ease[front]
         # A leg pushes the cloth in front of it all the way; the cloth behind it hangs and follows part of the way.
         ahead, behind = spec.get('follow', (1., 1.))
         y = verts[:, 1] - rings[:, :, 1].mean()
