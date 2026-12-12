@@ -1,5 +1,14 @@
 # RAIDER-RUN-PICKUPS-MISSED
 
+## Part 3: Director's correction, 12 December 2026
+
+Replace the never-controlled limit with 120 seconds since either driver's last control, across all phases.
+Steering (including held edge input), special fire, joining and garage controls reset the timer;
+automatic guns and crate contact do not. End with the existing final keep and gameOver events, preserving scores.
+The timer belongs only to the running go, with no progress format change. Crate collection stays unchanged.
+Prove a go driven for 12 seconds then left alone ends within 180 seconds with its earned score intact;
+also check both drivers reset the timer and ending emits its final events once.
+
 The short board entry controls current state, ownership, dependencies and locks.
 
 **Builder:** Codex, model Sol, laptop lane, on top of `codex/RAIDER-RUN-TWO-PLAYER` (aeeb06318).
@@ -44,6 +53,8 @@ Part 2 adds still/edge and first-contact checks. The Director approved changing 
 and dropping the idle run's no-power clause if needed. Claude owns the headed `arcade-games` scene and pickup look/sound check.
 
 ## Part 2: unattended-go finding and pick
+
+Historical result: Part 3 above replaces this timeout and its permanent control exemption.
 
 Idle crates let seed 1 clear stage 1 and end at 240.18 seconds, failing the unchanged three-minute contract.
 Pick recorded in 4776e1e6f: a never-controlled powered go ends at 150 seconds with the existing gameOver cue

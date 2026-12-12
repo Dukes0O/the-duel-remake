@@ -263,7 +263,7 @@ function newCar(go, index) {
 export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = true, twoPlayer = false} = {}) {
   const go = {
     seed: seed >>> 0, rng: makeRng(seed), powerUps, loadouts, seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
-    phase: 'wait', phaseSeconds: WAIT_SECONDS, unattended: true, progress: cleanProgress(progress), applied: progress != null,
+    phase: 'wait', phaseSeconds: WAIT_SECONDS, idleSeconds: 0, progress: cleanProgress(progress), applied: progress != null,
     boost: {thick: false, bang: false}, stage: 1, difficulty: 0, stageTime: 0, scroll: 0, garage: null, cars: [], enemies: [], bullets: [],
     shots: [], stars: [], cards: [], pickups: [], powerDrops: 0, people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
     twoPlayer: false, secondBoost: {thick: false, bang: false}, starFractions: [0, 0], earnedStars: [0, 0], collected: [0, 0],
@@ -838,10 +838,10 @@ export function stepGo(go, inputs = [], dt = STEP_SECONDS) {
   const events = [];
   if (go.over) return events;
   go.seconds += dt;
-  // A never-controlled cabinet go must end even if drifting crates help it clear a stage.
-  // Once either driver acts, stopping on a crate never starts a timeout.
-  if (inputs.some(input => input && ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride'].some(key => input[key]))) go.unattended = false;
-  if (go.powerUps && go.unattended && go.seconds >= 150) {
+  // Driver controls reset inactivity in every phase. Automatic guns and crate contact do not.
+  const active = inputs.some(input => input && ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride'].some(key => input[key]));
+  go.idleSeconds = active ? 0 : go.idleSeconds + dt;
+  if (go.idleSeconds >= 120) {
     go.over = true; go.phase = 'over';
     keep(go, events, true);
     events.push({type: 'gameOver'});

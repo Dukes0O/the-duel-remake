@@ -620,16 +620,36 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
     check(car.powerFlash > 0 && go.popup.text === `PLAYER ${index + 1}: FAN LEVEL 1` && cueFor(takes[0]) === 'arcade.power-up', `${mode}: visible and audible feedback`);
   }
   {
-    const {go} = setup(0); go.seconds = 150 - STEP_SECONDS / 2;
+    const go = poweredGo(1);
+    steps(go, 12 * 60, run => [{...bot(run), ride: run.phase === 'garage'}, {}]);
+    const earned = [...go.scores];
+    check(!go.over && go.stats.shots > 0 && earned[0] > 0, 'a go is driven and scores for twelve seconds before being left alone');
+    const events = steps(go, 168 * 60);
+    check(go.over && go.seconds < 180, 'a go driven then left alone ends inside three minutes');
+    check(go.scores.every((score, index) => score >= earned[index]) && go.score === go.scores[0] + go.scores[1], 'the abandoned go keeps its earned scores');
+    equal(ofType(events, 'gameOver').length, 1, 'the abandoned go ends once');
+    const scores = [...go.scores];
+    equal(stepGo(go), [], 'the abandoned go emits nothing after ending');
+    equal(go.scores, scores, 'the final scores stay intact after ending');
+  }
+  {
+    const {go} = setup(0); go.idleSeconds = 120 - STEP_SECONDS / 2;
     const events = stepGo(go);
     check(go.over && ofType(events, 'gameOver').length === 1 && ofType(events, 'keep').length === 1, 'never-controlled go ends with its normal final snapshot and cue');
     equal(stepGo(go), [], 'an unattended ending emits nothing afterward');
   }
   for (const index of [0, 1]) for (const action of ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride']) {
     const {go} = setup(index), inputs = [{}, {}]; inputs[index] = {[action]: 1};
-    stepGo(go, inputs); go.seconds = 151;
+    go.idleSeconds = 120 - STEP_SECONDS / 2;
+    stepGo(go, inputs);
+    check(!go.over && go.idleSeconds === 0, `player ${index + 1} ${action}: driver control resets inactivity`);
+    go.idleSeconds = 120 - STEP_SECONDS * 1.5;
     stepGo(go);
-    check(!go.over && !go.unattended, `player ${index + 1} ${action}: a controlled go can stop without an idle timeout`);
+    check(!go.over, `player ${index + 1} ${action}: the go stays open before 120 idle seconds`);
+    const scores = [...go.scores], events = stepGo(go);
+    check(go.over && ofType(events, 'gameOver').length === 1 && ofType(events, 'keep').length === 1, `player ${index + 1} ${action}: stopping later ends once with final progress`);
+    equal(go.scores, scores, `player ${index + 1} ${action}: inactivity keeps both scores`);
+    equal(ofType(events, 'keep')[0].progress, go.progress, 'inactivity keeps the current progress unchanged');
   }
   for (const first of [0, 1]) {
     const {go} = setup(first);
