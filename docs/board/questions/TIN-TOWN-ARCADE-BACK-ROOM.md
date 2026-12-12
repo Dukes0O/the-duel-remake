@@ -8,4 +8,8 @@ files and checks. This keeps the existing cabinets, working spots and cot in pla
 
 Walking check: an existing town shack begins 2.5 metres behind the forge's north wall. Options: move that building,
 offset the extension sideways, or shorten the lean-to. Pick: shorten it to 2.4 metres, keeping a 3.6 metre width and
-clear floor around the upright. Move the rack to its front west corner. Leave the neighbouring shack untouched.
+clear floor around the upright. Leave the neighbouring shack untouched.
+
+The measured rack blocks the cabinet's west return path in the front corner. Options: remove the rack, move another
+forge fitting, or turn the rack against the lean-to's west wall. Pick: turn the rack against the west wall; keep it
+and all other fittings, and prove the complete walk round the cabinet.

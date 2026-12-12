@@ -30,5 +30,6 @@ suites), test-world-composition, a picture from the doorway and from inside, the
   cells. Update walking outlines only; never update scene signatures without Claude's reviewed picture.
 - Files: `src/world/open/building-view.js`, `src/world/open/content/buildings.js`,
   `src/world/open/building-rule.js`, `src/world/tin-town-walk-outlines.js`, `tools/test-open-doors.mjs`,
-  and this card's question and change notes. Checks: walk-solids, open-doors, arcade-cabinet, arcade-games,
+  `tools/tin-town-outlines.mjs` (fit the narrow passages with its existing fine cutter), and this card's question
+  and change notes. Checks: walk-solids, open-doors, arcade-cabinet, arcade-games,
   arcade-hold-the-wall, the four guards and build. Claude owns open-forge-shed, look-arcade-cabinet and the two pictures.
