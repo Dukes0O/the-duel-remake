@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 3 waits for the Director's decision on the hand shapes. The look judge passed the skirt in round 2 and held the hands (c/look-verdicts a4c0c5c57, round-2-verdict.md): a curl built into each body cups the waves and hooks the shown hands, the bedroll Walker's hands lie on the tunic, and at 1 m the fingers read as thin, pointed claws. Round 1 went to the integrator as a step (the Director, 12 December).
+Status: not ready: round 3 waits for the look judge. Each walker body now carries an open hand as two shape keys, opened by a wave or by showing the hands; the fingers are thicker with round tips; the bedroll Walker's hands hang beside the tunic. The look judge passed the skirt in round 2 (c/look-verdicts a4c0c5c57). Round 1 went to the integrator as a step (the Director, 12 December).
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
@@ -142,6 +142,49 @@ and the bucket only for the people who carry them in the game, so on the walker 
 arms and hands without the load. The stand makes the close views and the carries on sheets of their own
 (`PEOPLE_WALK_SHEET=close` and `work`), because the 500 KB limit on a looks sheet holds four rows.
 
+## Round 3: two hand shapes, thicker fingers, and the bedroll Walker's arms (12 December 2026)
+
+The look judge passed the skirt in round 2 (c/look-verdicts a4c0c5c57: 4; the hem stays at the knee in all ten
+side-on frames) and held the hands: the curl built into each body cupped every wave into a beckoning hand and hooked
+the shown hands; the bedroll Walker's (walker-2's) hands lay on the front of the tunic; and at 1 m the fingers read
+as thin, pointed claws. The Director chose two hand shapes in each body, the open one blended in by the game.
+
+- **Two hand shapes.** Each walker body keeps the relaxed hand as its own and carries an open hand as two shape keys,
+  `openL` and `openR` (glTF morph targets, stored only for the hand points: 254 to 258 a hand). The open hand is the
+  same points posed nearly straight (0 to 5 degrees a joint, not drawn together); at the photographed bends of
+  rounds 0 and 1 (8 to 16 degrees) a raised hand still read as cupped (film `c1`). A wave opens the waving hand
+  (`openR`), and showing the hands opens both. The stand reads the shapes back from the scene after each action
+  (`walk-group.json`): every waving body at `openR` 1, every body showing its hands at both 1, carries at 0. In the
+  open shape the fingertips reach 2 to 2.5 cm farther from the wrist than in the relaxed one.
+- **How the open shape is built.** `add_hands` in `people-story.py` poses the hand twice from the same points and
+  keeps the second pose's move for each point as a point attribute, `open`. The hand is thinned after that, and the
+  thinning carries the attribute with the points it keeps. `fit_rest_pose` turns the arm's points about the shoulder,
+  so `people-walker.py` turns the moves with them, then writes them as the shape keys after the far body is made (the
+  far body has no hand shapes).
+- **Thicker, rounder fingers.** Each finger's flesh is pushed out from its bones' line by 1.3 (`thick`), the last
+  joint's more toward the tip, up to half as much again (`blunt`), and past the tip it is drawn back, so the finger
+  ends round.
+- **The bedroll Walker's arms.** At rest that body's arms come in 0.35 radian less than the others' (`EASE_WIDE`), so the
+  hands hang beside the flared tunic, not on its front.
+- **A slightly smaller picture.** The shapes add about 25 KB a file, which three files had no room for. The export now
+  lowers the picture's JPEG quality two steps at a time until the file fits (the Director allowed a slightly smaller
+  picture): walker-1 72 to 62, walker-2 72 to 62, walker-3 72 to 66, walker-4 64 to 54.
+
+| Body | Near triangles | Bytes (limit 520,000) | Picture quality |
+| --- | --- | --- | --- |
+| walker-1 | 6,493 | 504,760 to 517,620 | 72 to 62 |
+| walker-2 | 6,367 | 508,492 to 517,116 | 72 to 62 |
+| walker-3 | 6,213 | 499,800 to 519,680 | 72 to 66 |
+| walker-4 | 6,423 | 501,644 to 518,812 | 64 to 54 |
+
+Far triangles 1,686 or 1,687 (limit 1,740).
+
+Pictures: `docs/board/looks/people-rest-hands-close/round-3.jpg`, the hands at rest at about 1.3 m from ahead and from
+the side, without the skirt rows (`PEOPLE_WALK_SHEET=close`, `PEOPLE_WALK_CLOSE=hands`); and
+`docs/board/looks/people-rest-hands-at-work/round-3.jpg`, every wave and carry on the walker bodies and the Day 4
+families. The last row of the work sheet no longer sets walker-3 to rest in the middle of the others showing their
+hands (the round 2 sheet's mistake).
+
 ## Round 1 checks (12 December 2026)
 
 On the lane with integration 327be815f: 57 of 58 suites passed in one run (the four guards, `test-story-people`,
@@ -159,3 +202,12 @@ Night 2 (see Night 2's walk outlines above). After the outlines were cut again, 
 `test-story-people`, `test-open-routines`, `test-repo-hygiene`, `test-repo-hygiene-rules`, `test-review-evidence`,
 `test-board` and `test-boarding`. The build passed, and the scenes `story-night-5`, `story-day-4` and `people-ground`
 passed at the first try.
+
+## Round 3 checks (12 December 2026)
+
+The same list as rounds 1 and 2, 58 suites in one run: 57 passed and `test-walk-solids` stopped on walker-1's cart
+outline again (the bodies' hands changed). After the Night 2 outlines were cut again (one row, `["cart",-4,4,-2,-1]`
+and `["cart",-4,4,1,2]` joined as `["cart",-4,4,-2,2]`), `test-walk-solids` passed (40 checks). The build passed, and
+the scenes `story-night-5`, `story-day-4` and `people-ground` passed at the first try (soles within 0.2 cm of the
+drawn ground). The lane stands on integration 327be815f; integration has moved since, and of the card's files only
+`docs/board/board.yaml` changed there.

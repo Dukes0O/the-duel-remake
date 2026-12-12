@@ -1230,8 +1230,7 @@ export const NIGHT_2_WALK_ATTACHMENTS = {
   "walker-3": [
     ["cart",-4,3,-2,-1],
     ["cart",-4,3,1,2],
-    ["cart",-4,4,-2,-1],
-    ["cart",-4,4,1,2],
+    ["cart",-4,4,-2,2],
     ["cart",-3,1,-2,2],
     ["cart",-3,2,-2,2],
     ["cart",-3,3,-2,-1],

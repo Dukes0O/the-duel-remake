@@ -1291,6 +1291,28 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   four. The stand makes the hands and side-on views as `PEOPLE_WALK_SHEET=close`, and the carries and waves as
   `PEOPLE_WALK_SHEET=work`.
 
+### Two hand shapes in one body, and fingers that read at 1 m (PEOPLE-REST-ARMS-AND-SKIRT round 3, 12 December 2026)
+
+- **One built curl cannot serve every pose.** The relaxed hand that suits rest and carries cups a raised hand into a
+  beckoning one and hooks hands held out. With no finger bones, a body carries a second hand shape as shape keys
+  (glTF morph targets): `openL` and `openR`, stored only for the hand points, blended by the game
+  (`morphTargetInfluences` in `story-people-view.js`). A wave opens the waving hand; showing the hands opens both.
+- **Make the open shape before the hand is thinned.** `add_hands` poses the hand a second time from the same points
+  and stores each point's move as a point attribute, `open`. Blender's thinning (decimate) carries a point attribute
+  with the points it keeps; it cannot be applied to a mesh with shape keys. So the far body is made first, the
+  attribute is removed from it, and `open_shape` in `people-walker.py` writes the shape keys on the near body last.
+  `fit_rest_pose` turns the arm's points about the shoulder, so the moves are turned by the same angle
+  (`turn_open_shape`).
+- **An open hand is nearly straight.** At 8 to 16 degrees a joint a raised hand still read as cupped; `OPEN_HANDS`
+  bends 0 to 5 degrees, with the fingers not drawn together.
+- **Thicker, rounder fingers.** At 1 m the base hand's fingers read as thin, pointed claws. `thick` (1.3) pushes each
+  finger's flesh out from its bones' line, `blunt` (0.5) adds up to half as much again toward the tip of the last
+  joint, and points past the tip are drawn back, so the finger ends round.
+- **A wide garment needs a wider arm.** The bedroll Walker's flared tunic put the hands on its front at rest.
+  `EASE_WIDE` in `story-people-view.js` brings that body's arms in less (0.35 radian), named by the body.
+- **A file over its limit lowers its picture, not its shape.** The shape keys add about 25 KB to a walker file. The
+  export lowers the picture's JPEG quality two steps at a time until the file fits, and prints the quality it used.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,

@@ -42,6 +42,15 @@ from pathlib import Path
 RELAXED_HANDS = {s: {'index': (30, 25, 12), 'middle': (34, 28, 14), 'ring': (38, 30, 15), 'pinky': (42, 32, 16),
                      'thumb': (8, 12, 8)} for s in 'LR'}
 RELAXED_GATHER = .7
+# Two hand shapes (round 3, the Director's choice): bent hands built into every body made every wave a cupped, beckoning
+# hand and every shown hand a hook. The open hand, the fingers nearly straight as photographed and not drawn together,
+# is written into each body as a second shape of the same points (shape keys `openL` and `openR`), which the game
+# turns to on a wave or on showing the hands; the relaxed hand stays the body's own, for rest and carries. At the
+# photographed bends (8 to 16 degrees a joint) a raised hand still read as cupped, so the open hand is nearly straight.
+OPEN_HANDS = {s: {'index': (0, 3, 2), 'middle': (0, 4, 2), 'ring': (2, 4, 3), 'pinky': (3, 5, 3),
+                  'thumb': (0, 4, 2)} for s in 'LR'}
+# Thicker fingers with round ends (round 3): the base hand's thin, pointed fingers read at 1 m as claws.
+FINGER_THICK, FINGER_BLUNT = 1.3, .5
 
 
 def body_scale(height):
@@ -107,7 +116,8 @@ BODIES = {
         'hand_skin': ((790, 870), (380, 450)),
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((890, 705), (965, 800)) * H1,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
+        'open_pose': OPEN_HANDS,
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (25, 690, 150, 820), 'R': (870, 690, 995, 820)},
             'rear': {'L': (870, 690, 995, 820), 'R': (25, 690, 150, 820)},
             'side': (860, 690, 975, 820), 'left': (860, 690, 975, 820)}},
@@ -187,7 +197,8 @@ BODIES = {
         'hand_skin': ((690, 760), (360, 440)),
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((875, 692), (950, 812)) * body_scale(1.63),
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
+        'open_pose': OPEN_HANDS,
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (40, 685, 165, 830), 'R': (855, 685, 975, 830)},
             'rear': {'L': (855, 685, 975, 830), 'R': (40, 685, 165, 830)},
             'side': (840, 680, 935, 810), 'left': (840, 680, 935, 810)}},
@@ -316,7 +327,8 @@ BODIES = {
         # quarter longer than body 1's, and the same bends read splayed and clawed: the hand is drawn at bodies 1 and
         # 2's mean share of the height, 9.4%.
         'hand_length': math.dist((882, 700), (950, 828)) * body_scale(1.83) * .9,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
+        'open_pose': OPEN_HANDS,
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (25, 690, 165, 845), 'R': (845, 690, 990, 845)},
             'rear': {'L': (845, 690, 990, 845), 'R': (25, 690, 165, 845)},
             'side': (800, 680, 905, 835), 'left': (800, 680, 905, 835)}},
@@ -408,7 +420,8 @@ BODIES = {
         'hand_skin': ((470, 540), (330, 400)),
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((895, 690), (948, 780)) * body_scale(1.69),
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'photo': {
+        'open_pose': OPEN_HANDS,
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (40, 670, 165, 800), 'R': (865, 665, 985, 795)},
             'rear': {'L': (865, 665, 985, 795), 'R': (40, 670, 165, 800)},
             'side': (830, 680, 940, 800), 'left': (830, 680, 940, 800)}},
@@ -503,7 +516,7 @@ sys.argv = own_arguments
 
 import bpy
 import numpy as np
-from mathutils import Vector, kdtree
+from mathutils import Matrix, Vector, kdtree
 
 SPEC = {}
 
@@ -762,6 +775,8 @@ def add_posed_hands(person, base):
         for side, angles in spec['hand_pose'].items():
             table_['CURL'] = angles
             spec['hands'] = {**hands, 'curl': 1.0, 'finger_curl': {}}
+            if spec.get('open_pose'):
+                spec['hands']['open'] = {'angles': spec['open_pose'][side], 'gather': 0.}
             before = len(person.parts)
             B['add_hands'](person, base)
             for part in person.parts[before:]:
@@ -1226,6 +1241,40 @@ def light_caps(person, caps, spec):
                     layer[index].uv = uv
 
 
+def turn_open_shape(person):
+    """`fit_rest_pose` lowers each arm by turning its points about the shoulder; the open hand's moves turn with it."""
+    for part in person.parts:
+        if part['name'] not in ('handL', 'handR') or 'open' not in part['object'].data.attributes:
+            continue
+        sign = -1 if part['side'] == 'L' else 1
+        turn = np.array(Matrix.Rotation(math.radians(person.spec.get('rest_angle', 2)) * sign, 3, 'Y'))
+        layer = part['object'].data.attributes['open']
+        moves = np.empty(len(layer.data) * 3)
+        layer.data.foreach_get('vector', moves)
+        layer.data.foreach_set('vector', (moves.reshape(-1, 3) @ turn.T).ravel())
+
+
+def open_shape(body):
+    """The open hand as the body's shape keys `openL` and `openR`, one for each hand (a wave opens the waving hand
+    alone), from each point's move (zero away from the hands)."""
+    mesh = body.data
+    moves = np.empty(len(mesh.vertices) * 3)
+    mesh.attributes['open'].data.foreach_get('vector', moves)
+    mesh.attributes.remove(mesh.attributes['open'])
+    moves = moves.reshape(-1, 3)
+    groups = {group.index: group.name for group in body.vertex_groups}
+    side = np.array([max(((g.weight, groups[g.group][-1]) for g in v.groups if groups[g.group][:-1] in ('hand.', 'forearm.')),
+                         default=(0, ''))[1] for v in mesh.vertices])
+    co = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get('co', co)
+    body.shape_key_add(name='Basis', from_mix=False)
+    for s in 'LR':
+        mine = moves * (side == s)[:, None]
+        body.shape_key_add(name='open' + s, from_mix=False).data.foreach_set('co', co + mine.ravel())
+        moved = np.linalg.norm(mine, axis=1)
+        print(f'{body.name}: open hand shape {s} moves {int((moved > 1e-5).sum())} points, at most {moved.max():.3f} m')
+
+
 def far_level(body, rig, spec):
     """The far level: the near body's copy, its triangles collapsed to the far budget; its garment mark read again from
     the nearest point of the near body."""
@@ -1311,6 +1360,7 @@ def build(key, spec):
     second_uvs(person, caps)
     mark_garment(person, caps, spec['garment'], spec.get('garment_edges'))
     B['fit_rest_pose'](person, caps)
+    turn_open_shape(person)
     material = B['material_for'](person, image)
     objects = [part['object'] for part in person.parts] + [caps]
     for obj in objects:
@@ -1342,6 +1392,9 @@ def build(key, spec):
     count = len(body.data.loop_triangles)
     far = far_level(body, rig, spec)
     far_count = len(far.data.loop_triangles)
+    if 'open' in far.data.attributes:
+        far.data.attributes.remove(far.data.attributes['open'])
+    open_shape(body)
 
     OUT.mkdir(parents=True, exist_ok=True)
     target = OUT / spec['out']
@@ -1349,12 +1402,21 @@ def build(key, spec):
     for obj in (body, far, rig):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = rig
-    bpy.ops.export_scene.gltf(filepath=str(target), use_selection=True, export_format='GLB', export_yup=True,
-                              export_animations=False, export_image_format='JPEG', export_image_quality=spec['quality'],
-                              export_extras=True, export_attributes=True)
-    size = target.stat().st_size
+    # The open hand shapes (round 3) add about 25 KB; where the file then passes its limit, the picture is written at a
+    # lower JPEG quality, two steps at a time and never below 50 (the Director, 12 December: a slightly smaller picture
+    # is fine). The quality used is printed.
+    quality = spec['quality']
+    while True:
+        bpy.ops.export_scene.gltf(filepath=str(target), use_selection=True, export_format='GLB', export_yup=True,
+                                  export_animations=False, export_image_format='JPEG', export_image_quality=quality,
+                                  export_extras=True, export_attributes=True)
+        size = target.stat().st_size
+        if size <= spec['max_bytes'] or quality <= 50:
+            break
+        quality -= 2
     print(f'{key}: {count} triangles near (limit {spec["max_triangles"]}), {far_count} far (limit '
-          f'{spec["far_triangles"]}), {size} bytes (limit {spec["max_bytes"]}), {target}')
+          f'{spec["far_triangles"]}), {size} bytes (limit {spec["max_bytes"]}), picture quality {quality} (set '
+          f'{spec["quality"]}), {target}')
     assert count <= spec['max_triangles'] and far_count <= spec['far_triangles'] and size <= spec['max_bytes'], \
         'over the character budget'
 

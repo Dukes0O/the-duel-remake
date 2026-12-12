@@ -550,6 +550,9 @@ function walkHabit(person) {
 // follows the stride while the person walks and is let go as the walk ends, so the arms come to rest over about half a
 // second instead of on the frame the feet do.
 const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, wrist: -.9, in: .12, rate: 4, swingElbow: .2, swing: 6, damp: .45});
+// A body whose coat stands out from the hips holds its arms out at rest by this much more (radians), so the hands hang
+// beside the thighs, not on the coat's front (round 3: the bedroll Walker's flared tunic).
+const EASE_WIDE = Object.freeze({'walker-2': .35});
 function easeHabit(id) {
   return {elbow: between(EASE.elbow, personNumber(id, 9)), forward: between(EASE.forward, personNumber(id, 10))};
 }
@@ -1054,7 +1057,8 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (.31 * (gait?.habit.arms ?? 1) + .19 * running) * (1 - push) -
       .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep - arms.habit.forward * ease, 0,
-      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep + EASE.in * ease));
+      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep +
+      (EASE.in - (EASE_WIDE[figure.look?.body] ?? 0)) * ease));
     const slight = slightness(profile.width);
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep +
       (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide -
@@ -1122,6 +1126,14 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   for (const [side, sign] of SIDES) {
     const hand = joints['hand' + side];
     if (hand) poseBone(hand, 0, posedArms || hand.bone.children.length ? 0 : sign * EASE.wrist * ease, 0);
+  }
+  // A walker body carries an open shape of each hand beside its relaxed one (round 3): a wave opens the waving hand,
+  // and showing the hands opens both.
+  const shapes = figure.body.morphTargetDictionary;
+  if (shapes && 'openR' in shapes) {
+    const waving = wave || person.action === 'wave', showing = person.action === 'show-hands';
+    figure.body.morphTargetInfluences[shapes.openR] = waving || showing ? 1 : 0;
+    figure.body.morphTargetInfluences[shapes.openL] = showing ? 1 : 0;
   }
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
   else if (girder) poseGirderSit(figure, girderSit);
