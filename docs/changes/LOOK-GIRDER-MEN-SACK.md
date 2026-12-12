@@ -1,4 +1,4 @@
-Status: in progress (cause narrowed, not mended; a second browser hour is needed)
+Status: ready for merge
 
 `look-girder-men` fails at `day-3-driver-seat-50`. Run three times on current integration, 10 December 2026, headless, 21:45 to 21:55:
 the shot changed 283, 12 and 279 pixels (the 25% shot passes). So the count is not a steady 1 or 161.
@@ -99,3 +99,11 @@ Kyle approved the new limits in his own words, first as relayed by the Director 
 `test-day-3-looks` passes 5 of 5. Status: ready for merge once the lane tier, the four guards, the build and the third `look-girder-men` run pass (results below).
 
 The enlarged close-ups of rounds 5 to 7 (`round-N-close.jpg`, named above) were removed from the tree before merging: the repository keeps one sheet per round, and the hygiene test counts an enlarged capture as a raw one. Git history holds them.
+
+## Checks on the final tip (12 December): ready for merge
+
+- Guards: core (`src/test.js`), `test-replays`, `test-combat-replays` and `test-world-composition` pass.
+- Lane tier (`--changed`): every suite it picks passes (43, the last eight run one by one after a stop); `test-day-3` 34 of 34, `test-day-3-looks` 5 of 5; `npm run build` passes.
+- `look-girder-men` passes on the merged tip (and passed on the three runs before it).
+- Left to the night by the lane tier: `test-arena-shove`, `test-convoy-tanker-art`, `test-radio-holdout-home`, `test-radio-home`, `test-test-runner`.
+- Not verified: Kyle has not looked at the round 7 sack.
