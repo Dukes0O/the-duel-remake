@@ -1243,6 +1243,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LAPTOP-WAIT-SURVIVES-A-CUT-PIPE.md"
 
+  - id: ARCADE-SOUNDS-RAIDER-RUN
+    title: "Raider Run's real sounds: all of cue sheet 2.3, a step per crate level, the lost level after the hit, a warning before an idle go ends"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "SOUND"
+    size: "M"
+    status: "ready"
+    needs: [RAIDER-RUN-POWER-UPS, RAIDER-RUN-LOADOUT]
+    locks: ["arcade-raider-run"]
+    details: "docs/board/cards/ARCADE-SOUNDS-RAIDER-RUN.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
