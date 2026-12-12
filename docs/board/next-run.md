@@ -125,7 +125,6 @@ order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `c
 
 | Line | Where | Cards, in order |
 | --- | --- | --- |
-| Insane mode | laptop | `BOWL-INSANE-MODE`, `BOWL-TOW`, `BOWL-MISSILE`, `BOWL-REPLAY`, `BOWL-FIREWORKS`, `BOWL-SHOW-3-LOOK`, `BOWL-SOUND` |
 | Clear-out (Codex's cards until Friday) | laptop | `P4-AUDIO-PIN-TODAY`, `JANITOR-RETIRED`, `PEOPLE-STUDIES-RETIRE`, `ARMOR-KIT-NO-BOXES`, `RUNNER-RETIRE-OLD` |
 | Town parts | laptop | `TOWN-PARTS-REHOME`, `TOWN-SWITCH-SPLIT`, then `TOWN-SCREEN-REMOVE` |
 | Tools and saves | laptop | `RELEASE-COVER-RULE-19`, `DOCS-STORY-CHECKS-TIDY`, `CAREER-IMPORT-TOWNS` |
@@ -137,6 +136,10 @@ order and hands each one back on its own branch (`lane/<CARD>` on the laptop, `c
 | Ratchet looks | cloud | `WALL-DRESS-LOOK`, `WALL-ASKS-LOOK` |
 | Show Night challenge | cloud | `SHOW-NIGHT-CHALLENGE`: the design, then its build cards in backlog |
 | The Far Side | cloud | `FAR-REGION` |
+
+The insane-mode line finished on 12 December 2026: all seven of its cards merged and its session is archived.
+`BOWL-SHOW-3` stays open for the hand play on `PLAY-TEST-OWED` and Kyle's try, and the Bowl's frame time at its
+fullest is `BOWL-EIGHT-FRAMES`.
 
 Rain's round 2 and the arcade cabinet's round 1 passed Claude's look and merge.
 
