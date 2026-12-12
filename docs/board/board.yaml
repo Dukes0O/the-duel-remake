@@ -916,6 +916,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
+  - id: DRAWN-FEET-TIMING-UNDER-LOAD
+    title: "The drawn-feet timing check fails when the laptop is busy: steady its measurement, keep its limit"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DRAWN-FEET-TIMING-UNDER-LOAD.md"
+
   - id: HARNESS-OPEN-ROAM-WAIT
     title: "Seven browser scenes wait for the open land to be drawn before they advance time"
     owner: "claude"
@@ -1304,6 +1316,28 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
+
+  - id: DAY-3-UNFAIR-LOSSES
+    title: "Day 3's two unfair losses: a rider's car parked on Bess, and the flamer by the leaking tank with the warning after"
+    owner: "codex"
+    model: "sol"
+    lane: "FINISH"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-UNFAIR-LOSSES.md"
+
+  - id: DAY-4-POT-LOST-WORD
+    title: "Day 4: say so when the ember pot goes out on the road, not only on the ending card"
+    owner: "codex"
+    model: "sol"
+    lane: "FINISH"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-4-POT-LOST-WORD.md"
 
   - id: DAY-3-UNSEEN-BY-HAND
     title: "Day 3 by hand: the rider's car wrecked on Bess's deck, and a burnt ash bank walked past from the ground"
