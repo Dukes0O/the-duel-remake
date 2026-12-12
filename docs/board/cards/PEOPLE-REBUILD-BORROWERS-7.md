@@ -6,7 +6,7 @@ The short board entry controls current state, ownership, dependencies and locks.
 built. **Cloud:** no, the laptop: each body takes rounds of building in Blender and looking at pictures of the running
 game.
 **Starts when** `PEOPLE-PHOTOS-REST` has handed over this batch's photographs
-(`docs/board/looks/people-photos/borrowers-7.jpg`) and `PEOPLE-REBUILD-BORROWERS-6` has merged;
+(`docs/board/looks/people-photos-borrowers-7/round-1.jpg`) and `PEOPLE-REBUILD-BORROWERS-6` has merged;
 the batches share the `story-people` lock, so one builds at a time.
 **Design:** `docs/ART_LINE.md`, "A person on a jointed base body" (the recipe and its six steps) and "Rebuilt people in
 the game"; the rules every batch shares are on `PEOPLE-REBUILD-BORROWERS`.

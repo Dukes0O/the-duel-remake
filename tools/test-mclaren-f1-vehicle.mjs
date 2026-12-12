@@ -111,9 +111,16 @@ for (const side of [-1, 1]) {
 // CAR-RECIPE: the roof follows the side photograph (1.10 to 1.11 m), so the snorkel's mouth stands on it at 1.107 to
 // 1.135 m and the ray runs through the mouth's middle. Round 2: the front and side photographs put the mouth right at
 // the top of the windscreen (z .30), not 17 cm behind it, so its face is looked for there.
+// Round 3: the mouth is a real opening in a rounded hump, so the ray runs into its dark throat, and its painted rim
+// faces forward at the windscreen's top.
 ray.set(new THREE.Vector3(0, 1.121, .60), new THREE.Vector3(0, 0, -1));
 const intakeMouth = ray.intersectObjects([...paint, ...trim], false)[0];
-ok(intakeMouth && trim.includes(intakeMouth.object) && intakeMouth.point.z > .28 && intakeMouth.point.z < .30, 'The central roof snorkel has an exposed forward intake mouth');
+ok(intakeMouth && trim.includes(intakeMouth.object) && intakeMouth.point.z > .15 && intakeMouth.point.z < .30, 'The central roof snorkel has an exposed forward intake mouth');
+for (const x of [-.17, .17]) {
+  ray.set(new THREE.Vector3(x, 1.107, .60), new THREE.Vector3(0, 0, -1));
+  const rim = ray.intersectObjects([...paint, ...trim], false)[0];
+  ok(rim && paint.includes(rim.object) && rim.point.z > .28 && rim.point.z < .30, `The snorkel's painted rim stands beside its mouth at x ${x}`);
+}
 // A side ray through each side window reaches the actual driver, while the
 // painted shell stays below that ray: the centre seat is visible through glass.
 const driverMeshes = []; data.driver.traverse(node => { if (node.isMesh) driverMeshes.push(node); });
@@ -121,18 +128,30 @@ for (const side of [-1, 1]) {
   ray.set(new THREE.Vector3(side * 3, .91, .04), new THREE.Vector3(-side, 0, 0));
   ok(ray.intersectObjects(driverMeshes, false).length > 0, `Driver visible from side ${side}`);
   ok(ray.intersectObjects(paint, false).length === 0, `No painted panel blocks the driver from side ${side}`);
-  // CAR-RECIPE round 2: the photographs put the deep intake at the front of the door, just behind the front wheel,
-  // with one blade across it, and the door's scoop running back from it (round 1 had it ahead of the rear wheel). Seen
-  // square from the side, above and below the blade, the intake's black back lies deep inside the flank.
-  for (const y of [.39, .47]) {
-    ray.set(new THREE.Vector3(side * 3, y, .55), new THREE.Vector3(-side, 0, 0));
-    const inlet = ray.intersectObjects(data.damageMeshes.map(({ mesh }) => mesh), false)[0];
-    ok(inlet && inlet.object.material.name === 'Grille mesh' && Math.abs(inlet.point.x) < .72, `Deep side intake behind the front wheel at side ${side}, height ${y}`);
+  // CAR-RECIPE rounds 2 and 3: the photographs put the deep intake in the narrow front of the door's scoop, just
+  // behind the front wheel (round 1 had it ahead of the rear wheel). Seen square from the side, the intake's black back
+  // lies deep inside the flank.
+  const everything = data.damageMeshes.map(({ mesh }) => mesh);
+  for (const [z, y] of [[.45, .43], [.45, .50], [.55, .48]]) {
+    ray.set(new THREE.Vector3(side * 3, y, z), new THREE.Vector3(-side, 0, 0));
+    const inlet = ray.intersectObjects(everything, false)[0];
+    ok(inlet && inlet.object.material.name === 'Grille mesh' && Math.abs(inlet.point.x) < .72, `Deep side intake behind the front wheel at side ${side}, z ${z}, height ${y}`);
+  }
+  // Round 3: the scoop runs as one sweep from the rear arch to the intake: just under its top crease a ray from the
+  // side finds its painted floor all along the door, with no gap into the body, and well inside the skin at the front.
+  for (const [z, top] of [[-1.0, .735], [-.5, .689], [0, .605], [.25, .564]]) {
+    ray.set(new THREE.Vector3(side * 3, top - .03, z), new THREE.Vector3(-side, 0, 0));
+    const floor = ray.intersectObjects(everything, false)[0];
+    ok(floor && floor.object.material === data.paint && Math.abs(floor.point.x) > .7, `The door's scoop has a floor at z ${z} on side ${side}`);
+    if (z < 0) continue;
+    ray.set(new THREE.Vector3(side * 3, top + .005, z), new THREE.Vector3(-side, 0, 0));
+    const skin = ray.intersectObjects(paint, false)[0];
+    ok(skin && Math.abs(skin.point.x) - Math.abs(floor.point.x) > .015, `The door's scoop is deep at z ${z} on side ${side}`);
   }
 }
 const lamps = data.damageMeshes.filter(({ mesh }) => mesh.material.name === 'Headlamp lenses').map(({ mesh }) => mesh);
 // CAR-RECIPE: the lamps sit in the pods on the wings' fronts, found from ahead at their own height.
-for (const side of [-1, 1]) for (const [x, y] of [[.50, .515], [.625, .54]]) {
+for (const side of [-1, 1]) for (const [x, y] of [[.52, .55], [.65, .575]]) {
   ray.set(new THREE.Vector3(side * x, y, 4), new THREE.Vector3(0, 0, -1));
   const z = ray.intersectObjects(lamps, false)[0]?.point.z;
   ok(Number.isFinite(z), `A lens in the pod at ${side * x}, ${y}`);

@@ -7,25 +7,21 @@
 // Lengths are the rules' points, a quarter of a metre each: x along the street, y up from it, z out of the buildings'
 // faces towards the camera. A model in metres is drawn four times its size.
 import * as THREE from 'three';
-import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
+import {FIELD, HEALTH, MONSTER, SQUARE, towerRight, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {GIANT_TURN, createGiant, createHenny} from './monsters.js';
+import {WALL_GAP, createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
-import {dirtTexture, rockTexture, skyTexture} from './textures.js';
+import {dirtTexture, rockTexture} from './textures.js';
+import {createLook} from './look.js';
 
 const METRE = 4;
-const MONSTER_Z = 10, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
+// How fast the Giant turns, in radians a second.
+const TURN_SPEED = 16;
+const MONSTER_Z = 10, ROOF_Z = -5, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
-const SKIES = Object.freeze({
-  'TIN TOWN': {sky: ['#3a5a88', '#c88a5a', '#f0c890'], sun: 0xffd8a0, fog: 0xd8a878, ground: 0x8a6a48},
-  'THE DEAD MALL': {sky: ['#2a4a70', '#8aa0a8', '#d8d0b8'], sun: 0xfff0d8, fog: 0xc0c0b0, ground: 0x8a8070},
-  'RATCHETS WALL': {sky: ['#4a3048', '#c86a3a', '#f0b060'], sun: 0xffb070, fog: 0xc88a58, ground: 0x7a5034},
-  'THE BONEYARD': {sky: ['#3a6a8a', '#a8b890', '#e8e0b0'], sun: 0xfff4d0, fog: 0xc8c8a0, ground: 0x9a8a60},
-});
-const BONUS_SKY = {sky: ['#6a2a48', '#f08a3a', '#ffd070'], sun: 0xffc080, fog: 0xf0a060, ground: 0x9a6a40};
 // Which car model each of the rules' five car models is.
 const CAR_MODELS = ['cars', 'scarab', 'buggy', 'cars', 'scarab'];
 const WALKER_MODELS = ['jax', 'wren', 'nell', 'rook'];
@@ -73,6 +69,10 @@ export function createScene(win, doc) {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // ARCADE-JUNK-GIANT-CLIMB (frame time): the shadows are drawn every other frame. The buildings stand still and a
+  // mover's shadow a sixtieth of a second behind it does not show; the shadow pass was a third of a frame.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   // The street hides whatever sinks below it: a falling building goes down into its own dust.
   renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), .4)];
   renderer.domElement.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
@@ -91,13 +91,6 @@ export function createScene(win, doc) {
   sun.shadow.normalBias = .6;
   scene.add(hemi, sun, sun.target);
   scene.fog = new THREE.Fog(0xd8a878, 700, 2600);
-
-  // The sky: a gradient far behind, with a low sun.
-  const skyMaterial = new THREE.MeshBasicMaterial({fog: false, depthWrite: false});
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(9000, 3000), skyMaterial);
-  sky.position.set(FIELD.width / 2, 1200, -2400);
-  sky.renderOrder = -10;
-  scene.add(sky);
 
   // Far mesas: the Scablands' flat-topped hills in the haze.
   const mesas = new THREE.Group();
@@ -122,7 +115,7 @@ export function createScene(win, doc) {
   }
   scene.add(mesas);
 
-  // The street: dirt, a pavement under the buildings, a cracked road with a worn line.
+  // The bare ground. The sky, the road, the pavement and each place's light and colours are the scenery's (look.js).
   // Round 5: dust, pebbles and tyre tracks on the dirt, one tile to every 120 points.
   const dirt = dirtTexture().clone();
   dirt.repeat.set(6000 / 120, 4000 / 120);
@@ -133,17 +126,10 @@ export function createScene(win, doc) {
   ground.position.set(FIELD.width / 2, 0, -1800);
   ground.receiveShadow = true;
   scene.add(ground);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(4000, 50), new THREE.MeshStandardMaterial({color: 0x3a3430, roughness: .95}));
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(FIELD.width / 2, .05, 48);
-  road.receiveShadow = true;
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(4000, 1.2, 22), new THREE.MeshStandardMaterial({color: 0x9a8a72, roughness: .95}));
-  kerb.position.set(FIELD.width / 2, .3, 11);
-  kerb.receiveShadow = true;
-  const line = new THREE.InstancedMesh(new THREE.PlaneGeometry(14, 1.2), new THREE.MeshStandardMaterial({color: 0xd8c890, roughness: .9}), 60);
-  for (let i = 0; i < 60; i++) line.setMatrixAt(i, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(-600 + i * 26, .1, 50));
-  line.receiveShadow = true;
-  scene.add(road, kerb, line);
+  // ARCADE-GAMES-LOOK: the scenery (look.js) draws a painted sky for each place, the street, and each place's light,
+  // air and colours.
+  const scenery = createLook({scene, doc, field: FIELD, square: SQUARE, monsterHigh: MONSTER.height, sun, hemi, renderer,
+    hills: [mesas.children[0].material, mesas.children.at(-1).material], dirt: groundMaterial});
 
   // The flying bits are made once the Town materials have come (prepare), so wall chunks wear them.
   let effects = null;
@@ -178,15 +164,28 @@ export function createScene(win, doc) {
     camera.near = distance * .3;
     camera.far = distance * 12;
     camera.updateProjectionMatrix();
+    // A look sheet's close view outlasts a change of resolution (the software drawing it is made with is slow enough
+    // to lower the resolution between pictures).
+    if (close) aim(close);
+  }
+  let close = null;
+  function aim({x, y, distance = 120, turn = .35, rise = .12}) {
+    camera.position.set(x + Math.sin(turn) * distance, y + distance * rise, MONSTER_Z + Math.cos(turn) * distance);
+    camera.lookAt(x, y, MONSTER_Z);
+    camera.near = 5;
+    camera.updateProjectionMatrix();
   }
   fit();
   win.addEventListener('resize', fit);
 
   // Holding the frame time: if frames come slower than the screen wants for a second and a half, the picture is drawn
   // at a lower resolution (down to two thirds of a point a pixel); when they come quickly again it climbs back. If they
-  // are still slow at the lowest resolution, the shadows (the costliest pass) are drawn at half the detail and every
-  // other frame, for the rest of the go. Neither change builds a shader again, so neither holds a frame.
-  const pace = {sum: 0, count: 0, since: 0, last: null, lightShadows: false, frame: 0};
+  // are still slow at the lowest resolution, the shadows (the costliest pass) are drawn at half the detail for the rest
+  // of the go. Neither change builds a shader again, so neither holds a frame.
+  // ARCADE-JUNK-GIANT-CLIMB: slow means under about 57 frames a second (it was under 52), so with other work running on
+  // the laptop the game steps down before it falls below the arcade's floor of 55, not after.
+  const SLOW = 17.4;
+  const pace = {sum: 0, count: 0, since: 0, last: null, lightShadows: false, frame: 0, dropped: -1e9};
   function holdFrameTime(now) {
     if (pace.last != null) {
       const ms = now - pace.last;
@@ -198,16 +197,17 @@ export function createScene(win, doc) {
     const mean = pace.sum / pace.count;
     pace.sum = pace.count = 0;
     pace.since = now;
-    if (mean > 19 && ratio > .67) { ratio = Math.max(.67, ratio * .85); fit(); }
-    else if (mean > 19 && !pace.lightShadows) {
+    if (mean > SLOW && ratio > .67) { ratio = Math.max(.67, ratio * .85); pace.dropped = now; fit(); }
+    else if (mean > SLOW && !pace.lightShadows) {
       pace.lightShadows = true;
       sun.shadow.mapSize.set(1024, 1024);
       sun.shadow.map?.dispose();
       sun.shadow.map = null;
-      renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = true;
     }
-    else if (mean < 15 && ratio < most) { ratio = Math.min(most, ratio * 1.1); fit(); }
+    // Back up once frames come at the screen's own rate again (a 60 Hz screen never gives better than 16.7 ms), but not
+    // within eight seconds of a step down, so a busy moment does not set it see-sawing.
+    else if (mean < SLOW - .6 && ratio < most && now - pace.dropped > 8000) { ratio = Math.min(most, ratio * 1.1); fit(); }
   }
 
   function setPlace(place, bonus, playing) {
@@ -219,14 +219,9 @@ export function createScene(win, doc) {
       return;
     }
     world.place = key;
-    const look = bonus ? BONUS_SKY : SKIES[place] ?? SKIES['TIN TOWN'];
-    skyMaterial.map = skyTexture(...look.sky);
-    skyMaterial.needsUpdate = true;
-    sun.color.set(look.sun);
-    scene.fog.color.set(look.fog);
-    groundMaterial.color.set(look.ground);
     for (const [name, group] of world.backdrops) group.visible = name === place;
     showBackdrop(place);
+    scenery.setPlace(place, bonus);
   }
 
   // Each place's scenery behind the buildings, from The Duel's own models: a row of Tin Town's homes, a skyline of its
@@ -338,14 +333,17 @@ export function createScene(win, doc) {
     return group;
   }
 
+  // People and things in the windows stand behind glass inside a building: their shadows never show, so they cast none.
+  const noShadow = object => { object.traverse(item => { item.castShadow = false; }); return object; };
   function folkObject(folk) {
     if (folk.kind === 'person') {
       const made = body(FOLK_MODELS[folk.type] ?? 'jax', folk.type === 'guard' ? 'aim' : folk.type === 'worker' ? 'idle' : 'haul', folk.type === 'guard' ? 1 : .8, true);
       if (!made) return null;
       made.object.scale.setScalar(SIZES.inWindow);
+      noShadow(made.object);
       return made;
     }
-    const object = outlined(thing(folk.type), OUTLINE.thing);
+    const object = noShadow(outlined(thing(folk.type), OUTLINE.thing));
     object.scale.setScalar(SIZES.thing);
     return {object, mixer: null};
   }
@@ -405,12 +403,18 @@ export function createScene(win, doc) {
     // first, so the shaders compiled here are the ones play uses, and none is compiled twice.
     renderer.render(new THREE.Scene(), camera);
     if (opening) showDay(opening);
+    // The look's lamp posts and wires for the opening day stand in the scene while it compiles.
+    if (opening) scenery.frame(opening, [], 0, camera);
     const warm = new THREE.Group();
     for (const name of [...new Set(CAR_MODELS), 'truck']) { const object = assets.part(name); if (object) warm.add(object); }
     const heli = heliObject();
     if (heli) warm.add(heli.object);
     for (const name of WALKER_MODELS) for (const outline of [false, true]) { const made = body(name, 'idle', 1, outline); if (made) warm.add(made.object); }
     for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type), outlined(thing(type), OUTLINE.thing));
+    // The fist's after-images in the blow down from a roof (ARCADE-JUNK-GIANT-ROOF-BLOW) are hidden until a blow, and a
+    // hidden thing is not compiled: one of each stands in the warm-up, or the first blows would draw none.
+    monsterObjects();
+    for (const ghost of world.giant.ghosts) warm.add(new THREE.Mesh(ghost.geometry, ghost.material));
     scene.add(warm);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
     catch { /* a picture still comes without it; only the first sight of a thing is slower */ }
@@ -443,8 +447,8 @@ export function createScene(win, doc) {
       switch (event.type) {
         case 'smash': case 'hole': {
           const tower = go.towers[event.tower], spot = windowCentre(tower, event.row, event.col);
-          const x = spot.x, y = groundY(spot.y), punch = go.monsters.find(m => m.state === 'walk' && Math.abs(m.x + m.facing * MONSTER.reach - x) < 12);
-          const dir = punch ? punch.facing : 0;
+          const x = spot.x, y = groundY(spot.y), punch = go.monsters.find(m => m.state === 'walk' && m.punch > 0);
+          const dir = punch && !punch.roof ? punch.facing : 0;
           if (event.type === 'smash') {
             effects.shatter(x, y, 1, 18, dir);
             effects.puff(x, y, 2, {count: 1, size: 5, life: .8, tint: 0xd8d0c0, alpha: .4});
@@ -474,8 +478,8 @@ export function createScene(win, doc) {
           break;
         }
         case 'harm': {
-          const monster = go.monsters.find(m => m.state === 'walk' && m.hurt > .25) ?? go.monsters[0];
-          const x = monster.x + monster.facing * MONSTER.reach, y = monster.h + monster.jump + MONSTER.fistY;
+          // At the window punched: from a hold, the roof or the street alike.
+          const spot = windowCentre(go.towers[event.tower], event.row, event.col), x = spot.x, y = groundY(spot.y);
           if (event.what === 'dynamite') effects.blast(x, y, 6, 12);
           else if (event.what === 'wire') effects.spark(x, y, 6, {count: 22, size: 3, speed: 70, tint: 0xbfe8ff});
           else effects.debris(x, y, 6, 8, {size: [.5, 1.2], tint: 0x5a9a4a, up: 30, out: 20});
@@ -554,16 +558,27 @@ export function createScene(win, doc) {
       object.visible = shown;
       if (world.held[monster.index]) world.held[monster.index].visible = false;
       if (!shown) continue;
-      const wall = monster.on !== null && monster.h > 0;
+      // ARCADE-JUNK-GIANT-CLIMB: on a wall he hangs beside the building's edge; on a roof he stands on top of it, a little
+      // back from its front, and is posed as on the street.
+      const wall = monster.on !== null && monster.h > 0 && !monster.roof, roof = monster.on !== null && monster.roof;
       const tower = monster.on !== null ? go.towers[monster.on] : null;
       const fluttering = monster.index === 1 && tower && tower.state !== 'standing' && tower.state !== 'shaking';
-      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
-      object.position.set(monster.x, monster.h + monster.jump, wall ? MONSTER_Z - 1 : MONSTER_Z);
+      // The Giant's hands and feet take holds on the building (its face is at z 0): he is told where its corner is.
+      const corner = wall && tower ? {x: (monster.edge < 0 ? tower.left : towerRight(tower)) - monster.x, z: -WALL_GAP} : null;
+      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, monster.index === 0 ? corner : fluttering);
+      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? WALL_GAP : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
-      // The Giant (round 5): turned well towards the camera on the street, and on a wall facing it at three quarters,
-      // his back to the building, so his eyes and his figure read from the play camera.
-      const turn = monster.index === 0 ? (wall ? GIANT_TURN.wall : GIANT_TURN.street) : wall ? -.25 : .38;
-      object.rotation.set(0, yawFor(monster.facing) - monster.facing * turn, 0);
+      // The Giant: turned well towards the camera on the street and the roof (round 5), so his eyes and his figure read;
+      // on a wall facing it, his back turned three quarters to the camera (ARCADE-JUNK-GIANT-FACE-WALL).
+      // The Giant's turn between the street and a wall is most of a half turn, so he turns through it (a tenth of a second
+      // or so) instead of in one frame. After a gap (a new go, a picture for a look sheet) he is set at once.
+      let yaw = monster.index === 0 ? giantYaw(monster.facing, wall) : yawFor(monster.facing) - monster.facing * (wall ? -.25 : .38);
+      if (monster.index === 0) {
+        const was = object.userData.yaw;
+        if (was != null && dt > 0 && dt < .05) yaw = was + Math.max(-TURN_SPEED * dt, Math.min(TURN_SPEED * dt, yaw - was));
+        object.userData.yaw = yaw;
+      }
+      object.rotation.set(0, yaw, 0);
       let scale = 1;
       if (monster.state === 'shrink') {
         const t = Math.min(1, monster.seconds / HEALTH.shrink);
@@ -696,16 +711,20 @@ export function createScene(win, doc) {
     for (const id of seenShots) if (!current.has(id)) seenShots.delete(id);
     world.shots.instanceMatrix.needsUpdate = true;
     if (world.shots.instanceColor) world.shots.instanceColor.needsUpdate = true;
+    scenery.frame(go, events, clock, camera, world.giant);
 
     effects.update(clock);
-    // A paused go draws nothing new: its shadows are not made again while it stands still.
-    if (pace.lightShadows && dt > 0 && pace.frame++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    // Every other frame, and at once after a gap (a look sheet's picture, a tab shown again). A paused go draws nothing
+    // new: its shadows are not made again while it stands still.
+    if (dt > 0 && (pace.frame++ % 2 === 0 || dt >= .05)) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
   }
 
   return {
     renderer,
     camera,
+    // The three.js scene, for the look and frame-cost tools.
+    scene,
     assets,
     // Loads what the first day needs: the page waits for it before it tells the cabinet it is ready.
     // `opening` is the go the page will open with, if it knows it, so its first day is ready too.
@@ -720,13 +739,8 @@ export function createScene(win, doc) {
     // For the look sheet: frame a close view of a point (x, y up from the street) from `distance` points away, at
     // a little angle; null goes back to the game's own view.
     closeUp(target) {
-      if (!target) { fit(); return; }
-      const {x, y, distance = 120, turn = .35, rise = .12} = target;
-      camera.aspect = width / height;
-      camera.position.set(x + Math.sin(turn) * distance, y + distance * rise, MONSTER_Z + Math.cos(turn) * distance);
-      camera.lookAt(x, y, MONSTER_Z);
-      camera.near = 5;
-      camera.updateProjectionMatrix();
+      close = target;
+      fit();
     },
     // What the picture costs, for the checks and the change note.
     stats: () => ({calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, width, height,

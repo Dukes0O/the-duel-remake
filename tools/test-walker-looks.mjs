@@ -149,5 +149,97 @@ for (const [id, figure, node] of [['ratchet-stallholder-1', 'walker-1', 'skin-wa
   assert.ok(!mesh.geometry.getAttribute('uv1'), id + ' wears no walker look');
   view.dispose();
 }
+// The line of families (PEOPLE-REBUILD-LATER-NIGHTS, "The line of families"): four people of their own, three on a
+// Walker body and the child on Wim's, each in a coat shade of its own and carrying bedding built in the view. Only
+// their coats take the shade; their faces are the bodies' own pictures, and the child's hand is not tinted.
+const {FAMILY_BODIES} = await import('../src/world/cast.js');
+assert.deepEqual(FAMILY_BODIES, {'day-4-family-1': 'walker-1', 'day-4-family-2': 'walker-2', 'day-4-family-3': 'walker-4',
+  'day-4-family-4': 'wim'});
+const wim = {};
+{
+  const {scene} = await load('/assets/models/wasteland/people/wim.glb');
+  scene.traverse(node => { if (node.isSkinnedMesh) wim[node.userData.lod === 'far' || node.name.includes('-far') ? 'far' : 'near'] = node; });
+  assert.deepEqual(Object.keys(wim).sort(), ['far', 'near'], 'Wim\'s body has a near and a far level');
+}
+// Points carried by the head, neck, hands and fingers (more than half their weight): left untinted.
+function skinPoints(mesh) {
+  const names = mesh.skeleton.bones.map(b => b.name.replace(/_\d+$/, '').replace(/\./g, ''));
+  const joints = new Set(names.flatMap((name, i) => /^(head|neck|hand|finger|thumb)/i.test(name) ? [i] : []));
+  const index = mesh.geometry.attributes.skinIndex, weight = mesh.geometry.attributes.skinWeight, out = new Uint8Array(index.count);
+  for (let i = 0; i < index.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (joints.has(index.getComponent(i, k))) w += weight.getComponent(i, k);
+    out[i] = w > .5 ? 1 : 0;
+  }
+  return out;
+}
+let families = 0;
+for (const [id, file] of Object.entries(FAMILY_BODIES)) {
+  const look = WALKER_LOOKS[id];
+  assert.equal(look.body, file, id + ' wears the look of its own body');
+  assert.equal(look.tone.length, 3);
+  assert.ok(Math.max(...look.tone) / Math.min(...look.tone) < 1.4, id + ': the coat shade is undyed');
+  for (const level of ['near', 'far']) {
+    const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}}])[0];
+    const {view, mesh} = await worn(person, level === 'far' ? FAR_LEVEL_METRES + 8 : 3);
+    const name = `${id} on ${file}, ${level}`;
+    const source = file === 'wim' ? wim[level] : levels[file][level].mesh, original = source.geometry.attributes;
+    assert.equal(mesh.geometry.attributes.position.count, original.position.count, name + ': the ' + level + ' level of ' + file + ' is drawn');
+    const uv = mesh.geometry.attributes.uv, colour = mesh.geometry.attributes.color;
+    const expectedUv = look.head ? original.uv1 : original.uv;
+    const coat = file === 'wim' ? skinPoints(source).map(v => 1 - v) : original._garment.array;
+    let shaded = 0;
+    for (let i = 0; i < uv.count; i++) {
+      assert.ok(same(uv, expectedUv, i), name + ': point ' + i + ' has the wrong picture position');
+      const rgb = [0, 1, 2].map(c => +colour.getComponent(i, c).toFixed(4));
+      if (coat[i]) { assert.deepEqual(rgb, look.tone.map(v => +v.toFixed(4)), name + ': a coat point in the shade'); shaded++; }
+      else assert.deepEqual(rgb, [1, 1, 1], name + ': point ' + i + ' off the coat took the shade');
+    }
+    assert.ok(shaded >= (level === 'near' ? 200 : 40), name + ': the coat takes the shade (' + shaded + ' points)');
+    // Bedding: the man, the woman and the old woman carry theirs; the child carries nothing.
+    const bedding = [];
+    view.group.traverse(node => { if (node.name === id + '-bedding') bedding.push(node); });
+    assert.equal(bedding.length, {'day-4-family-1': 1, 'day-4-family-2': 2, 'day-4-family-3': 1, 'day-4-family-4': 0}[id], name + ': its bedding');
+    for (const node of bedding) assert.ok(node.parent?.isBone, name + ': the bedding moves with a joint');
+    // Each piece is one shape with one drawn cloth picture, and the light reads its weave.
+    for (const node of bedding) {
+      assert.ok(node.material.map?.image?.data?.length > 0 && node.material.bumpMap, name + ': the bedding has a drawn cloth picture');
+      assert.ok(node.geometry.attributes.uv && node.geometry.attributes.color, name + ': the bedding is placed on its picture and shaded');
+      for (const v of node.geometry.attributes.position.array) assert.ok(Number.isFinite(v), name + ': a bedding point is not a number');
+    }
+    view.dispose();
+    families++;
+  }
+}
+// Night 5 (PEOPLE-REBUILD-LATER-NIGHTS, part 5b): standing a watch, each of the four has one thing in place of the
+// day's load: the man a pole that stands on the ground beside him, the woman her pan, the child a small pan, and the
+// old woman her blanket. A dressed figure may draw 8,000 triangles and a body takes up to 6,500, so a load has 1,500.
+let watches = 0;
+for (const id of Object.keys(FAMILY_BODIES)) for (const watch of ['fence', 'ease']) {
+  const person = createStoryPeople([{id, position: {x: 0, y: 0, z: 0}, watch}])[0];
+  assert.equal(person.watch, watch, id + ' is told it stands a watch');
+  const {view, mesh} = await worn(person);
+  const things = [];
+  view.group.traverse(node => { if (node.name === id + '-bedding') things.push(node); });
+  assert.equal(things.length, 1, id + ' on watch has one thing');
+  const [thing] = things, triangles = (thing.geometry.index?.count ?? thing.geometry.attributes.position.count) / 3;
+  assert.ok(thing.material.map?.image?.data?.length > 0 && thing.material.bumpMap, id + ' on watch: its thing has a drawn picture');
+  assert.ok(triangles <= 1500, id + ' on watch: its thing has ' + triangles + ' triangles');
+  assert.ok((mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3 + triangles <= 8000, id + ' on watch stays within 8,000 triangles');
+  if (id === 'day-4-family-1') {
+    // The pole stands on the ground he stands on, upright, within reach of his right hand.
+    const root = view.group.getObjectByName('story-person-' + id);
+    assert.equal(thing.parent, root, 'the pole stands with him, not on a joint');
+    assert.equal(thing.position.y, 0, 'the pole\'s foot is on the ground');
+    const hand = new THREE.Vector3();
+    root.traverse(node => { if (node.isBone && node.name.replace(/_\d+$/, '').replace(/\./g, '') === 'handR') node.getWorldPosition(hand); });
+    root.worldToLocal(hand);
+    const apart = Math.hypot(hand.x - thing.position.x, hand.z - thing.position.z);
+    assert.ok(apart < .12 && hand.y > .9 && hand.y < 1.5, 'his right hand is on the pole (' + apart.toFixed(3) + ' m from it, ' + hand.y.toFixed(2) + ' m up)');
+  } else assert.ok(thing.parent?.isBone, id + ' on watch: its thing moves with a joint');
+  view.dispose();
+  watches++;
+}
 console.log('Walker looks: both levels of all four bodies carry the second face and the garment mark; ' + cases.length +
-  ' looks change only head points and marked points.');
+  ' looks change only head points and marked points; the four families (' + families +
+  ' levels) wear their own bodies, coat shades and bedding, and on watch (' + watches + ' cases) each has its pole, pan or blanket.');

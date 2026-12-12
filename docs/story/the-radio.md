@@ -16,7 +16,7 @@ and price lists instead of spoken prices.
 out of eggs, and they're dear on her board." Gratian packs a crate of eggs at the shed with one tap and drives it
 down the Boneyard road.
 
-**Dot's board.** Her price list hangs by the counter: eggs 36, two arrows up, "Run out of eggs". He sells the crate
+**Dot's board.** Her price list hangs by the counter: eggs 36, two arrows up, "We have run out of eggs." He sells the crate
 for 36, and Dot puts a pie on the seat.
 
 **The call.** On the road home the radio crackles: "This is Dot at the diner. Three buggies have just pulled into my
@@ -124,7 +124,7 @@ driving, and each box is a place the land already has.
 ```
    HOME GROUND                                    DOT'S DINER (Boneyard road)
    the morning prices on the radio:               her board: EGGS 36, two arrows up,
-   "Dot's run out of eggs."           -------->   "Run out of eggs"
+   "Dot's run out of eggs."           -------->   "We have run out of eggs."
    pack a crate at the shed (one F tap)           sold for 36, a pie on the seat
                                                          |
                                                          |  on the road home
@@ -209,13 +209,13 @@ Where a price starts away from its set price, the place's own reason is written 
 
 | Place | Who keeps the list, and where it hangs | Buys | Sells |
 | --- | --- | --- | --- |
-| **Dot's Diner** | Dot: a chalkboard by the counter | Eggs, one step up ("For the pies"); fuel; water | Parts, one step down ("Wrecks all round us") |
-| **Tin Town** | Moss: a board on Bess's shed | Parts, one step up ("For Odessa's forge"); eggs | Fuel, at its set price |
-| **The Glasshouse** | Marigold: a board at the gate | Water, one step up ("For the plants"); parts | Eggs, one step down ("The Marans lay well") |
-| **Radio Hill** | Bern: a list pinned in the mast hut | Fuel, one step up ("For the generator"); parts; eggs | Water, one step down ("The sisters catch rain") |
-| **The Bus Ring** | Gasket: numbers painted on a sheet of tin | Eggs, one step up ("Tinkers keep no hens"); fuel; water | Parts, one step down ("We make them") |
-| **The ships** | Wick: a slate at the Patience's ladder | Eggs, one step up ("For the galley"); fuel | Water, one step down ("We still it from the salt") |
-| **Old Tam on the Ridge** | Old Tam: a board on his goat pen | Water, one step up ("The goats drink it"); eggs | Fuel, one step down ("Found a tank in the rocks") |
+| **Dot's Diner** | Dot: a chalkboard by the counter | Eggs, one step up ("Dot bakes pies with them."); fuel; water | Parts, one step down ("There are wrecks all round us.") |
+| **Tin Town** | Moss: a board on Bess's shed | Parts, one step up ("Odessa's forge needs them."); eggs | Fuel, at its set price |
+| **The Glasshouse** | Marigold: a board at the gate | Water, one step up ("The plants need it."); parts | Eggs, one step down ("The Marans lay well.") |
+| **Radio Hill** | Bern: a list pinned in the mast hut | Fuel, one step up ("The generator burns it."); parts; eggs | Water, one step down ("The sisters catch rain.") |
+| **The Bus Ring** | Gasket: numbers painted on a sheet of tin | Eggs, one step up ("Tinkers keep no hens."); fuel; water | Parts, one step down ("We make them ourselves.") |
+| **The ships** | Wick: a slate at the Patience's ladder | Eggs, one step up ("The galley needs them."); fuel | Water, one step down ("We still it from the salt.") |
+| **Old Tam on the Ridge** | Old Tam: a board on his goat pen | Water, one step up ("The goats drink it."); eggs | Fuel, one step down ("I found a tank in the rocks.") |
 
 A site the player has not found keeps no list for him, and a burned or empty camp keeps none until it is rebuilt.
 More places are rows in the same table (`src/world/open/content/trade-places.js`).
@@ -223,17 +223,17 @@ More places are rows in the same table (`src/world/open/content/trade-places.js`
 **Reading a list at a glance.** This is Dot's board on the morning of Kyle's half hour.
 
 ```
-   +------------------------------------------------------------+
-   |  DOT'S DINER                                               |
-   |                                                            |
-   |  WE BUY                                                    |
-   |    (egg)    EGGS     36   ^ ^   Run out of eggs            |   <- lit: a crate is in his car
-   |    (drum)   FUEL     25                                    |
-   |    (drop)   WATER    16                                    |
-   |                                                            |
-   |  WE SELL                                                   |
-   |    (cog)    PARTS    15   v     Wrecks all round us        |
-   +------------------------------------------------------------+
+   +------------------------------------------------------------------+
+   |  DOT'S DINER                                                     |
+   |                                                                  |
+   |  WE BUY                                                          |
+   |    (egg)    EGGS     36   ^ ^   We have run out of eggs.         |   <- lit: a crate is in his car
+   |    (drum)   FUEL     25                                          |
+   |    (drop)   WATER    16                                          |
+   |                                                                  |
+   |  WE SELL                                                         |
+   |    (cog)    PARTS    15   v     There are wrecks all round us.   |
+   +------------------------------------------------------------------+
 ```
 
 A pre-teen reads it in this order. The picture says which good. The arrows say dearer or cheaper than usual, one arrow
@@ -244,14 +244,14 @@ this place pays for what he carries. Nothing on the board needs adding up.
 **Buying and selling.** F at the board shows the list large, as the board itself in the trader's own hand. A second F
 makes the one deal the car allows: with a load the place buys, he sells it at the board's price; with an empty car, he
 buys one load of what the place sells. Walking away leaves everything as it was. The person says the deal in one line,
-with the board's price: "Thirty-six, as the board says, and a pie for the road." The cue `radio.trade.sold` plays. A
+with the board's price: "That is thirty-six scrap, as the board says, and here is a pie for the road." The cue `radio.trade.sold` plays. A
 load the place neither buys nor sells gets a kind line and no deal ("I've no use for water, love.").
 
-**Stock.** A place sells at most two loads of its good in one banked night; after that the row reads "Sold out till
-tomorrow". A place buys as many loads as he brings, though each one brings its price down (3.3).
+**Stock.** A place sells at most two loads of its good in one banked night; after that the row reads "I'm sold out till
+tomorrow." A place buys as many loads as he brings, though each one brings its price down (3.3).
 
 **The word on the list.** A Cold people's board is turned to the wall: "I'm not trading with you today." A Wary
-people pays him one step less for what it buys, with the reason "Wary price". From Friendly upward a people sells to
+people pays him one step less for what it buys, with the reason "We pay less to people we are wary of.". From Friendly upward a people sells to
 him more cheaply and does more for him, as the ladder in section 7.3 says. Every one of those moves stays inside the
 two steps a price may move.
 
@@ -275,11 +275,11 @@ newest. Nothing moves a price while the game is closed.
 
 | What happens | What it does to prices | For how long | The words on the board |
 | --- | --- | --- | --- |
-| **A dry spell.** A named draw begins one about one banked night in six | Water one step up at every place | Three banked nights | "Dry spell, no rain" |
-| **A well stops,** at a place with a well or a pump (the Diner, the Glasshouse, the Bus Ring, Old Tam's). A named draw, about one banked night in eight, at one such place | Water two steps up and eggs one step up at that place, because nothing grows without water | Until a box of parts mends it (3.4), or five banked nights, when its people mend it themselves | "Well's stopped" |
-| **A raid,** a call there that was lost or not answered (4.5) | Parts one step up there, and whatever the riders took one step up | Three banked nights | "Raiders broke the gate" |
-| **A glut,** each load the player delivers there | That good one step down at that place, two at most | Two banked nights | "Plenty of eggs this week" |
-| **Run out.** A named draw each banked night at one place, of one good it buys | That good one step up there | Two banked nights | "Run out of eggs" |
+| **A dry spell.** A named draw begins one about one banked night in six | Water one step up at every place | Three banked nights | "We are in a dry spell, with no rain." |
+| **A well stops,** at a place with a well or a pump (the Diner, the Glasshouse, the Bus Ring, Old Tam's). A named draw, about one banked night in eight, at one such place | Water two steps up and eggs one step up at that place, because nothing grows without water | Until a box of parts mends it (3.4), or five banked nights, when its people mend it themselves | "The well has stopped." |
+| **A raid,** a call there that was lost or not answered (4.5) | Parts one step up there, and whatever the riders took one step up | Three banked nights | "Raiders broke the gate." |
+| **A glut,** each load the player delivers there | That good one step down at that place, two at most | Two banked nights | "We have plenty of eggs this week." |
+| **Run out.** A named draw each banked night at one place, of one good it buys | That good one step up there | Two banked nights | "We have run out of eggs." |
 
 On the first morning of a game the run-out falls on eggs at Dot's Diner, so that Kyle's half hour is the first one a
 player meets. After that the draws are the land's own, and Kyle's land differs from Gratian's.
@@ -288,14 +288,14 @@ player meets. After that the draws are the land's own, and Kyle's land differs f
 
 | When this is true | This happens to prices | The words on the board |
 | --- | --- | --- |
-| The water men keep the Sweet Seep (`somebody-elses-flag`, the storyline ended with them as neighbours) | Water two steps up at every place west of Tin Town | "The Seep's fenced off" |
-| A hand pump stands on the Sweet Seep (`somebody-elses-flag/hand-pump`) | Water one step down in the west | "Pump on the Seep" |
-| The Glasshouse's wind pump is seized (its need is open) | Parts two steps up at the Glasshouse | "Wind pump's seized" |
-| A camp's pump wants a part in "The dry pump" (its need is open) | That camp's well has stopped, as above, until the part comes | "Well's stopped" |
-| Hetty talks over Parrot on the player's fuel (`radio-hill-voice/talks-over`) | Fuel two steps up at Radio Hill, and a drum brought there also keeps the promise | "Generator's tank is low" |
-| A market has been held at Tin Town (`market-day/market`) | Tin Town's board buys eggs, water and parts, each at least at its set price, every day | "Market's on" |
-| The Bus Ring's parts came home (`long-haul`) | Parts one step down at Tin Town for three banked nights | "The long haul came in" |
-| The Mall Road is shut at dusk (`rolling-roadblock`) | Every price one step up at dusk at the places on the Mall Road | "Road's shut at dusk" |
+| The water men keep the Sweet Seep (`somebody-elses-flag`, the storyline ended with them as neighbours) | Water two steps up at every place west of Tin Town | "The Seep has been fenced off." |
+| A hand pump stands on the Sweet Seep (`somebody-elses-flag/hand-pump`) | Water one step down in the west | "There is a pump on the Seep." |
+| The Glasshouse's wind pump is seized (its need is open) | Parts two steps up at the Glasshouse | "The wind pump has seized." |
+| A camp's pump wants a part in "The dry pump" (its need is open) | That camp's well has stopped, as above, until the part comes | "The well has stopped." |
+| Hetty talks over Parrot on the player's fuel (`radio-hill-voice/talks-over`) | Fuel two steps up at Radio Hill, and a drum brought there also keeps the promise | "The generator's tank is low." |
+| A market has been held at Tin Town (`market-day/market`) | Tin Town's board buys eggs, water and parts, each at least at its set price, every day | "The market is on." |
+| The Bus Ring's parts came home (`long-haul`) | Parts one step down at Tin Town for three banked nights | "The long haul has come in." |
+| The Mall Road is shut at dusk (`rolling-roadblock`) | Every price one step up at dusk at the places on the Mall Road | "The road is shut at dusk." |
 
 ### 3.4 One-off jobs, the only spoken prices
 
@@ -308,10 +308,10 @@ on the radio. The price offered is the highest the good can fetch, half again it
 > **Dot:** If you're passing Home Ground, could you bring me a crate of eggs within two nights? I'll give you
 > thirty-six, whatever the board says by then, and I'll owe you one.
 
-The player says "I'll bring them" or "Not today". Saying yes puts a promise on the page **What people remember**, as
+The player says "I'll bring it" or "No, I can't do that today". Saying yes puts a promise on the page **What people remember**, as
 promises already go: "You told Dot you would bring her a crate of eggs within two nights." Keeping it pays the spoken
 price and a favour owed, and counts as a kept promise, so a Friendly people become Sworn as section 17 of the open
-land says. Breaking it costs a word, said to the player's face, as every broken promise does. Saying "Not today"
+land says. Breaking it costs a word, said to the player's face, as every broken promise does. Saying "No, I can't do that today"
 costs nothing. A person asks for at most one errand at a time.
 
 **Mending a stopped well.** At a place whose well has stopped, its person asks for a box of parts and names a price.
@@ -331,6 +331,24 @@ the gate. Both ways stay open, and the player chooses.
 No price moves more than half its set price either way, and no place is short for good, because every condition ends.
 No good is on both halves of one board. No load is lost to a closed game, and no price or good changes while the game
 is off (Home Ground's rule). The Sawpit's food-for-timber trade and Ratchet's own trade are not touched.
+
+**RADIO-WANTS's saved facts (10 December 2026).** The optional `open.trade` holds `delivered`, `bought`, `mended`
+and `seen`, as night stamps and counts. An old record without it stays unchanged. Prices are calculated, never saved.
+An observation mark, `trade/seen/<place>/<night>/<visit>/<goods>`, keeps only the dear goods the player learned about;
+it does not teach the map about later changes. A one-off promise uses
+`trade/errand/<place>/<good>/<asking-night>/<fixed-pay>/<count>` in the existing ledger, due two nights later.
+RADIO-CALLS can report a raid with `radio/raid/<place>/<taken-good>/<night>`; trade reads that fact for three nights.
+All event expiry counts banked nights, with the ending night excluded. A mend pays 30 scrap and consumes one box.
+Ordinary egg crates reserve dark brown eggs for special orders. A saved snapshot returns unsold drums at their actual
+cost and collected parts as 10 scrap a box to Home Ground's store (to the wallet before Home Ground exists). Bought
+eggs return to the store and bought water to its tanks; a load that cannot be stored gets its actual cost back. The live cargo is
+kept until the outing ends; a refund marker makes snapshot retries safe. Outing numbers come from the existing
+journal and refund marks, so repeated outings on one night have separate receipts without another saved field.
+Each outing numbers its choices, including two choices made without advancing the clock. The boards and pumps have physical shapes.
+A short F trades in the car or on foot beside it; a brief hold while reading on foot asks about an errand. Generic
+parts mend weather stoppages, while the Dry Pump's authored brass-valve job keeps its own completion fact. The Diner,
+Tin Town and Glasshouse read the Mall Road closure as a break in their supplies; opening that road pauses the price
+rise for its existing seven nights. Those three supply links interpret the design's "places on the Mall Road".
 
 ## 4. Trouble: the radio
 

@@ -4,8 +4,8 @@ import { readFileSync, existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { DONE, OPEN, OWNERS, ownerOf, parseBoard, workSplit,
-  BULLETIN_HEAD, addMessage, clockFromIdent, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
+import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, orphanCards, parseBoard, parseCompleted, readCloudRegister, workSplit,
+  BULLETIN_HEAD, addMessage, clockFromIdent, dropMessages, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
 // The work board stays pullable: every card is well formed, and Codex is
@@ -13,12 +13,53 @@ import { stampLine } from './new-line-cards.mjs';
 let checks = 0;
 const check = (value, message) => { assert.ok(value, message); checks++; };
 const text = readFileSync(new URL('../docs/board/board.yaml', import.meta.url), 'utf8');
-const cards = parseBoard(text);
+const completedText = readFileSync(new URL('../' + COMPLETED_FILE, import.meta.url), 'utf8');
+const cards = parseBoard(text, { completedText });
 const ids = cards.map(card => card.id);
 
 check(cards.length > 0, `the open board parses (${cards.length} cards)`);
 check(cards.every(card => OPEN.has(card.status)), 'finished cards leave the open board');
 check(cards.completed instanceof Set, 'removed completed prerequisites remain explicit');
+// BOARD-SLIM: the closed ids live in docs/board/completed.txt, one a line, not in a line of board.yaml.
+check(!/^completed:/m.test(text), 'board.yaml holds no completed line; the closed ids are in docs/board/completed.txt');
+{
+  const closed = parseCompleted(completedText);
+  check(closed.length > 0 && closed.length === new Set(closed).size, 'completed.txt lists each closed id once');
+  check(closed.every(id => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)), 'completed.txt holds one plain id a line');
+  check(closed.every(id => !ids.includes(id)), 'a closed id is not also an open card');
+  check(cards.completed.has(closed[0]) && cards.completed.size === closed.length, 'the parser reads the file into the settled set');
+  check(parseCompleted('# note\nA-1  # why\n\nB-2\r\n').join() === 'A-1,B-2', 'comments and blank lines are ignored');
+  check(parseBoard('completed: [X-1]\ntasks:\n', { completedText: 'Y-2\n' }).completed.size === 2, 'a completed line in the text and the file both count');
+}
+// BOARD-ORPHAN-CHECK: no card file without a board entry or a completed id, and no closed card's file left behind.
+{
+  const files = readdirSync(new URL('../docs/board/cards', import.meta.url)).filter(name => name.endsWith('.md')).map(name => name.slice(0, -3));
+  const faults = orphanCards(files, ids, parseCompleted(completedText));
+  check(faults.length === 0, 'every card file is on the board or in completed.txt, and no closed card keeps its file' + (faults.length ? ':\n  ' + faults.join('\n  ') : ''));
+  const sample = orphanCards(['A-1', 'B-2', 'C-3'], ['A-1'], ['B-2']);
+  check(sample.length === 2 && /^B-2: .*closed.*delete the file/.test(sample[0]) && /^C-3: .*no entry on the board/.test(sample[1]),
+    'a fault names the card and says whether it is closed or has no entry');
+  check(orphanCards(['A-1'], ['A-1'], []).length === 0, 'an open card with a file is fine');
+}
+// CLOUD-REGISTER: each line of docs/board/cloud.md names a card on the board or in completed.txt, a cloud/<CARD> branch of the same name, and is not listed twice.
+{
+  const rows = readCloudRegister(readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8'));
+  const closedIds = parseCompleted(completedText);
+  check(rows.length > 0, 'the cloud register lists the cloud sessions running');
+  const written = readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8').split(/\r?\n/).filter(line => /^- /.test(line));
+  check(written.length === rows.length, 'every register line follows the form (a line that does not would never be watched)');
+  check(rows.every(row => ids.includes(row.card) || closedIds.includes(row.card)), 'each cloud register line names a card on the board or in completed.txt');
+  check(rows.every(row => row.branch === 'cloud/' + row.card) && new Set(rows.map(row => row.card)).size === rows.length, 'each line names cloud/<CARD>, once');
+  check(readCloudRegister('- A-1 | cloud/A-1 | session: x | started: 2026-12-11 | by: y\n- bad line\n').length === 1, 'a line that does not follow the form is not read');
+}
+// The default view is one short line a card; --full keeps every title.
+{
+  const run = flags => spawnSync(process.execPath, [fileURLToPath(new URL('./board.mjs', import.meta.url)), '--no-fetch', ...flags], { encoding: 'utf8', windowsHide: true });
+  const short = run([]), full = run(['--full']);
+  check(short.status === 0 && full.status === 0, 'board.mjs runs in both views');
+  check(short.stdout.length < full.stdout.length, 'the default view is shorter than --full');
+  check(short.stdout.split('\n').every(line => line.length <= 160), 'no line of the default view runs past 160 characters');
+}
 const yaml = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import json,sys,yaml; print(json.dumps(yaml.safe_load(sys.stdin.read())))'], {input:text,encoding:'utf8',windowsHide:true});
 assert.equal(yaml.status, 0, 'the board loads as standard YAML: '+yaml.stderr);
 assert.equal(JSON.parse(yaml.stdout).tasks.length,cards.length);
@@ -235,12 +276,13 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform === 'win32') {
     for (const completed of [false, true]) {
       const boardPath = join(fixture, 'docs/board/board.yaml');
       const original = readFileSync(boardPath, 'utf8');
-      writeFileSync(boardPath, completed ? original.replace('completed: [', 'completed: [COLLISION-C7, ')
-        : original + '\n  - id: COLLISION-C7\n    status: backlog\n');
+      const donePath = join(fixture, COMPLETED_FILE), doneOriginal = readFileSync(donePath, 'utf8');
+      if (completed) writeFileSync(donePath, doneOriginal + 'COLLISION-C7\n');
+      else writeFileSync(boardPath, original + '\n  - id: COLLISION-C7\n    status: backlog\n');
       const colliding = snapshot();
       assert.throws(() => stampLine(['course', 'collision', 'Collision'], quiet), /already exists/);
       assert.deepEqual(snapshot(), colliding);
-      writeFileSync(boardPath, original);
+      writeFileSync(boardPath, original); writeFileSync(donePath, doneOriginal);
       checks++;
     }
     writeFileSync(join(fixture, 'docs/board/cards/ORPHAN-V7.md'), 'Keep this original.');
@@ -248,6 +290,7 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform === 'win32') {
     assert.throws(() => stampLine(['car', 'orphan', 'Orphan'], quiet), /already exists/);
     assert.deepEqual(snapshot(), orphan);
     checks++;
+    rmSync(join(fixture, 'docs/board/cards/ORPHAN-V7.md'));   // the fixture's own test-board run checks that every card file has a board entry
     const validated = spawnSync(process.execPath, [join(fixture, 'tools/test-board.mjs')], {
       encoding: 'utf8', windowsHide: true, env: { ...process.env, DUEL_STAMP_FIXTURE: '1' },
     });
@@ -296,6 +339,25 @@ if (!process.env.DUEL_STAMP_FIXTURE && process.platform !== 'win32')
     {from: 'claude', to: 'codex', message: '   '}, {from: 'claude', to: 'codex', days: 0}, {from: 'claude', to: 'codex', days: 31},
     {from: 'claude', to: 'codex', days: Number('two')}])
     assert.throws(() => addMessage(first, {message: 'Words.', now: sixth, ...bad}), /message|days/);
+  checks++;
+}
+
+// BULLETIN-TIDY: seats post under their own names, a check-in lasts a day by default, and messages come off by number.
+{
+  const now = { ms: Date.UTC(2026, 11, 10, 12), offset: 0 };
+  const seat = addMessage('', { from: 'look-judge', to: 'director', message: 'A sheet is judged.', now });
+  check(parseBulletin(seat)[0].from === 'look-judge' && parseBulletin(seat)[0].to === 'director', 'a seat posts and is read back under its own name');
+  check(parseBulletin(seat)[0].until === '2026-12-17', 'an ordinary message lasts seven days');
+  const checkIn = addMessage('', { from: 'integrator', to: 'all', message: 'Tamsin, the Integrator: check-in. Batch 44 queued.', now });
+  check(parseBulletin(checkIn)[0].until === '2026-12-11', 'a check-in lasts one day by default');
+  const longer = addMessage('', { from: 'watcher', to: 'all', message: 'Marlow: check-in, away until Monday.', days: 5, now });
+  check(parseBulletin(longer)[0].until === '2026-12-15', 'a check-in with its own days keeps them');
+  assert.throws(() => addMessage('', { from: 'nobody', to: 'all', message: 'x', now }), /from claude, codex, kyle or a seat/);
+  assert.throws(() => addMessage('', { from: 'all', to: 'all', message: 'x', now }), /from claude, codex, kyle or a seat/);
+  checks += 2;
+  const three = addMessage(addMessage(addMessage('', { from: 'claude', to: 'all', message: 'One.', now }), { from: 'codex', to: 'all', message: 'Two.', now }), { from: 'kyle', to: 'all', message: 'Three.', now });
+  check(parseBulletin(dropMessages(three, [1, 3], now)).map(row => row.message).join() === 'Two.', 'drop takes messages off by number');
+  assert.throws(() => dropMessages(three, [4], now), /There is no message 4/);
   checks++;
 }
 

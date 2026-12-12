@@ -47,7 +47,9 @@ function jobField(kind, detail) {
       const bodies = cast?.children.filter(object => object.visible).map(object => object.name) ?? [];
       return ['odessa', 'miss-quill', 'bo', 'day-4-family-4'].every(id => world.storyPeople.some(person => person.id === id)) &&
         ['story-person-miss-quill', 'story-person-bo'].every(name => bodies.includes(name)) &&
-        bodies.filter(name => name === 'story-person-odessa').length === 2 &&
+        // Odessa once, and each of the four families as itself, no longer in a borrowed figure.
+        bodies.filter(name => name === 'story-person-odessa').length === 1 &&
+        [1, 2, 3, 4].every(n => bodies.includes('story-person-day-4-family-' + n)) &&
         scene.getObjectByName("Dot's bakery van")?.visible === true &&
         scene.getObjectByName('Bedding by the families')?.visible === true;
     }
@@ -78,6 +80,8 @@ function workFrame() {
     mirror: document.querySelector('#view3d')?.dataset.rearView,
     towerCues: window.__day4TowerCueCount,
     footPrompts: visible('.combat-foot-action, .combat-foot-car, .combat-foot-reticle'),
+    // DAY-4-PILE-AND-PROMPTS: the three on-foot prompts are put away (hidden), not only unseen under the hidden hud.
+    promptsAway: ['.combat-foot-action', '.combat-foot-car', '.combat-foot-reticle'].every(selector => document.querySelector(selector)?.hidden === true),
     heldGear: gear?.visible === true,
     onFoot: state.onFoot,
     raised: fromCrane && job.stepState.lift === 1 && job.stepState.hold >= 2 &&
@@ -160,7 +164,7 @@ async function commonAsks(context, pictures = false) {
     }), 'Dot’s carved van at the serving hatch', 90000);
     await context.screenshot('day-4-dot-options');
   }
-  await choose(context, 'dot', 'Not this week, Dot.');
+  await choose(context, 'dot', "I can't spare any embers this week, Dot.");
   await context.waitFor(stage('school', 'lines'), 'Miss Quill and Bo', 90000);
   if (pictures) {
     await advanceNight2Dialogue(context, 'school', 'lines', 2);
@@ -168,7 +172,7 @@ async function commonAsks(context, pictures = false) {
     await context.screenshot('day-4-miss-quill-and-bo');
   }
   await choose(context, 'school', "I can give you one. It's all I can spare.");
-  await choose(context, 'odessa', 'Keep Bess as she is.');
+  await choose(context, 'odessa', 'Bess will have to stay as she is.');
 }
 
 async function checkForgeWork(context, failures) {
@@ -194,6 +198,8 @@ async function checkForgeWork(context, failures) {
     const crane = await photograph('day-4-crane-controls');
     if (crane.fighting || crane.mirror !== 'off')
       failures.push('the stationary crane shows driving combat controls or the rear view');
+    if (crane.footPrompts || !crane.promptsAway)
+      failures.push('the crane frame leaves the on-foot combat prompts in the layout: ' + JSON.stringify(crane));
 
     await hold(context, 'KeyF', .12);
     await hold(context, 'ArrowRight', 3.7);
@@ -212,7 +218,7 @@ async function checkForgeWork(context, failures) {
     }));
     await context.waitFor(stage('kiln-count'), 'the first kiln frame', 90000);
     const kiln = await photograph('day-4-kiln-first-frame');
-    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts)
+    if (!kiln.onFoot || kiln.heldGear || kiln.footPrompts || !kiln.promptsAway)
       failures.push('the first kiln frame shows held gear or on-foot combat prompts');
     if (kiln.coldCount) failures.push('the cold kiln shows a zero-of-zero counter');
   } finally {

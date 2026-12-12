@@ -27,6 +27,7 @@ import {day3Riders} from '../src/world/jobs/day-3.js';
 import {day3ChargeCost, day3LeaveAim, day3LeaveRoute, day3RiderCharges, day3RoadAlong, day3RoadPlace} from '../src/world/jobs/day-3-riders.js';
 import {worldJobPosition} from '../src/arena/modes/world-job.js';
 import {worldHudModel} from '../src/world/world-hud.js';
+import {worldPose} from '../src/arena/arena-floor.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
 const effect = (world, effects) => ({...world, ledger: applyChoice(world.ledger, {id: 'fixture/' + world.ledger.history.length, effects}).ledger});
@@ -215,7 +216,7 @@ function withDay3(prepare, check) {
       endRoad();
       assert.equal(stepId(), 'meet-bridge');
       tell(3);
-      choose('Pay.');
+      choose('Pay the toll.');
       tell(1);
       endRoad();
       assert(homeRadio(), 'the scout got home, so Moss calls before the road home');
@@ -323,7 +324,7 @@ test('a dry or wrecked return banks through the App and a wreck can restart', ()
       // DAY-3-SCOUT: the wreck comes on the bridge road, after the well road; a wreck before any crossing is the tow's.
       endRoad();
       tell(3);
-      choose('Refuse, and fight');
+      choose('Refuse the toll, and fight');
       assert.equal(stepId(), 'road-bridge');
       world().job.stepState.gas = 63;
       app.duel.state.combatWrecking = true;
@@ -491,13 +492,77 @@ test('the recover key puts a car in the river channel back on the road behind Be
   });
 });
 
+test('a Day 3 rider wreck on the roof or boot is clear within two seconds', () => {
+  for (const boot of [false, true]) withDay3(world => world, context => {
+    const {app, world, tick} = context;
+    const {riders} = day3DeckFight(context, 'medium');
+    const state = app.duel.state, car = worldJobPosition(app.duel, state), rider = riders()[0];
+    const yaw = worldPose(app.duel, state).heading;
+    const along = boot ? -2 : 0;
+    Object.assign(rider, {health: 0, heading: yaw, speed: 0});
+    rider.position = {x: car.x + Math.sin(yaw) * along, y: car.y + (boot ? .5 : 1.5), z: car.z + Math.cos(yaw) * along};
+    for (let i = 0; i < 20; i++) tick(.1);
+    const now = worldJobPosition(app.duel, state), dx = rider.position.x - now.x, dz = rider.position.z - now.z;
+    assert(Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > app.duel._vehicleSpec(state).halfWidth + .95,
+      boot ? 'the wreck is off the boot' : 'the wreck is off the roof');
+    assert.equal(rider.health, 0, 'clearing a wreck never repairs it');
+    assert(world().actors.includes(rider), 'the wreck remains in the world');
+  });
+});
+
+test('Day 3 warns before a later flame burst and explains plugging only once per road', () => {
+  const definition = day3Job(37, {world: night3()}), base = definition.steps.find(step => step.id === 'road-well');
+  const step = {...base, day3Scout: null, secondRider: null, gasRaids: [], gasRaiders: []};
+  const truck = {id: step.actorId, position: step.path[1].position, pathIndex: 1, health: 100, pathProgress: .1};
+  const view = {actors: [truck], player: {position: truck.position}, playerFlamerReady: true, difficulty: 'easy'};
+  const warned = stepDay3Road(step, {gas: 100, holes: 1}, view, .1);
+  assert(warned.requests.some(row => row.lineId === 'day-3-flame-warning'));
+  assert(!warned.events.some(row => row.type === 'gasFlash'), 'the warning does not require a damaging burst');
+  const burned = stepDay3Road(step, warned.state, {...view, playerFlaming: true}, .1);
+  assert(burned.events.some(row => row.type === 'gasFlash'), 'the visible risk still costs gas');
+  assert(!burned.requests.some(row => row.lineId === 'day-3-flame-warning'), 'the warning is said once');
+  const simultaneous = stepDay3Road(step, {gas: 100, holes: 1}, {...view, playerFlamerReady: false, playerFlaming: true}, .1);
+  assert(simultaneous.requests.some(row => row.lineId === 'day-3-flame-warning' && row.urgent));
+  assert(!simultaneous.events.some(row => row.type === 'gasFlash'), 'a simultaneous burst cannot hurt her before the warning');
+  const charging = stepDay3Road(step, {gas: 100, holes: 1}, {...view, playerFlamerReady: false}, .1);
+  assert(!charging.requests.some(row => row.lineId === 'day-3-flame-warning'));
+  assert(stepDay3Road(step, charging.state, view, .1).requests.some(row => row.lineId === 'day-3-flame-warning'),
+    'the warning comes as soon as a recharging flamer is ready');
+  const first = stepDay3Road(step, {...warned.state, holes: 2}, view, .1);
+  assert(first.requests.some(row => row.lineId === 'day-3-plug'));
+  const plugged = stepDay3Road(step, first.state, view, 6);
+  const again = stepDay3Road(step, {...plugged.state, holes: 2}, view, .1);
+  assert(!again.requests.some(row => row.lineId === 'day-3-plug'), 'another stop does not repeat the explanation');
+  assert.match(definition.captions['day-3-plug'], /plug the holes.*Keep the riders/);
+});
+
+test('Day 3 offers R after six seconds of creeping with throttle, and R keeps the armour', () => {
+  withDay3(world => world, context => {
+    const {app, world} = context, {step, bess} = day3DeckFight(context, 'medium');
+    const state = app.duel.state, armour = state.armor;
+    for (let i = 0; i < 396; i++) {
+      const at = day3RoadPlace(step, 460 + i / 60);
+      const near = app.duel.course.nearest(at.x, at.z);
+      placeActor(app.duel, state, {...near, headingError: at.heading - app.duel.course.at(near.s).heading}, 3 / 1.609344);
+      app.duel.setInput({throttle: 1, brake: 0, steer: 0, boost: false, interact: false});
+      app.duel.step(1 / 60);
+    }
+    assert(world().day3Lost, 'creeping more than two metres still offers recovery');
+    assert.match(worldHudModel({worldJob: world(), player: worldJobPosition(app.duel, state)}).line, /Press R/);
+    app._inputAction('deep-ping');
+    assert.equal(world().day3Lost, false);
+    assert.equal(state.armor, armour);
+    assert(Math.abs(day3RoadAlong(step, worldJobPosition(app.duel, state)) - day3RoadAlong(step, bess().position) + 20) < 1);
+  });
+});
+
 test('a refused toll does not clear the bridge and the Story Wall describes Day 3 marks', () => {
   withDay3(world => world, ({world, stepId, startRoad, tell, choose, endRoad, tick}) => {
     startRoad();
     endRoad();
     tell(3);
     world().chapter.ledger = {...world().chapter.ledger, stocks: {embers: 0, gas: 0}};
-    choose('Pay.');
+    choose('Pay the toll.');
     assert.equal(stepId(), 'meet-bridge');
     assert(!world().chapter.tollPaid);
     tell(3);
@@ -554,7 +619,7 @@ test('the Day 4 radio interrupts Bess and saves the solo delivery with the chose
     tick();
     assert.equal(stepId(), 'day-4/mesa-radio');
     tell(1);
-    choose('Go to the tunnel now.');
+    choose("Hold on. I'm coming to the tunnel now.");
     assert.equal(stepId(), undefined);
     const near = app.duel.course.nearest(mesaMouth.x, mesaMouth.z);
     Object.assign(app.duel.state, {s: near.s, lateral: near.lateral, speedMph: 0});
@@ -601,7 +666,7 @@ test('the well road is 720 m, and the road home starts 450 m or 700 m from its e
   assert(!('day-3-last-road' in definition.captions));
   // The plate leaves the road where the longer road home starts and meets it again just outside Tin Town's gate.
   const plate = stepOf(definition, 'road-plate'), platePoints = pointsOf(plate);
-  assert.equal(plate.what, "Lead Bess over the plate to Tin Town's gate.");
+  assert.equal(plate.what, "Lead Bess over the open ground to Tin Town's gate.");
   assert(apart(platePoints[0], home.path[0].position) < 1);
   assert(Math.abs(alongPath(home.path, platePoints.at(-1)).metres - 640) < 2);
   assert(Math.abs(pathLength(platePoints) - 600) < 50, `the plate is about 600 m (${pathLength(platePoints)})`);
@@ -612,7 +677,7 @@ test('the well road is 720 m, and the road home starts 450 m or 700 m from its e
   assert(apart(mesa.points[0], well.path.at(-1).position) < 1);
   // The ford's words on the forge map.
   assert.equal(definition.mapWays.find(way => way.id === 'ford').known,
-    'Only with the Walkers. No riders at the ford. Bess will weep gas the whole way.');
+    'The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground.');
 });
 
 test("the scout's line beside Bess and the plate are clear of every solid", () => {
@@ -805,14 +870,14 @@ test("Moss's call before the road home reads the gas she carries", () => {
     .lines.map(line => line.words);
   assert.deepEqual(words(83), [
     'That scout got home before us. There are two riders waiting at the bend before the gate.',
-    'She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.',
-    "Over the plate, she'll come home with 77 units, which is 3 embers instead of 4."]);
-  assert.equal(words(100)[2], "Over the plate, she'll come home with 94 units, which is 4 embers instead of 5.");
-  assert.equal(words(86)[2], "Over the plate, she'll come home with 80 units, and that's still 4 embers.");
-  assert.equal(words(5)[1], 'She has 5 units in her. The plate beside the road has six bad bumps on it, and every bump shakes a unit out of her.');
-  assert.equal(words(5)[2], "Over the plate, she'll come home with 1 unit, and that's still no embers.");
-  assert.equal(words(24)[2], "Over the plate, she'll come home with 18 units, which is no embers instead of one.");
-  assert.equal(words(45)[2], "Over the plate, she'll come home with 39 units, which is one ember instead of 2.");
+    'She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.',
+    "Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4."]);
+  assert.equal(words(100)[2], "Over the open ground, she'll come home with 94 units, which is 4 embers instead of 5.");
+  assert.equal(words(86)[2], "Over the open ground, she'll come home with 80 units, and that's still 4 embers.");
+  assert.equal(words(5)[1], 'She has 5 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes a unit out of her.');
+  assert.equal(words(5)[2], "Over the open ground, she'll come home with 1 unit, and that's still no embers.");
+  assert.equal(words(24)[2], "Over the open ground, she'll come home with 18 units, which is no embers instead of one.");
+  assert.equal(words(45)[2], "Over the open ground, she'll come home with 39 units, which is one ember instead of 2.");
   assert.equal(words(83, {riders: 3})[0], 'That scout got home before us. There are three riders waiting at the bend before the gate.');
   assert.equal(words(83, {riders: 1})[0], "That scout got home before us. There's one rider waiting at the bend before the gate.");
   const paid = words(83, {tollPaid: true});
@@ -820,7 +885,7 @@ test("Moss's call before the road home reads the gas she carries", () => {
   assert.equal(paid.length, 4);
   const scene = day3HomeRadio({gas: 83, riders: 2, tollPaid: false, overPlate: unitsOverPlate});
   assert(scene.lines.every(line => line.speaker === 'moss' && line.radio === true));
-  assert.deepEqual(scene.choices.map(choice => choice.words), ["Keep to the road. I'll keep them off her.", 'Take her over the plate.']);
+  assert.deepEqual(scene.choices.map(choice => choice.words), ["Keep to the road. I'll keep them off her.", 'Take her over the open ground.']);
   for (const line of [...scene.lines, ...scene.choices]) assert(!/[–—]/.test(line.words), 'no dashes');
 });
 
@@ -881,7 +946,7 @@ test('in the App the scout paces Bess, is stopped by a hit while the car closes,
     assert.equal(world().chapter.scoutStopped, true);
     assert.equal(stepId(), 'meet-bridge');
     tell(3);
-    choose('Pay.');
+    choose('Pay the toll.');
     tell(1);
     endRoad();
     assert.equal(stepId(), 'road-home', 'no call from Moss when the scout was stopped');
@@ -894,7 +959,7 @@ test('in the App the scout paces Bess, is stopped by a hit while the car closes,
 
 test('in the App a scout who got home brings the call, and both of its answers reach the kiln', () => {
   for (const [answer, difficulty, riders] of [['Keep to the road.', 'medium', 2], ['Keep to the road.', 'easy', 1],
-    ['Take her over the plate.', 'medium', 2]]) {
+    ['Take her over the open ground.', 'medium', 2]]) {
     withDay3(world => world, ({app, world, tick, stepId, startRoad, endRoad, tell, choose, homeRadio}) => {
       app.cpuDifficulty = difficulty;
       startRoad();
@@ -902,14 +967,14 @@ test('in the App a scout who got home brings the call, and both of its answers r
       endRoad();
       assert.equal(world().chapter.scoutStopped, false);
       tell(3);
-      choose('Pay.');
+      choose('Pay the toll.');
       tell(1);
       endRoad();
       assert.equal(stepId(), 'home-radio');
       const call = world().job.steps[world().job.stepIndex].scene.lines.map(line => line.words);
       assert.equal(call[0], 'Clinker sold us his bridge. He never said a word about the road.');
       assert.equal(call[1], `That scout got home before us. ${riders === 1 ? "There's one rider" : 'There are two riders'} waiting at the bend before the gate.`);
-      assert.equal(call[3], "Over the plate, she'll come home with 94 units, which is 4 embers instead of 5.");
+      assert.equal(call[3], "Over the open ground, she'll come home with 94 units, which is 4 embers instead of 5.");
       assert(homeRadio(answer));
       const road = world().job.steps[world().job.stepIndex];
       if (answer === 'Keep to the road.') {

@@ -117,7 +117,7 @@ assert.equal(talkScreen(schedule, answer.state).line.words, firstQuestion.lines[
 const afterAnswer = actOnTalk(schedule, answer.state, {type: 'advance'}).state;
 assert.deepEqual(talkScreen(schedule, afterAnswer).options.filter(option => option.kind === 'ask').map(option => option.words),
   [firstQuestion.words, secondQuestion.words]);
-assert.equal(talkScreen(schedule, afterAnswer).options[0].disabled, 'You have already asked this.');
+assert.equal(talkScreen(schedule, afterAnswer).options[0].disabled, firstQuestion.asked, 'an asked question gives its speaker\'s own sentence');
 assert.equal(talkScreen(schedule, afterAnswer).options.findIndex(option => option.words === signWords),
   talkScreen(schedule, scheduleStart).options.findIndex(option => option.words === signWords), 'asking leaves the signing answer in its original slot');
 const signed = selectTalk(schedule, afterAnswer, 'say', signWords);

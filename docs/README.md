@@ -2,7 +2,7 @@
 
 Start with [AGENTS.md](../AGENTS.md), then [SPEC.md](../SPEC.md) section 0.
 The spec settles game rules. [Next run](board/next-run.md) gives the current
-development plan. [Board](board/board.yaml) assigns files and records card state.
+development plan. [Board](board/board.yaml) assigns files and records card state; the ids of closed cards are in [board/completed.txt](board/completed.txt).
 [STATUS](board/STATUS.md) reports the last observed build, tests, lanes and
 sizes. A status snapshot applies only to its stated commit.
 
@@ -13,6 +13,7 @@ sizes. A status snapshot applies only to its stated commit.
 | [HOW_WE_WORK.md](HOW_WE_WORK.md) | How to build, check, merge, release and tidy up, beneath AGENTS.md; keeps the cited rule numbers. |
 | [CODEX_PLAYBOOK.md](CODEX_PLAYBOOK.md) | Lane, review, merge and full-tier workflow. |
 | [OPERATIONS.md](OPERATIONS.md) | Current folders, private QA, live-game safety, release and rollback. |
+| [CUSTODIAN.md](CUSTODIAN.md) | Disk space: what the custodian may remove, when, and what stays. |
 | [roles/](roles/README.md) | The factory's staff and contractors, each staff role's one-page sheet, the lessons file and the weekly review. |
 | [decisions.md](board/decisions.md) | Director choices that the spec did not settle. |
 | [parked.md](board/parked.md) | Work waiting for an explicit reason or decision. |
@@ -57,7 +58,7 @@ choose which one to read; they do not override the spec or current board.
 | Crew on foot | [Crew](CREW.md): signature gear, boarding and computer crews, settled for build |
 | Crashes and the Titan | [Crash physics](CRASH_PHYSICS.md), [Muddy Hollow](MUDDY_HOLLOW.md): the monster truck playground |
 | Career and vehicles | [Progression](PROGRESSION_V2.md), [unlocks](UNLOCK_VEHICLES.md), [classic vehicles](CLASSIC_VEHICLES.md), [drivers](DRIVERS.md), [earned cars and medal sheets](EARNED_CARS.md), [ghosts](GHOSTS.md) |
-| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md) |
+| Art and sound | [Wasteland art](WASTELAND_ART.md), [image prompts](IMAGE_PROMPTS.md), [coast showcase](COAST_SHOWCASE.md), [audio expansion](AUDIO_EXPANSION.md), [audio iteration](AUDIO_ITERATION.md), [the cue sheet](audio/cue-sheet.md) |
 
 ## Evidence and history
 

@@ -116,21 +116,21 @@ as `src/story/ember-lines.js`: captions with the radio click, no voice file, no 
 | `story.iron.1.start` | Pim | Job starts | She comes through when she pleases, which is the worst thing I can say about a train. Throw three switches and she goes down the old siding and stops. That is called a points failure. They happen. |
 | `story.iron.1.tuesday` | Pim | Straight after | Tuesday knows where they are. Tuesday goes slower these days, so you will too. Do not give Tuesday your sandwich. |
 | `story.iron.1.exit` | Pim | Still in the car | You can't throw a switch from inside a car. Hold F to step out. |
-| `story.iron.1.switch1` | Pim | Heading for switch 1 | First switch is by the water crane. Long red handle. Walk up and lean on it. |
-| `story.iron.1.switch2` | Pim | Heading for switch 2 | Second one is behind the coal heap. There is no coal. It is still called the coal heap. |
-| `story.iron.1.switch3` | Pim | Heading for switch 3 | Last one is by the old signal. Tuesday is sitting on it. Ask nicely. |
-| `story.iron.1.won` | Pim | Job won | Here she comes. No lights, no timetable and no shame. |
+| `story.iron.1.switch1` | Pim | Heading for switch 1 | The first switch is by the water crane, and it has a long red handle. Walk up and lean on it. |
+| `story.iron.1.switch2` | Pim | Heading for switch 2 | The second one is behind the coal heap. There is no coal, but it is still called the coal heap. |
+| `story.iron.1.switch3` | Pim | Heading for switch 3 | The last one is by the old signal. Tuesday is sitting on it, so ask nicely. |
+| `story.iron.1.won` | Pim | Job won | Here she comes, with no lights, no timetable and no shame. |
 
 ### Job 2: The Wrong Wagon
 
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
-| `story.iron.2.start` | Mr Crisp | Job starts | So sorry, everyone, a points failure. We'll be off now, without that last wagon. There are people in it who asked questions. Nothing personal. |
+| `story.iron.2.start` | Mr Crisp | Job starts | So sorry, everyone, we have had a points failure. We'll be off now, without that last wagon. There are people in it who asked questions, and it's nothing personal. |
 | `story.iron.2.pim` | Pim | Straight after | He has cut a wagon loose on my siding. That is against every rule I have. Stop right by its door and wait. They will not be quick. They have been sitting down for nine days. |
-| `story.iron.2.jax.known` | Jax | Stopped at the wagon, Jax already in the crew | Driver? About time. I said I'd go and have a look at that train. I've had a very long look. |
-| `story.iron.2.jax.new` | Jax | Stopped at the wagon, rank under 8 | Name's Jax Harrow. I went to have a look at this train. I've had a very long look. If you've got food, I like you. |
-| `story.iron.2.jax.pell` | Jax | In the car | There was another one in here. Little fellow with a ledger. He wandered off up the line to find a desk. |
-| `story.iron.2.pell` | Mr Pell | Stopped beside him | Pell, Accounts. I asked why the water bills don't add up. I was told it wasn't my department. Then I was told this wagon was my department. |
+| `story.iron.2.jax.known` | Jax | Stopped at the wagon, Jax already in the crew | Driver? It's about time. I said I'd go and have a look at that train. I've had a very long look. |
+| `story.iron.2.jax.new` | Jax | Stopped at the wagon, rank under 8 | My name's Jax Harrow. I went to have a look at this train. I've had a very long look. If you've got food, I like you. |
+| `story.iron.2.jax.pell` | Jax | In the car | There was another one in here, a little fellow with a ledger. He wandered off up the line to find a desk. |
+| `story.iron.2.pell` | Mr Pell | Stopped beside him | I'm Pell, from Accounts. I asked why the water bills don't add up. I was told it wasn't my department. Then I was told this wagon was my department. |
 | `story.iron.2.won` | Mr Pell | Job won | That train goes out full most nights and nobody ever pays to fill it. I've written that down three times. That is water from nowhere. |
 | `story.iron.2.hollis` | Hollis | Straight after | Nothing comes from nowhere. Go and get that train. |
 
@@ -138,11 +138,11 @@ as `src/story/ember-lines.js`: captions with the radio click, no voice file, no 
 
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
-| `story.iron.3.start` | Jax | Job starts | She slows down for the old bridge, far side of the lake bed. Get me right beside her before that. I want a long look at how she's put together, and I've got feelings about this. |
+| `story.iron.3.start` | Jax | Job starts | She slows down for the old bridge, on the far side of the lake bed. Get me right beside her before that. I want a long look at how she's put together, and I've got feelings about this. |
 | `story.iron.3.far` | Jax | Falling behind | Closer! I can't throw a harpoon at a train that's in another town! |
-| `story.iron.3.imre` | Captain Imre | Passing Deck Town | Deck Town, afternoon watch. Train going by at speed, car behind it. Nothing to report. |
+| `story.iron.3.imre` | Captain Imre | Passing Deck Town | This is Deck Town's afternoon watch. A train is going by at speed, with a car behind it. Nothing to report. |
 | `story.iron.3.crisp` | Mr Crisp | Beside the Mule | So sorry, could you drive a little further away? I do have a schedule. |
-| `story.iron.3.won` | Jax | Job won | Got my look. Big old screw coupling, steel as thick as my wrist. And past the bridge she crawls, two hundred tonnes going up the bank. Tell Nell. |
+| `story.iron.3.won` | Jax | Job won | I got my look. She has a big old screw coupling, with steel as thick as my wrist. And past the bridge she crawls, because she's two hundred tonnes going up the bank. Tell Nell. |
 
 ### Job 4: The Coupling
 
@@ -153,20 +153,20 @@ as `src/story/ember-lines.js`: captions with the radio click, no voice file, no 
 | `story.iron.4.nell` | Nell | On the roof | I made you a charge. It's only a small one. Put it on the coupling, that's the big steel fist holding the cab to the wagons. Hold F to plant it. |
 | `story.iron.4.walk` | Jax | Walking the roof | Keep walking. The gaps are small. If you fall off, you're only on the ground, and she's not going anywhere fast. |
 | `story.iron.4.guard` | Mr Crisp | A guard on the roof | So sorry, this roof is for staff only. I've asked him to push you off. Would you mind very much? |
-| `story.iron.4.fall` | Jax | Fell off | Back up you go. Nobody saw. I saw. Nobody else. |
+| `story.iron.4.fall` | Jax | Fell off | Back up you go. Nobody saw that. Well, I saw it, but nobody else did. |
 | `story.iron.4.planted` | Nell | Charge planted | That's the one. I'd get off now, if it were me. I always say it's small. |
-| `story.iron.4.won` | Jax | Job won | Cab's stopped dead. The wagons are rolling away with Crisp on them. He's waving. I think he's apologising. |
+| `story.iron.4.won` | Jax | Job won | The cab has stopped dead. The wagons are rolling away with Crisp on them. He's waving, and I think he's apologising. |
 
 ### Job 5: The Yellow Line
 
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
 | `story.iron.5.start` | Pim | Job starts | A locomotive in my siding is not a thing you can keep to yourself. Mr Crisp's people will be along today. They are always punctual. |
-| `story.iron.5.odessa` | Odessa | Straight after | I'm not leaving a boiler half mended, so that's me staying put. Three lots of them, I'd guess. I can mend anything if nobody's shooting at me. |
+| `story.iron.5.odessa` | Odessa | Straight after | I'm not leaving a boiler half mended, so that's me staying put. I'd guess there will be three lots of them. I can mend anything if nobody's shooting at me. |
 | `story.iron.5.rule` | Pim | First wave | No fighting on the platform, please. There is a yellow line. Kindly do it on the other side of the yellow line. |
 | `story.iron.5.tuesday` | Pim | Second wave | Tuesday says they are coming from the north. Tuesday has not been wrong since the business with the sandwich. |
-| `story.iron.5.crisp` | Mr Crisp | Third wave | Nothing personal. We do have a train to collect. So sorry about the platform. |
-| `story.iron.5.restart` | Odessa | They reached the boiler | They got to my boiler! Once more, from the start of that lot. Keep them away from me this time. |
+| `story.iron.5.crisp` | Mr Crisp | Third wave | It's nothing personal, but we do have a train to collect. So sorry about the platform. |
+| `story.iron.5.restart` | Odessa | They reached the boiler | They got to my boiler! Fight that lot again from the start, and keep them away from me this time. |
 | `story.iron.5.steam` | Odessa | Waves over | That's them gone. I've still got a third of this boiler to do, and I won't be hurried by anyone. |
 | `story.iron.5.won` | Pim | Job won | They have left a note apologising for the platform. I shall file it under Damage. |
 
@@ -179,21 +179,21 @@ as `src/story/ember-lines.js`: captions with the radio click, no voice file, no 
 | `story.iron.6.token` | Pim | Straight after | This is the token. On a single track, only the driver holding it may go. Everyone else waits. It's a brass ring, and it's the whole reason trains don't hit each other. Don't lose it. |
 | `story.iron.6.controls` | Pim | Straight after | W is the throttle and S is the brake. There is no steering. She goes where the rails go, and she answers slowly. Space is the whistle, and I would like to hear it. |
 | `story.iron.6.loop` | Odessa | Pulling away | She won't break a gate from here. Take her out to the loop at Deck Town, turn her round and come back flat out. |
-| `story.iron.6.imre` | Captain Imre | At the loop | Deck Town, afternoon watch. Stolen train turning in our loop. Bell rung once, to be polite. Nothing to report. |
-| `story.iron.6.flat` | Pim | Leaving the loop | A hundred tonnes at seventy kilometres an hour. Nobody has told that gate. Full throttle. I have written this in the timetable and I do not want to cross it out. |
+| `story.iron.6.imre` | Captain Imre | At the loop | This is Deck Town's afternoon watch. A stolen train is turning in our loop, and we rang the bell once, to be polite. Nothing to report. |
+| `story.iron.6.flat` | Pim | Leaving the loop | She is a hundred tonnes at seventy kilometres an hour, and nobody has told that gate. Give her full throttle. I have written this in the timetable and I do not want to cross it out. |
 | `story.iron.6.trucks` | Mr Crisp | Trucks on the line | So sorry, this line is closed. We've parked on it. Terribly sorry about the trucks. |
 | `story.iron.6.keepgoing` | Jax | Straight after | Don't slow down! Those are only trucks! |
 | `story.iron.6.slow` | Odessa | Hit the gate too slowly | You hit that like a polite knock. Back her up and mean it this time. |
 | `story.iron.6.through` | Jax | Through the gate | HA! Did you see that? We're in! We are IN! |
 | `story.iron.6.tanks` | Jax | Inside the dam | Look at these tanks. Every drop she ever sold us was parked in here. |
 | `story.iron.6.wet` | Odessa | Straight after | Hold on. This wall's wet. It's a dry dam. Why is the inside of a dry dam wet? |
-| `story.iron.6.salt` | Jax | Straight after | Salt. Go on, taste it. It's salt. |
+| `story.iron.6.salt` | Jax | Straight after | It's salt. Go on, taste it. |
 | `story.iron.6.lick` | Odessa | Straight after | I will not. And stop licking the wall. Those filling pipes do a thousand litres a minute, so it's eighty minutes for both wagons. Keep your eyes open. |
-| `story.iron.6.hollis` | Hollis | Straight after | Say again. Salt? |
+| `story.iron.6.hollis` | Hollis | Straight after | Say that again. Did you say salt? |
 | `story.iron.6.hollis2` | Hollis | Straight after | Don't go any further in. Bottle me some of that water. Fill her up and bring her home, driver. |
 | `story.iron.6.home` | Pim | Pulling out for home | She's a hundred and eighty tonnes now, and she will take her time to stop. Start braking at the white board. I have waited a long time for this. Please do not hit my platform. |
-| `story.iron.6.won` | Pim | Stopped at the Halt | Two fifteen. On time. All these years I've kept a timetable for trains that do not exist. Tuesday, sit up. We have a railway. |
-| `story.iron.6.jax.known` | Jax | Straight after, Jax already in the crew | Back in the crew, if it's all the same. I've got a grudge now. It's a good one. |
+| `story.iron.6.won` | Pim | Stopped at the Halt | It is two fifteen, and she is on time. All these years I've kept a timetable for trains that do not exist. Tuesday, sit up. We have a railway. |
+| `story.iron.6.jax.known` | Jax | Straight after, Jax already in the crew | I'm back in the crew, if it's all the same to you. I've got a grudge now, and it's a good one. |
 | `story.iron.6.jax.new` | Jax | Straight after, rank under 8 | I'm with you, if you'll have me. I've got a harpoon, a grudge, and you're the only one who stopped. |
 | `story.iron.6.freight` | Odessa | Next town visit | The Mule hauls for us now. One wagon carries what four tankers carry, and burns a fraction of the fuel, so everything by rail is cheaper. Pim will not run her late, so don't ask him to. |
 | `story.iron.6.bo` | Bo | Next town visit, about seventeen by now | Is that your real train? I passed the test on Dot's van. A train's only a long van. Can I drive it now? |
@@ -204,8 +204,8 @@ as `src/story/ember-lines.js`: captions with the radio click, no voice file, no 
 
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
-| `story.iron.milk.start` | Pim | Job starts | Today's working: the Halt to Tin Town, a kilometre and a half of single line. Here is the token. Mind your speed past Deck Town. They will not report it, but I will. |
-| `story.iron.milk.won` | Auntie Solder | Stopped at Tin Town | A train! In my town! Put it down gently, I've only just got this place how I like it. |
+| `story.iron.milk.start` | Pim | Job starts | Today's working is from the Halt to Tin Town, a kilometre and a half of single line. Here is the token. Mind your speed past Deck Town. They will not report it, but I will. |
+| `story.iron.milk.won` | Auntie Solder | Stopped at Tin Town | There's a train in my town! Put it down gently, I've only just got this place how I like it. |
 
 ### Between the jobs
 
@@ -214,19 +214,19 @@ These reach you as reports, with the radio click. Each is a real piece of work y
 | Id | Who | When | Line |
 | --- | --- | --- | --- |
 | `story.iron.b0.pim` | Pim | Report: chapter 22 opens | Before anyone does anything, I want a month of nights written down. Send me someone who can stay awake and count wheels. We will learn her days, her length and her weight. |
-| `story.iron.b0.log` | Pim | Log finished | Nineteen nights of thirty, never the same hour. Two tank wagons, full going out and empty coming back, because the rail sits lower under her. That is forty thousand litres each, and a litre weighs a kilo. |
+| `story.iron.b0.log` | Pim | Log finished | She ran on nineteen nights of thirty, and never at the same hour. She pulls two tank wagons, full going out and empty coming back, because the rail sits lower under her on the way out. That is forty thousand litres each, and a litre weighs a kilo. |
 | `story.iron.b0.signal` | Pim | Straight after | My signal arm, straight out, means stop. A driver who sees it stops, because there is one track and there may be another train on it. She has never once stopped. That is how I knew she was no railway of mine. |
-| `story.iron.b0.points` | Pim | Straight after | So we use the points, the rails that move. The old siding points have not moved in decades. New rods, a lot of grease, 300 kilos of steel, two people, two weeks. It is dull work, and it stops a train without hurting anyone. |
+| `story.iron.b0.points` | Pim | Straight after | So we use the points, the rails that move. The old siding points have not moved in decades. They need new rods, a lot of grease, 300 kilos of steel, two people and two weeks. It is dull work, and it stops a train without hurting anyone. |
 | `story.iron.b2.clamp` | Pim | Report: after job 2 | They have clamped my points shut and left a note. "So sorry." We shall not be doing that twice. |
-| `story.iron.b2.pell` | Mr Pell | Straight after | Give me a desk at the Town Hall and every invoice of hers you can find. Three months. I will not be hurried. I have been in a wagon. |
-| `story.iron.b2.done` | Mr Pell | Books finished | Eighty thousand litres a run, at her bottle price. That train earns more than your whole town does. And every run, it slows to a crawl at the same place, past the old bridge. |
+| `story.iron.b2.pell` | Mr Pell | Straight after | Give me a desk at the Town Hall and every invoice of hers you can find, and give me three months. I will not be hurried, because I have been in a wagon. |
+| `story.iron.b2.done` | Mr Pell | Books finished | She carries eighty thousand litres a run, and she sells it at her bottle price. That train earns more than your whole town does. And on every run, it slows to a crawl at the same place, past the old bridge. |
 | `story.iron.b2.lookout` | Jax | Straight after | I want a good look at her. Put a lookout at the rail bridge, so we know when she's running. Then get me beside her. |
-| `story.iron.b2.ready` | Pim | Lookout finished | Bridge lookout reports the Mule running, eastbound, full. No lights. I have stopped being surprised. |
-| `story.iron.b3.nell` | Nell | Report: after job 3 | A coupling that thick needs a proper charge. Two months, at Tin Town's forge. Don't ask me how it works. Ask me how it goes bang. |
+| `story.iron.b2.ready` | Pim | Lookout finished | The bridge lookout reports that the Mule is running eastbound, full, with no lights. I have stopped being surprised. |
+| `story.iron.b3.nell` | Nell | Report: after job 3 | A coupling that thick needs a proper charge, and that takes two months at Tin Town's forge. Don't ask me how it works. Ask me how it goes bang. |
 | `story.iron.b3.ready` | Nell | Charge finished | It's ready. It's only a small one. Tell Jax it's only a small one. |
-| `story.iron.b4.tow` | Pim | Report: after job 4 | One truck can bring her in. Seventy tonnes, but a steel wheel on a steel rail hardly rubs at all, and it is downhill to me. That is the whole point of a railway. |
-| `story.iron.b4.boiler` | Odessa | Straight after | Her boiler's split and her tubes are solid with scale. Six people, two tonnes of plate and about three months. I won't rush it. A boiler mended quickly kills people. |
-| `story.iron.b5.wagons` | Auntie Solder | Report: after job 5 | A cab with no wagons is only a very loud shed. Two old fuel tanks on two flat wagons from the Boneyard, forty thousand litres each. Six tonnes of steel and about four months. Stop asking. |
+| `story.iron.b4.tow` | Pim | Report: after job 4 | One truck can bring her in. She weighs seventy tonnes, but a steel wheel on a steel rail hardly rubs at all, and it is downhill to me. That is the whole point of a railway. |
+| `story.iron.b4.boiler` | Odessa | Straight after | Her boiler's split and her tubes are solid with scale. It needs six people, two tonnes of plate and about three months. I won't rush it. A boiler mended quickly kills people. |
+| `story.iron.b5.wagons` | Auntie Solder | Report: after job 5 | A cab with no wagons is only a very loud shed. We'll put two old fuel tanks on two flat wagons from the Boneyard, forty thousand litres each. That takes six tonnes of steel and about four months, so stop asking. |
 | `story.iron.b5.ready` | Odessa | Boiler and wagons both finished | That's the lot. She's tested to full pressure and she held. We light her at dawn, because it takes four hours to raise steam from cold. Be here by breakfast, driver. |
 
 ## 4. The job list, as data

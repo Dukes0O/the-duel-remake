@@ -377,8 +377,8 @@ On every other branch this scout comes and goes unseen and the feud rises the sa
 It is tied back on the fourth night, when the Ash Men come straight for the weakest lamp. (On choice 1, if luck is
 kind, Dace sits up by the gate, but he falls asleep and the scout comes to the pump, so Cinder's line is still true.)
 
-> **Cinder:** They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper
-> watch on our fence the night the Walkers came, were they?
+> **Cinder:** They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper
+> watch on our fence the night the Walkers came, did they?
 
 ### 3. "I won't give you an ember, but you can all come inside and share our fire."
 
@@ -607,9 +607,9 @@ An apprentice can also be sent with Bess on a run, as the feuds and runs design 
 
 | | You do | The price |
 | --- | --- | --- |
-| a | Go to him now | You leave what you were doing. If that was a gas run, Moss takes Bess on alone, and she comes home with more holes |
-| b | Send friends | Only if somebody owes you. The Walkers go by the footpaths. It spends what they owed |
-| c | "Cut your way out through the far side." | He has made one cut in his life. Luck, weighted by how well you taught him |
+| a | "Hold on. I'm coming to the tunnel now." | You leave what you were doing. If that was a gas run, Moss takes Bess on alone, and she comes home with more holes |
+| b | "Stay where you are. I'll send the Walkers to you by the footpaths." | Only if somebody owes you. The Walkers go by the footpaths. It spends what they owed |
+| c | "Start the machine again, and cut your way out through the far side." | He has made one cut in his life. Luck, weighted by how well you taught him |
 
 If it goes badly, nobody dies. The apprentice is taken to the Ash Men's camp, and the machine as well. Getting both
 back is tomorrow's outing, and tomorrow is a day you needed for something else.
@@ -753,10 +753,10 @@ The map of the Scablands opens. Four ways are drawn on it, each with what is kno
 
 | | The way | What you know before you choose |
 | --- | --- | --- |
-| 1 | The Girder Bridge | Short. The Ash Men's ground. A toll or a fight |
-| 2 | The long road, by the ships | Long. There will be riders. Somebody lives on those ships |
-| 3 | The South Ford, by night | Only with the Walkers. No riders at the ford. Bess will weep gas the whole way |
-| 4 | Under the mesa | No run today. Embers 2 to 1 tonight and none baked. A road under the Ash Men from tomorrow, for good |
+| 1 | The Girder Bridge | This is the short road, but it crosses the Ash Men's ground, and they will want a toll or a fight. |
+| 2 | The long road, by the ships | This is the long road. There will be riders on it, and somebody lives on the ships beside it. |
+| 3 | The South Ford, by night | The Walkers lead Bess across after dark. There are no riders at the ford, but Bess will leak gas the whole way over the rough ground. |
+| 4 | Under the mesa | Bess makes no gas run today. You start cutting a tunnel instead, and when it is finished it is a road under the Ash Men for good. (Kept out of the words: embers 2 to 1 tonight, and none baked.) |
 
 ### Leaving the well: the scout
 
@@ -802,9 +802,9 @@ two banks, men on the girders above with sacks, and Clinker standing in the midd
 
 | | You do | What happens | Later |
 | --- | --- | --- | --- |
-| a | Pay. Cinder hands down the pot | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
-| b | Refuse, and fight Bess across | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
-| c | Turn back for the long road | You lose the light. The road home is driven in the dark, where riders are hard to see | |
+| a | Pay the toll. Cinder hands down the pot with one ember in it | Embers 2 to 1. Clinker tips the ember into a bucket of ash and watches it. **Clinker:** There, it's gone grey. You see? Everything goes grey in the end. The banks are dragged aside and Bess crosses untouched. The feud cools one step. Mark: "You paid the ash toll." | The toll is two next time. On the fifth night Old Smoke says: "You paid me once, so you'll pay me again." |
+| b | Refuse the toll, and fight to get Bess across the bridge | **The bridge, by car, about three minutes.** Burn the two ash banks, keep the riders off Bess, mind the men above: ash on a hole stops it being plugged. Bess comes over with what gas she still holds. The feud rises one step. **Clinker:** You'll want to cross this bridge again one day, and I'll be here waiting. I'm always here. | The Ash Men come over the wall a night sooner |
+| c | Turn back, and take the long road by the ships | You lose the light. The road home is driven in the dark, where riders are hard to see | |
 
 **If Rook rides with Bess** (he does if you fetched his lost car):
 
@@ -913,19 +913,19 @@ in words, as Cinder counts them. In this example she carries 83 units, and the A
 
 > **Moss (radio):** That scout got home before us. There are two riders waiting at the bend before the gate.
 >
-> **Moss (radio):** She has 83 units in her. The plate beside the road has six bad bumps on it, and every bump shakes
+> **Moss (radio):** She has 83 units in her. The open ground beside the road has six bad bumps on it, and every bump shakes
 > a unit out of her.
 >
-> **Moss (radio):** Over the plate, she'll come home with 77 units, which is 3 embers instead of 4.
+> **Moss (radio):** Over the open ground, she'll come home with 77 units, which is 3 embers instead of 4.
 
-When the plate costs no ember, his last line says so: "Over the plate, she'll come home with 80 units, and that's still
+When the open ground costs no ember, his last line says so: "Over the open ground, she'll come home with 80 units, and that's still
 4 embers." After the paid bridge he says one line first: "Clinker sold us his bridge. He never said a word about the
 road."
 
 | | You say | What happens |
 | --- | --- | --- |
 | a | Keep to the road. I'll keep them off her. | The riders come out from the bend when Bess is partway along: two at Watching, three at Raiding or worse, and one fewer on Easy. The ships' watch marks them early |
-| b | Take her over the plate. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
+| b | Take her over the open ground. | Bess leaves the road and crosses the open ground beside it to the gate. At each of six bumps gas splashes out of her filler and the count drops by one unit, but a bump never takes her last. No riders come |
 
 > **Moss (radio), at the first bump:** That's one. I'm counting, and so is Cinder.
 >
@@ -975,7 +975,7 @@ If the Walkers need the extra heat, the line is: “The kiln stayed cold today. 
 
 ## 13. Night 1 in full: Carry it in
 
-*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices. The words as played are in `src/story/scenes/night-1.js`.*
+*The lines quoted below were rewritten for play on 1 December 2026 in plain, direct prose, with the same facts and choices, and read again on 10 December (`five-cold-nights-lines-review.md`). The words as played are in `src/story/scenes/night-1.js`.*
 
 This is the night that begins the ledger. Written on the recommendations of section 11 and under the rules of section
 2: bubbles, thoughts, and nothing shown that a person standing there would not know.
@@ -1022,7 +1022,7 @@ close to their speaker, and Night 2's route lines sit below the aiming point, ab
 
 Hollis's note stands as it is written. Cinder is at the back gate beside her brazier, with the pot.
 
-> **Cinder:** This pot holds the last of the Everburn's fire, so please don't drop it. I mean that.
+> **Cinder:** This pot holds the last fire that was lit at the Everburn well, so please don't drop it. I mean that.
 >
 > **Cinder:** There are six lumps alight in there. Tin Town's hearth has been cold for eleven days, and every lump
 > that's still red when you reach their gate is one more night that the town won't freeze.
@@ -1165,7 +1165,8 @@ You carry the pot from the gate to the hearth on foot. Auntie Solder is standing
 
 The red lumps go into the hearth one at a time, and the count appears for the first time: EMBERS 5. Enough for 5 nights.
 
-> **Auntie Solder:** That's five embers. The hearth burns one every night, so by morning we'll have four.
+> **Auntie Solder:** That's five lumps still red, so we have five embers. The hearth burns one every night, so by
+> morning we'll have four left.
 >
 > **Auntie Solder:** *(if you carry a pie)* Is that one of Dot's pies? Sit down, then, and I'll finish baking it on
 > the hearth. You can stay.
@@ -1293,9 +1294,9 @@ one at a time. The line is answered by the town's rule, further down.
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Two embers a week, for the pies." | The count falls by two. A pie arrives each morning, and you choose who gets it | Each pie mends one Wary. Dot: Friendly, or Sworn if she was a friend. The smell carries: Word rises by one |
+| a | "I'll give you two embers a week for the pies." | The count falls by two. A pie arrives each morning, and you choose who gets it | Each pie mends one Wary. Dot: Friendly, or Sworn if she was a friend. The smell carries: Word rises by one |
 | b | "I can spare one, if you'll bake for the school as well." | The count falls by one | The children are fed, and Miss Quill thinks better of you without an ember. **Dot:** Half the fire and twice the baking? You'd do well running a kitchen. |
-| c | "Not this week, Dot." | Nothing changes | If a promise was made at her door, it is broken: Dot is Cold. **Dot:** You gave me your word, standing on my own doorstep. |
+| c | "I can't spare any embers this week, Dot." | Nothing changes | If a promise was made at her door, it is broken: Dot is Cold. **Dot:** You gave me your word, standing on my own doorstep. |
 
 Giving Dot one ember or more keeps the first night's promise, if there was one.
 
@@ -1324,7 +1325,7 @@ Giving Dot one ember or more keeps the first night's promise, if there was one.
 
 | | You say | Plain to see | Kept out of sight |
 | --- | --- | --- | --- |
-| a | "Two embers: one for tonight and one for the Long Cold." | The count falls by two | Mark: "The school has fire through the Long Cold." Word rises by one, because forty children talk |
+| a | "Take two embers, one for tonight and one for the Long Cold." | The count falls by two | Mark: "The school has fire through the Long Cold." Word rises by one, because forty children talk |
 | b | "I can give you one. It's all I can spare." | The count falls by one | It lasts one night. On the fifth night somebody small is at your gate again |
 | c | "I'm sorry, Miss Quill, I can't." | Nothing changes | Mark: "You sent the school away cold." Old Smoke hears of it before dark |
 
@@ -1408,13 +1409,13 @@ When the named askers are answered, Auntie Solder comes to the hearth and sits d
 | 2 | "Fire for anyone: nobody sleeps cold at this gate." | The line comes in. Auntie Solder says a word she has been saving | The hearth burns one more ember every night. Word rises by two. Every family warmed is a pair of hands on the fence on the last night |
 | 3 | "Fire for Tin Town: we can't keep the whole world warm." | The line goes still, and then it walks | Nothing more is burned. Word falls by one. Each family turned away walks towards the only other fire there is |
 
-> **Auntie Solder:** *(1)* Fire for work. I can shout that, and it even sounds fair, which worries me. Things that
+> **Auntie Solder:** *(1)* Fire for work is a rule I can shout, and it even sounds fair, which worries me. Things that
 > sound fair usually have a catch.
 >
-> **Auntie Solder:** *(2)* Fire for anyone. *(She looks at the store, and then at you.)* Then you'd better be very good
+> **Auntie Solder:** *(2)* So it's fire for anyone. *(She looks at the store, and then at you.)* Then you'd better be very good
 > at fetching gas.
 >
-> **Auntie Solder:** *(3)* Fire for Tin Town. *(A long time passes.)* It's what I would have said myself, and I don't
+> **Auntie Solder:** *(3)* *(A long time passes.)* Fire for Tin Town is what I would have said myself, and I don't
 > like that it is.
 
 The rule is the largest choice in the act. Nobody tells you what it has done until the fifth night, when Old Smoke
@@ -1445,8 +1446,8 @@ store, and each one who reaches it takes an ember away. When half of them have b
 is spoken by somebody who knows.
 
 - The scout carried his count home on the second night. They go straight to the weakest lamp.
-  > **Cinder:** They went straight for our weakest lamp, so somebody must have counted them. Nobody was keeping a proper
-  > watch on our fence the night the Walkers came, were they?
+  > **Cinder:** They went straight for our weakest lamp, so somebody must have counted our lamps. Nobody kept a proper
+  > watch on our fence the night the Walkers came, did they?
 - Dace was sent away. He is on the wall beside Clinker.
   > **Auntie Solder:** That's the salt boy up there, the one you sent away. He's pointing at something. He's pointing at
   > my pump.
@@ -1508,7 +1509,7 @@ Friendly, the Deck Folk Sworn, the school with fire for one night only, the rule
 
 ### Scene 1. The hearth, at dusk
 
-The count is on the screen: EMBERS 2. And under it, for this night only: The Long Cold burns two.
+The count is on the screen: EMBERS 2. And under it, for this night only: Tonight the Long Cold burns two embers.
 
 > **Cinder:** Tonight the hearth needs two embers to stay alight, because the cold is that hard. If we put both in,
 > we'll still have a fire at dawn, but the store will be empty.
@@ -1642,10 +1643,10 @@ Then he says your own story back to you. Each line is spoken only if its choice 
   very nicely.
 - **Old Smoke:** You sent a salt boy off into the dark, and he came to me. He's good with a sack of ash, so thank you
   for him.
-- **Old Smoke:** Fire for Tin Town. That's my rule too, only your furnace is smaller.
-- **Old Smoke:** Fire for work. So you sell your fire, then. I understand selling.
-- **Old Smoke:** Fire for anyone. *(A long time passes.)* I didn't think anybody really did that. I thought it was
-  just something people said.
+- **Old Smoke:** Your rule is fire for Tin Town. That's my rule too, only your furnace is smaller.
+- **Old Smoke:** Your rule is fire for work, so you sell your fire. I understand selling.
+- **Old Smoke:** Your rule is fire for anyone. *(A long time passes.)* I didn't think anybody really did that. I thought it was
+  only something people said.
 
 And then the one thing he asks.
 
@@ -1727,9 +1728,9 @@ sitting on the step of it. Nobody is badly hurt.
 
 | | You do | What it means |
 | --- | --- | --- |
-| a | Bank it into Tin Town's kiln | The store is full for a month. His people are cold tonight, and tomorrow they are the queue at your gate |
-| b | Leave it lit, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
-| c | Put it out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
+| a | Take his fire home, and bank it in Tin Town's kiln | The store is full for a month. His people are cold tonight, and tomorrow they are the queue at your gate |
+| b | Leave his fire burning, and leave it his | **You:** Keep your fire. Come and ask us when you're ready. The feud ends at Watching. He may come, in another act |
+| c | Put his fire out | **Old Smoke:** It's gone grey. *(He nearly smiles.)* There you are. I knew you were like me underneath. |
 
 This choice is a mark, and it is the first thing the next act reads. It changes which ending is reached only when the
 hearth is lost that night: banked in the kiln, the fire makes it a cold night (ending 5) instead of the cold town.

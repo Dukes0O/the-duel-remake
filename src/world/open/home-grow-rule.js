@@ -32,7 +32,9 @@ export function growRefusal(home, side, sites = []) {
   if (!canBorrowDigger(home)) return 'Finish a water tank first so you can borrow the digger.';
   if (!fenceClosed(home)) return 'Close your fence before marking another strip.';
   const b = stripBounds(home, side);
-  // Check every square metre of the new land, including the outside line and the short returns.
+  // Check every square metre of the new land, including the outside line and the short returns. A road, a place or a site
+  // anywhere in the strip is the reason given before a solid: a place's fence (Tin Town's west fence) stands outside its
+  // flat ground, and the place is the reason the strip stops there.
   for (let i = b.i0; i <= b.i1; i += .5) for (let j = b.j0; j <= b.j1; j += .5) {
     const p = groundPoint(i, j);
     if (distanceToNet(p.x, p.z) <= ROAD_HALF_WIDTH * 1.2) return 'This strip would cross a road. The road must stay open.';
@@ -40,6 +42,9 @@ export function growRefusal(home, side, sites = []) {
       return 'This strip would cross another place. Its ground must stay clear.';
     if (sites.some(site => Math.hypot(p.x - site.x, p.z - site.z) <= site.radius))
       return 'This strip would cross another site. Its ground must stay clear.';
+  }
+  for (let i = b.i0; i <= b.i1; i += .5) for (let j = b.j0; j <= b.j1; j += .5) {
+    const p = groundPoint(i, j);
     if (SCABLANDS_SOLIDS.some(s => {
       const dx = p.x - s.x, dz = p.z - s.z, c = Math.cos(s.heading ?? 0), sn = Math.sin(s.heading ?? 0);
       return Math.abs(dx * c - dz * sn) <= s.halfX + .5 && Math.abs(dx * sn + dz * c) <= s.halfZ + .5;

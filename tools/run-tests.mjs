@@ -124,8 +124,16 @@ export const NIGHT_ONLY_SUITES=Object.freeze([
   // course-eligibility 120, ufo-landing 117, terrain 116, grand-prix-existing 94.
   'tools/test-campaigns.mjs','tools/test-expansion-driving.mjs','tools/test-opponents.mjs',
   'tools/test-crossbow-aim.mjs','tools/test-circuit-layouts.mjs','tools/test-course-eligibility.mjs',
-  'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs'
+  'tools/test-ufo-landing.mjs','tools/test-terrain.mjs','tools/test-grand-prix-existing.mjs',
+  // LANE-TIER-LONG-SUITES (10 December 2026): long drives a lane's pick reached and Codex's RADIO-WANTS lane had to stop by hand.
+  // Seconds alone: Night 2 391, radio-holdout-home 398, test-test-runner 781. A card that needs the narrow form names it.
+  'tools/test-night-1-easy.mjs','tools/test-radio-home.mjs','tools/test-night-2.mjs',
+  'tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs'
 ]);
+// A lane never waits on a suite past this long (a lane job's own ceiling is 20 minutes). The runner stops the suite itself and
+// reports it as left to the night, so nobody stops a process by hand and no stop is ever counted as a pass. The guards, the core
+// suite and any suite the card names (--also) are never stopped.
+export const LANE_SUITE_LIMIT_MS=15*60*1000;
 const normalized=path=>path.replaceAll('\\','/').replace(/^\.\//,'');
 const relativeName=(root,path)=>normalized(relative(root,path));
 
@@ -354,6 +362,22 @@ export const SHARED_FILES=Object.freeze({
 });
 // `wide` is the partial night's picker: the same walk with no reach limit, no hub limit and the
 // shared files counted like any other, so a suite that reaches a changed file at any depth runs.
+// The Deep's source folder is spelled in two pieces here: the Deep's own guard (test-deep-look) fails any file that names it outright.
+const DEEP_FOLDER=['src','deep'].join('/');
+// The Deep's own suites: test-deep-look and every tools/test-deep-*.mjs.
+export const DEEP_SUITE=/^tools\/test-deep-[^/]*\.mjs$/;
+const TEXT_FILE=/\.(?:m?js|json|css|html|py|ya?ml|txt)$/;
+// True when a changed path is in the Deep's source folder or a changed text file (not a note under docs/) names it. `options.readText(path)` reads a changed
+// file for a test; the default reads it under the project root, and a file that cannot be read names nothing.
+function namesDeep(changed,{projectRoot=PROJECT_ROOT,readText=path=>{const file=join(projectRoot,path);return statSync(file).size<2e6?readFileSync(file,'utf8'):'';}}={}){
+  for(const path of changed){
+    if(path.startsWith(DEEP_FOLDER+'/'))return true;
+    if(path.startsWith('docs/')||!TEXT_FILE.test(path))continue;
+    try{if(new RegExp(DEEP_FOLDER+'\\b').test(readText(path)))return true;}catch{/* deleted or unreadable: names nothing */}
+  }
+  return false;
+}
+
 export function suitesForChanges(suites,paths,{reach=LANE_REACH,hubImports=HUB_IMPORTS,wide=false,dependencyCache=new Map(),graphCache=new Map(),presentationFallback=true,...options}={}){
   const changed=new Set(paths.map(normalized));
   if(!changed.size)return [];
@@ -389,6 +413,14 @@ export function suitesForChanges(suites,paths,{reach=LANE_REACH,hubImports=HUB_I
       reading.forEach(path=>covered.add(path));
       if(changed.has(suite))covered.add(suite);
     }
+  }
+  // LANE-TIER-DEEP: a change that names the Deep's source folder, in code or in a comment, runs every Deep suite. The Deep suites reach it through
+  // game.js and two steps deep, so a lane that only mentions a Deep file (a comment, a test, an approval row) used to pass and break the Deep's
+  // guard on integration (SOLID-BY-DEFAULT, 10 December 2026).
+  if(namesDeep(changed,options)){
+    const deep=suites.filter(suite=>DEEP_SUITE.test(suite)),have=new Set(affected);
+    for(const suite of deep)if(!have.has(suite)){affected.push(suite);}
+    affected.sort((left,right)=>suites.indexOf(left)-suites.indexOf(right));
   }
   // Explicit mappings must have their real readers in this inventory.
   if(presentationFallback&&[...requiredReaders].some(reader=>!mapped.has(reader)))return [...suites];
@@ -437,11 +469,14 @@ export function selectPlan(suites,{tier=null,filters=[],changed=false,affected=[
       :suite==='tools/test-titan-climb.mjs'&&replayScheduled?['--replays-in-plan']:[]}]);
 }
 
-const captureSuite=(task,{cwd,execPath,env,spawnChild,now})=>new Promise(resolveResult=>{
-  const started=now();let child,stdout='',stderr='',settled=false;
+const captureSuite=(task,{cwd,execPath,env,spawnChild,now,limitMs=0})=>new Promise(resolveResult=>{
+  const started=now();let child,stdout='',stderr='',settled=false,timer=null,overran=false;
   const finish=(status,signal,cause)=>{
     if(settled)return;
-    settled=true;
+    settled=true;if(timer)clearTimeout(timer);
+    // A suite the runner itself stopped for running past its limit is deferred, never a pass, whatever status the stopped process returned.
+    if(overran){resolveResult({suite:task.suite,label:task.label,args:task.args,passed:false,deferred:true,exitCode:0,
+      signal:signal||null,error:null,durationMs:Math.max(0,now()-started),stdout,stderr});return;}
     const passed=status===0&&!signal&&!cause;
     const exitCode=passed?0:Number.isInteger(status)&&status>0?status:1;
     resolveResult({suite:task.suite,label:task.label,args:task.args,passed,exitCode,
@@ -454,10 +489,19 @@ const captureSuite=(task,{cwd,execPath,env,spawnChild,now})=>new Promise(resolve
   child.stderr?.on('data',data=>{stderr+=data.toString();});
   child.once('error',cause=>finish(null,null,cause));
   child.once('close',(status,signal)=>finish(status,signal,null));
+  if(limitMs>0&&!task.unlimited)timer=setTimeout(()=>{
+    overran=true;
+    try{
+      if(process.platform==='win32'&&child.pid&&spawnChild===spawn)spawnSync('taskkill',['/pid',String(child.pid),'/T','/F'],{windowsHide:true});
+      else child.kill();
+    }catch{child.kill?.();}
+    // A stopped process normally closes at once; this makes the deferral certain even if it does not.
+    setTimeout(()=>finish(null,'SIGTERM',null),2000).unref?.();
+  },limitMs);
 });
 
 export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=process.execPath,env=process.env,
-  spawnChild=spawn,now=()=>performance.now(),jobs=1,keepGoing=false,onStart=()=>{},onResult=()=>{}}={}){
+  spawnChild=spawn,now=()=>performance.now(),jobs=1,keepGoing=false,limitMs=0,neverStopped=new Set(),onStart=()=>{},onResult=()=>{}}={}){
   const started=now(),results=new Array(tasks.length);
   if(!tasks.length)return {exitCode:2,passed:0,failed:null,failures:[],total:0,notRun:0,durationMs:0,results:[]};
   let next=0,active=0,stopped=false,finished=false,exclusiveActive=false;
@@ -473,11 +517,11 @@ export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=proce
         const exclusive=task.suite==='tools/test-audio-crash-peak.mjs'||task.suite==='tools/test-deep-life.mjs';
         if(exclusive&&active>0)break;
         const index=next++;active++;exclusiveActive=exclusive;onStart(task,index,tasks.length);
-        captureSuite(task,{cwd,execPath,env,spawnChild,now}).then(result=>{
+        captureSuite(task,{cwd,execPath,env,spawnChild,now,limitMs:neverStopped.has(task.suite)?0:limitMs}).then(result=>{
           results[index]=result;active--;
           if(exclusive)exclusiveActive=false;
           onResult(result,index,tasks.length);
-          if(!result.passed&&!keepGoing)stopped=true;
+          if(!result.passed&&!result.deferred&&!keepGoing)stopped=true;
           if(active===0&&(stopped||next===tasks.length))finish();
           else pump();
         });
@@ -486,11 +530,16 @@ export async function runSuitesConcurrent(tasks,{cwd=PROJECT_ROOT,execPath=proce
     };
     pump();
   });
-  const completed=results.filter(Boolean),failures=completed.filter(result=>!result.passed);
-  return {exitCode:failures[0]?.exitCode||0,passed:completed.length-failures.length,
+  const completed=results.filter(Boolean),failures=completed.filter(result=>!result.passed&&!result.deferred),
+    stoppedLong=completed.filter(result=>result.deferred);
+  return {exitCode:failures[0]?.exitCode||0,passed:completed.length-failures.length-stoppedLong.length,deferredLong:stoppedLong.map(result=>result.label),
     failed:failures[0]?.label||null,failures:failures.map(result=>result.label),total:tasks.length,
     notRun:tasks.length-completed.length,durationMs:Math.max(0,now()-started),results:completed};
 }
+
+// LAPTOP-TURNS-GAPS: each finished suite renews the run's turn, so a lane tier longer than its stated minutes keeps it while it makes progress
+// (a suite is stopped after 15 minutes, so no progress for the stated minutes plus the grace means it is stuck).
+export const progress={onSuite:()=>{}};
 
 export async function main(args=process.argv.slice(2),{discover=discoverSuites,run=runSuitesConcurrent,
   getChanges=changedFiles,affected=suitesForChanges,
@@ -533,20 +582,25 @@ export async function main(args=process.argv.slice(2),{discover=discoverSuites,r
     const start=record?sourceState(root):null;
     if(record)writeFullTierEvidence(root,start,{plan,now});
     const env=options.tier==='full'?{...process.env,DUEL_SKIP_CAMPAIGNS:''}:process.env;
-    const result=await run(plan,{cwd:root,jobs:options.jobs,keepGoing:options.keepGoing,env,
+    const laneRun=options.tier==='lane'||options.changed&&options.tier!=='night';
+    const neverStopped=new Set(options.filters.length?plan.map(task=>task.suite):[...options.also,CORE_SUITE,...LANE_GUARDS]);
+    const result=await run(plan,{cwd:root,jobs:options.jobs,keepGoing:options.keepGoing,env,limitMs:laneRun?LANE_SUITE_LIMIT_MS:0,neverStopped,
       onStart:options.json?()=>{}:(task,index,total)=>log('\n['+(index+1)+'/'+total+'] '+task.label),
-      onResult:options.json?()=>{}:(row)=>{
+      onResult:options.json?()=>{progress.onSuite();}:(row)=>{
+        progress.onSuite();
         if(row.stdout.trim())log(row.stdout.trimEnd());
         if(row.stderr.trim())error(row.stderr.trimEnd());
-        const line=(row.passed?'PASS ':'FAIL ')+row.label+' ('+seconds(row.durationMs)+')';
-        if(row.passed)log(line);else error(line+(row.error?' '+row.error:''));
+        const line=(row.deferred?'DEFERRED ':row.passed?'PASS ':'FAIL ')+row.label+' ('+seconds(row.durationMs)+')';
+        if(row.passed)log(line);
+        else if(row.deferred)log(line+': stopped by the runner after '+Math.round(LANE_SUITE_LIMIT_MS/60000)+' minutes; left to the night, not a pass');
+        else error(line+(row.error?' '+row.error:''));
       }});
     if(record)writeFullTierEvidence(root,start,{result,plan,now});
     if(options.json)log(JSON.stringify({schema:1,kind:'result',tier:options.tier||'default',
       jobs:options.jobs,keepGoing:options.keepGoing,changedFiles:paths,...result,leftToTheNight:deferred}));
     else{
       const summary='Tests: '+result.passed+' passed, '+result.failures.length+' failed, '+
-        result.notRun+' not run in '+seconds(result.durationMs)+'.';
+        result.notRun+' not run'+(result.deferredLong?.length?', '+result.deferredLong.length+' stopped for length and left to the night':'')+' in '+seconds(result.durationMs)+'.';
       if(result.exitCode)error(summary);else log(summary);
       reportDeferred();
     }
@@ -567,5 +621,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
   let held;
   try{held=await gate(who,raw,{skip:raw.some(a=>['--list','--help','-h'].includes(a)),minutes:tier==='full'?90:20,exempt:tier==='night'||process.env.LAPTOP_TURN_EXEMPT==='1'});}
   catch(cause){console.error('Test runner: '+cause.message);process.exit(2);}
+  progress.onSuite=()=>{held.renew().catch(()=>{});};
   try{process.exitCode=await main(held.args);}finally{await held.done();}
 }

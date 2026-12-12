@@ -53,7 +53,7 @@ export const CARS = {
     collision:{halfWidth:1.05,halfLength:2.1},height:1.68,kind:'rally',
   },
   banshee_muscle: {
-    name:'Banshee Muscle',homage:'Supercharged torque coupe',gearbox:'manual',
+    name:"'69 Boss 429",homage:'Big-block fastback',gearbox:'manual',
     topSpeed:209,accel:9.3,grip:.86,braking:.98,gears:[59,103,145,181,209],
     color:0xcb571c,accent:0x20242a,price:5000,offRoadGrip:.72,offRoadSpeed:76,offRoadScrub:.38,mass:1810,
     collision:{halfWidth:1.13,halfLength:2.55},height:1.47,kind:'muscle',

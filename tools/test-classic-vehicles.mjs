@@ -40,5 +40,9 @@ for(let z=-2.15;z<=2.16;z+=.18)for(const x of[-.86,-.65,-.4,0,.4,.65,.86]) {
 const rms=Math.sqrt(deltaSquared/samples);ok(samples>100,'Substantial matching surface coverage');ok(rms>.065&&maxDifference>.18,`Neutral-paint starter silhouettes differ materially: RMS ${rms}`);
 const nose=(skin,x,z)=>{ray.set(new THREE.Vector3(x,3,z),down);return ray.intersectObjects(skin,false)[0]?.point.y;};
 ok(nose(surfaces[1],0,2.1)>nose(surfaces[0],0,2.1)+.10,'Rounded coupe has a fuller nose than the flat wedge');
-ok(nose(surfaces[0],0,-2.05)>nose(surfaces[1],0,-2.05)+.15,'Falcone bridge is distinctly higher than Stuttgart integrated hoop');
+// CAR-RECIPE drew the F42 after the Ferrari F40, whose wing stands at the roof's height, as high as the 959-S's
+// hoop: the starters' tails now differ in the open air under the F42's wing, where the Stuttgart's is solid.
+const below=(skin,x,z)=>{ray.set(new THREE.Vector3(x,3,z),down);return ray.intersectObjects(skin,false).map(hit=>hit.point.y);};
+const falconeTail=below(surfaces[0],0,-2.05);
+ok(falconeTail[0]>1.08&&falconeTail.some(y=>y<.9)&&!falconeTail.some(y=>y>.9&&y<1.07),'Falcone wing stands on its fins with open air over the deck');
 console.log(`Classic vehicles: ${checks} checks; ${samples} same-paint surface comparisons, ${(rms*100).toFixed(1)}cm RMS / ${(maxDifference*100).toFixed(1)}cm maximum silhouette difference; cockpit, animation, grounding, glass and damage reset preserved.`);

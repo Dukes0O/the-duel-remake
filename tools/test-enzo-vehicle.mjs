@@ -122,7 +122,9 @@ ok((heightAt(skins, 0, .0) ?? 0) > (heightAt(skins, 0, 2.2) ?? 9) + .25, 'The ro
 for (const other of [createKoenigseggVehicle({ color: 0xb3121a }), createUnlockedVehicle({ key: 'viper_proto', color: 0xb3121a }), createClassicVehicle({ key: 'falcone_f42', color: 0xb3121a })]) {
   const otherSkin = other.userData.damageMeshes.filter(item => item.mesh.material === other.userData.paint).map(item => item.mesh);
   let samples = 0, squared = 0, maximum = 0;
-  for (let z = -2.2; z < 2.3; z += .17) for (const x of [-.82, -.55, -.25, 0, .25, .55, .82]) {
+  // CAR-RECIPE: the F42 is now drawn at the F40's 4.36 m, so fewer rows meet both cars; two more lines across the body
+  // (x .70) keep the count over 80 with every bar unchanged.
+  for (let z = -2.2; z < 2.3; z += .17) for (const x of [-.82, -.70, -.55, -.25, 0, .25, .55, .70, .82]) {
     const a = heightAt(skins, x, z), b = heightAt(otherSkin, x, z); if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
     const delta = Math.abs(a - b); samples++; squared += delta * delta; maximum = Math.max(maximum, delta);
   }

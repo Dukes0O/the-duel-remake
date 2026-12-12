@@ -36,7 +36,7 @@ import {BELLOWS_RULE, bellowsSentence} from './jobs/bellows-rule.js';
 import {GAS_LOAD_RULE} from './jobs/gas-load-rule.js';
 import {passengerLine} from '../story/scenes/routine-offer.js';
 import {NIGHT_2_SITES} from './jobs/night-2-sites.js';
-import {FURNACE_PATIENCE_SECONDS, pathShare} from './jobs/furnace-sightings.js';
+import {pathShare} from './jobs/furnace-sightings.js';
 import {HOME_NAME_LONGEST, HOME_WORDS, HOME_CONTROL_WORDS} from './open/content/home-ground.js';
 import {timberFade} from './open/home-timber-rule.js';
 import {amendsProgress, returningAfterAmends} from './open/tin-town-exile.js';
@@ -247,7 +247,7 @@ function homeHudOf(worldJob) {
     board: home.board?.lines?.length ? home.board.controlLines ?? home.board.lines : null};
 }
 
-export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
+export function worldHudModel({worldJob, player = null, speedKmh = null, found = [], onFoot = false, spray, controlNames, night1RiderTell = false, stageTimeSec, flameWait = 0, controlOptions = {}, places = SCABLANDS_PLACES} = {}) {
   const job = worldJob?.job, step = job?.steps?.[job.stepIndex] ?? null;
   const render = line => renderControlText(line, controlOptions, onFoot);
   const borerKeys = step?.kind === 'mesa-bore' ? readBorerKeyNames(controlOptions) : null;
@@ -379,6 +379,11 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     next.line = 'The gate is open. Save at the hearth.';
     next.target = markerOf({id: 'hearth', name: "Tin Town's hearth", position: NIGHT_2_SITES.hearthFront.position}, places);
   }
+  // RAID-AND-RACE-SIGNALS: while Home Ground's raid lasts, the compass points where its riders come in, unless something
+  // else already gives it a place.
+  const homeRaid = worldJob?.open?.parts.home?.on === true ? worldJob.open.parts.home.raid : null;
+  if (!next.target && homeRaid && !homeRaid.outcome && finitePoint(homeRaid.entry))
+    next.target = markerOf({id: 'home-raid', name: 'The Rats', position: homeRaid.entry}, places);
   const target = next.target;
   const nearbyFence = step?.ember && job?.stepState?.loaded && finitePoint(player) &&
     (step.barriers ?? []).some(barrier => (!worldJob.night1 || barrier.burnable !== false) &&
@@ -393,13 +398,19 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
   const nearbyBlock = step?.gasLoad && job.stepState?.gasLoaded && finitePoint(player) && !onFoot &&
     (step.barriers ?? []).some(barrier => !(job.stepState?.burntBarricades ?? []).includes(barrier.id) &&
       Math.hypot(pointOf(player).x - pointOf(barrier).x, pointOf(player).z - pointOf(barrier).z) <= 40);
-  if (nearbyBlock) next.line = flame
+  // DAY-3-BURN-WAIT-SHOWN: while the flame recharges the car can only wait, and Bess's gas drains meanwhile. Say that the wait is the
+  // recharge, how long is left, and what to press, in the words the weapon button uses ("Ns"), where the player is looking.
+  const recharging = Number.isFinite(flameWait) && flameWait > 0 ? Math.ceil(flameWait) : 0;
+  const rechargeLine = flame ? `The flamethrower is recharging: ${recharging} s. Press ${flame} again when it is ready.`
+    : `The flamethrower is recharging: ${recharging} s.`;
+  if (nearbyBlock) next.line = recharging ? rechargeLine : flame
     ? `Burn the block: get within 9 m and hold ${flame}.` : 'Get within 9 m to burn the block.';
   // DAY-3-BRIDGE-FIGHT: a rider the player hit charges the car until its run is over, and R puts a lost car back on the road.
   if (step?.kind === 'day-3-road' && !onFoot && job.stepState?.gasLoaded) {
     const charging = (step.gasRaiders ?? []).some(def => def.turnsOnCar && worldJob.actors?.some(actor =>
       actor.id === def.id && actor.turnedOnCar && !actor.leaving && actor.health > 0));
-    if (charging) next.line = flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
+    if (charging) next.line = recharging ? `An Ash rider is coming for your car. ${rechargeLine}`
+      : flame ? `An Ash rider is coming for your car. Burn him with ${flame} to send him off.`
       : 'An Ash rider is coming for your car. Burn him to send him off.';
     const recover = controlNames?.recover ?? 'R';
     if (worldJob.day3Lost) next.line = recover ? `Press ${recover} to put the car back on the road behind Bess.`
@@ -511,9 +522,6 @@ export function worldHudModel({worldJob, player = null, speedKmh = null, found =
     bellows: step?.bellows ? {
       value: job.stepState.bellows ?? BELLOWS_RULE.start, max: BELLOWS_RULE.start,
     } : null,
-    seen: worldJob?.definition?.storyId === 'everburn' && worldJob.definition.number === 1 &&
-      !job?.done && !worldJob.settled && (worldJob.skylineSight?.seenSeconds ?? 0) > 0
-      ? {value: Math.min(worldJob.skylineSight.seenSeconds, FURNACE_PATIENCE_SECONDS), max: FURNACE_PATIENCE_SECONDS} : null,
     arrow: bearing,
     places: places.map(place => ({id: place.id, name: place.name, x: place.x, z: place.z})),
     finds: finds.map(item => {
@@ -782,7 +790,8 @@ export function worldHudFrameModel(duel, state, profile, app = null) {
     {missing: unassignedControlText('Spray water')}) : undefined;
   const night1RiderTell = activeNight1RiderWarning(state)?.roadRider.attack.kind ?? false;
   return worldHudModel({worldJob: state.arena.worldJob, player: point, speedKmh:(state.speedMph ?? 0) * 1.609344, onFoot:state.onFoot,
-    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, stageTimeSec: state.stageTimeSec, controlOptions: options});
+    found: profile?.world?.found ?? [], spray, controlNames, night1RiderTell, stageTimeSec: state.stageTimeSec,
+    flameWait: state.combat?.cooldowns?.flamethrower ?? 0, controlOptions: options});
 }
 
 export function createWorldHud({host, app = null, picture = null}) {
@@ -854,12 +863,6 @@ export function createWorldHud({host, app = null, picture = null}) {
     event.stopPropagation();
     if (event.code === 'Escape') { event.preventDefault(); app?.duel?.homeNameInput(null); nameInput.blur(); }
   });
-  const seenGauge = doc.createElement('div');
-  seenGauge.className = 'world-hud-seen';
-  seenGauge.hidden = true;
-  seenGauge.innerHTML = '<b>SEEN</b><progress aria-label="Seen by the furnace"></progress>';
-  root.append(seenGauge);
-  const seenMeter = seenGauge.querySelector('progress');
   const line = root.querySelector('.world-hud-line'), compass = root.querySelector('.world-hud-compass i');
   const [topLine, dawnLine] = line.children;
   const tile = root.querySelector('.world-hud-tile'), [tileCount, tileHeat] = [tile.querySelector('strong'), tile.querySelector('.world-hud-tile-heat')];
@@ -1021,11 +1024,6 @@ export function createWorldHud({host, app = null, picture = null}) {
       truckBar.hidden=!model.truck;
       if(model.truck){const label=`BIG BESS ${Math.ceil(model.truck.value)} / ${model.truck.max}`;truckLabel.textContent=label;truckMeter.max=model.truck.max;truckMeter.value=model.truck.value;truckMeter.setAttribute('aria-label',label);}
       // The ember gauge: a glowing bar that dims as the ember falls, flashes when a jolt takes ember, and says OUT at 0.
-      seenGauge.hidden = !model.seen;
-      if (model.seen) {
-        seenMeter.max = model.seen.max;
-        seenMeter.value = model.seen.value;
-      }
       emberGauge.hidden = !model.ember && !model.brand && !model.bellows && !model.gas && !model.load && !model.water && !model.lesson;
       if (model.load) drawLoadGauge(model.load, emberGauge, emberBar, emberLabel, emberNote);
       if (model.water) drawWaterGauge(model.water, emberGauge, emberBar, emberLabel, emberNote);

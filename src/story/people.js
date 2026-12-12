@@ -13,6 +13,7 @@ export const STORY_PEOPLE = Object.freeze({
   'clinkers-boy': "Clinker's boy",
   'deck-folk': 'The Deck Folk',
   dot: 'Dot',
+  'old-tam': 'Old Tam',
   'miss-quill': 'Miss Quill',
   bo: 'Bo',
   families: 'The line of families',

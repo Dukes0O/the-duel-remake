@@ -21,6 +21,7 @@ import {scablandsSurfaceHeightAt} from './scablands-ground.js';
 import {boneyardWrecks, wreckSolidParts} from './boneyard-wrecks.js';
 import {tinTownGateSolids, tinTownDoorPose} from './tin-town-gate.js';
 import {tinTownSolids} from './tin-town-shacks.js';
+import {westStreetSolids} from './tin-town-street.js';
 import {forgePlan} from './forge-look.js';
 import {everburnPropSolids} from './everburn-props.js';
 import {riverFor, stepsWayFor} from './scablands-regions.js';
@@ -152,6 +153,8 @@ export function scablandsSolids(land = LAND) {
     rows.push({...part, placeId: 'boneyard', kind: 'wreck', base: boneyard.height});
   for (const part of tinTownGateSolids(land)) rows.push({...part, placeId: 'tin-town'});
   for (const part of tinTownSolids(land)) rows.push({...part, placeId: 'tin-town'});
+  // West Street's market: kerb posts, stalls, a wagon, a hand cart and barrels (src/world/tin-town-street.js).
+  for (const part of westStreetSolids(land)) rows.push({...part, placeId: 'tin-town'});
   // The forge's hearth, its anvil and the crane's tower (src/world/forge-look.js).
   for (const part of forgePlan(land).solids) rows.push({...part, placeId: 'tin-town'});
   for (const part of everburnPropSolids(land, WHEEL_HEIGHT)) rows.push({...part, placeId: 'everburn'});

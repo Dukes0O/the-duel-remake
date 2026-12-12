@@ -23,18 +23,18 @@ const radio = {radio: true};
 export const NIGHT_2_GATE_ENCOUNTER = 'You met at Tin Town’s gate.';
 
 export const NIGHT_2_QUESTIONS = [
-  {id: 'why-ember', words: 'Why do you need an ember? Why not just take a flame from our hearth?',
+  {id: 'why-ember', words: 'Why do you need an ember? Why not just take a flame from our hearth?', asked: "As I said, a flame would die in a minute, because there's nothing out there to burn, but an ember keeps burning all night.",
     shows: 'Why an ember given is an ember gone',
     lines: [rell("A flame would die in a minute, because there's nothing out there to burn, not even a stick. An ember keeps burning all night.")]},
-  {id: 'where', words: 'Where are you going?',
+  {id: 'where', words: 'Where are you going?', asked: "Our answer has not changed: we're going south to the salt pans, over the Girder Bridge, or round by the South Ford if the Ash Men still hold the bridge.",
     shows: 'A road: the Walkers can take Bess over the South Ford on Day 3, if they are Friendly',
     effects: [mark('know-south-ford')],
     lines: [rell("We're going south to the salt pans, over the Girder Bridge. If the Ash Men still hold the bridge, we'll go round by the South Ford. We know the way across the ford, and hardly anyone else does.")]},
-  {id: 'who-dace', words: 'Who is the boy staring at our hearth?',
+  {id: 'who-dace', words: 'Who is the boy staring at our hearth?', asked: "I told you who he is: Dace, my sister's son, and I keep an eye on him because he is always hungry.",
     shows: 'A tell: the boy keeps looking at the store. It also lets you have a word with him',
     lines: [rell("That's Dace, my sister's son. He's fourteen, quick on his feet and always hungry, so I keep an eye on him."),
       dace("I wasn't staring. I was only looking.")]},
-  {id: 'word-with-dace', words: 'Dace, can I talk to you?', needs: ['who-dace'],
+  {id: 'word-with-dace', words: 'Dace, can I talk to you?', asked: 'You already told me how few embers your town has, and I still thought a town with a fire must be rich.', needs: ['who-dace'],
     effects: [mark('dace-knows-the-count')],
     lines: [line('you', 'Those four embers are all that keeps this whole town from freezing.'),
       dace('Only four? Is that all you have? I thought a town with a fire must be rich.')]},

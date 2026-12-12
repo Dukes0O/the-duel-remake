@@ -20,14 +20,30 @@ const STUCK_TURN = .3;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const shift = (p, side) => ({...p, x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side});
 const say = (id, text) => ({type: 'say', lineId: id, text, urgent: true});
-const ends = {won: 'You crossed the line first.', lost: 'Your rival crossed first.',
-  'lost-close': 'Your rival just beat you to the line.',
-  'won-by-a-foul': 'You crossed first after pushing your rival off the line.', left: 'You left the race.'};
+// RAID-AND-RACE-SIGNALS: the count's words are in their storyline's caption group (the race's own when it has none) and
+// each gives way to the next at once, so each is on the screen the second it is said, and a thought of the storyline that
+// gives way goes when the count starts. The end line, the stop warning and the finish ahead take the gap call's place.
+const counted = (mission, group, key, text) => ({...say(mission.id + '/' + key, text), group: group ?? mission.id + '/count',
+  givesWay: true});
+const overGap = (id, key, text) => ({...say(id + '/' + key, text), group: id + '/gap'});
+// Seconds without a car length's gain along the route before the race warns, and before it counts the driver out.
+export const STOP_WARN_SECONDS = 10;
+export const STOP_LEFT_SECONDS = 20;
 export const RACE_WORDS = Object.freeze({
   missedGate: 'You went outside the drums. Turn back and drive between them.',
   missedFinish: 'You missed the finish. Turn back and cross between the last drums.',
   soft: 'The salt is soft outside the drums. Get back between them.',
+  go: 'Go! Drive for the first pair of drums.',
+  early: 'You moved before the go, so your car is held for one more second.',
+  finishAhead: 'The finish line is under the banner at the last pair of drums.',
+  stopped: 'You have not gained any ground for ten seconds, so drive on or the race will count you out.',
+  leftStopped: 'You have not gained any ground for twenty seconds, so the race counts you as having left it.',
+  leftAway: 'You drove too far from the drums, so the race counts you as having left it.',
 });
+const endLine = (outcome, rival, why) => ({won: 'You crossed the line first.', lost: rival + ' crossed the line first.',
+  'lost-close': rival + ' just beat you to the line.',
+  'won-by-a-foul': 'You crossed first after pushing ' + rival + ' off the line.',
+  left: why === 'away' ? RACE_WORDS.leftAway : RACE_WORDS.leftStopped})[outcome];
 
 // A named draw from the save's seed, hashed as `namedThrow` (src/story/ledger.js) hashes its name, so that each race
 // on each night has its own pace and its own mistake.
@@ -125,10 +141,11 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
     },
     begin(mission, route, view) {
       const previous = grid(route), rival = shift(escortPoint(route.path,-3),2);
+      const captions = view.missionThread ?? null;
       return {state: {route, previous, rival, elapsed: 0, along: -3, index: 1, best: progressOf(route, 1, previous), stalled: 0,
-        shove: 0, foul: false},
+        shove: 0, foul: false, captions},
         requests: [{type:'threadCarPosition',place:previous}, actor(mission,rival),
-          marker(view,route.path[1],mission.rule.width/2), say(mission.id+'/3','3')]};
+          marker(view,route.path[1],mission.rule.width/2), counted(mission,captions,'3','3')]};
     },
     step(mission, state, view, dt, {world}) {
       const {id, rule} = mission, {route} = state, {path, metres} = route;
@@ -142,12 +159,16 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
           : ({easy: 30, medium: 31, hard: 33}[view.difficulty] ?? 31) + spread;
         next.mistake = view.difficulty === 'hard' ? null : rng.int(1, Math.max(1,path.length-2));
       }
+      if (state.elapsed < 3-EPS && car && (distance(car,grid(route)) > .12 || Math.abs(view.carSpeedMph) > .25)) next.early = true;
       for (let second=0; second<=3; second++) {
         if ((second === 0 ? state.elapsed !== 0 : state.elapsed+EPS >= second) || next.elapsed+EPS < second) continue;
         events.push({type:'threadCue',id,cue:second === 3 ? 'open.race.go' : 'open.race.count'});
-        if (second) requests.push(say(id+'/'+(3-second),second === 3 ? 'Go!' : String(3-second)));
+        // RAID-AND-RACE-SIGNALS: GO is said the instant the car is free; a jump start is told why it waits a second more.
+        if (second === 3) requests.push(next.early ? counted(mission,state.captions,'early',RACE_WORDS.early)
+          : counted(mission,state.captions,'0',RACE_WORDS.go));
+        else if (second) requests.push(counted(mission,state.captions,String(3-second),String(3-second)));
       }
-      if (state.elapsed < 3-EPS && car && (distance(car,grid(route)) > .12 || Math.abs(view.carSpeedMph) > .25)) next.early = true;
+      if (next.early && state.elapsed < 4-EPS && next.elapsed+EPS >= 4) requests.push(counted(mission,state.captions,'0',RACE_WORDS.go));
       const held = state.elapsed < (next.early ? 4 : 3)-EPS;
       if (held && car) requests.push({type:'threadCarPosition',place:grid(route)});
       const time = Math.max(0,next.elapsed-Math.max(state.elapsed,3));
@@ -224,10 +245,10 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       }
       requests.push(actor(mission,next.rival));
       const player = held ? grid(route) : car;
-      let playerFinish = Infinity, outcome = null;
+      let playerFinish = Infinity, outcome = null, why = null;
       if (player) {
         const away = Math.min(...path.slice(1).map((p,i)=>project(path[i],p,player).away));
-        if (away > 150) outcome = 'left';
+        if (away > 150) { outcome = 'left'; why = 'away'; }
         else if (rule.soft && away > rule.width/2) {
           requests.push({type:'threadCarSpeedCap',mph:rule.softSpeedMph});
           // SALT-MILE-AND-TOLL: the first time the race puts the car on the soft salt, it says why it slowed.
@@ -240,7 +261,11 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
           const t = crossing(path[next.index-1],path[next.index],state.previous,player,rule.width);
           if (t === null) break;
           if (++next.index === path.length) playerFinish = t*dt;
-          else requests.push(marker(view,path[next.index],rule.width/2));
+          else {
+            requests.push(marker(view,path[next.index],rule.width/2));
+            // RAID-AND-RACE-SIGNALS: past the last mark the driver is told where the line is.
+            if (next.index === path.length-1 && path.length > 2) requests.push(overGap(id,'finish-ahead',RACE_WORDS.finishAhead));
+          }
         }
         // SALT-MILE-AND-TOLL: a car that passes a gate's line outside its drums is told so, once for each gate.
         const gate = next.index;
@@ -257,13 +282,19 @@ export function raceMission({escortPoint, marker, lookoutsRequest}) {
       if (progress !== null && !(progress < (state.best ?? -Infinity) + CAR_LENGTH)) {
         next.best = progress;
         next.stalled = 0;
+        next.warned = false;
       } else if (!held) next.stalled = (state.stalled ?? 0) + time;
-      if (next.stalled >= 20-EPS) outcome = 'left';
+      if (!outcome && next.stalled >= STOP_LEFT_SECONDS-EPS) { outcome = 'left'; why = 'stopped'; }
+      // RAID-AND-RACE-SIGNALS: halfway there the race says so, once for each stop.
+      else if (!outcome && next.stalled >= STOP_WARN_SECONDS-EPS && !state.warned) {
+        next.warned = true;
+        requests.push(overGap(id,'stopped',RACE_WORDS.stopped));
+      }
       const rivalFinish = next.along >= last ? dt - time + (last-state.along)/speed : Infinity;
       if (!outcome && Number.isFinite(Math.min(playerFinish,rivalFinish)))
         outcome = playerFinish <= rivalFinish ? (next.foul ? 'won-by-a-foul' : 'won')
           : lossAtFinish(state, player, rivalFinish / dt, rule);
-      if (outcome) requests.push(say(id+'/'+outcome,ends[outcome]));
+      if (outcome) requests.push(overGap(id,outcome,endLine(outcome,nameOf(rule.rival),why)));
       if (outcome === 'won-by-a-foul' && rule.soft) next.stuck = true;
       // SALT-MILE-AND-TOLL: the gap is called every second, and each call takes the place of the one before it on
       // the screen at once (its own caption group), so the call read is never older than a second. It is not urgent,

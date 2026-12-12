@@ -223,6 +223,8 @@ Bo (`wasteland/people/bo.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the same male b
 
 Miss Quill (`wasteland/people/miss-quill.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the female base hands and joint placement (CC0 1.0). Her head, hair, scarf, coat, skirt, boots and the piece of chalk are original geometry, carved and painted from her original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026). The builder is `tools/blender/people-miss-quill.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
 
+Old Smoke on foot (`wasteland/people/old-smoke.glb`, PEOPLE-REBUILD-LATER-NIGHTS) uses the male base hands and joint placement (CC0 1.0). His head, beard, hat, coat, shirt, trousers and boots are original geometry, carved and painted from his original Codex-generated source photographs in `tools/blender/references/later-nights/` (10 December 2026); the soot on his hands is painted over them by the builder. The builder is `tools/blender/people-old-smoke.py`. [CC0 licence](https://creativecommons.org/publicdomain/zero/1.0/)
+
 ## Trial people (PEOPLE-TRIAL)
 
 The eight player models in `wasteland/first-person/hands/` are cut from the Quaternius Universal Base Characters Standard bodies (CC0 1.0). Rook, Jax, Dune and Tusk use the male figure. Cinder, Nell, Odessa and Wren use the female figure. Each keeps the crew member’s two wrists, thirty finger joints, two mounts and eight movements. The game’s crew photographs supply the exposed skin, glove wear and garment details. The sampled crew-body colours and source regions are in `tools/blender/people-arm-colours.json`. Rebuild a pair in Blender with `tools/blender/people-arms.py -- --root . --person <crew>`.
@@ -240,3 +242,19 @@ Bo: five fictional studio views generated with Codex built-in image generation o
 Miss Quill: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
 
 Old Smoke: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
+
+Captain Imre: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Mr Penny: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Gasket: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Pim: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+- Old Tam: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/old-tam-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Lug: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/lug-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Mrs Vane: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/mrs-vane-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Nan Tallow: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/nan-tallow-*.jpg`); PEOPLE-PHOTOS-REST Part 3.

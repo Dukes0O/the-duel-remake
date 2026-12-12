@@ -111,6 +111,8 @@ export function witnessLights(entry, view, elapsed, dt) {
 
 function witnessCall({at, call}, view, inRange) {
   if (!call) return {seconds: 0, witnessed: inRange};
+  // A call held by a fight nearby is heard once the player has gone from it (OPEN-T-ROAD-SECOND-DRIVE).
+  if (call.held) return {seconds: 0, witnessed: false};
   const car = view.carPosition;
   const witnessed = !!car && !view.onFoot && (call.anywhere || view.onRoad === true && !!at &&
     distanceBetween(at, car) <= call.range && sees(at, car, {

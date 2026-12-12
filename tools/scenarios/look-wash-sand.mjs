@@ -1,4 +1,4 @@
-// WASH-SAND-SEEN-ALWAYS: the Wash's soft sand outside Night 1. A memory-only browser drives Hot Delivery (an Everburn job,
+// WASH-SAND-SEEN-ALWAYS: the Wash's soft sand outside Night 1. A memory-only browser starts Day 3 (a story job,
 // not Night 1) and stands the car on the Boneyard Road 150 m and 100 m before the sand's middle, as `night-1-look` does in
 // Night 1, then looks down on the crossing from 120 m up. Each picture of the chase camera counts the pixels the sand
 // changes (`drawnPixels`, from `night-1-look`). The ground drives soft there in every mode, so the sand must be drawn in
@@ -25,7 +25,7 @@ export async function run(context) {
   const report = {card: 'WASH-SAND-SEEN-ALWAYS', recipe: 'look-wash-sand', quality: QUALITY, pictureOnly: true, views: []};
   const persist = () => writeFile(join(context.outputDir, 'look-wash-sand.json'), JSON.stringify(report, null, 2) + '\n');
   try {
-    await context.navigate('/tools/menu-check.html?flags=hidden-road,scablands-runs,warlord-cards&harness=look-wash-sand');
+    await context.navigate('/tools/menu-check.html?flags=hidden-road,story-choices,story-day-3,crew-gear,warlord-cards&harness=look-wash-sand');
     await context.waitFor('window.__qaApp?.duel.state.status==="menu" && !!window.__render', 'memory-only menu', 90000);
     await context.evaluate(`(() => {
       const a = window.__qaApp, select = document.querySelector('#graphics-quality');
@@ -34,14 +34,20 @@ export async function run(context) {
       a.audio.setMuted(true);
       a.profile = {...a.profile, wasteland: {...a.profile.wasteland, version: 1, discoveredGate: true}}; a._saveProfile();
     })()`);
-    await click(context, '#wasteland-visit');
+    // LOOK-WASH-SAND-SCENE: the way in is Day 3, as `story-day-3` starts it (a memory-only player in the yard with a Night 3 ledger, then the
+    // chapter's own button): a world job that is not Night 1, which is all these pictures need. The Story Wall's way in was removed with Everburn.
+    await context.evaluate(`(() => {
+      const app = window.__qaApp;
+      if (!app.addPlayer('Wash sand QA ' + app.players.players.length).ok) throw Error('Could not create the test player.');
+      const ledger = {version: 1, night: 3, seed: 37, stocks: {embers: 2, gas: 0}, words: {walkers: 'Friendly'}, feud: 'Watching', roadWord: 1,
+        marks: [], made: [], obligations: [], encounters: {}, extraHeatFrom: null, history: []};
+      app.profile = {...app.profile, wasteland: {...app.profile.wasteland, version: 1, discoveredGate: true}, story: {version: 1, ledger}};
+      if (!app._saveProfile() || !app.visitWasteland()) throw Error('The test player could not enter the yard.');
+    })()`);
     await context.waitFor('window.__qaApp?.isYardHomeActive?.()', 'Scablands yard', 90000);
-    await click(context, '[data-action="yard-cards"]');
-    await context.waitFor('document.querySelector(".ember-wall")', 'Hollis note on the Story Wall', 30000);
-    await click(context, '[data-ember-step="read"]');
-    await context.waitFor('window.__qaApp.profile.story?.ember?.read===true', 'Hollis note read');
-    await click(context, '[data-ember-step="hot-delivery"]');
-    await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Hot Delivery racing', 120000);
+    await context.waitFor(`(() => { const el = document.querySelector('[data-action="story-day-3"]'); return !!el && !el.hidden; })()`, 'Day 3 next up', 90000);
+    await click(context, '[data-action="story-day-3"]');
+    await context.waitFor('window.__qaApp?.duel.state.arena?.mode==="world-job" && window.__qaApp.duel.state.status==="racing" && window.__qaApp.visualReady', 'Day 3 racing', 120000);
     await context.waitFor(`(() => {let root = null; window.__render.scene.traverse(n => {if (n.name === 'The Scablands') root = n;});
       return root?.userData.assetStatus === 'ready';})()`, 'the Scablands art', 120000);
     report.job = await call(context, () => {
@@ -59,7 +65,6 @@ export async function run(context) {
         s.opponents = []; s.opponentCount = 0;
         s.arena.participants = s.arena.participants.filter(p => p.id === 'player');
         s.onFoot = false; s.paused = false; s.status = 'racing'; s.stageTimeSec = 12;
-        if (s.arena.worldJob.job.stepState) s.arena.worldJob.job.stepState.ember = 100;
         const {s: along, lateral} = duel.course.nearest(at.x, at.z), floor = duel.course.groundAt(along, lateral).y;
         Object.assign(s, {s: along, lateral, prevS: along, prevLateral: lateral, groundHeight: floor, prevGroundHeight: floor,
           speedMph: 0, yawVelocity: 0, headingError: heading - duel.course.at(along).heading, airHeight: 0});

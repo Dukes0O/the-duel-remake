@@ -352,7 +352,7 @@ eq(tick(scorched.state, {flameContact: true}, 1).events.length, 0);
 eq(tick({}, {behindMetres: 100}).events[0].lineId, 'bellows.warning');
 eq(tick({}, {behindMetres: 100.01}).events.length, 0);
 eq(tick({}, {behindMetres: -1}).events.length, 0);
-eq(BELLOWS_LINES.warning, 'Cinder: Not the flamethrower! Leather burns.');
+eq(BELLOWS_LINES.warning, "Cinder: Don't use the flamethrower! The bellows are leather, and leather burns.");
 
 const hard = {carContact: true, carGapMetres: 3, meetingKmh: 20};
 eq(tick({}, {...hard, meetingKmh: 19.99}).state.knocks, 0);
@@ -892,8 +892,8 @@ const {playBellowsEvent, applyBellowsFurnaceLeave} = await import('../src/arena/
     eq(screen.description.split(sentence).length - 1, 1);
     const closingId = condition >= 80 ? 'story.ember.cinder.10' : condition >= 40 ? 'bellows.patch' : 'bellows.scorched';
     const closingText = condition >= 80 ? 'Those are good bellows' : condition >= 40
-      ? "Cinder: They will patch. Keep the flamethrower. You've earned it."
-      : "Cinder: Scorched. Auntie can sew. Keep the flamethrower. You've earned it.";
+      ? "Cinder: They will patch. Keep the flamethrower, because you've earned it."
+      : "Cinder: They're scorched, but Auntie can sew them. Keep the flamethrower, because you've earned it.";
     check(screen.description.includes(closingText));
     eq(screen.description.includes('Those are good bellows'), condition >= 80);
     const closingTick = end({...captured, bellows: condition, bellowsLoaded: true, thiefFled: true}, {}, 5);
