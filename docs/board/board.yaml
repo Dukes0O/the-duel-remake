@@ -1363,7 +1363,7 @@ tasks:
     lane: "UI"
     size: "L"
     status: "backlog"
-    claimed_by: "Soren (arcade lead), laptop session, after the arcade batch merges and the Preview play of the three games is done"
+    claimed_by: "Soren (arcade lead), laptop session, after a hand play of the three games we have (the Director, 12 December 2026: Kyle does not use the Preview, so the condition is a hand play; Raider Run is played, Junk Giant and Hold the Wall are not)"
     needs: []
     locks: [arcade-the-derrick]
     flag: "arcade-preview"
