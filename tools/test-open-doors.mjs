@@ -66,7 +66,13 @@ for (const row of BUILDINGS) {
   assert.equal(roomAt(walk([0,d/2+1],[0,0],.34))?.id,row.id);
   assert.equal(roomAt(walk([0,0],[0,d/2+1],.34)),null);
   for (const [from,to] of [[[w/2+1,0],[0,0]],[[-w/2-1,0],[0,0]],[[0,-d/2-1],[0,0]],
-    [[w/2-.4,d/2+1],[w/2-.4,0]]]) assert.equal(roomAt(walk(from,to,.34)),null);
+    [[w/2-.4,d/2+1],[w/2-.4,0]]]) {
+    const stopped = walk(from,to,.34);
+    if (row.backRoom && from[1] === -d/2-1) {
+      assert.equal(roomAt(stopped)?.id,row.id,'the north approach now starts in the back room');
+      assert.ok(stopped.z < centre.z-d/2-.3,'the shut shared door still stops entry to the forge');
+    } else assert.equal(roomAt(stopped),null);
+  }
   assert.equal(roomAt(walk([0,d/2+2],[0,0],1)),null,'the car cannot fit between the jambs');
   assert.ok(inBay(row,pointInBuilding(row,row.carBay.at)) && !inBay(row,centre));
 }
@@ -169,6 +175,52 @@ drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
 assert.equal(drawing.group.getObjectByName('forge-shed/roof').visible,false);
 const forgeRoom = drawing.group.getObjectByName(forge.id), washRoom = drawing.group.getObjectByName(shed.id);
 drawing.group.updateMatrixWorld(true);
+// The new room is part of Odessa's shed; the door stays shut until the gift card.
+{
+  assert.equal(washRoom.getObjectByName('Sheet-covered cabinet'),undefined,'no other shed gains a room');
+  assert.equal(forgeRoom.getObjectByName('Back room roof').visible,false,'the interior cutaway includes the lean-to');
+  const cabinet = forgeRoom.getObjectByName('Sheet-covered cabinet');
+  assert.ok(cabinet && forgeRoom.getObjectByName('Back room shut door'));
+  for (const name of ['Back room shared wall','Back room side','Back room rear','Back room shut door','Sheet-covered cabinet']) {
+    let touched = 0;
+    forgeRoom.traverse(prop => {
+      if (prop.name !== name) return;
+      prop.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const positions = mesh.geometry.getAttribute('position'), point = new Vector3();
+        for (let i=0;i<positions.count;i++) {
+          point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+          if (checkWalkSurface(grid.walking,point,name,[forge.id])) touched++;
+        }
+      });
+    });
+    assert.ok(touched > 0,name + ' has measured walking solids');
+  }
+  function trace(from,to) {
+    let feet = {...pointInBuilding(forge,from),y:forgeRoom.position.y};
+    const start = {...feet}, goal = pointInBuilding(forge,to);
+    for (let i=1;i<=100;i++) feet = stepMover(feet,
+      {x:feet.x+(goal.x-start.x)/100,z:feet.z+(goal.z-start.z)/100},
+      {radius:.34,grade:FOOT_GRADE,grid:grid.movers});
+    return feet;
+  }
+  for (const [from,to] of [[[0,-1],[0,-3]],[[0,-3],[0,-1]]]) {
+    const feet = trace(from,to), shared = pointInBuilding(forge,[0,-2]);
+    assert.ok(from[1] > -2 ? feet.z > shared.z+.3 : feet.z < shared.z-.3,'closed door blocks both ways');
+  }
+  for (const [from,to] of [[[-1,-3],[-3,-3]],[[1,-3],[3,-3]],[[1,-3.8],[1,-5.5]]]) {
+    const feet = trace(from,to), goal = pointInBuilding(forge,to);
+    assert.ok(Math.hypot(feet.x-goal.x,feet.z-goal.z) > .5,'outer lean-to wall stops the walker');
+  }
+  const route = [[0,-2.45],[1,-2.45],[1,-3.94],[-.85,-3.94],[-.85,-2.45],[0,-2.45]];
+  for (let i=1;i<route.length;i++) {
+    const feet = trace(route[i-1],route[i]), goal = pointInBuilding(forge,route[i]);
+    assert.ok(Math.hypot(feet.x-goal.x,feet.z-goal.z) < .01,'clear floor around the covered cabinet: ' + JSON.stringify({from:route[i-1],to:route[i],feet,goal}));
+  }
+  const blocked = trace([0,-2.45],[0,-3.2]), centre = pointInBuilding(forge,[0,-3.2]);
+  assert.ok(blocked.z > centre.z+.4,'covered cabinet stops the walker');
+  assert.equal(roomAt({...centre,y:forgeRoom.position.y})?.id,forge.id,'back room uses the forge interior');
+}
 for (const [row, room] of [[forge,forgeRoom],[shed,washRoom]]) {
   for (const thing of row.room.things) {
     const prop = room.getObjectByName(thing.id ?? thing);
