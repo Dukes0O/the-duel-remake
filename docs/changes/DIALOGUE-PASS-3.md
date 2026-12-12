@@ -29,9 +29,28 @@ One line used a figurative "quiet" for a road, which Kyle's writing rules rule o
   old "Several sittings. Some repairs take two days."
   new "Several sittings, and some repairs take two days."
 
+## Night 5's woodpile: "You have already asked this." (Director's request after Elio's hand play)
+
+Elio read the woodpile choice as "Which side do they come from?You have already asked this." The two were separate in the
+text: the question is the button's words, and the reason a question cannot be asked twice is a second small line
+(`talk-view.js`) added after it. On screen it sits on its own line, but a page read as text ran the two together with no
+break. The reason itself was one generic sentence for every question in every scene.
+
+- `src/story/talk-view.js`: a space now sits between the question and its reason, so the page reads as two sentences.
+- `src/story/talk.js`: a question may carry its own `asked` sentence, which is shown in place of the generic one. A
+  question without it keeps "You have already asked this." exactly as before. An `asked` sentence is checked like every
+  other line (1 to 260 characters).
+- `src/story/scenes/day-4.js`, the woodpile scene (the only scene that has these questions), two questions now carry one:
+  - Cinder, "Which side do they come from?": "I already told you that they come from the bridge side, unless somebody has shown them another way in."
+  - Auntie Solder, "Who would keep it?": "I already told you it won't be me, so you will have to choose somebody else." (added for the same scene, so
+    the two questions read alike; the Director asked for Cinder's only, and this one is easy to take out)
+- `tools/test-day-4.mjs`: a new test asks the woodpile question and checks that the reason is Cinder's sentence and
+  that the other question is still open. An addition, not a changed assertion.
+
 ## Changed assertions (rule 18)
 
-None. No suite or page held any of these three lines word for word.
+None. No suite or page held any of these lines word for word. The three suites that pin "You have already asked this."
+(`test-story-talk`, `test-story-talk-input`, `test-open-somebody-elses-flag`) still pass on the generic sentence.
 
 ## Checks
 
@@ -41,6 +60,11 @@ On `5bed71ba0`, which has current integration (`d05fb6302`) as its base: the fou
 `test-talk-reads-whole`, `test-open-shared`, `test-story-chapters`, `test-story-talk-input`, `test-screen-places`,
 `test-feature-flags`, `test-preview-launcher`): 16 suites passed, 0 failed, 0 not run, in 234 seconds. `npm run build`
 passed. No browser scene was played.
+
+The woodpile mend (on top of the above): the four guards plus `test-day-4`, `test-story-talk`, `test-story-talk-input`,
+`test-talk-reads-whole`, `test-day-3-screens`, `test-screen-places` and the five `test-night-5*` suites, 17 suites,
+0 failed, 0 not run, in 194 seconds, and `npm run build` passed. `test-open-somebody-elses-flag` also passed, and it
+pins the generic sentence, which is unchanged. No browser scene was played, so the page itself has not been looked at.
 
 ## Not reached: files not yet on integration
 

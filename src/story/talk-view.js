@@ -497,7 +497,8 @@ export function mountTalkView(stage, send, controlOptions = () => ({}), padContr
       }
       if (option.disabled) {
         button.disabled = true;
-        button.append(create('small', 'story-option-detail', option.disabled));
+        // The reason sits on its own line on screen; the space keeps the question and the reason apart where the page is read as text.
+        button.append(doc.createTextNode(' '), create('small', 'story-option-detail', option.disabled));
       }
       button.addEventListener('click', () => boardNoteAt(index) ? openNote(index) : choose(index));
       for (const name of ['pointerenter', 'focus']) button.addEventListener(name, () => { if (held < 0) preview(index); });
