@@ -87,8 +87,16 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
   assert.equal(short.state.lastNight.potHandedDown, true);
   assert.ok(short.steps.includes('cold-breakout'), 'there is still a road to drive after the surround');
   assert.ok(short.state.ledger.marks.includes('cinder-last-reserve'));
-  assert.deepEqual(rich.steps.slice(0, 4), ['last-stand', 'last-road', 'last-town', 'his-fire']);
-  assert.deepEqual(plain.steps.slice(0, 4), ['last-stand', 'last-town', 'last-road', 'his-fire']);
+  // NIGHT-5-FURNACE-WORDS: the second front begins with Moss's line over a cut to the place (last-gate, last-to-road).
+  assert.deepEqual(rich.steps.slice(0, 5), ['last-stand', 'last-road', 'last-gate', 'last-town', 'his-fire']);
+  assert.deepEqual(plain.steps.slice(0, 5), ['last-stand', 'last-town', 'last-to-road', 'last-road', 'his-fire']);
+  // The move to the hearth puts the player there while Moss says why; the move back to the car puts the car on the East Road's start, in view of Bess.
+  const gate = rich.rows['last-gate'], toRoad = plain.rows['last-to-road'], plainRoad = plain.rows['last-road'];
+  assert.equal(gate.then, 'last-town');
+  assert.ok(gate.scene.lines[0].radio && gate.chapterStage.footStart, 'the road ends, and the player is put on foot at the hearth, with the radio saying so');
+  assert.equal(toRoad.then, 'last-road');
+  assert.deepEqual({x: toRoad.chapterStage.carStart.x, z: toRoad.chapterStage.carStart.z}, {x: plainRoad.carStart.x, z: plainRoad.carStart.z}, 'the car is put where the road starts');
+  assert.ok(toRoad.camera && toRoad.scene.lines[0].radio);
   assert.ok(rich.cues.includes('story.furnace.doors'));
   const news = rich.state.ledger.history.filter(row => row.type === 'read' && row.choiceId === 'night-5/who-stood-with-us');
   assert.ok(news.some(row => row.fact === 'mark' && row.key === 'ships-watch'));
@@ -233,6 +241,14 @@ function drive({effects = [], embers = 2, standing = 'stand-on-road', bill = 're
     assert.ok(run.rows['last-picture'].dawnLamps.length > 0, ending + ' is lit at dawn');
     assert.equal(run.state.page.embers, run.state.ledger.stocks.embers);
   }
+  // PEOPLE-REBUILD-LATER-NIGHTS: when the line of families stood the fence, the line stands behind the others at the
+  // hearth with its pole and pans lowered; when it did not, Tin Town's cook and porter and two Walkers stand there.
+  const behind = run => run.rows['last-picture'].chapterStage.positions.slice(-4).map(row => row.id + (row.watch ? ' ' + row.watch : ''));
+  const withLine = drive({effects: [...allies, mark('rule-fire-for-anyone')]});
+  assert.equal(withLine.state.lastNight.ending, 'friends');
+  assert.equal(withLine.state.lastNight.aid.families, true);
+  assert.deepEqual(behind(withLine), ['day-4-family-1 ease', 'day-4-family-4 ease', 'day-4-family-3 ease', 'day-4-family-2 ease']);
+  assert.deepEqual(behind(drive({effects: allies})), ['tin-cook', 'tin-porter', 'walker-1', 'walker-2']);
 }
 
 {

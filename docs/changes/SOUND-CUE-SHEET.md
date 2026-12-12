@@ -1,7 +1,7 @@
 # SOUND-CUE-SHEET: sound with a clear role
 
-Status: part 1 of seven, the arcade kit, is ready to merge, and so are the fire's file and cue and the two recordings'
-catalog rows below. The card stays open for the parts after it.
+Status: three pieces are ready to merge: part 1, the arcade kit; the fire's file and cue and the two recordings' catalog
+rows; and the story's mixer rules with the cues no scene names. The card stays open for the parts after them.
 
 Built by Claude (laptop session, the Sound line, Fable at high effort), 10 December 2026, on `lane/SOUND-CUE-SHEET`,
 with `origin/integration/wasteland` merged in (last at f80b301df, which brought board and document changes
@@ -71,6 +71,84 @@ last merge of integration (32c543a0a): `test-deep-look` (5409), `test-sound-bank
 `test-p4-audio`, `test-audio-sourcing` (56), `test-arcade-cabinet` (385), `test-arcade-games` (604),
 `test-arcade-sound-kit` (47), `test-board` (602) and `test-repo-hygiene` pass. No build and no browser scene was run
 again after part 1's: nothing a page loads has changed except one new sound file that no code plays yet.
+
+## The story's sound: mixer rules and the cues no scene names (10 December 2026, third hand-over)
+
+The Director's word, 10 December 2026: with Raider Run and Junk Giant both locked, take the story's sound next. The
+mixer rules and the missing story cues, in `src/sound-bank.js`, `src/audio.js` and `src/sound-mixer.js`, behind the
+switches the game has, touching no story scene file, hooked where events fire.
+
+**What a player with `story-choices` on now hears**
+
+- **The start of a night or a day.** The town's bell tolls once for each night as the job opens (one on Night 1, two
+  on Night 2, five on Night 5). Day 3 and Day 4 open on two strokes of the forge's iron.
+- **The end.** Three rising bell notes when the job was finished, one low bell when it was lost. A townsperson run
+  down keeps the sound it has, and the low bell stays out of that moment.
+- **Midnight on Night 5:** one low bell.
+- **The five endings,** each its own phrase from the bell and the horn (cue sheet, section 3.3), as the ending's
+  picture opens. The night's result adds nothing after an ending.
+- **Old Smoke's furnace.** Its fight asked for five borrowed sounds (the general warning tick, a mute latch, a
+  landing thump, a hit tick, a flame start). It now plays five of its own: the stoke (an alarm), the door opening, the
+  door slamming, a hit and the cinders landing. A low roll follows the furnace while it moves, on any job, and its
+  death is one long sound where it stands.
+- **The fires.** The recorded fire is heard within 25 m of the hearth in a town raid and of the braziers along the
+  Night 1 road, the nearest two at once, and it stops the moment the hearth is smothered or put out.
+- **The race music stops** for a story job and its result.
+- **Alarms and turns lower the air and the music** while they sound (the music to a quarter; the air to about a
+  third under an alarm, a half under a turn).
+
+**How.** `src/story-sound.js` (new) reads what the story's state already shows each frame and on each event: which
+job is up, which step, how the night ended, where the furnace is, which fires the current step says are lit. It asks
+no scene to change. `src/audio.js` gains four lines that call it, and one that asks the mixer whether a cue's
+shortest gap has passed. `src/sound-mixer.js` gains that gap. `src/sound-bank.js` gains 21 cues, each naming its seat,
+and the two new kinds of giving way.
+
+**With `story-choices` off nothing changes:** every new cue is behind that switch, the file plays nothing without it,
+and the furnace keeps its borrowed sounds. `test-p4-audio` holds every released sound to its recorded fingerprint and
+passes. It caught one slip while this was built: a new field added to every cue changed all the fingerprints, and
+the field was taken out again.
+
+**One older check was edited, and the Integrator should look at it.** `test-arsenal-wave1-audio` pins the bank's
+other tables with one fingerprint, the giving-way table among them. Two new kinds in that table changed the
+fingerprint. The check now leaves the two new kinds out before it fingerprints, as it already does for new car
+voices and new beds, and the old fingerprint passes unchanged: the two earlier kinds are held exactly as before.
+`test-story-sound` holds the exact values of all four.
+
+**Measured** (`node tools/test-story-sound.mjs`, 265 checks): each of the 20 code-made cues is within 1 dB of its
+seat at the game's master (turns -25.3 to -25.8 LUFS for -26, the stoke -24.1 for -24, rewards -29.7 for -30, the
+door's slam -37.0 for -38), each alone peaks under -3 dB, and the furnace's roll measures the bed seat (-40) and
+loops with no join. The rest of the checks drive the file with made-up states: each night's start, each result, each
+ending, the furnace moving, pausing, stopping and dying, and each fire lit, smothered, relit and put out.
+
+**Checks.** What ran before the hand-over, on laptop turns: the four guards, and every suite that names
+the sound files (`src/audio.js`, the bank, the mixer, the story's sound file), 90 suites in all. 86 passed on the
+first run. Four failed and pass now: the fingerprint above, and `test-snowmen`, `test-yeti` and
+`test-summit-avalanche`, which make the game's sound object without its constructor (the story's sound file is now
+made on first use, as the borer's is). `test-audio` gained eight checks that play the new cues through the game's
+real cue path: the five tolls are really made, the air and the music give way, a second stoke inside its gap is not
+played, and with the switch off the furnace asks for its borrowed sound. `npm run build` built. The strict
+comparison with the switches off (`audio-baseline`, in a browser) passed: the largest difference before the limiter
+was 0.00000024 against a limit of 0.000002, in all five of its cases.
+
+The lane tier for this change ran on the night of 10 December (laptop booking 35, 22:00 to 22:38, three suites at
+a time): 118 suites, with the seven long ones the lane leaves to the night included. All 118 passed, none failed and
+none were left unrun. They were counted from the point where this branch parts from integration (af67bd770), with
+integration merged in up to f1d292f32 (the last merge before the run began). Earlier counts of 799 and 161 were
+taken against a copy of integration that was behind, so they counted other lines' merges as this branch's changes.
+
+**Not done here, on purpose**
+
+- **Nobody has heard these**, and no scene was played with them: the checks are numbers and made-up states. The
+  first play of a night with the sound on is the next check, and it belongs with each night's hand drive.
+- **The busy-moment check against the engine** (cue sheet, section 3.2: an alarm must stand 6 dB above the engine at
+  full throttle) needs a recorded drive in a browser. It is not run.
+- **Noise played as written** changes released sounds, so it waits for its own part with each sound measured before
+  and after. No new cue here depends on it.
+- **Fires this file cannot read stay unheard:** the hearth in the talk scenes and on Night 1, the kiln and the forge.
+  Each needs its night's own state, and comes with that night's card.
+- **The dusk of Day 3 and Day 4** has no bell: no state marks it. Three and four tolls are in the bank for it.
+- **Levels of the cues the scenes already play**, and the story's own copies of the horn and the harm warnings, are
+  section 5's part 5, a night at a time.
 
 ## What is left
 

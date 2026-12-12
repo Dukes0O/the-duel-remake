@@ -104,6 +104,30 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
+  - id: CLOUD-REGISTER
+    title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CLOUD-REGISTER.md"
+
+  - id: BROWSER-HARNESS-START-HANG
+    title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BROWSER-HARNESS-START-HANG.md"
+
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
@@ -417,17 +441,6 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/FIGHT-HIT-PLAY.md"
 
-  - id: WALK-SOLIDS-HAND-WALKS
-    title: "Walk by hand every place a walker now meets a drawn shape"
-    owner: "claude"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: []
-    locks: []
-    details: "docs/board/cards/WALK-SOLIDS-HAND-WALKS.md"
-
   - id: CLAUDE-HAND-DRIVES
     title: "Hand drives owed for the night of 5 December: Day 4's haul marker and the Ash drivers leaving the Dusthawk"
     owner: "claude"
@@ -692,19 +705,6 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
-  - id: PEOPLE-REBUILD-LATER-NIGHTS
-    title: "The rebuild, for Day 3 to Night 5: Clinker's boy, Bo, Miss Quill, Old Smoke on foot, the line of families"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line People's motion, on branch lane/PEOPLE-REBUILD-LATER-NIGHTS"
-    needs: []
-    locks: ["story-people"]
-    flag: "story-choices"
-    details: "docs/board/cards/PEOPLE-REBUILD-LATER-NIGHTS.md"
 
 
   - id: ARCADE-JUNK-GIANT-ROOF-BLOW
@@ -719,30 +719,6 @@ tasks:
     needs: []
     locks: [arcade-junk-giant]
     details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
-
-  - id: NIGHT-5-ROAD-STUCK
-    title: "Night 5's road: the R offer comes even when the car bounces on a rail, and skipped markers never leave the step unfinishable"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: [NIGHT-5-FURNACE-WORDS]
-    locks: [story-night-5]
-    details: "docs/board/cards/NIGHT-5-ROAD-STUCK.md"
-
-  - id: NIGHT-5-FURNACE-WORDS
-    title: "Night 5's furnace fight tells the player the stakes, says when the fire is lost, and explains the move to Tin Town"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [story-night-5]
-    details: "docs/board/cards/NIGHT-5-FURNACE-WORDS.md"
 
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
@@ -940,18 +916,30 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
-  - id: WALK-SOLIDS-REST
-    title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
+  - id: HARNESS-OPEN-ROAM-WAIT
+    title: "Seven browser scenes wait for the open land to be drawn before they advance time"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Ansel (K), laptop session, line Tools and saves, on branch lane/HARNESS-OPEN-ROAM-WAIT"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HARNESS-OPEN-ROAM-WAIT.md"
+
+  - id: WALK-SOLIDS-STANDS
+    title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
     owner: "claude"
     model: "sonnet"
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: []
+    status: "ready"
+    needs: [WALK-SOLIDS-REST]
     locks: []
-    details: "docs/board/cards/WALK-SOLIDS-REST.md"
+    details: "docs/board/cards/WALK-SOLIDS-STANDS.md"
 
   - id: RAIDER-RUN-TWO-PLAYER-CARDS
     title: "Raider Run: a second driver starts with his own cards, so held cards are not doubled when player 2 joins"
@@ -965,19 +953,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
 
-  - id: DAY-3-BURN-WAIT-SHOWN
-    title: "Day 3's bridge fight: show that the flamethrower is recharging while Bess's gas drains; the burnt heaps; a wrecked rider on the deck"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/DAY-3-BURN-WAIT-SHOWN"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DAY-3-BURN-WAIT-SHOWN.md"
-
   - id: SCABLANDS-LAND-REST
     title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
     owner: "claude-cloud"
@@ -990,32 +965,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/SCABLANDS-LAND-REST.md"
-
-  - id: LANE-TIER-DEEP
-    title: "The lane tier runs the Deep suites whenever a change names src/deep"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LANE-TIER-DEEP"
-    needs: []
-    locks: [tools-saves]
-    details: "docs/board/cards/LANE-TIER-DEEP.md"
-
-  - id: BULLETIN-TIDY
-    title: "The bulletin: take off stale check-ins, let seats post under their own names, check-ins expire after a day"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/BULLETIN-TIDY"
-    needs: [LANE-TIER-DEEP]
-    locks: [tools-saves]
-    details: "docs/board/cards/BULLETIN-TIDY.md"
 
   - id: RAIDER-RUN-PICKUPS-MISSED
     title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
@@ -1042,19 +991,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
-
-  - id: VEHICLE-LOAD-NO-HANG
-    title: "A vehicle model that fails to load freezes the game behind PREPARING THE ROAD: retry, then a stand-in"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 11 December 2026, line Road storylines, on branch cloud/VEHICLE-LOAD-NO-HANG"
-    needs: []
-    locks: []
-    details: "docs/board/cards/VEHICLE-LOAD-NO-HANG.md"
 
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
@@ -1095,19 +1031,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
 
-  - id: LOOK-IRON-LINE-DUSK
-    title: "look-iron-line times out on integration waiting for dusk at the dam's lake bed (null count)"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/LOOK-IRON-LINE-DUSK"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-IRON-LINE-DUSK.md"
-
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
     owner: "claude"
@@ -1146,6 +1069,18 @@ tasks:
     locks: []
     details: "docs/board/cards/WEST-STREET-STANDING.md"
 
+  - id: WEST-STREET-MARKET-SIGN
+    title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
+    owner: "claude-cloud"
+    model: "opus"
+    cloud: "yes"
+    lane: "ART"
+    size: "S"
+    status: "backlog"
+    needs: [WEST-STREET-STANDING]
+    locks: []
+    details: "docs/board/cards/WEST-STREET-MARKET-SIGN.md"
+
   - id: RADIO-WANTS-SAVE-MENDS
     title: "Radio trade, four save mends: NaN scrap on old records, an unfolded journal, held-back eggs, a missing test"
     owner: "codex"
@@ -1181,43 +1116,6 @@ tasks:
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
 
-  - id: WATCHER-IDLE-LAPTOP
-    title: "The Watcher tells the Director when the laptop is free before the next booking, so bookings can move up"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/WATCHER-IDLE-LAPTOP"
-    needs: [WATCHER-WAKE-BOOKINGS]
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-IDLE-LAPTOP.md"
-
-  - id: DAY-4-PILE-AND-PROMPTS
-    title: "Day 4: the truck noses into the bomber at the pile, and empty combat prompts show during the crane"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "ready"
-    needs: [DAY-4-SCREENS]
-    locks: []
-    details: "docs/board/cards/DAY-4-PILE-AND-PROMPTS.md"
-
-  - id: CAPTION-BACKING
-    title: "Captions read at under 2 to 1 over pale sky: a soft dark backing behind every caption"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/CAPTION-BACKING.md"
-
   - id: RAID-START-PROMPT
     title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
     owner: "claude-cloud"
@@ -1231,18 +1129,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RAID-START-PROMPT.md"
 
-  - id: WATCHER-DOORBELL
-    title: "A script watches every 2 minutes and wakes the Director only when something happens; the 30-minute alarm becomes an hourly fallback"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: [WATCHER-IDLE-LAPTOP]
-    locks: [tools-saves]
-    details: "docs/board/cards/WATCHER-DOORBELL.md"
-
   - id: LOOK-WASH-SAND-SCENE
     title: "look-wash-sand waits for the retired Story Wall: reach the Wash's sand by a path the game still has"
     owner: "claude"
@@ -1255,6 +1141,54 @@ tasks:
     locks: []
     details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
 
+  - id: LOOK-SCENES-CAMERA-SETTLE
+    title: "Look scenes measure while the chase camera is still easing into place: let it settle first, in every scene"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "backlog"
+    needs: [LOOK-GIRDER-MEN-SACK]
+    locks: []
+    details: "docs/board/cards/LOOK-SCENES-CAMERA-SETTLE.md"
+
+  - id: F42-COLLISION-BOX
+    title: "The F42 and the Banshee have collision boxes bigger than the drawn cars: fit each to its car"
+    owner: "codex"
+    model: "sol"
+    lane: "SIM"
+    size: "S"
+    status: "backlog"
+    needs: [CAR-RECIPE]
+    locks: []
+    details: "docs/board/cards/F42-COLLISION-BOX.md"
+
+  - id: RADIO-RAID-MATCHES-DEFENCE
+    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
+    owner: "claude-cloud"
+    model: "sonnet"
+    cloud: "yes"
+    lane: "SIM"
+    size: "M"
+    status: "review"
+    claimed_by: "Claude (cloud), since 10 December 2026, line Radio fight, on branch cloud/RADIO-RAID-MATCHES-DEFENCE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
+
+  - id: FAR-PEOPLE-FACES
+    title: "The Far Side: Maud's and Wick's faces read as flat grey masks from the driver's seat"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: ["story-people"]
+    details: "docs/board/cards/FAR-PEOPLE-FACES.md"
+
   - id: PLAY-TEST-OWED
     title: "The Director's owed hand plays: Junk Giant and Raider Run, Night 5's East Road, the new wheel courses"
     owner: "claude"
@@ -1263,6 +1197,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "building"
+    waiting_on: "claude"
     claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
     needs: []
     locks: []
@@ -1293,6 +1228,18 @@ tasks:
     needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
+
+  - id: OPEN-ROAM-TIN-COOK
+    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put the cook back"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/OPEN-ROAM-TIN-COOK.md"
 
   - id: PEOPLE-REBUILD-TRAVELLERS
     title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
@@ -1345,6 +1292,19 @@ tasks:
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
 
+  - id: CAR-METHOD-TRIAL
+    title: "The Boss 429 carved from one consistent ring of generated pictures, each with a fitted camera (the loft is dropped)"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "M"
+    status: "ready"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line CAR-RECIPE"
+    needs: []
+    locks: []
+    details: "docs/board/cards/CAR-METHOD-TRIAL.md"
+
   - id: WHEEL-COURSES
     title: "One or two new courses made for the wheel, with long fast corners and hard braking points, by 25 December"
     owner: "claude-cloud"
@@ -1369,6 +1329,19 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
+
+  - id: DAY-3-UNSEEN-BY-HAND
+    title: "Day 3 by hand: the rider's car wrecked on Bess's deck, and a burnt ash bank walked past from the ground"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "FINISH"
+    size: "S"
+    status: "ready"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line FIRST-CUT-PLAY, inside booking 64"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DAY-3-UNSEEN-BY-HAND.md"
 
   # Left by DAY-4-RAID-STALLS, 9 December 2026.
   - id: DAY-4-JOB-START-STALL
@@ -1446,6 +1419,20 @@ tasks:
     locks: [sound-bank]
     flag: "show-night-challenge"
     details: "docs/board/cards/SHOW-NIGHT-CHALLENGE-RADIO.md"
+
+  - id: ARCADE-THE-DERRICK
+    title: "The arcade's fourth game: The Derrick, a climb up a broken oil derrick past rolled tyres, with the mechanics of the 1981 girder-climbing machine and screens of our own"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "UI"
+    size: "L"
+    status: "backlog"
+    claimed_by: "Soren (arcade lead), laptop session, after the arcade batch merges and the Preview play of the three games is done"
+    needs: []
+    locks: [arcade-the-derrick]
+    flag: "arcade-preview"
+    details: "docs/board/cards/ARCADE-THE-DERRICK.md"
 
   - id: ARCADE-RAIDER-RUN
     title: "The arcade's third game: Raider Run, a top-down scrolling shooter with Sky Force Reloaded's mechanics, a car over the Scablands shooting raiders"
@@ -1532,6 +1519,17 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
+  - id: TIN-TOWN-ARCADE-BACK-ROOM
+    title: "A back room on Odessa's forge shed for the arcade's next cabinet, Junk Karts, shut until the keeper's gift"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/TIN-TOWN-ARCADE-BACK-ROOM.md"
+
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
     owner: "codex"
@@ -1539,7 +1537,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-GOODWILL]
+    needs: [RADIO-GOODWILL, TIN-TOWN-ARCADE-BACK-ROOM]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 
@@ -1608,33 +1606,4 @@ tasks:
     needs: [RADIO-CALLS-PLACES, RADIO-OUTPOST-MAST]
     locks: []
     details: "docs/board/cards/RADIO-MARKS-TROUBLE.md"
-
-  # Kyle answered RETIRED-EVERBURN-AND-STRANDS on 8 December 2026: the Everburn's six jobs and the older strands go.
-  - id: NIGHT-5-ROADS
-    title: "Night 5's roads: 170 s of empty bridge road, and a driver who goes ahead of Big Bess is left alone and told nothing"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    status: "building"
-    waiting_on: "claude"
-    claimed_by: "Claude (cloud), since 9 December 2026, line Night 5 mends, on branch cloud/NIGHT-5-ROADS"
-    lane: "SIM"
-    size: "M"
-    needs: []
-    locks: [story-night-5]
-    flag: "story-night-5"
-    details: "docs/board/cards/NIGHT-5-ROADS.md"
-
-  - id: BOWL-SHOW-3-FINISH
-    title: "Show Night's insane mode, last faults: a readable billboard in the burst's light, larger green bursts, broken smoke, the frame time with eight trucks"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: [bowl-night]
-    flag: "bowl-insane"
-    details: "docs/board/cards/BOWL-SHOW-3-FINISH.md"
 

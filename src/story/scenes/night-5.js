@@ -168,6 +168,10 @@ export const NIGHT_5_LAST_SCENES = Object.freeze({
   alone: scene(auntie("Well, we're still here."), auntie("It's very tidy, isn't it, with just us left.")),
   'shared-fire': scene(auntie("Old Smoke is asleep on my stool. Nobody wake him up, because I want to see his face when he wakes.")),
   reserve: scene(cinder('I kept one ember back, as I always do, so we still have one to carry.')),
+  // NIGHT-5-FURNACE-WORDS: the move from one front to the other. The road ends at the gate and the raid is fought on foot at the hearth; or the raid is over and the car
+  // waits on the East Road. Moss says so over the radio, while the picture changes.
+  toTown: scene(line('moss', 'Bess is through the gate, so you are on foot at the hearth now, and the raiders are coming over the wall.', radio)),
+  toRoad: scene(line('moss', 'That is Tin Town done, so get into the car, because Bess is waiting on the East Road and the furnace is coming up behind her.', radio)),
 });
 
 // NIGHT-5-COLD-ENDING: the cold endings name the store's true count, in words.

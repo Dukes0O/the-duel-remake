@@ -1,0 +1,29 @@
+/* CAPTION-BACKING (docs/board/cards/CAPTION-BACKING.md): the one shared backing for the captions that stand over the open
+   picture. The caption keeps its cream letters; behind each line lies a band of the game's warm dark, solid behind the
+   words and fading out over about one letter's height on every side, so it reads as a soft band, not a box.
+   How dark: the band blends with the picture behind it, so over pure white the core is 255 - 230 x the band's strength
+   in each colour. At .76 the cream letters (#ffe0aa) read at about 6.3 to 1 over white; at .84 the crash call's orange
+   (#ff9b68) reads at about 5.2 to 1. Nothing in the game is brighter than white, so every sky, salt flat and fire reads at
+   4.5 to 1 or better (tools/test-caption-backing.mjs checks the sums; tools/caption-backing-sheet.mjs measures real
+   pictures). Captions that already stand on their own plate (the riders' call, the bridge line, the caption over the open
+   big map, the story's strip at the top, the spoken lines, the prompts) keep their plates and take no band. */
+:root {
+  --caption-ink: 25 22 17;
+  --caption-strength: .76;
+  --caption-feather: .18em;
+}
+.crash-callout { --caption-strength: .84; }
+.race-callout:not(.rider-call, .bridge-line, .world-map-open *) > :is(b, span):not(:empty) {
+  position: relative;
+  padding: .38em .8em .4em;
+  margin: -.38em -.8em -.4em;
+}
+.race-callout:not(.rider-call, .bridge-line, .world-map-open *) > :is(b, span):not(:empty)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: .6em;
+  background: rgb(var(--caption-ink) / var(--caption-strength));
+  filter: blur(var(--caption-feather));
+}

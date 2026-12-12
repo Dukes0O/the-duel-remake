@@ -539,7 +539,13 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     host.classList.toggle('night-2-routes', !!state.arena?.worldJob?.night2);
     host.classList.toggle('story-arrows', (app._switches?.() ?? app.duel?.featureFlags)?.enabled?.('story-choices') === true);
     drawLampProgress(state);
-    if (!showCombat) return;
+    // DAY-4-PILE-AND-PROMPTS: the whole hud is hidden while a stationary step runs (the forge crane, the kiln count), but its on-foot
+    // prompts kept the last words and shown state they had when the player last walked. Put them away too, so nothing in the layout reads
+    // as an empty prompt; the on-foot block below sets each again, from the state, on the first frame the player is on foot.
+    if (!showCombat) {
+      for (const prompt of [footAction, footReticle, carPointer, townPointer, alternativePointer]) prompt.hidden = true;
+      return;
+    }
 
     const worldJob = state.arena?.worldJob, chapter = worldJob?.night2;
     // One "Your car" pill: a story that names its own route to the car (Night 2) shows that one, not this straight-line pointer too.

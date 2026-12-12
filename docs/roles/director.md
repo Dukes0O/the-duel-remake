@@ -12,10 +12,11 @@
 - When a staff session rotates, write its title into the roster and its id into `line-watch.mjs` and the session
   keeper's task.
 - Run the weekly review.
-- Keep the laptop's schedule (Kyle, 10 December 2026): close Kyle's video calls from his calendars (busy times only,
-  never titles), approve or assign every long or alone turn, and decide when the full check, the browser scenes and
-  the wider suites run: a full check after every two or three nights of building and before a release, never into a
-  call.
+- Keep the laptop's schedule (Kyle, 10 December 2026; a queue since 11 December): each morning, close Kyle's video
+  calls from his calendars (busy times only, never titles). Every job of 90 minutes or less that is not alone takes
+  the next free place in the queue (`wait`) with no booking. Book only the jobs over 90 minutes, the alone ones and
+  the hand plays, in the evening or overnight where they can go, and decide when the full check runs: after every two
+  or three nights of building and before a release, never into a call.
 - Answer "can it be won?" and "is it fair on Medium?" with a simulation driver first; a hand drive judges feel and
   looks.
 
