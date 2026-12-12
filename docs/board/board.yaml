@@ -104,18 +104,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
-  - id: CLOUD-REGISTER
-    title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/CLOUD-REGISTER.md"
-
   - id: BROWSER-HARNESS-START-HANG
     title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
     owner: "claude"
@@ -914,32 +902,6 @@ tasks:
     locks: []
     details: "docs/board/cards/DRAWN-FEET-TIMING-UNDER-LOAD.md"
 
-  - id: HARNESS-OPEN-ROAM-WAIT
-    title: "Seven browser scenes wait for the open land to be drawn before they advance time"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Ansel (K), laptop session, line Tools and saves, on branch lane/HARNESS-OPEN-ROAM-WAIT"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HARNESS-OPEN-ROAM-WAIT.md"
-
-  - id: HARNESS-HELD-TURN
-    title: "A tool started inside a turn its seat holds uses that turn instead of queueing for a second one"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "building"
-    claimed_by: "Ansel (K), laptop session, line Tools and saves, on branch lane/HARNESS-HELD-TURN"
-    needs: []
-    locks: []
-    details: "docs/board/cards/HARNESS-HELD-TURN.md"
-
   - id: WALK-SOLIDS-STANDS
     title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
     owner: "claude"
@@ -1325,17 +1287,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/HUD-BOXES-OVERLAP-2.md"
-
-  - id: DAY-3-UNFAIR-LOSSES
-    title: "Day 3's two unfair losses: a rider's car parked on Bess, and the flamer by the leaking tank with the warning after"
-    owner: "codex"
-    model: "sol"
-    lane: "FINISH"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/DAY-3-UNFAIR-LOSSES.md"
 
   - id: DAY-4-POT-LOST-WORD
     title: "Day 4: say so when the ember pot goes out on the road, not only on the ending card"
