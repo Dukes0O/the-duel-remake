@@ -44,8 +44,8 @@ export function createHud(doc) {
     ctx.fillStyle = colour;
     ctx.fillText(words, x, y);
   }
-  function panel(x, y, w, h) {
-    ctx.fillStyle = COLOURS.night;
+  function panel(x, y, w, h, shade = null) {
+    ctx.fillStyle = shade ?? COLOURS.night;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 18 * unit);
     ctx.fill();
@@ -104,7 +104,8 @@ export function createHud(doc) {
     const g = go.garage, p = driverProgress(go, index), equipment = go.progress.equipment;
     const w = Math.min(width * .47, 1000 * unit), x = index === 0 ? width - w - 20 * unit : 20 * unit, top = 32 * unit, rowH = 43 * unit;
     const cursor = index === 0 ? g.cursor : g.cursors[1];
-    panel(x, top, w, 870 * unit);
+    // Two garages cover the car between them, so their plates are near solid and the car does not show through the rows.
+    panel(x, top, w, 856 * unit, go.joined ? 'rgba(14,10,18,.97)' : null);
     text(`THE GARAGE  ${index + 1}UP`, x + w / 2, top + 42 * unit, 38, PLAYER[index]);
     star(x + w / 2 - 70 * unit, top + 116 * unit, 22 * unit);
     text(String(p.stars), x + w / 2 - 36 * unit, top + 118 * unit, 40, COLOURS.gold, 'left');
@@ -120,9 +121,14 @@ export function createHud(doc) {
     for (const slot of SLOTS) {
       const choice = g.browsing[index][slot] ?? equipment[slot + index], name = EQUIPMENT[slot][choice];
       const level = p.systems[name] || 0, equipped = equipment[slot + index] === choice;
-      const action = choice === 0 || (level && !equipped) ? 'EQUIP FREE' : level === MOST_LEVEL ? 'FULL' : `${level ? 'LEVEL UP' : 'BUY'} ${systemCost(level)}`;
-      rows.push({label: `< ${SYSTEMS[name]?.name ?? STANDARD_NAMES[slot]} >`, value: `${level ? 'L' + level + ' ' : ''}${equipped ? 'ON ' : ''}${action}`,
-        colour: equipped ? COLOURS.mint : COLOURS.gold, effect: SYSTEMS[name]?.effect ?? 'OLD UPGRADES STAY ACTIVE', equipped});
+      // An equipped item says ON and what more it offers; an owned one equips free; a new one shows its price, dim when the
+      // stars do not cover it, as the upgrade rows' prices are.
+      const price = choice !== 0 && level < MOST_LEVEL ? systemCost(level) : 0;
+      const action = equipped ? (choice === 0 ? '' : level === MOST_LEVEL ? 'FULL' : `LEVEL UP ${price}`)
+        : choice === 0 || level ? 'EQUIP FREE' : `BUY ${price}`;
+      const short = price > 0 && action !== 'EQUIP FREE' && p.stars < price;
+      rows.push({label: `< ${SYSTEMS[name]?.name ?? STANDARD_NAMES[slot]} >`, value: [level ? 'L' + level : '', equipped ? 'ON' : '', action].filter(Boolean).join('  '),
+        colour: short && !equipped ? COLOURS.dim : equipped ? COLOURS.mint : COLOURS.gold, effect: SYSTEMS[name]?.effect ?? 'OLD UPGRADES STAY ACTIVE', equipped});
     }
     rows.forEach((row, i) => {
       const y = top + 170 * unit + i * rowH, chosen = cursor === i;
@@ -140,10 +146,10 @@ export function createHud(doc) {
       else { text(String(row.cost), x + w - 70 * unit, y, 26, row.afford ? COLOURS.gold : COLOURS.dim, 'right'); star(x + w - 46 * unit, y, 13 * unit, row.afford ? COLOURS.gold : COLOURS.dim); }
     });
     const foot = top + 180 * unit + GARAGE_ROWS * rowH;
-    if (rows[cursor]?.effect) {
-      text(rows[cursor].equipped ? 'EQUIPPED' : 'NOT EQUIPPED', x + w / 2, foot, 23, COLOURS.mint);
-      text(rows[cursor].effect, x + w / 2, foot + 32 * unit, 21, COLOURS.bone);
-    }
+    // A refused purchase says why, in place of the EQUIPPED line, for a moment after the press.
+    if (g.refused?.[index] > 0) text(g.short[index] ? `NEED ${g.short[index]} MORE STARS` : 'ALREADY FULL', x + w / 2, foot, 26, COLOURS.ember);
+    else if (rows[cursor]?.effect) text(rows[cursor].equipped ? 'EQUIPPED' : 'NOT EQUIPPED', x + w / 2, foot, 23, COLOURS.mint);
+    if (rows[cursor]?.effect) text(rows[cursor].effect, x + w / 2, foot + 32 * unit, 21, COLOURS.bone);
     text(index === 0 ? 'UP DOWN CHOOSE   LEFT RIGHT BROWSE' : 'STICK: CHOOSE / BROWSE', x + w / 2, top + 796 * unit, 22, COLOURS.steel);
     text(index === 0 ? 'SPACE: BUY / EQUIP / LEVEL UP / RIDE' : 'FIRE: BUY / EQUIP / LEVEL UP', x + w / 2, top + 832 * unit, 22, COLOURS.steel);
     if (index === 1) return;

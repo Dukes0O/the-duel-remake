@@ -723,6 +723,10 @@ function hurtAll(go, target) { target.hp = .01; go.bullets.push({id: go.nextId++
   const poor = poweredGo(93); steps(poor, 60); poor.garage.cursor = firstRow;
   stepGo(poor, [{right: true}]); const refused = stepGo(poor, [{buy: true}]);
   check(refused.some(e => e.type === 'refused') && poor.progress.stars === 0 && poor.progress.systems.scatter === 0, 'unaffordable gear changes nothing');
+  // The garage look sheet: a refusal shows on the screen with the stars still needed, for a moment, then goes.
+  equal([poor.garage.refused[0] > 0, poor.garage.short[0], poor.garage.refused[1]], [true, 60, 0], 'a refusal shows the 60 stars still needed, for that driver only');
+  for (let i = 0; i < 60 * 2; i++) stepGo(poor, [{}, {}]);
+  equal(poor.garage.refused[0], 0, 'the refusal clears within two seconds');
   for (const name of Object.keys(R.SYSTEMS)) {
     const slot = R.SLOTS.find(s => R.EQUIPMENT[s].includes(name));
     go.garage.cursor = firstRow + R.SLOTS.indexOf(slot);
