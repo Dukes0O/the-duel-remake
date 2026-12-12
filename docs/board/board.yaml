@@ -531,20 +531,6 @@ tasks:
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
 
-  # Left by BOXES-ASIDE-ALL, 7 December 2026: four moved boxes have no scenario moment that shows them.
-  - id: BOXES-ASIDE-LOOK
-    title: "See in play the four moved boxes no scenario pictures: the car's reward line, the SEEN bar, the burst gauge and the Deep's ticked goal"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: [BOXES-ASIDE-ALL]
-    locks: []
-    details: "docs/board/cards/BOXES-ASIDE-LOOK.md"
-
   # The borrowers, cut into batches by Claude on 7 December 2026 (PEOPLE-REBUILD-BORROWERS). Codex photographs every
   # person still to be rebuilt; Claude builds the bodies one batch at a time, after PEOPLE-REBUILD-LATER-NIGHTS.
   - id: PEOPLE-PHOTOS-REST
@@ -1087,7 +1073,7 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [RADIO-WANTS]
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
 
@@ -1162,19 +1148,6 @@ tasks:
     needs: [CAR-RECIPE]
     locks: []
     details: "docs/board/cards/F42-COLLISION-BOX.md"
-
-  - id: RADIO-RAID-MATCHES-DEFENCE
-    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Radio fight, on branch cloud/RADIO-RAID-MATCHES-DEFENCE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
 
   - id: FAR-PEOPLE-FACES
     title: "The Far Side: Maud's and Wick's faces read as flat grey masks from the driver's seat"
@@ -1472,18 +1445,6 @@ tasks:
     flag: "arcade-preview"
     details: "docs/board/cards/ARCADE-JUNK-GIANT.md"
 
-  - id: RADIO-WANTS
-    title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-WANTS.md"
-
   - id: RADIO-CALLS
     title: "The radio, calls: a call about every 15 minutes from the first day, the first on the road home from Dot's, answered or not, and a hold-out at Dot's diner"
     owner: "codex"
@@ -1491,7 +1452,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-WANTS]
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-CALLS.md"
 
