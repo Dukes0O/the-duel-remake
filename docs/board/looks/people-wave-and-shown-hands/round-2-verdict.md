@@ -49,3 +49,10 @@ dark cuff mouth at the wrist, and the other bodies the card covers, which are no
 
 - Draw the cuff mouths in the sleeve's shadow colour instead of black, or hide them, on all walker bodies.
 - One sheet of the other bodies, as in item 2, plus row 5 again for the cuffs at rest.
+
+## Later note (12 December 2026): the second hold is void
+
+The Director moved the other bodies to their own card, PEOPLE-OPEN-HANDS-REST, and the card's done line now reads "on
+the walker bodies". Item 2 above no longer holds this card. The card is held on item 1 alone, the dark cuff mouth at
+rest on walker-1 and walker-3. Round 3 needs only row 5 (hands at rest at 1.3 m) and the shown-hands close cell of
+walker-1's right hand.
