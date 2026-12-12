@@ -790,7 +790,7 @@ No foot prompts showed on either (no action line, aiming mark or "your car" labe
 
 ### Day 3's two unseen sights (DAY-3-UNSEEN-BY-HAND), Easy
 
-- **A burnt ash bank from the ground:** the first bank was burned, then walked past on its open side and across the place where it stood. A few flat pieces lie on the deck and nothing stands to walk into. One stop on the way was against my own parked car, not the bank.
+- **A burnt ash bank from the ground:** the first bank was burned, then walked past on its open side and across the place where it stood. The burnt bank is still drawn: low black pieces lie where it stood. The walk crossed the middle, where nothing stood in the way. The burnt shape also holds charred drums and short posts (src/world/ash-men-look.js), and nobody has tried walking into one, so this sight is only partly proven. One stop on the way was against my own parked car, not the bank.
 - **The ride home after a wreck:** the car was wrecked by setting its armour to nothing, not by a rider. Moss says "Your car can't go any farther. Ride home on Bess's running board." The ride lasts six seconds and shows Bess's side and cab and Tin Town's gate, then the kiln count. **No wrecked car is shown in the ride**, so whether a wreck reads as the player's car cannot be judged from it. A rider's car wrecked on the bridge was not staged.
 
 ### Not played
