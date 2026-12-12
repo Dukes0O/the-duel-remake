@@ -996,7 +996,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (Imogen, the people builder), since 12 December 2026, on branch lane/PEOPLE-WAVE-AND-SHOWN-HANDS: round 1 (walker-3's sleeve, the cuffs, the shown hands) being filmed"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-WAVE-AND-SHOWN-HANDS.md"

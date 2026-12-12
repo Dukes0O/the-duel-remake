@@ -553,18 +553,19 @@ const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, wr
 // A body whose coat stands out from the hips holds its arms out at rest by this much more (radians), so the hands hang
 // beside the thighs, not on the coat's front (round 3: the bedroll Walker's flared tunic).
 const EASE_WIDE = Object.freeze({'walker-2': .35});
-// A body with an open hand shape (the walker bodies, PEOPLE-REST-ARMS-AND-SKIRT and PEOPLE-WAVE-AND-SHOWN-HANDS) waves and shows
-// its hands with the open palm toward the person it faces: [pitch, yaw, roll] of the right arm, mirrored for the left.
-// wave (PEOPLE-REST-ARMS-AND-SKIRT round 5) stands the elbow out a little below the shoulder with the hand just above
-// it, fingers up and out, the palm forward, the hand rocking side to side at the wrist (`turn`, in the hand's pitch,
-// which moves the fingers in the palm's plane): on all four bodies the waving palm lies within 12 degrees of forward
-// (18 as the hand rocks), the elbow bends 73 to 75 degrees and the wrist 12 to 16. Shown hands are raised in front of
-// the chest, the palms forward and a little up, the fingers up and out. They stand where round 4's did (round 5 held
-// them wider and read as a shrug), the wrist 0.26 to 0.31 m out from the shoulder and 0.09 to 0.12 m below it, the
-// elbow bent 90 to 93 degrees, the palm 14 to 21 degrees up and 24 to 33 in; the forearm keeps within 0.1 of the upper
-// arm's line and the wrist bends 15 to 18 degrees (round 4's turned the forearm 0.3 and bent the wrist 31 to 35,
-// lifting the hand out of its cuff; PEOPLE-WAVE-AND-SHOWN-HANDS round 1). Found by posing each walker body's arm as
-// poseBone does and reading where the palm faces. Other bodies keep the older poses: their hands are built differently.
+// A body with an open hand shape (the walker bodies, PEOPLE-REST-ARMS-AND-SKIRT and PEOPLE-WAVE-AND-SHOWN-HANDS)
+// waves and shows its hands with the open palm toward the person it faces: [pitch, yaw, roll] of the right arm,
+// mirrored for the left. The wave (PEOPLE-REST-ARMS-AND-SKIRT round 5) stands the elbow out a little below the
+// shoulder with the hand just above it, fingers up and out, the palm forward, the hand rocking side to side at the
+// wrist (`turn`, in the hand's pitch, which moves the fingers in the palm's plane): on all four bodies the waving palm
+// lies within 12 degrees of forward (18 as the hand rocks), the elbow bends 73 to 75 degrees and the wrist 12 to 16.
+// Shown hands are raised in front of the chest, the palms forward and a little up, the fingers up and out. They stand
+// where round 4's did (round 5 held them wider and read as a shrug), the wrist 0.26 to 0.31 m out from the shoulder and
+// 0.09 to 0.12 m below it, the elbow bent 90 to 93 degrees, the palm 14 to 21 degrees up and 24 to 33 in; the forearm
+// keeps within 0.1 of the upper arm's line and the wrist bends 15 to 18 degrees (round 4's turned the forearm 0.3 and
+// bent the wrist 31 to 35, lifting the hand out of its cuff; PEOPLE-WAVE-AND-SHOWN-HANDS round 1). Found by posing each
+// walker body's arm as poseBone does and reading where the palm faces. Other bodies keep the older poses: their hands
+// are built differently.
 const OPEN_ARMS = Object.freeze({
   wave: {upper: [-1.06, .71, .15], forearm: [-1.25, 0, .1], hand: [-.2, -.17, .15], turn: .15},
   show: {upper: [-.56, .48, -.17], forearm: [-1.63, .1, .1], hand: [-.25, -.14, .15]},
