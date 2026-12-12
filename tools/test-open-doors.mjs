@@ -1,6 +1,7 @@
 import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
-import {Vector3} from 'three';
+import {Raycaster, Vector3} from 'three';
+import {createTinTownShacks} from '../src/world/tin-town-shacks.js';
 import {checkWalkOpening, checkWalkSurface} from './town-walk-checks.mjs';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -223,13 +224,43 @@ drawing.group.updateMatrixWorld(true);
   assert.equal(inside?.id,forge.id + '/back-room','back room has its own interior');
   assert.deepEqual(inside.services,[],'the rack room adds no service');
   const camera = roomCameraFor(inside.id,forgeRoom.position.y);
-  assert.equal(camera.side,'north');
-  assert.ok(camera.position.z < centre.z && Math.abs(camera.target.z-centre.z) < .001,'camera faces the covered cabinet from the rear cutaway');
   drawing.update({serviceSheds:true,open:{parts:{buildings:{inside:inside.id}}}},centre);
-  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,false);
+  // Include the actual neighbouring shacks: a camera-position check alone missed their rusty roof.
+  const shacks = createTinTownShacks(BUILDINGS.map(row => row.shell));
+  // Match scablands-scene: the service sheds replace their old occupied shells.
+  shacks.userData.occupied.visible = false;
+  drawing.group.updateMatrixWorld(true);
+  shacks.updateMatrixWorld(true);
+  const eye = new Vector3().copy(camera.position), meshes = [];
+  for (const root of [drawing.group,shacks]) root.traverseVisible(node => {
+    if (node.isMesh && node.material.visible !== false) meshes.push(node);
+  });
+  for (const [name, offset] of [['Sheet-covered cabinet',[0,1.1,-2.83]],['parts-rack',[-1.28,.9,-3.2]]]) {
+    const point = new Vector3(offset[0],offset[1],offset[2]).applyMatrix4(forgeRoom.matrixWorld);
+    const direction = point.clone().sub(eye), length = direction.length();
+    const ray = new Raycaster(eye,direction.normalize(),0,length);
+    const target = forgeRoom.getObjectByName(name);
+    const hits = ray.intersectObjects(meshes,false).filter(hit => {
+      for (let node = hit.object; node; node = node.parent) if (node === target) return false;
+      return true;
+    });
+    assert.equal(hits.length,0,name + ' has a clear camera ray; blocked by ' + hits.map(hit => {
+      const path = [];
+      for (let node = hit.object; node; node = node.parent) path.push(node.name || node.type);
+      return path.join('/') + ' at ' + hit.point.toArray().join(',');
+    }).join('; '));
+  }
+  shacks.traverse(node => { node.geometry?.dispose(); });
+  assert.equal(camera.side,'south');
+  assert.ok(camera.position.z > centre.z && Math.abs(camera.target.z-centre.z) < .001,'camera faces the cabinet front from above the forge');
+  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,true);
+  const sharedPanels = forgeRoom.children.filter(node => node.name === 'Back room shared wall');
+  assert.equal(sharedPanels.length,2);
+  assert.ok(sharedPanels.every(panel => !panel.visible),'both shared panels cut away inside back room');
   assert.equal(forgeRoom.getObjectByName('Back room shut door').visible,true);
   assert.equal(forgeRoom.getObjectByName('Back room roof').visible,false);
   drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
+  assert.ok(sharedPanels.every(panel => panel.visible),'forge view restores both shared panels');
   assert.equal(forgeRoom.getObjectByName('Back room rear').visible,true,'forge view restores the rear wall');
 }
 for (const [row, room] of [[forge,forgeRoom],[shed,washRoom]]) {

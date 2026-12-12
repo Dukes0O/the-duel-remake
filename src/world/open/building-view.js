@@ -170,7 +170,7 @@ function furniture(id, forge, material) {
 export function roomCamera(row, floor) {
   const p = pointInBuilding(row);
   const side = row.cameraSide ?? 'south', direction = side === 'north' ? -1 : 1;
-  return {position: {x: p.x + .65, y: floor + 4, z: p.z + direction * (row.size[1]/2 + 2.6)},
+  return {position: {x: p.x + .65, y: floor + 4, z: p.z + direction * (row.size[1]/2 + (row.cameraSetback ?? 2.6))},
     target: {x: p.x, y: floor + .65, z: p.z}, side};
 }
 
@@ -242,7 +242,7 @@ export function createBuildingView() {
         const sheet = mesh(frame, stripOfSheet(span, height), [0,0,0], 'sheet');
         for (const edge of [-1,1]) box(frame,[edge*(span/2-.045),height/2,0],[.09,height,.09],'iron');
         box(frame,[0,.35,0],[span,.08,.12],'wood');
-        walls.push({side: name === 'Back room rear' ? 'back-room-north' : 'back-room', panel: frame, sheet});
+        walls.push({side: name === 'Back room shared wall' ? 'back-room-shared' : 'back-room', panel: frame, sheet});
         return frame;
       }
       for (const sign of [-1,1]) {
@@ -334,7 +334,7 @@ export function createBuildingView() {
       root.visible = inside || !here || Math.hypot(root.position.x-here.x,root.position.z-here.z) < 550;
       roof.visible = !inside;
       if (backRoof) backRoof.visible = !inside;
-      const side = insideBack ? 'back-room-north' : inside && roomCamera(row, root.position.y).side;
+      const side = insideBack ? 'back-room-shared' : inside && roomCamera(row, root.position.y).side;
       for (const wall of walls) {
         wall.panel.visible = wall.side !== side;
         wall.sheet.material = inside ? materials.soot : materials.sheet;

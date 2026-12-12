@@ -20,7 +20,8 @@ export function backRoomOf(row) {
   const centre = pointInBuilding(row);
   return {id: row.id + '/back-room', place: row.place, origin: row.origin,
     at: [row.at[0], row.at[1] - (row.size[1] + row.backRoom.size[1]) / 2],
-    size: row.backRoom.size, door: {side: 'south', width: row.backRoom.doorWidth}, cameraSide: 'north',
+    size: row.backRoom.size, door: {side: 'south', width: row.backRoom.doorWidth}, cameraSide: 'south',
+    cameraSetback: .3, // Above the forge, close enough to see over the shut door and lintel.
     floor: row.floor ?? scablandsSurfaceHeightAt(centre.x, centre.z), services: [], finds: [], room: {spots: {}, things: []}};
 }
 
