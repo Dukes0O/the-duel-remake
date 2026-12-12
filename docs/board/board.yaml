@@ -1084,10 +1084,23 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 11 December 2026, on branch lane/PEOPLE-WALK-NATURAL"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-WALK-NATURAL.md"
+
+  - id: PEOPLE-REST-ARMS-AND-SKIRT
+    title: "A walker who stops lets the arms hang dead straight, and a long skirt shows the far leg through its front split in mid-stride"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [PEOPLE-WALK-NATURAL]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"
 
   - id: FLATBED-SPEED-AND-GEARS
     title: "The flatbed is slow: a top speed that keeps hauls lively, gear upgrades to 8 or 9, and a load that can come loose"

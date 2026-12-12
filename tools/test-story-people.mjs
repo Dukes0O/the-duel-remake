@@ -712,7 +712,8 @@ for (const person of openCast) {
   assert.ok(person.height > 1.2 && person.height < 2 && STORY_FIGURES[person.id].pace > .8 && STORY_FIGURES[person.id].pace < 2);
   setStoryPersonAction(person,'walk',toPath(person));
 }
-advanceStoryPeople(openCast,.32,flat);
+// PEOPLE-WALK-NATURAL: each waits a beat of up to 0.45 s before setting off, so the walk runs 0.8 s (it was 0.32 s).
+advanceStoryPeople(openCast,.8,flat);
 drawWork();
 assert.ok(openCast.every(p=>p.distance>0 && p.position.z>0));
 for (const person of openCast) setStoryPersonAction(person,'stand');
