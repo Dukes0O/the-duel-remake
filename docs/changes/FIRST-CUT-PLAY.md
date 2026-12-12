@@ -514,3 +514,202 @@ trusses, the missed marker and R (waiting on NIGHT-5-DOT-AND-BRIDGE-END), Easy a
 ### Tools
 
 None changed.
+
+## Round 10: Night 5's furnace fight, the cold ending and the bridge, on Medium after NIGHT-5-DOT-AND-BRIDGE-END (10 December 2026)
+
+### How it was played
+
+On a lane merged with integration at cd9ed22a2 (NIGHT-5-DOT-AND-BRIDGE-END, the last night's mends, the furnace sim driver).
+Medium, read back as `medium medium`. The last night was entered as in round 9 ("Stand on the East Road"). The furnace was driven
+by a page script that follows the method of `tools/night-5-furnace-driver.mjs` (follow Bess at her pace; when the furnace is out,
+match its pace and hold 4.2 m off the next door's side a metre behind its front while it stokes; ram as it glows; break off to
+drive at a rider near Bess), steering the real car with the arrow keys in bursts of 140 to 240 ms. A person has continuous
+control, so this is a slower and clumsier driver than a hand on a keyboard; the sim's own driver runs 60 times a second.
+
+### The furnace fight
+
+| What | Seen |
+|---|---|
+| Doors | Two of the three doors were rammed (the left, then the right). The rear door was never reached. |
+| Bess | She burned out three times (rests 3), and the step was put back along the road after each. The furnace's third rest made it `spent` (state `spent: true`): no door stokes again, and with two doors broken it stayed in "shut" for good, so the fight could not be won from there. |
+| Riders | The script drove at riders near Bess when no door was about to glow. A first version circled a rider at 80 km/h and never hit it; slowing for a big turn fixed that. |
+| What the screen said | Moss's lines ("Bess is falling behind, so get back to her before the furnace finds her.", "There are riders on Bess, so drive at them before they burn her down."). No line on screen said the furnace had burnt out its coal. I found `spent` by reading the furnace's state. |
+| After the third rest | The car was moved from the road's east end (5933, 569) to (542, 193), far to the west, and the game went on to the Tin Town raid. I do not know whether that move is meant. |
+
+Whether it felt fair: the first door is the hard one. Bess lost 100 health in about 20 to 25 seconds once the furnace was on her, and the
+first door only glows 4 seconds out of each 11.5. My script got there with Bess at 7 health on the first try, then needed two
+more rests for the second door. A person should do better than this script, and the card's sim result says Medium can be won, but
+I cannot say from this drive that it felt fair. Two things I would tell a player: that a third burn-out ends the fight, and that
+the furnace is then spent.
+
+### The raid and the cold ending
+
+- The Tin Town raid ran as in round 9: "Ash Men left" counted 8, 7, 6 ... 0 over about 160 seconds with the fighter standing
+  still, ended with "Dawn is close" and "Auntie Solder banks the hearth", then a picture, then "The Long Cold. Take the last ember
+  to the Scrapdome yard." (the cold road, 5.9 km, 74 path points).
+- I drove the cold road (about 150 km/h on the long runs) and reached the yard. The ending card read "The cold town ·
+  WHAT PEOPLE REMEMBER · You have 1 ember and 0 gas in store. That is enough for 1 night." The picture behind it showed Auntie
+  Solder standing at the hearth with the hearth cold (smoke rising, no flame) and the pot glowing red at her feet.
+  Auntie Solder's spoken line was not read, only the card.
+- The heading read "THE LONG COLD" with no dot in the HUD or on the ending picture, on every screen I looked at.
+
+### The bridge
+
+- The bridge road, driven at 185 to 192 km/h for about 1,000 m, reached the deck at 54 to 104 km/h: my path script slowed for
+  the last turn and lost the road there. No truss was hit at 190 km/h, shallow or steep.
+- With the car at 1 to 4 km/h at (3233, 299) on the bridge road and the accelerator held for 7.5 seconds, no "Press R" line
+  was seen in the HUD text, but the game was paused between bursts and I could not read the screen then. That is not a
+  result either way.
+- The missed marker was not tried.
+
+### Faults and cards
+
+| Card | What the player meets |
+|---|---|
+| NIGHT-5-FURNACE-SPENT-NO-WORD (to judge) | After Bess's third burn-out the furnace is spent and the fight is lost, but no line on screen says so. Worth a short word from Moss or Cinder. |
+| NIGHT-5-CAR-MOVED-AFTER-REST (to judge) | The car was moved about 5 km west after the third rest, with no word on screen. |
+
+### Not played
+
+The trusses at 190 km/h (shallow and steep), the missed marker, R, the rear door and a won furnace fight (so "his fire" and the
+other endings), Auntie Solder's cold-night line, Easy and Hard.
+
+### Tools
+
+None changed.
+
+## Round 11: Day 4's surround and breakout, and Night 5's trusses, markers and R, on Medium after DAY-4-ARRIVAL-AND-GATE (10 December 2026)
+
+### How it was played
+
+On a lane merged with integration at 70e75e4f0 (batch 35). Medium, read back as `medium medium` each time. The cars were driven with the arrow keys in
+bursts of 150 to 450 ms by a page script that reads the car and steers it, so a person's hands are steadier and slower than the script's. The game is
+paused between bursts. Memory-only storage; no real save touched.
+
+### Day 4: the surround and the breakout
+
+| What | Seen |
+|---|---|
+| Surround | I drove the ships road at 110 to 117 km/h to between the riders (point 31 of 85), then stopped. Both riders came in from 96 m and 21 m, and were within 9 m by about 7 s. The step went to `ships-surround` after about 8 s of standing, with `slowSeconds` 8 and `boxed` 2.2 (the rule says 2 s slow, then both within 22 m for 3.5 s). |
+| What Clinker said | "Hand the pot down to me. Then you can drive home with all four of your wheels." Two choices: "Hand the pot down." and "Try to break out." |
+| Breakout | I chose to break out. The car was moving at 87 km/h within 1.5 s and the riders were 44 and 89 m behind within 3 s, 300 m behind after 25 s. The pot held 1 lump (was 2) and read 73 ember (it read 29 just before the surround), joltCount 4. I could not tell from the screen why the pot's number went up. |
+| Arrival | I drove the 4.4 km on at 120 to 136 km/h, slowing for the gate, and reached the gate at 26 km/h. The step went to `kiln-count`: Cinder said "The kiln stayed cold today. We'll burn one ember tonight and bake none." Then Auntie Solder: "I've answered that gate nineteen times today, and I'm a cook, not a gatekeeper. Give me a rule I can shout through the bars, and I'll shout it." with the three rules (work, anyone, Tin Town). |
+| Marks | `day-4/ships-pot-lost` was on the ledger and `shipsDelivered` was false, as the breakout is meant to leave it. |
+
+Whether it was fair: yes. It took about eight seconds of standing still before the surround came, so a driver who keeps moving is never surrounded, and the
+breakout let the car away at once with nothing hit. I did not hand the pot down (the other choice), the pot's number going up at the breakout (above),
+or the riders' call plate (DAY-4-RIDERS-CALL-PLATE is on the board).
+
+### Night 5: the trusses at 190 km/h
+
+The car was held at 185 to 192 km/h along the bridge road to the deck. In both runs the step ended (the car was 28 to 57 m from the road's end point when it did)
+with the car still at speed, and the talk with Clinker began with the car moving.
+
+| Run | Result |
+|---|---|
+| Shallow (aimed about 11 m to the right of the road's end, about 20 degrees in) | Speed dropped from 185 to 155 km/h and armour from 121 to 61 (a hit of 60) in the last 0.3 s. The car then stood at (3245, 265) for the talk. |
+| Steep (turned about 45 degrees toward the truss from 95 m out) | Speed dropped from 190 to 140 km/h; armour stayed 121. |
+| Slow, outside the truss (45 km/h, turned at it from 90 m out) | No hit; the car passed the last marker's line 57 m from it and the step ended. |
+
+I did not see the car wedge against a truss on any of these runs, because every run ended the step before the car stopped.
+
+### The missed marker
+
+- 48 m to the side of the road: 7 markers taken, 5 of them passed without a touch, counted as they were passed. Nothing waited. The step does not make a player go back.
+- 400 m off the road, cutting across open ground: markers 10 to 16 were not counted (the line reaches only 140 m), so the car stood at the bridge's end with 9 of 17 taken, and the step could not finish. It would have meant driving back to marker 9. R then moved the car to marker 9.
+
+### R
+
+- R (KeyR) works. Pressed with the car at 0 km/h against the rail at (3259, 220), it moved the car to marker 9 at (3765, -159), 600 m away, at rest, armour kept at 70.
+- The "Press R" line did not come. I held the accelerator 9 s twice with the car against the rail and read the screen during the hold (not after). The car rebounded off the rail between 1 and 11 km/h, so the six-second count (kept to under 8 km/h) started over each time it went above 8, and never reached six. A car wedged and bouncing like this is never told about R.
+- Holding the accelerator and the brake together did not count (the count stayed 0).
+
+### Cards to judge
+
+| Card | What the player meets |
+|---|---|
+| NIGHT-5-R-OFFER-BOUNCE | A car pressed against a rail that rebounds up to 11 km/h never gets the "Press R" line. The count could allow a short bounce (for example keep the count unless the car is over 8 km/h for 1 s). |
+| NIGHT-5-FAR-MARKER-SKIP (to judge) | A car that cuts the road by more than 140 m reaches the bridge with the step unfinished and no line saying to go back to the marker that was missed. Worth a word, or R's hint. |
+
+### Not done
+
+The shallow hit was one run. Whether a truss hit at 190 km/h on the unaimed line is a hit, or what the 60 armour came from, was not isolated. Handing the pot
+down, the riders' call plate, Easy and Hard, and the other Night 5 endings were not played. The unaimed (straight) line at 190 km/h was not tried.
+
+### Tools
+
+None changed.
+
+## Round 12: the turn that was owed, Day 3 and Day 4 by hand (11 December 2026)
+
+Booking 64, headed, sound on, 18:20 to 19:29 (the booking ran to 19:50; the time left went to writing this). Lane merged with integration at 7d6a4500e, so it holds batch 35 and the Day 4 pile card merged at 13:45. Easy and Medium, each read back from the page. The cars and the walker were driven with real keys by a page script in bursts, so the play is clumsier than a person's.
+
+### Day 3, the Girder Bridge fight
+
+| Run | What happened |
+|---|---|
+| Easy | I chased the scout and stopped him (Moss: "He flew farther than his bike did."). A second rider then attacked Bess's tank while I was away. At the bridge I burned the nearest rider with the flamethrower beside Bess while she leaked: Moss said "Don't use the flamer near the tank while she's leaking! You just burned off some of our gas." (23 to 7) after the burst, and Bess was towed in at dawn. Ending card: 8 embers, 0 gas, "You refused the toll and fought at the Girder Bridge." |
+| Medium | I stayed with Bess clear of the well (the game then moves the car to the bridge and Clinker's toll talk follows). In the fight a rider's car rode up onto the back of my car (picture d3-pinned.jpg) and held it at 1 to 4 km/h for over 20 seconds. Reversing freed it for a moment, then it was held again. Bess's gas ran 100 to 0 and she was towed in at dawn. No "Press R" line came on this step. |
+
+Seen working: the flamethrower tile counts down ("11s", d3-flame2.jpg) and the line "The flamethrower is recharging." shows (DAY-3-BURN-WAIT-SHOWN). Moss says "She needs a minute. Hold on." again and again while the gas drains, with nothing saying what she needs.
+
+Not seen: the rider's car left wrecked on Bess's deck, and a burnt ash bank from the ground (neither bank was reached in either run). DAY-3-UNSEEN-BY-HAND stays open.
+
+### Day 4 on Medium, played to its ending
+
+Ships road at 100 to 130 km/h with no surround. The pot was lost at the ships ("The pot did not reach the ships"), as on the earlier drive, but this time nothing had surrounded the car; I went at 180 km/h at one point and never slowed for the pot. The kiln count, the gate rule (Fire for work), the lamp choice (picture d4-lamp.jpg: "F to light the forge yard lamp.", then "F to put out the mast lamp.", and "F to finish at the hearth." after three of five), the raid and the card ("You have 2 embers and 0 gas in store. That is enough for 2 nights." with the pot, the rule and the two families at dawn). Standing still in the open yard cost the fighter 94 of 110 health in 25 seconds and the raid still ended at dawn.
+
+The pile prompts of DAY-4-PILE-AND-PROMPTS: not judged. I drove past the ships' pile and the step ended before I stood at it, so the turning bay is unseen. At the kiln count and after, with the foot layout up, no empty combat prompts showed (d4-kiln.jpg).
+
+### Not played
+
+Day 4 on Easy, Night 5 on Easy and on Medium (nothing of Night 5 this turn: rounds 10 and 11 stand), Day 3 on Easy past its first fight, sound (the page was on and the game was playing it; nobody listened, so nothing about sound is judged).
+
+### Faults for the lines that built them
+
+| Fault | To |
+|---|---|
+| A rider's car can ride up onto the player's car and hold it for 20 seconds, losing Bess's gas; no way out is offered on the bridge step. | Day 3 line, large |
+| The flame beside the leaking tank is punished (16 gas in one burst) and Moss warns after, not before. | Day 3 line |
+| "She needs a minute. Hold on." repeats with no reason while gas drains. | Day 3 line |
+| A drive straight to the ships loses the pot with no word at the gate that it was lost. | Day 4 line, to judge |
+
+### Tools
+
+None changed.
+
+
+## Round 13: Night 5 on Easy, the East Road (11 December 2026, booking 84, 20:55 to 21:36)
+
+### How it was played
+
+Easy, hand-drive tool in a visible Chrome with sound on, serving the lane on a private port, memory-only saves, a Night 5 ledger made by hand (nine embers). Steering was by real key presses in bursts of 0.5 to 0.8 seconds, with a small page-side helper that only read the car's place and the next marker and chose the keys. Medium was not played this turn.
+
+### Night 5 on Easy, seen and good
+
+- The gate talk, the boy's lines and Cinder's choice came out in order; "I'll carry it to him myself" led to the bridge road.
+- The bridge road: all 17 markers were counted at 60 to 100 km/h with steering by bursts, and none passed uncounted. The step ended in Clinker's talk ("Everything goes grey in the end."), then the walk home to the hearth.
+- Old Smoke's parley: "Listen to what Old Smoke has to say." and "Get off my road." are the two choices; "Listen" went on to the tower ladder (walked to it), the climb, and Cinder's last-stand question at the hearth: "That furnace has to be stopped out on the road, by car, and these lamps have to be held on foot." with "I'll take the car and stop the furnace on the East Road." and "I'll stay on foot and hold the lamps in Tin Town." Both lines read well (picture: n5-last-stand-talk.jpg).
+- The East Road page reads "Follow Big Bess. Ram the glowing door, or shoot it while it glows." with a BIG BESS bar ("24 / 100" in one picture, n5-furnace-chase.jpg) and "Tonight the Long Cold burns two embers." The door cue read "LEFT DOOR OPENING" while the left door glowed.
+
+### Not done: the furnace was not stopped
+
+Four tries took about 20 minutes. Each time Big Bess rested and restarted (her bar had fallen to the low twenties, then to nothing) and the furnace, the two riders and Bess went back to the start of the stretch while the car stayed where it was, once about 1,000 m ahead of them and later about 600 m behind. I read no caption at the restarts, so I cannot say what the player is told. I never got the car beside a glowing door inside the six seconds Easy gives: my steering in half-second bursts cannot hold the furnace's pace along the road, and when I came within 15 to 25 m of it the two riders' cars slowed the car to 2 to 5 km/h again and again. This is a limit of my driving and the tool, not a verdict on the fight. A player with a steady hand may well stop it; the next turn should aim at the glowing door from the side, not from behind.
+
+### Seen on the way, not judged
+
+- Talks "one-short", "dot-lends" and "rell-answers" did not show on my way (the walk home went to "light-hearth" and the furnace came at once). The ledger was built by hand, so they may be skipped for it.
+- Cinder's woodpile choice reads "Which side do they come from?You have already asked this." in the page text, with no break between the question and the note. It may be two spans drawn apart; I did not look at it.
+- Day 4 on Easy: the opening talks and the outing choices (ships, girders, Bess out for gas) came out in order. The ships outing was taken by mistake and the girders step staged instead; the staged step stuck at its lead (the job clock stopped at 8.9 seconds), so the Boneyard pile and its turning bay were not reached. That is probably my staging (I changed the haul step's start place to the Boneyard road); not carded.
+
+### Pile prompts of DAY-4-PILE-AND-PROMPTS
+
+Still not judged by hand: no picture of the pile, the turning bay or the crane frame. The kiln scene of round 12 (d4-kiln.jpg) showed no empty foot prompts; nothing else is known.
+
+### Faults for cards
+
+None new. The Night 5 East Road fight on Easy has no verdict yet.
+
+### Tools
+
+None changed.
