@@ -47,5 +47,5 @@ dark cuff mouth at the wrist, and the other bodies the card covers, which are no
 
 ## Round 3 asks
 
-- Darken the cuff mouths to the sleeve's shadow colour, or hide them, on all walker bodies.
+- Draw the cuff mouths in the sleeve's shadow colour instead of black, or hide them, on all walker bodies.
 - One sheet of the other bodies, as in item 2, plus row 5 again for the cuffs at rest.
