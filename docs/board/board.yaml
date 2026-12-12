@@ -1212,6 +1212,17 @@ tasks:
     locks: []
     details: "docs/board/cards/THE-DIG-SCENE-BUTTON.md"
 
+  - id: ARENA-SHOVE-SCENE-BASE
+    title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
+    owner: "codex"
+    model: "sol"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARENA-SHOVE-SCENE-BASE.md"
+
   - id: BACK-ROOM-LOOK
     title: "The arcade back room's look: a sheet that does not wash out under the lamp, and a shut door that reads as a door"
     owner: "codex"
