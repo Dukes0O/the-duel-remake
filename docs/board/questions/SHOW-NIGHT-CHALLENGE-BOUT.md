@@ -1,5 +1,7 @@
 # SHOW-NIGHT-CHALLENGE-BOUT choices
 
+- Part 3, story-less pay: options are an additive Bowl payment record or withholding the purse until the story begins. Pick the Director's requested `bowl.challengesPaid` array of `<challenger>/night-<n>` keys, written with the wallet. Without a ledger it guards repeat pay and supplies win history for purse/practice; with a ledger the existing marks remain authoritative. Missing records mean no paid wins. No story is begun or migrated. This authorized save addition replaces the card's original no-new-save-field choice for this repair.
+
 - Hook scope: the card lists the controller but the app exposes its methods and delivers its events explicitly. Options: keep the hook private, or add narrow app delegates and event delivery. Pick: add only those hooks in `src/app.js`, so WAGON and the browser scene can use the public starting hook.
 - Ledger sentences: a mark alone stores no sentence. Options: change the ledger format, or follow the existing mark with its `tell` effect. Pick: use the open land's `applyEffects` with mark and tell; no save schema change.
 - Banked night: the open record has a saved `day.night`, not a field called bankedNight. Pick: use that saved clock night, falling back to the ledger's current saved night for older open records, or zero without an open record. Verify it again before settling.
