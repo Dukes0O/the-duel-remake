@@ -916,6 +916,18 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
+  - id: DRAWN-FEET-TIMING-UNDER-LOAD
+    title: "The drawn-feet timing check fails when the laptop is busy: steady its measurement, keep its limit"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DRAWN-FEET-TIMING-UNDER-LOAD.md"
+
   - id: HARNESS-OPEN-ROAM-WAIT
     title: "Seven browser scenes wait for the open land to be drawn before they advance time"
     owner: "claude"
