@@ -96,6 +96,21 @@ try {
       'a lane exit rung by the run script and found by watch is one line');
     check(run().status === 2, 'no command prints the usage and exits 2');
   }
+  // CLOUD-REGISTER: a registered cloud branch still for 3 hours rings once per tip; a ready note or a fresh push does not.
+  {
+    const hours = h => now - h * 3600000, row = (card, sha, tipAt, status = '') => ({card, branch: 'cloud/' + card, sha, tipAt, status});
+    const still = collect({now, cloud: [row('CARD-A', 'a1a1a1a1a1a1', hours(4)), row('CARD-B', 'b2b2b2b2b2b2', hours(1)), row('CARD-C', 'c3c3c3c3c3c3', hours(9), 'ready to merge'),
+      row('CARD-D', 'd4d4d4d4d4d4', hours(3), 'building')]});
+    check(collect({now, cloud: [row('CARD-E', 'e5e5e5e5e5e5', hours(9), 'done, ready to merge, hand drive owed')]}).length === 0, 'a note that says done, ready to merge does not ring');
+    check(still.length === 2 && still.every(item => item.kind === 'cloud-still'), 'a registered branch with no push for 3 hours rings; a fresh one and a ready one do not');
+    check(/cloud line CARD-A has not pushed for 4 hours/.test(still[0].text), 'it says the card and the hours');
+    check(collect({now, cloud: [row('CARD-A', 'a1a1a1a1a1a1', hours(5))]})[0].key === still[0].key, 'the same tip keeps its key, so it rings once');
+    check(collect({now, cloud: [row('CARD-A', 'eeeeeeeeeeee', hours(3.5))]})[0].key !== still[0].key, 'a new push is a new tip and rings again after another 3 still hours');
+    check(collect({now, cloud: [row('CARD-A', 'ffffffffffff', hours(0.2))]}).length === 0, 'a new push resets it');
+    const dir = fresh();
+    ring(still, {dir, now}); ring(collect({now, cloud: [row('CARD-A', 'a1a1a1a1a1a1', hours(5))]}), {dir, now});
+    check(unread({dir}).filter(line => /CARD-A/.test(line.text)).length === 1, 'rung once across passes');
+  }
   // A pass of `watch` runs the laptop-turn sweep with stopping on, and rings each job it stopped once.
   {
     let asked = 0;
