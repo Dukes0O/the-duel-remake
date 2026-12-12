@@ -1,11 +1,15 @@
-Status: building
+Status: ready to merge
 
-- Built: absent old-home scrap starts at zero; old trade receipts fold by action without a cap. Save versions stay unchanged.
-- Journal readers checked (`rg journal src`): `tradeOutingId` needs this night's outing/return numbers; `tradeObservation` needs this night's seen count. Both keep exact rows. Prices use `open.trade`, marks and thread endings, all preserved.
-- `open-effects` and `parts/sites` need this night's choice receipts; `parts/buildings` and `parts/arcade` need current-night uses; arcade also reads its own paid-go receipts. Trade folding preserves these inputs.
-- `parts/checkpoints` reads its own recovery ids. `radio-hill-voice-places` reads its own drum purchase. Neither uses the trade namespace.
-- Thread readers (`thread-rule`, `director`, `signs`, `parts/threads`, `parts/dry-pump`, `market-day-rule`, and content `dace-goes-looking-rule`, `dog-came-back-places`, `finds-threads`, `long-haul-places`, `mall-road-toll-places`, `runaway-places`, `salt-mile-places`, `the-beacon-places`, `stranded-hauler-places`, `talk-threads`) need thread arrivals, starts, counts, order or endings. Trade folding does not change thread handling.
-- `site-view` needs the last site burn. Save validation needs object rows; compaction needs summary counts/ranges. All remain. Recollection and replay use the separate ledger, which is untouched.
-- Checks so far: `test-radio-trade` passes 1397 checks; the new retry test first used the previous night's receipt, corrected to the current night. No existing assertion changed.
-- Removed: no feature or suite. Folded audit rows retain their entry counts and night ranges; the last banked night and newer rows stay exact.
-- Player effect: prevents invalid scrap on old homes. No look or sound change. Independent save review is owed at merge; the Director arranges it.
+- Built items 1, 3, 4: missing old-home scrap starts at zero; sales reserve Timber Road eggs; save-point/exit tests cover second saves, refusal/retry and selling afterwards. Save versions stay unchanged.
+- Item 2 STOPPED under Kyle's save-preservation instruction: folding moved a retained Dog visit from `waiting/10` to `waiting/1`, breaking its saved entry receipt. Journal code is unchanged. Questions file records the options and a separate pre-v6 Home Ground upgrade reset found during inspection.
+- Journal audit: `tradeOutingId` needs current-night outing/return numbers; `tradeObservation` needs current-night seen counts; prices use `open.trade`, marks and thread endings.
+- `open-effects`, `parts/sites`, `parts/buildings` and `parts/arcade` need current-night receipts/uses; arcade also reads paid-go receipts. `parts/checkpoints` reads recovery ids; `radio-hill-voice-places` reads its own drum receipt.
+- Thread readers (`thread-rule`, `director`, `signs`, `parts/threads`, `parts/dry-pump`, `market-day-rule`, content `dace-goes-looking-rule`, `dog-came-back-places`, `finds-threads`, `long-haul-places`, `mall-road-toll-places`, `runaway-places`, `salt-mile-places`, `the-beacon-places`, `stranded-hauler-places`, `talk-threads`) need arrivals, starts, counts, order or endings. `finds-threads` also needs absolute array positions for persisted visit ids.
+- `site-view` needs the last site burn. Save validation needs object rows; compaction needs summary counts/ranges. Recollection and replay read the separate ledger. All these inputs remain unchanged.
+- Checked code commit: `c74439b91`, based on `26f09f8c8`. Lane command: `node tools/run-tests.mjs --tier lane --changed --since 26f09f8c8 --jobs 4 --keep-going` plus named save suites: 77/79 passed initially; the two sandbox-only failures passed unchanged outside it (full-check's one PowerShell/Junction subtest; p4-audio with installed FFmpeg). Separate story-save passed. No game failure remains.
+- Four guards PASS in that run: core (804), test-replays (306), test-combat-replays (12), test-world-composition (65). `test-radio-trade` PASS (1425). Affected older lane suites PASS; long suites left to the night by the normal selector.
+- Save suites PASS: test-arsenal-save, test-ghost-save-message, test-ember-save, test-drive-lesson-save, test-deep-save, test-bowl-save, test-save-fixtures (28 historical shapes), test-heli-ski-save, test-heli-save, test-save-points, test-story-save, test-water-save, plus test-open-state. Every save uses memory storage.
+- `npm run build` PASS (existing chunk-size/dynamic-import warnings); `git diff --check` PASS. Generated dist recycled; test scratch cleaned itself. No real player save accessed.
+- Changed existing assertions: none. Added old-home round-trip, Timber Road reservation and save-point/exit regressions. No fingerprints re-recorded.
+- Removed: unsafe proposed journal folding and its temporary tests; no existing feature or suite removed. Player effect: finite old-home scrap and protected reserved eggs; no look or sound change.
+- Claude owes browser picture scenario `look-radio-goods` (sandbox limitation). One independent save review is owed at merge; the Director arranges it. No merge or push from this lane.
