@@ -247,6 +247,18 @@ function stepFlock(flock, seedIn, record, dt, events, since, partOfDay, evacuati
   return {flock: out, seed};
 }
 
+// RAID-START-PROMPT: the prompts that serve a live raid, and the player's own building, view from above or naming. Build
+// mode stays on for BUILD_IDLE_SECONDS after the last build key, so its words count as his own only while he hammers,
+// holds the belt, or touched a build key in the last RAID_OWN_SECONDS.
+const SACK_PROMPT = () => `Press ${controlKey('play', 'interact')} to return the sack of food to the store.`;
+export const RAID_OWN_SECONDS = 2;
+export function raidPromptKept(prompt, state, keys = {}) {
+  if (state.above || state.naming || state.tower) return true;
+  if (state.building && (keys.belt || state.hammer || (state.idle ?? Infinity) < RAID_OWN_SECONDS)) return true;
+  return [HOME_WORDS.towerUp, HOME_WORDS.towerClimbing, HOME_WORDS.towerDown, HOME_WORDS.spinachUse, HOME_WORDS.fenceCarry,
+    SACK_PROMPT()].includes(prompt);
+}
+
 export const homePart = {
   id: 'home',
   begin,
@@ -1537,7 +1549,12 @@ export const homePart = {
     }
     const usableSack = !next.above && !next.naming && !view.homeTalking &&
       nearestSneakSack([...(next.raid?.sacks ?? []), ...(next.sneakSacks ?? [])], fighter, walkingGrid);
-    if (usableSack) next.prompt = `Press ${controlKey('play', 'interact')} to return the sack of food to the store.`;
+    if (usableSack) next.prompt = SACK_PROMPT();
+    // RAID-START-PROMPT: while a raid is live (begun, no outcome yet) its call wins the screen. The prompt line keeps only
+    // the raid's own prompts (the tower, a sack to carry back, the power that throws bikes) and the answer to what the
+    // player is doing himself at that moment (building, the view from above, naming); every other prompt steps aside and
+    // is worked out again, as before, on the first step after the raid.
+    if (next.raid && !next.raid.outcome && next.prompt && !raidPromptKept(next.prompt, next, keys)) next.prompt = '';
     next.sneakDoors = homeSneakDoors(record, next.raid, fighter?.position, keys.forward && !fighter?.knockedDown && !next.above);
     const {text: prompt, controlText: controlPrompt} = captionControlText(next.prompt);
     next.prompt = prompt;
