@@ -110,6 +110,7 @@ export function day4Woodpile(state) {
 
 export const day4Ships = {lines: [imre("This is the Deck Folk, reporting. Our galley is still cold. We don't go ashore, because it's a rule, though I forget whose rule it is. We'll be here waiting.")]};
 // DAY-4-SHIPS: at the ships, before the cut to the kiln, Imre thanks the player in one full sentence.
+export const day4PotReturn = text => ({lines: [auntie(text.replace('we drove', 'you drove'))]});
 export const day4ShipsThanks = {lines: [imre("This is the Deck Folk, reporting that two embers have come ashore at last, that the galley is warm, and that your name is now in the log in ink.")]};
 export const day4ShipsBroken = {lines: [imre("I've logged it: two embers promised and not received. I have underlined it, and I very rarely underline anything.")]};
 export const day4ShipsSurround = helper => ({lines: [

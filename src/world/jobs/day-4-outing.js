@@ -136,6 +136,17 @@ export function day4ShipsStep(ledger) {
 
 export function stepDay4Ships(step, state, view, dt) {
   const result = stepDay4ShipsRule(step, state, view, dt);
+  const priorPot = state.pot ?? step.pot;
+  if (result.state.pot.lumps < priorPot.lumps) {
+    const knocked = result.state.pot.joltCount > priorPot.joltCount;
+    const rough = ['river-bed', 'scab-plates'].includes(view.groundRegion);
+    const safeKmh = rough ? Math.min(view.safeKmh ?? Infinity, 45) : view.safeKmh ?? Infinity;
+    const cause = knocked ? 'the bumps knocked the heat out of it'
+      : Math.abs(view.speedKmh ?? 0) > safeKmh ? 'we drove too fast over rough ground'
+        : 'the cold took the last of its heat';
+    const text = (result.state.pot.lumps ? 'A lump in the pot has gone out because ' : 'The pot has gone out because ') + cause + '.';
+    result.events = [...(result.events ?? []).filter(event => !(event.type === 'night1Cue' && event.cue === 'night.one.grey')), {type: 'day4PotLost', text, cue: 'night.one.grey'}];
+  }
   const bend = step.bend;
   if (!bend || state.bendWarned || !view.carPosition || result.complete) return result;
   if (!closeEnough(view.carPosition, bend, bend.warnMetres) || Math.abs(view.speedKmh ?? 0) < bend.minKmh) return result;
