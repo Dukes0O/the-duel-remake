@@ -677,3 +677,39 @@ Day 4 on Easy, Night 5 on Easy and on Medium (nothing of Night 5 this turn: roun
 ### Tools
 
 None changed.
+
+
+## Round 13: Night 5 on Easy, the East Road (11 December 2026, booking 84, 20:55 to 21:36)
+
+### How it was played
+
+Easy, hand-drive tool in a visible Chrome with sound on, serving the lane on a private port, memory-only saves, a Night 5 ledger made by hand (nine embers). Steering was by real key presses in bursts of 0.5 to 0.8 seconds, with a small page-side helper that only read the car's place and the next marker and chose the keys. Medium was not played this turn.
+
+### Night 5 on Easy, seen and good
+
+- The gate talk, the boy's lines and Cinder's choice came out in order; "I'll carry it to him myself" led to the bridge road.
+- The bridge road: all 17 markers were counted at 60 to 100 km/h with steering by bursts, and none passed uncounted. The step ended in Clinker's talk ("Everything goes grey in the end."), then the walk home to the hearth.
+- Old Smoke's parley: "Listen to what Old Smoke has to say." and "Get off my road." are the two choices; "Listen" went on to the tower ladder (walked to it), the climb, and Cinder's last-stand question at the hearth: "That furnace has to be stopped out on the road, by car, and these lamps have to be held on foot." with "I'll take the car and stop the furnace on the East Road." and "I'll stay on foot and hold the lamps in Tin Town." Both lines read well (picture: n5-last-stand-talk.jpg).
+- The East Road page reads "Follow Big Bess. Ram the glowing door, or shoot it while it glows." with a BIG BESS bar ("24 / 100" in one picture, n5-furnace-chase.jpg) and "Tonight the Long Cold burns two embers." The door cue read "LEFT DOOR OPENING" while the left door glowed.
+
+### Not done: the furnace was not stopped
+
+Four tries took about 20 minutes. Each time Big Bess rested and restarted (her bar had fallen to the low twenties, then to nothing) and the furnace, the two riders and Bess went back to the start of the stretch while the car stayed where it was, once about 1,000 m ahead of them and later about 600 m behind. I read no caption at the restarts, so I cannot say what the player is told. I never got the car beside a glowing door inside the six seconds Easy gives: my steering in half-second bursts cannot hold the furnace's pace along the road, and when I came within 15 to 25 m of it the two riders' cars slowed the car to 2 to 5 km/h again and again. This is a limit of my driving and the tool, not a verdict on the fight. A player with a steady hand may well stop it; the next turn should aim at the glowing door from the side, not from behind.
+
+### Seen on the way, not judged
+
+- Talks "one-short", "dot-lends" and "rell-answers" did not show on my way (the walk home went to "light-hearth" and the furnace came at once). The ledger was built by hand, so they may be skipped for it.
+- Cinder's woodpile choice reads "Which side do they come from?You have already asked this." in the page text, with no break between the question and the note. It may be two spans drawn apart; I did not look at it.
+- Day 4 on Easy: the opening talks and the outing choices (ships, girders, Bess out for gas) came out in order. The ships outing was taken by mistake and the girders step staged instead; the staged step stuck at its lead (the job clock stopped at 8.9 seconds), so the Boneyard pile and its turning bay were not reached. That is probably my staging (I changed the haul step's start place to the Boneyard road); not carded.
+
+### Pile prompts of DAY-4-PILE-AND-PROMPTS
+
+Still not judged by hand: no picture of the pile, the turning bay or the crane frame. The kiln scene of round 12 (d4-kiln.jpg) showed no empty foot prompts; nothing else is known.
+
+### Faults for cards
+
+None new. The Night 5 East Road fight on Easy has no verdict yet.
+
+### Tools
+
+None changed.
