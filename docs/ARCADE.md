@@ -55,7 +55,7 @@ letter, and fire starts the go. The cabinet then opens the game's page in a fram
 `initials` is one to three capital letters, `high` the top score on the game's board, `seed` a whole number from 0 to
 4,294,967,295 (the same seed plays the same go), and `muted` is `1` while the game's sound is off. Opened alone in a
 browser tab, with nothing after the address, the page plays a go with the initials `AAA`, a high score of 0, the seed 1
-and its sound on.
+and its sound on; each go it finishes there raises that high score to the best go played in the tab.
 
 **Keys.** The game reads the keyboard with `keydown` and `keyup` listeners on its own `window`, by `event.code`. The
 cabinet keeps the keyboard itself and passes every key to the game as the same two events, so the game never needs the
