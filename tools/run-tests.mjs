@@ -128,7 +128,11 @@ export const NIGHT_ONLY_SUITES=Object.freeze([
   // LANE-TIER-LONG-SUITES (10 December 2026): long drives a lane's pick reached and Codex's RADIO-WANTS lane had to stop by hand.
   // Seconds alone: Night 2 391, radio-holdout-home 398, test-test-runner 781. A card that needs the narrow form names it.
   'tools/test-night-1-easy.mjs','tools/test-radio-home.mjs','tools/test-night-2.mjs',
-  'tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs'
+  'tools/test-radio-holdout-home.mjs','tools/test-test-runner.mjs',
+  // RAIDER-RUN-POWER-UPS (12 December 2026, the Director's ruling): Raider Run's balance bands. About 25 s alone, but its
+  // bands guard a tuning, not a fault, so a lane that changes the game's rules does not fail on it; the night runs it, and a
+  // card that changes Raider Run's balance names it with --also.
+  'tools/test-arcade-raider-run-balance.mjs'
 ]);
 // A lane never waits on a suite past this long (a lane job's own ceiling is 20 minutes). The runner stops the suite itself and
 // reports it as left to the night, so nobody stops a process by hand and no stop is ever counted as a pass. The guards, the core

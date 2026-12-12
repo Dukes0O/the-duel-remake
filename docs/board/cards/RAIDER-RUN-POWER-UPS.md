@@ -32,11 +32,11 @@ The main fan keeps full damage in every stream. The seven-stream fan is the deli
 On stages 1 and 2 every fourth destroyed enemy drops a crate; on stages 3 and 4 every third does. The first truck
 in every scripted truck group always drops one, without doubling a rhythm drop. Both difficulties use this rhythm.
 The cycle restarts each stage, drops use no extra random draws, and bosses keep their existing rewards.
-Crates drift at 18 points per second, stay inside the car's reachable width, and collect within 15 points by driving
-over them while steering (no magnet or idle collection). A capped kind advances the next unfinished kind instead;
-at all caps it celebrates FULL POWER.
+Crates drift at 18 points per second, stay inside the car's reachable width, and collect when their 15-point ring
+touches an active car's visible body, moving or still, including at an edge (no magnet collection). A capped kind
+advances the next unfinished kind instead; at all caps it celebrates FULL POWER.
 
-Levels belong to the collecting car, nearest wins (first car breaks an exact tie), and persist between stages of
+Levels belong to the collecting car, first touch wins (player 1 breaks an exact tie), and persist between stages of
 this go. A late join starts at zero. Raider Run has health and a wreck, not spare lives: a wreck removes exactly
 the last level collected by that car, with no added respawn. A new go resets every in-go level. Bought upgrades,
 stars and the cabinet's progress record are unchanged. The existing arcade-preview dev switch gates this feature.
@@ -59,9 +59,9 @@ each width, the screen's level marks) are Claude's on the laptop.
 ## Claude answers (the Director, 10 December 2026, to Codex's decisions file)
 
 All four picks stand: a wreck costs exactly one level, and levels carry through the stage garage but never into kept
-progress; the existing arcade-preview switch, with no new switch or save change; a crate is collected only by steering
-over it, so the idle-car check keeps its limit; and the old balance checks run with `powerUps:false` while new checks
-cover the game with crates on (the Director's rule 18 review, given to the Integrator the same day). Codex's Easy runs
+progress; the existing arcade-preview switch, with no new switch or save change; a crate collects on visible body
+contact, moving or still, including at an edge (Director's revised answer, 10 December, PICKUPS-MISSED part 2); and
+the old balance checks run with `powerUps:false` while new checks cover the game with crates on (the Director's rule 18 review, given to the Integrator the same day). Codex's Easy runs
 reached ten levels in stage 1, which may be too generous; the look judge rules on how often crates come, and any change
 to that rate goes to RAIDER-RUN-LOADOUT's builder or its own card.
 

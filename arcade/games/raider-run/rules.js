@@ -58,7 +58,19 @@ export const POWER_KINDS = Object.freeze(['speed', 'fan', 'power', 'rocket']);
 export const POWER_NAMES = Object.freeze({speed: 'SPEED', fan: 'FAN', power: 'POWER', rocket: 'ROCKET'});
 export const POWER_COLOURS = Object.freeze({speed: '#3ad0ff', fan: '#7aff98', power: '#ff9a38', rocket: '#d49aff'});
 export const POWER = Object.freeze({levels: 3, drift: 18, radius: 15});
-export const powerDropEvery = stage => stage < 3 ? 4 : 3;
+// The rendered Rattler is scaled 1.7 at .3 metres per point. Include its roof/side gun fittings;
+// CAR.hit remains the deliberately forgiving damage box. The floating crate label is only a sign.
+const PICKUP_CAR = Object.freeze({halfWidth: 14, halfHeight: 14});
+// The crate rate, ruled 12 December 2026 (RAIDER-RUN-POWER-UPS, "The crate rate, ruled"): as first merged, a crate every
+// 4 kills took losing out of stage 1 for every kind of player. Normal: every 6 kills on stages 1 and 2, every 4 on 3
+// and 4. Hard: every 8, then every 5; on Hard toughness is a cliff, not a slope, so the rate is its lever.
+export const powerDropEvery = (stage, difficulty = 0) => difficulty === 1 ? (stage < 3 ? 8 : 5) : (stage < 3 ? 6 : 4);
+// Each of the fan's outer streams does this share of the centre stream's damage: three to five full streams was the
+// single biggest jump in the game. The other levels keep their merged steps.
+export const FAN_OUTER = .7;
+// How many hits raiders and boss parts take. Normal with crates on is tougher, so the crates buy back what they give;
+// Normal without crates keeps the first balance. Hard is unchanged.
+export const toughness = go => go.difficulty === 1 ? {raider: 1.35, boss: 1.3} : go.powerUps ? {raider: 1.45, boss: 1.45} : {raider: 1, boss: 1};
 const newPower = () => Object.fromEntries(POWER_KINDS.map(kind => [kind, 0]));
 export const SYSTEMS = Object.freeze({
   scatter: {name: 'SCATTER GUN', effect: 'TWO EXTRA FAN SHOTS'},
@@ -260,7 +272,7 @@ function newCar(go, index) {
 export function newGo(seed = 1, progress = null, {powerUps = true, loadouts = true, twoPlayer = false} = {}) {
   const go = {
     seed: seed >>> 0, rng: makeRng(seed), powerUps, loadouts, seconds: 0, score: 0, scores: [0, 0], joined: false, wantSecond: false, over: false,
-    phase: 'wait', phaseSeconds: WAIT_SECONDS, progress: cleanProgress(progress), applied: progress != null,
+    phase: 'wait', phaseSeconds: WAIT_SECONDS, idleSeconds: 0, progress: cleanProgress(progress), applied: progress != null,
     boost: {thick: false, bang: false}, stage: 1, difficulty: 0, stageTime: 0, scroll: 0, garage: null, cars: [], enemies: [], bullets: [],
     shots: [], stars: [], cards: [], pickups: [], powerDrops: 0, people: [], boss: null, script: [], next: 0, special: {flash: 0}, stageEnd: 0, medals: 0, starFrac: 0,
     twoPlayer: false, secondBoost: {thick: false, bang: false}, starFractions: [0, 0], earnedStars: [0, 0], collected: [0, 0],
@@ -415,7 +427,7 @@ function spawn(go, event, events) {
     return;
   }
   const hard = go.difficulty === 1;
-  const hp = spec.hp * (hard ? 1.35 : 1);
+  const hp = spec.hp * toughness(go).raider;
   const every = spec.fire ? spec.fire.every * (hard ? .85 : 1) : 0;
   go.enemies.push({id: go.nextId++, kind: event.kind, x: event.x, x0: event.x, y: -12, age: 0, hp, maxHp: hp, path: event.path, amp: event.amp,
     dir: event.dir, carrier: !!event.carrier, fireIn: spec.fire ? every * go.rng.range(.45, 1) : 0, every, hit: 0});
@@ -450,7 +462,7 @@ function killEnemy(go, enemy, owner, events) {
   creditPoints(go, owner, spec.points);
   dropStars(go, enemy, spec.stars, events);
   if (enemy.kind !== 'bike' && go.rng.chance(CARD_CHANCE)) go.cards.push({id: go.nextId++, x: enemy.x, y: enemy.y, kind: go.rng.pick(CARD_KINDS)});
-  if (go.powerUps && (enemy.carrier || go.stats.downed % powerDropEvery(go.stage) === 0)) {
+  if (go.powerUps && (enemy.carrier || go.stats.downed % powerDropEvery(go.stage, go.difficulty) === 0)) {
     const kind = POWER_KINDS[go.powerDrops++ % POWER_KINDS.length];
     const pickup = {id: go.nextId++, kind, x: clamp(enemy.x, CAR.left, CAR.right), y: Math.max(0, enemy.y)};
     go.pickups.push(pickup);
@@ -469,9 +481,9 @@ function hurtEnemy(go, enemy, dmg, owner, events) {
 // ----- the boss
 
 function spawnBoss(go, events) {
-  const def = BOSSES[STAGES[go.stage - 1].boss], hard = go.difficulty === 1;
-  go.boss = {kind: STAGES[go.stage - 1].boss, def, x: FIELD.width / 2, y: -50, age: 0, down: false, parts: def.parts.map(part => ({...part, hp: part.hp * (hard ? 1.3 : 1),
-    maxHp: part.hp * (hard ? 1.3 : 1), alive: true, fireIn: (part.fire?.offset ?? 0) + 1.8, hit: 0}))};
+  const def = BOSSES[STAGES[go.stage - 1].boss], tough = toughness(go).boss;
+  go.boss = {kind: STAGES[go.stage - 1].boss, def, x: FIELD.width / 2, y: -50, age: 0, down: false, parts: def.parts.map(part => ({...part, hp: part.hp * tough,
+    maxHp: part.hp * tough, alive: true, fireIn: (part.fire?.offset ?? 0) + 1.8, hit: 0}))};
   events.push({type: 'bossIn', kind: go.boss.kind});
 }
 export const partPlace = (boss, part) => ({x: boss.x + part.dx, y: boss.y + part.dy});
@@ -538,7 +550,7 @@ function stepCar(go, car, input, dt, events) {
     for (let i = 0; i < w.fan; i++) {
       const angle = (i - (w.fan - 1) / 2) * .13;
       go.bullets.push({id: go.nextId++, x: car.x, y: car.y - 9, vx: Math.sin(angle) * BULLET.speed,
-        vy: -Math.cos(angle) * BULLET.speed, dmg: w.damage, owner: car.index, kind: 'gun'});
+        vy: -Math.cos(angle) * BULLET.speed, dmg: i === (w.fan - 1) / 2 ? w.damage : w.damage * FAN_OUTER, owner: car.index, kind: 'gun'});
     }
     for (let i = 0; i < w.wings; i++) go.bullets.push({id: go.nextId++, x: car.x + (i % 2 ? 1 : -1) * (i < 2 ? 8 : 13), y: car.y - 6, vx: 0, vy: -BULLET.speed,
       dmg: w.wingDamage, owner: car.index, kind: 'wing'});
@@ -600,6 +612,36 @@ function hurtCar(go, car, dmg, events) {
 
 const rectHit = (ax, ay, aw, ah, bx, by, bw, bh) => Math.abs(ax - bx) <= aw + bw && Math.abs(ay - by) <= ah + bh;
 
+// Sweep the ring relative to the visible car box. Its rounded contact area is the union
+// of two side rectangles and four corner circles. Return the first touch (0..1), or Infinity.
+function pickupContact(before, car, pickup, previousY) {
+  const ax = pickup.x - before.x, ay = previousY - before.y;
+  const dx = before.x - car.x, dy = pickup.y - previousY + before.y - car.y;
+  const w = PICKUP_CAR.halfWidth, h = PICKUP_CAR.halfHeight, r = POWER.radius;
+  if (Math.max(0, Math.abs(ax) - w) ** 2 + Math.max(0, Math.abs(ay) - h) ** 2 <= r * r + 1e-9) return 0;
+  let first = Infinity;
+  for (const [width, height] of [[w + r, h], [w, h + r]]) {
+    let enter = 0, leave = 1;
+    for (const [start, delta, half] of [[ax, dx, width], [ay, dy, height]]) {
+      if (delta === 0) { if (Math.abs(start) > half) { enter = Infinity; break; } }
+      else {
+        const t0 = (-half - start) / delta, t1 = (half - start) / delta;
+        enter = Math.max(enter, Math.min(t0, t1)); leave = Math.min(leave, Math.max(t0, t1));
+      }
+    }
+    if (enter <= leave) first = Math.min(first, enter);
+  }
+  const length2 = dx * dx + dy * dy;
+  if (length2) for (const x of [-w, w]) for (const y of [-h, h]) {
+    const ox = ax - x, oy = ay - y, dot = ox * dx + oy * dy;
+    const discriminant = dot * dot - length2 * (ox * ox + oy * oy - r * r);
+    if (discriminant < -length2 * 1e-9) continue;
+    const t = (-dot - Math.sqrt(Math.max(0, discriminant))) / length2;
+    if (t >= 0 && t <= 1) first = Math.min(first, t);
+  }
+  return first;
+}
+
 function stepPlay(go, inputs, dt, events) {
   go.stageTime += dt;
   go.scroll += SCROLL * dt;
@@ -609,7 +651,11 @@ function stepPlay(go, inputs, dt, events) {
   // What comes in.
   while (go.next < go.script.length && go.script[go.next].t <= go.stageTime) spawn(go, go.script[go.next++], events);
   if (!go.boss && go.stageTime >= spec.seconds + 4) spawnBoss(go, events);
-  for (const car of go.cars) if (car.alive) stepCar(go, car, inputs[car.index], dt, events);
+  const carPaths = new Map();
+  for (const car of go.cars) if (car.alive) {
+    carPaths.set(car, {x: car.x, y: car.y});
+    stepCar(go, car, inputs[car.index], dt, events);
+  }
   // The cars' bullets.
   for (const bullet of go.bullets.slice()) {
     if (bullet.kind === 'rocket') {
@@ -721,12 +767,18 @@ function stepPlay(go, inputs, dt, events) {
       events.push({type: 'card', player: car.index, kind: card.kind, done: p.cards[card.kind] % CARD_PIECES === 0});
     } else if (card.y > FIELD.height + 6) go.cards.splice(go.cards.indexOf(card), 1);
   }
-  // Weapon crates must be driven over. Unlike stars, the magnet never pulls them.
+  // Weapon crates collect on body contact, even still; the magnet never pulls them.
   for (const pickup of go.pickups.slice()) {
+    const previousY = pickup.y;
     pickup.y += POWER.drift * dt;
-    const car = carsAlive(go).filter(item => Math.hypot(item.vx, item.vy) > 0)
-      .reduce((best, item) => !best || Math.hypot(item.x - pickup.x, item.y - pickup.y) < Math.hypot(best.x - pickup.x, best.y - pickup.y) ? item : best, null);
-    if (car && Math.hypot(car.x - pickup.x, car.y - pickup.y) <= POWER.radius) {
+    let car = null, firstTouch = Infinity;
+    for (const item of carsAlive(go)) {
+      const touch = pickupContact(carPaths.get(item), item, pickup, previousY);
+      if (touch < firstTouch || (car && touch === firstTouch && item.index < car.index)) {
+        car = item; firstTouch = touch;
+      }
+    }
+    if (car) {
       go.pickups.splice(go.pickups.indexOf(pickup), 1);
       const first = POWER_KINDS.indexOf(pickup.kind);
       const kind = Array.from({length: POWER_KINDS.length}, (_, i) => POWER_KINDS[(first + i) % POWER_KINDS.length])
@@ -795,6 +847,15 @@ export function stepGo(go, inputs = [], dt = STEP_SECONDS) {
   const events = [];
   if (go.over) return events;
   go.seconds += dt;
+  // Driver controls reset inactivity in every phase. Automatic guns and crate contact do not.
+  const active = inputs.some(input => input && ['dx', 'dy', 'special', 'join', 'up', 'down', 'left', 'right', 'buy', 'ride'].some(key => input[key]));
+  go.idleSeconds = active ? 0 : go.idleSeconds + dt;
+  if (go.idleSeconds >= 120) {
+    go.over = true; go.phase = 'over';
+    keep(go, events, true);
+    events.push({type: 'gameOver'});
+    return events;
+  }
   if (inputs[1]?.join && !go.wantSecond) {
     if (inputs[1].independent) {
       enableTwoPlayer(go);
