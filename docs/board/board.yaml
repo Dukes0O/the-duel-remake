@@ -1212,6 +1212,17 @@ tasks:
     locks: ["river-crossings"]
     details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
 
+  - id: BONEYARD-GIRDER-PILE
+    title: "The Boneyard's ring is empty: draw the four girders the flatbed comes for, and let the pile lose them as they load"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BONEYARD-GIRDER-PILE.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
