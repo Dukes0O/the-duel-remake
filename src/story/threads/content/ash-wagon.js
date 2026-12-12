@@ -43,7 +43,7 @@ export default {
           words: "I hate seeing her count what's left. I wish we could just keep the wood we brought in."},
         {speaker: 'rell', words: "They're due tomorrow at dusk. If you stop that wagon, they'll come to our camp next, because they know we're the ones who have to stay here."},
         {speaker: 'you', when: shownCamp, words: "I know where they unload. The boy drew me the Grey Camp in the ash by our hearth."},
-        {speaker: 'rell', when: shownCamp, words: "Then you can start from the unloading yard and find the wagon's quiet road back. Keep your lamps below the ridge."},
+        {speaker: 'rell', when: shownCamp, words: "Then you can start from the unloading yard and find the road the wagon takes back, where nobody watches. Keep your lamps below the ridge."},
       ],
       choices: [
         {id: 'stop', by: 'go', words: "I'll stop the wagon on the road.",
