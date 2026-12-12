@@ -1,15 +1,15 @@
-Status: part 2 camera fix in progress
-Built a corrugated lean-to behind Odessa's forge, with matching frame, floor and light, a shut inside door,
-and one sheet-covered upright. Only the forge changes; its rack moves against the lean-to's west wall. Own north cutaway.
-Design: 3.6 by 2.4 metres, shortened to avoid the existing north shack. The gift card owns opening and unveiling.
-No save, money or pay functions changed. No new player text or sound events. Existing service-shed dev gate retained.
-Checks on 60f3cce32: PASS core, test-replays, test-combat-replays, test-world-composition, test-walk-solids, test-open-doors.
-PASS test-arcade-cabinet/games; test-open-roam/start/routines/shared/state; test-wall-room-camera/cutaway/dress; build, board, repo-hygiene PASS.
-PASS test-arcade-hold-the-wall/picture/sound-kit on 9e6cdc451 (unaffected by camera fix). Final affected run: 16/16, 331 s.
-Changed assertion: the forge's old north-wall approach now starts inside its back room, so roomAt returns forge-shed/back-room;
-the test additionally requires the walker to stop north of the shared wall. Other wall assertions are unchanged.
-Added assertions cover all new walls, the sheet-covered solid, both directions at the shut door and a full walking loop.
-Walking cells were recut from the drawing with fine edges for the narrow passages. No world signature regenerated.
-Claude: run open-forge-shed and look-arcade-cabinet; take forge-back-room-doorway (from inside forge at shut door)
-and forge-back-room-inside (stage memory-only feet inside; use forge-shed/back-room interior; show cabinet, rack and light).
-Removed: no building or playable cabinet; the rack's former position and the forge's unbroken drawn north panel.
+Status: ready to merge
+Built the 3.6 by 2.4 metre corrugated lean-to, shut inside door, sheet-covered upright and relocated parts rack.
+Part 2: south camera above forge looks north; both shared-wall panels hide only in back-room view and restore on exit.
+The rear wall stays drawn. Eye clears the door/lintel: 4 metres above floor, 0.3 metres south of shared wall.
+No collision, cabinet position, shack, save, money or pay change in part 2. No new player text or sound. Existing dev gate.
+PASS on ae4b97781: core, test-replays, test-combat-replays, test-world-composition; signatures unchanged.
+PASS test-walk-solids, test-wall-room-camera/cutaway/dress; test-arcade-cabinet/games/hold-the-wall/picture/sound-kit.
+PASS test-open-roam-start/roam/routines/shared/state; combined 18/18, 436 s. PASS build (chunk warnings), board, repo-hygiene.
+PASS test-open-doors with new visible-mesh rays to cabinet front and rack; unchanged by ae4b97781's comment.
+Final regression against 0234893ed fails at cabinet-front ray on neighbouring shack; fixed source restored byte for byte.
+Changed assertions: north camera becomes south/front; rear wall now stays visible; added both shared-panel hide/restore checks.
+Earlier assertion retained: north-wall approach starts inside back room and must stop north of the shut shared wall.
+Claude: review these assertions; run open-forge-shed and look-arcade-cabinet; retake forge-back-room-doorway and
+forge-back-room-inside (memory-only feet, forge-shed/back-room view showing cabinet front, rack and light). No browser run here.
+Removed: part 2 replaces north camera and rear-wall cutaway; no building, cabinet or collision removed.

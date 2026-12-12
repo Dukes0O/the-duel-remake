@@ -35,6 +35,7 @@ games still to make.
   the existing `story-choices` development switch. The gift card owns the game, the door opening and the unveiling.
   The room's interior id is `forge-shed/back-room`: `backRoomOf` supplies its floor and bounds, and `roomCameraFor`
   supplies a south camera above the forge looking north, with both shared-wall panels and the roof cut away.
+  Its eye is 4 metres above the floor, 0.3 metres south of the shared wall, clearing the shut door and lintel.
   The rear wall stays visible. The main forge keeps its south camera and visible
   shut door. That door currently shares the forge's original closed north-wall collision; opening it involves changing
   that collision together with the drawn door and the covered cabinet, rather than only hiding a mesh.
