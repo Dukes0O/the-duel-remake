@@ -1572,3 +1572,77 @@ for (const [id, source, volume] of [
   ['board.take', 'story.ledger.open', .18],
   ['board.new', 'town.gate.bell', .25],
 ]) SOUND_BANK[id] = {...SOUND_BANK[source], aliasOf: source, flag: 'mission-board', volume, bus: 'interface', limit: 1, loop: false};
+
+// SOUND-CUE-SHEET: the story's own copy of each sound a story job shares with the rest of the game (cue sheet,
+// sections 3.4 to 3.9). The copy takes its level from its seat and plays its written sweeps and soft starts; the
+// shared cue stays exactly as it was. src/story-sound.js plays the copy while a story job is up (STORY_VOICES).
+const storyVoice = (id, source, seat, volume, extra = {}) => {
+  const {aliasOf: _alias, duck: _duck, ...sound} = SOUND_BANK[source];
+  SOUND_BANK[id] = {...sound, aliasOf: source, flag: 'story-choices', seat, written: true, volume, loop: false,
+    duck: null, ...(['alarm', 'turn'].includes(seat) && {duck: seat, priority: seat === 'alarm' ? 88 : 86}), ...extra};
+};
+storyVoice('story.ember.lost', 'night.one.grey', 'alarm', 1.46);
+storyVoice('story.ember.jolt', 'world.ember.spark', 'alarm-low', 0.65);
+storyVoice('story.ember.scoop', 'world.ember.scoop', 'reward', 1.33);
+storyVoice('story.brand.catch', 'world.brand.catch', 'reward', 2.16);
+storyVoice('story.brand.out', 'world.brand.out', 'alarm-low', 1);
+storyVoice('story.fire.put-out', 'world.brand.out', 'turn', 1.58);
+storyVoice('story.lamp.gutter', 'night.lamp.gutter', 'alarm', 3.13);
+storyVoice('story.lamp.arrive', 'night.one.lamp', 'reward', 1.17);
+storyVoice('story.ash-man.down', 'night.ash-man.down', 'reward', 1.76);
+storyVoice('story.ash.throw', 'world.ash.throw', 'alarm-low', 1.1);
+storyVoice('story.luck.kind', 'luck.kind', 'reward', 0.56);
+storyVoice('story.luck.unkind', 'luck.unkind', 'alarm-low', 0.56);
+storyVoice('story.ledger.page', 'story.ledger.open', 'own', 1.06);
+storyVoice('story.ledger.mark', 'story.ledger.choose', 'own', 3.2);
+storyVoice('story.journal.kept', 'story.journal.note', 'reward', 1.04);
+storyVoice('story.store.emptied', 'story.store.robbed', 'alarm', 3.05);
+storyVoice('story.tower.up', 'story.tower.raised', 'reward', 0.95);
+storyVoice('story.rule.called', 'story.rule.shouted', 'turn', 2.02);
+storyVoice('story.lights.coming', 'story.lights.far', 'world', 0.89);
+storyVoice('story.town.wake', 'world.town.wake', 'turn', 2.34);
+storyVoice('story.forge.catch', 'world.forge.catch', 'reward', 1.48);
+storyVoice('story.bellows.load', 'world.bellows.load', 'own', 1.35);
+storyVoice('story.bess.leak', 'world.bess.leak', 'alarm', 0.99, {gap: 1});
+storyVoice('story.bess.plug', 'world.bess.plug', 'reward', 1.07,
+  {layers: [...SOUND_BANK['world.bess.plug'].layers, tone(440, .22, .3, 'sine', .12, 660)]});
+storyVoice('story.gas.flash', 'world.gas.flash', 'alarm-low', 1.93);
+storyVoice('story.bridge.ash', 'world.bridge.ash', 'world', 0.79);
+storyVoice('story.riders.horn', 'world.ashmen.horn', 'alarm', 1.23, {gap: 6});
+// The tanker's own horn: the same two notes, a tone lower than the riders'.
+storyVoice('story.bess.horn', 'world.furnace.horn', 'turn', 0.77, {layers: SOUND_BANK['world.furnace.horn'].layers
+  .map(layer => ({...layer, frequency: layer.frequency * 8 / 9, ...(layer.endFrequency && {endFrequency: layer.endFrequency * 8 / 9})}))});
+
+// Sounds the story had none of its own for. Each is made from tones and filtered noise.
+Object.assign(SOUND_BANK, {
+  'story.ember.cooling': story('interface', 'alarm-low', {volume: 0.97, gap: 2,
+    layers: [tone(196, .09, .7, 'triangle', 0, 150), noise(900, .05, .25, 'lowpass')]}),
+  'story.ember.taken': story('impacts', 'alarm', {volume: 0.79, gap: .5,
+    layers: [{...noise(3200, .1, .5, 'highpass'), attack: .06}, tone(880, .12, .45, 'square', .07, 440),
+      tone(330, .35, .6, 'triangle', .2, 165)]}),
+  'story.ember.baked': story('interface', 'reward', {volume: 0.44,
+    layers: [{...noise(1100, .25, .3, 'bandpass'), endFrequency: 2200, attack: .08}, tone(392, .2, .45, 'sine', .1),
+      tone(587, .45, .5, 'sine', .28)]}),
+  'story.raid.bell': story('interface', 'alarm', {volume: 0.53,
+    layers: [...bell(BELL, 0, {ring: .4}), ...bell(BELL, .28, {ring: .4}), ...bell(BELL, .56, {ring: .8})]}),
+  'story.raid.over-wall': story('impacts', 'alarm-low', {volume: 0.62, gap: .3,
+    layers: [noise(240, .2, .8, 'lowpass'), tone(92, .22, .7, 'sine', 0, 45), noise(1400, .08, .15, 'bandpass')]}),
+  'story.scout.caught': story('interface', 'reward', {volume: 0.52,
+    layers: [tone(523, .18, .55, 'triangle'), tone(784, .34, .55, 'triangle', .16)]}),
+  'story.toll.paid': story('interface', 'own', {volume: 0.34,
+    layers: [{...noise(1800, .22, .3), endFrequency: 600, attack: .03}, tone(587, .18, .5, 'sine', .04, 440),
+      tone(392, .3, .4, 'sine', .2)]}),
+  // The gate that closes behind the player: a knock of iron and the latch falling.
+  'story.gate.latch': story('impacts', 'world', {volume: 0.23, gap: .3,
+    layers: [noise(2600, .04, .5, 'highpass'), tone(210, .22, .6, 'triangle', 0, 150),
+      {...noise(700, .12, .35), delay: .09}, tone(580, .1, .25, 'square', .09)]}),
+  // The west gate opened from inside: iron on iron, twice, and the hinge.
+  'story.gate.west': story('impacts', 'alarm', {volume: 0.72,
+    layers: [...iron(233), ...iron(175, .3), {...noise(520, .8, .35), endFrequency: 260, attack: .2, delay: .45}]}),
+  // One soft low bell after a day's or a night's main decision: it is written, and it will come back.
+  'story.ledger.bell': story('interface', 'turn', {volume: 0.39, layers: bell(BELL * .75, 1, {ring: 1.2})}),
+  // The Ash Men's horn, far off, answering itself once.
+  'story.seen': story('interface', 'turn', {volume: 0.66,
+    layers: [tone(174, .55, .6, 'sawtooth', 0, 164), tone(220, .55, .35, 'sawtooth', 0, 208),
+      tone(174, .7, .3, 'sawtooth', .85, 158), tone(220, .7, .18, 'sawtooth', .85, 200)]}),
+});

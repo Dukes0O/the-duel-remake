@@ -471,7 +471,7 @@ export function advanceLastNight(chapter, worldJob, before, job) {
     } else return ending(chapter, job);
   } else if (before.id === 'his-fire') {
     if (choice?.id === 'bank-his-fire') cue(job, choice.id, 'world.ember.scoop', chapter.lastNight.fights.road.position);
-    if (choice?.id === 'put-out-his-fire') cue(job, choice.id, 'world.brand.out', chapter.lastNight.fights.road.position);
+    if (choice?.id === 'put-out-his-fire') cue(job, choice.id, 'story.fire.put-out', chapter.lastNight.fights.road.position);
     if (choice?.id === 'put-out-his-fire' || choice?.id === 'leave-his-fire') {
       const frame = hisFire(chapter.lastNight.fights.road);
       if (choice.id === 'put-out-his-fire') frame.furnaceQuenched = true;
