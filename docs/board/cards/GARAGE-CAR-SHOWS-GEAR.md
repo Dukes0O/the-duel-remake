@@ -11,6 +11,10 @@ flanks that thicken with its level, SCATTER GUN and RIG BREAKER as what they are
 as its dish, HIT SHIELD as a thin ring that sits around the car. Equipping takes effect at once, without leaving the
 garage, and unequipping takes it away. The level shows: a higher level is more of the same thing, not a different thing.
 
+One more thing the look judge saw on the same sheet, kept outside round 2 because it did not hold the card: the bonus
+card lines at the bottom left have no heading, so a player does not know what they are. Give them one, in the same voice
+as the group headings that passed in round 2. It is in this card because it is the same screen and takes the same sheet.
+
 This changes the garage's drawing only. No rule, price, save or go changes, and the car in a go is not touched by this
 card.
 
