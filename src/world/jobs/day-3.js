@@ -139,6 +139,7 @@ function gasRoad(id, key, then, base, extra = {}) {
   const light = key === 'ford' ? 'dark' : 'day';
   return {...base, kind: 'day-3-road', id, then, actor, path, speed, destination: {...path.at(-1), name: ROAD_ENDS[key]},
     gasLoad: true, lentWeapon: 'flamethrower', dryEndsRun: true, ambushes: [],
+    restLineId: 'day-3-plug',
     arrival: null, startLineId: null, gasRaids: [], gasRaiders: [], chapterStage: stage([], light, car),
     what: key === 'ford' ? "Stay on Dace's lantern line. Drive slowly enough for Moss to follow."
       : 'Keep the Ash Men off Big Bess and bring her gas to Tin Town.',
@@ -404,6 +405,8 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
       'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
       'day-3-recovered': "Moss: You're back on the road, just behind Bess.",
+      'day-3-flame-warning': "Moss: The tank is leaking, so keep the flamer away from Bess. Ram the riders instead, or draw them away before you burn them.",
+      'day-3-plug': "Moss: I need to stop for a minute to plug the holes in her tank. Keep the riders off us while I work.",
     },
     steps: [
       talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',
