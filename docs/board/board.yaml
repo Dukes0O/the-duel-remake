@@ -914,19 +914,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
 
-  - id: SCABLANDS-LAND-REST
-    title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
-    owner: "claude-cloud"
-    model: "fable"
-    cloud: "yes"
-    lane: "ART"
-    size: "L"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SCABLANDS-LAND-REST.md"
-
   - id: RAIDER-RUN-PICKUPS-MISSED
     title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
     owner: "codex"
@@ -952,19 +939,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
-
-  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
-  - id: SHOVE-STALE-SWEEP
-    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
-    owner: "codex"
-    model: "astra"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
@@ -992,19 +966,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
-  - id: WEST-STREET-STANDING
-    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
-    owner: "claude-cloud"
-    model: "opus"
-    cloud: "yes"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/WEST-STREET-STANDING"
-    needs: [SCABLANDS-LAND-REST]
-    locks: []
-    details: "docs/board/cards/WEST-STREET-STANDING.md"
-
   - id: WEST-STREET-MARKET-SIGN
     title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
     owner: "claude-cloud"
@@ -1013,7 +974,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "backlog"
-    needs: [WEST-STREET-STANDING]
+    needs: []
     locks: []
     details: "docs/board/cards/WEST-STREET-MARKET-SIGN.md"
 
