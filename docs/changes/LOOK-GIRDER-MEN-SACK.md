@@ -69,3 +69,9 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
 - Size (2.6 times), colour and trail are as in round 4.
 - Looked at before sending: round-6.jpg (25, 50, 75%, mirror boxed) and round-6-close.jpg (the 50% sack enlarged). `look-girder-men` passes on it (the last two runs, 160 s and 180 s).
 - Status: not ready to merge: waits for Argus's verdict, Kyle's look, and Kyle's word on the lob limits in `tools/test-day-3-looks.mjs` (still the 2 m arc's numbers: that test fails until they are re-pinned).
+
+## Round 7 (Argus round 6: shape and arc right, colour too gold)
+
+- Colour only. Round 6's body measured saturation 0.57, value 0.48 (ochre): the cloth's warm weave colours and warm grime added colour. Now: cloth `sackCloth` 0xbaa684 (grey-beige, lighter), the weave colours near neutral, grime that darkens without adding colour, the cuff pale and neutral; the cloth was already fully matte.
+- Measured on the 50% close-up (`round-7-close.jpg`): body mean RGB (143, 126, 109), saturation 0.24, value 0.56 (the dark underside included; the lit half is value 0.75, saturation 0.15). Looked at beside the burlap photograph (Wikimedia Commons, public domain, viewed only).
+- Shape, arc (0.25 m climb), size and trail unchanged from round 6. Sheet `round-7.jpg` (25, 50, 75%), close-up `round-7-close.jpg`. `look-girder-men` passes on it.

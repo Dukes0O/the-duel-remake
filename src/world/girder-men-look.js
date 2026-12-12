@@ -52,7 +52,7 @@ export const GIRDER_MEN = Object.freeze({
   // below his hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky,
   // while its pale trail stands out against the dark girders. On Day 3 the burst on her tank is `tankPuff` times the lamp
   // fight's puff, lasts `tankPuffSeconds` and is a paler ash (`tankAsh`), so that it shows against her rusted tank.
-  puffSeconds: .53, sackScale: 2.6, sackCloth: 0xa89468, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
+  puffSeconds: .53, sackScale: 2.6, sackCloth: 0xbaa684, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
   tankAsh: 0xa8a196,
   // The trail: while the sack flies it drops a cloud of the puff's dust every `every` seconds of its flight. Each cloud
   // starts `from` metres across, spreads to `to`, sinks at `sink` m/s and fades from `fade` to nothing over `life` seconds,
@@ -353,9 +353,9 @@ function sackWeaveTexture() {
   for (let row = 0; row < threads; row++) for (let col = 0; col < threads; col++) {
     // Over and under, as plain weave: each square is a thread seen going across or up, with its own shade and a dark gap round it.
     const across = (row + col) % 2 === 0, shade = 208 + Math.floor(sackNoise(row, col + 3) * 47);
-    ctx.fillStyle = 'rgb(' + shade + ',' + Math.floor(shade * .94) + ',' + Math.floor(shade * .8) + ')';
+    ctx.fillStyle = 'rgb(' + shade + ',' + Math.floor(shade * .98) + ',' + Math.floor(shade * .93) + ')';
     ctx.fillRect(col * step, row * step, step, step);
-    ctx.fillStyle = 'rgba(60,44,22,.6)';
+    ctx.fillStyle = 'rgba(58,52,42,.5)';
     if (across) { ctx.fillRect(col * step, row * step, step, 3); ctx.fillRect(col * step, row * step + step - 3, step, 3); }
     else { ctx.fillRect(col * step, row * step, 3, step); ctx.fillRect(col * step + step - 3, row * step, 3, step); }
   }
@@ -396,7 +396,7 @@ function clothSackParts() {
     const out = r > 1e-5 ? (r + push) / r : 1;
     position.setXYZ(i, x * out, y, z * out);
     const mottle = 1 + .1 * Math.sin(phi * 3 + v * 6) * Math.sin(phi * 5 - v * 3 + 1), dirt = mottle * lerp(.74, 1.04, smooth(clamp(v / .55, 0, 1))) * (1 - .22 * groove * reach) * (.86 + .14 * sackNoise(i % (round + 1), Math.floor(i / (round + 1)))) * (1 - .3 * smooth(clamp((v - .88) / .12, 0, 1)));
-    colours.set([dirt, dirt * .97, dirt * .9], i * 3);
+    colours.set([dirt, dirt * .995, dirt * .97], i * 3);
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   geometry.computeVertexNormals();
@@ -418,7 +418,7 @@ function clothSackParts() {
     const crumple = (Math.sin(phi * 7 + 1) * .6 + Math.sin(phi * 13 + 2) * .4) * .012 * up + (sackNoise(Math.round(phi * 10), 5) - .5) * .014 * up ** 2;
     const out = (r + crumple) / r;
     cuffAt.setXYZ(i, x * out, y + (Math.sin(phi * 5) * .008) * up, z * out);
-    cuffColours.set([.82, .8, .72], i * 3);
+    cuffColours.set([.86, .85, .82], i * 3);
   }
   cuff.setAttribute('color', new THREE.BufferAttribute(cuffColours, 3)); cuff.computeVertexNormals();
   const mouth = new THREE.Mesh(cuff, cloth());
