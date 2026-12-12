@@ -100,7 +100,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES; waiting on laptop booking 94 at 14:45 (the laptop alone, the HDMI Dell)"
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
@@ -423,7 +423,7 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED; every booked drive is done, waiting on the merge of af46a38e4"
     needs: []
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
@@ -1230,6 +1230,18 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/BROW-SPUN-NO-CONTACT.md"
+
+  - id: LAPTOP-WAIT-SURVIVES-A-CUT-PIPE
+    title: "A line's wait for the laptop must not end because its script read only the first line of the output"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LAPTOP-WAIT-SURVIVES-A-CUT-PIPE.md"
 
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
