@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {BUILDINGS} from './content/buildings.js';
-import {buildingWalls, pointInBuilding} from './building-rule.js';
+import {backRoomOf, buildingWalls, pointInBuilding} from './building-rule.js';
 import {stripOfSheet} from '../tin-town-shacks.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {scrapBuilder} from '../scablands-yard-look.js';
@@ -169,14 +169,15 @@ function furniture(id, forge, material) {
 
 export function roomCamera(row, floor) {
   const p = pointInBuilding(row);
-  const extra = row.backRoom?.size[1] ?? 0;
-  return {position: {x: p.x + .65, y: floor + 4 + extra * .45, z: p.z + row.size[1]/2 + 2.6},
-    target: {x: p.x, y: floor + .65, z: p.z - extra / 2}, side: 'south'};
+  const side = row.cameraSide ?? 'south', direction = side === 'north' ? -1 : 1;
+  return {position: {x: p.x + .65, y: floor + 4, z: p.z + direction * (row.size[1]/2 + 2.6)},
+    target: {x: p.x, y: floor + .65, z: p.z}, side};
 }
 
 // The outing supplies Ratchet's translated rooms only while under-the-wall is on.
 export function roomCameraFor(id, floor, town) {
-  const row = BUILDINGS.find(row => row.id === id) ?? town?.rooms.find(row => row.id === id);
+  const row = BUILDINGS.find(row => row.id === id) ?? BUILDINGS.map(backRoomOf).find(row => row?.id === id) ??
+    town?.rooms.find(row => row.id === id);
   return roomCamera(row, floor);
 }
 
@@ -241,7 +242,7 @@ export function createBuildingView() {
         const sheet = mesh(frame, stripOfSheet(span, height), [0,0,0], 'sheet');
         for (const edge of [-1,1]) box(frame,[edge*(span/2-.045),height/2,0],[.09,height,.09],'iron');
         box(frame,[0,.35,0],[span,.08,.12],'wood');
-        walls.push({side: 'back-room', panel: frame, sheet});
+        walls.push({side: name === 'Back room rear' ? 'back-room-north' : 'back-room', panel: frame, sheet});
         return frame;
       }
       for (const sign of [-1,1]) {
@@ -327,11 +328,13 @@ export function createBuildingView() {
     group.visible = !!worldJob.serviceSheds;
     if (!group.visible) return;
     for (const {row,root,walls,roof,backRoof,backLight,interior,doorway,sparks,fire} of rooms) {
-      const inside = worldJob.open.parts.buildings?.inside === row.id;
+      const activeRoom = worldJob.open.parts.buildings?.inside;
+      const insideBack = !!row.backRoom && activeRoom === row.id + '/back-room';
+      const inside = activeRoom === row.id || insideBack;
       root.visible = inside || !here || Math.hypot(root.position.x-here.x,root.position.z-here.z) < 550;
       roof.visible = !inside;
       if (backRoof) backRoof.visible = !inside;
-      const side = inside && roomCamera(row, root.position.y).side;
+      const side = insideBack ? 'back-room-north' : inside && roomCamera(row, root.position.y).side;
       for (const wall of walls) {
         wall.panel.visible = wall.side !== side;
         wall.sheet.material = inside ? materials.soot : materials.sheet;

@@ -16,7 +16,7 @@ import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {createSignView} from '../src/world/open/sign-view.js';
-import {createBuildingView} from '../src/world/open/building-view.js';
+import {createBuildingView, roomCameraFor} from '../src/world/open/building-view.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
 import {night2Job, createNight2, enterNight2Step} from '../src/world/jobs/night-2.js';
@@ -69,7 +69,7 @@ for (const row of BUILDINGS) {
     [[w/2-.4,d/2+1],[w/2-.4,0]]]) {
     const stopped = walk(from,to,.34);
     if (row.backRoom && from[1] === -d/2-1) {
-      assert.equal(roomAt(stopped)?.id,row.id,'the north approach now starts in the back room');
+      assert.equal(roomAt(stopped)?.id,row.id + '/back-room','the north approach now starts in the back room');
       assert.ok(stopped.z < centre.z-d/2-.3,'the shut shared door still stops entry to the forge');
     } else assert.equal(roomAt(stopped),null);
   }
@@ -219,7 +219,18 @@ drawing.group.updateMatrixWorld(true);
   }
   const blocked = trace([0,-2.45],[0,-3.2]), centre = pointInBuilding(forge,[0,-3.2]);
   assert.ok(blocked.z > centre.z+.4,'covered cabinet stops the walker');
-  assert.equal(roomAt({...centre,y:forgeRoom.position.y})?.id,forge.id,'back room uses the forge interior');
+  const inside = roomAt({...centre,y:forgeRoom.position.y});
+  assert.equal(inside?.id,forge.id + '/back-room','back room has its own interior');
+  assert.deepEqual(inside.services,[],'the rack room adds no service');
+  const camera = roomCameraFor(inside.id,forgeRoom.position.y);
+  assert.equal(camera.side,'north');
+  assert.ok(camera.position.z < centre.z && Math.abs(camera.target.z-centre.z) < .001,'camera faces the covered cabinet from the rear cutaway');
+  drawing.update({serviceSheds:true,open:{parts:{buildings:{inside:inside.id}}}},centre);
+  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,false);
+  assert.equal(forgeRoom.getObjectByName('Back room shut door').visible,true);
+  assert.equal(forgeRoom.getObjectByName('Back room roof').visible,false);
+  drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
+  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,true,'forge view restores the rear wall');
 }
 for (const [row, room] of [[forge,forgeRoom],[shed,washRoom]]) {
   for (const thing of row.room.things) {

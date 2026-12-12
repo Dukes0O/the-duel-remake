@@ -15,18 +15,24 @@ export const SERVICE_LANDMARKS = Object.freeze(BUILDINGS.flatMap(row => row.serv
   return [Object.freeze({id: row.id, person: service.by, ...at, ...sign, height: Math.max(2.6, row.size[2] - .14)})];
 })));
 
+export function backRoomOf(row) {
+  if (!row.backRoom) return null;
+  const centre = pointInBuilding(row);
+  return {id: row.id + '/back-room', place: row.place, origin: row.origin,
+    at: [row.at[0], row.at[1] - (row.size[1] + row.backRoom.size[1]) / 2],
+    size: row.backRoom.size, door: {side: 'south', width: row.backRoom.doorWidth}, cameraSide: 'north',
+    floor: row.floor ?? scablandsSurfaceHeightAt(centre.x, centre.z), services: [], finds: [], room: {spots: {}, things: []}};
+}
+
 export function roomAt(point, rows = BUILDINGS) {
   if (!point) return null;
-  return rows.find(row => {
+  return rows.flatMap(row => row.backRoom ? [row, backRoomOf(row)] : [row]).find(row => {
     const centre = pointInBuilding(row);
-    const x = point.x - centre.x, z = point.z - centre.z, back = row.backRoom;
-    const mainRoom = Math.abs(x) < row.size[0] / 2 - .08 && Math.abs(z) < row.size[1] / 2 - .08;
-    const backRoom = back && Math.abs(x) < back.size[0] / 2 - .08 &&
-      z < -row.size[1] / 2 && z > -row.size[1] / 2 - back.size[1] + .08;
-    if (!mainRoom && !backRoom) return false;
+    if (Math.abs(point.x - centre.x) >= row.size[0] / 2 - .08 ||
+        Math.abs(point.z - centre.z) >= row.size[1] / 2 - .08) return false;
     if (Number.isFinite(point.y)) {
       const floor = row.floor ?? scablandsSurfaceHeightAt(centre.x, centre.z);
-      if (point.y < floor + (row.cellar ?? 0) - .6 || point.y >= floor + (backRoom ? back.size[2] : row.size[2])) return false;
+      if (point.y < floor + (row.cellar ?? 0) - .6 || point.y >= floor + row.size[2]) return false;
     }
     return true;
   }) ?? null;
