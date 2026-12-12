@@ -620,3 +620,25 @@ test('a harness start that stalls is named and stopped', async () => {
   const fine = await run("console.log('Harness stage: scenario'); setTimeout(() => {}, 1500)", 600);
   assert.equal(fine.stalled, false); assert.equal(fine.lines.length, 0, 'a child that reached its scenario is left to run as long as the scene needs');
 });
+
+// BROWSER-HARNESS-START-HANG: a scene that reached its scenario and then prints nothing is stopped with one line naming what it waited on.
+test('a harness scene that goes silent is named and stopped', async () => {
+  const {spawn} = await import('node:child_process');
+  assert.match(suite.silentStallLine('Harness wait: the town\nHarness wait: The Dig button\n', 300000), /for 300 s.*waited on was The Dig button\./);
+  assert.match(suite.silentStallLine('only line\n', 5000), /none named \(its last line was: only line\)/);
+  assert.ok(suite.SILENT_LIMIT_MS >= 120_000, 'the real limit is generous: a slow scene is not stopped');
+  const run = (script, limitMs) => new Promise(done => {
+    const child = spawn(process.execPath, ['-e', script], {stdio: ['ignore', 'pipe', 'pipe']});
+    let output = '';
+    const lines = [], watch = suite.watchSilence(() => output, limitMs, line => { lines.push(line); child.kill(); });
+    child.stdout.on('data', chunk => { output += chunk; watch.touch(); });
+    child.once('close', () => { watch.stop(); done({lines, stalled: watch.stalled}); });
+  });
+  const hung = await run("console.log('Harness stage: scenario'); console.log('Harness wait: the Dig button'); setInterval(() => {}, 1000)", 600);
+  assert.equal(hung.stalled, true); assert.equal(hung.lines.length, 1);
+  assert.match(hung.lines[0], /waited on was the Dig button\./);
+  const talking = await run("console.log('Harness stage: scenario'); const t = setInterval(() => console.log('tick'), 200); setTimeout(() => clearInterval(t), 1500)", 600);
+  assert.equal(talking.stalled, false, 'a scene that keeps printing is left alone');
+  const early = await run("console.log('Harness stage: chrome'); setTimeout(() => {}, 1500)", 600);
+  assert.equal(early.stalled, false, 'a start that has not reached its scenario is the start limit\'s to judge');
+});

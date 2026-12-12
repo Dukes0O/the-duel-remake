@@ -8,4 +8,9 @@ Booking 62 on 11 December 2026: `the-dig` and `far-region` each hung with no out
 - `tools/run-browser-scenarios.mjs`: `watchStart` stops a child that has not announced `scenario` within 3 minutes (`HARNESS_START_LIMIT_MS` overrides) and adds one line: "Harness start stalled: it did not reach its scenario within 180 s; the last step it announced was X." A child that reached its scenario runs as long as the scene needs.
 - Test: `test-browser-scenarios` (37 tests; the new one stops a real hanging child and leaves one that reached its scenario alone).
 
-Not yet done: the reproduction with three harnesses at once (booking 80), and the proof of the fixed start with three at once (booking 81).
+- Booking 80 (11 December 2026, three harness scenes at once, HARNESS_TRACE=1): the start hang did not reproduce. far-region and look-home-timber passed; the-dig failed at its own scene step ("Timed out waiting for The Dig button without the town", carded as THE-DIG-SCENE-BUTTON). The 6-minute silence of fire-view in booking 36 therefore may be a stall after the scenario began, which the start limit does not watch.
+- `tools/browser-harness.mjs`: a `waitFor` that is not met at once prints `Harness wait: <label>`.
+- `tools/run-browser-scenarios.mjs`: `watchSilence` stops a child that has reached its scenario and then printed nothing for 5 minutes (`HARNESS_SILENT_LIMIT_MS` overrides) and adds one line: "Harness scene silent: ... the last step it waited on was X." A scene that legitimately computes for over 5 minutes without printing would be stopped; none is known.
+- Test: `test-browser-scenarios` (38 tests; the new one stops a real silent child, leaves a talking one and a not-yet-started one alone).
+
+Not yet done: the proof of the fixed start with three harnesses at once (booking 81).

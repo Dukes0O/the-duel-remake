@@ -337,9 +337,12 @@ async function evaluate(cdp, sessionId, expression) {
 
 async function waitForValue(cdp, sessionId, expression, label, timeoutMs = 45_000) {
   const end = Date.now() + timeoutMs;
+  let announced = false;
   while (Date.now() < end) {
     const value = await evaluate(cdp, sessionId, expression);
     if (value) return value;
+    // A wait that is not met at once is named, so a scene that goes silent shows which step it waited on.
+    if (!announced) { announced = true; console.log(`Harness wait: ${label}`); }
     await delay(250);
   }
   throw Error(`Timed out waiting for ${label}.`);

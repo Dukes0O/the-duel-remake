@@ -545,6 +545,31 @@ export function watchStart(output, limitMs, onStall) {
   return state;
 }
 
+// A scene that has reached its scenario but prints nothing for SILENT_LIMIT_MS is stopped with one line naming the step it last waited on.
+export const SILENT_LIMIT_MS = Number(process.env.HARNESS_SILENT_LIMIT_MS) || 300_000;
+export const silentStallLine = (output, limitMs) => {
+  const waits = [...String(output).matchAll(/^Harness wait: (.+)$/gm)].map(match => match[1]);
+  const lastLine = String(output).split(/\r?\n/).filter(Boolean).at(-1) ?? 'nothing';
+  return `Harness scene silent: it printed nothing for ${Math.round(limitMs / 1000)} s after reaching its scenario; the last step it waited on was ${waits.at(-1) ?? `none named (its last line was: ${lastLine.slice(0, 120)})`}.`;
+};
+// Returns {stop(), stalled}. onChunk() is called on each piece of output; onStall(line) runs once after limitMs with no output.
+export function watchSilence(output, limitMs, onStall) {
+  const state = {stalled: false};
+  let timer = null;
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (state.stalled || !/^Harness stage: scenario\b/m.test(output())) return arm();
+      state.stalled = true; onStall(silentStallLine(output(), limitMs));
+    }, limitMs);
+    timer.unref?.();
+  };
+  arm();
+  state.touch = arm;
+  state.stop = () => clearTimeout(timer);
+  return state;
+}
+
 async function runScenario(name, outputDir, qaBundle, options) {
   const child = spawn(process.execPath, [harness, 'scenario', name, '--output-dir', outputDir,
     '--qa-bundle', qaBundle, ...(options.headed ? ['--headed'] : [])], {
@@ -553,18 +578,20 @@ async function runScenario(name, outputDir, qaBundle, options) {
       DUEL_TREMBLANT_QA_MODE: options.timingOnly ? 'timing' : 'views' },
   });
   let output = '';
-  for (const stream of [child.stdout, child.stderr])
-    stream.on('data', chunk => { output = (output + chunk.toString()).slice(-32_000); });
-  const watch = watchStart(() => output, START_LIMIT_MS, line => {
+  const stopChild = line => {
     output += '\n' + line + '\n';
     if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'});
     else child.kill('SIGKILL');
-  });
+  };
+  const silence = watchSilence(() => output, SILENT_LIMIT_MS, stopChild);
+  for (const stream of [child.stdout, child.stderr])
+    stream.on('data', chunk => { output = (output + chunk.toString()).slice(-32_000); silence.touch(); });
+  const watch = watchStart(() => output, START_LIMIT_MS, stopChild);
   const exitCode = await new Promise((done, reject) => {
     child.once('error', reject);
     // close includes final report output and the harness's private cleanup.
     child.once('close', (code, signal) => done(code ?? signal ?? 1));
-  }).finally(() => watch.stop());
+  }).finally(() => { watch.stop(); silence.stop(); });
   const reportPath = [...output.matchAll(/^Report: (.+)$/gm)].at(-1)?.[1]?.trim();
   return {exitCode, output, reportPath};
 }
