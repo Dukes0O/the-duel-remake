@@ -1312,6 +1312,17 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   `EASE_WIDE` in `story-people-view.js` brings that body's arms in less (0.35 radian), named by the body.
 - **A file over its limit lowers its picture, not its shape.** The shape keys add about 25 KB to a walker file. The
   export lowers the picture's JPEG quality two steps at a time until the file fits, and prints the quality it used.
+- **Find an arm pose by where the palm faces, not by eye (round 4).** An open hand is only as good as the way it is
+  turned: the round 3 wave showed the back of the hand edge on, and shown hands faced the ground. Load the body's file
+  in Node with three.js, pose the arm exactly as `poseBone` does (the standing figure's axes, the angles in the order
+  yaw, pitch, roll, as `angles` is made in `story-people-view.js`, the elbow kept to its range), read the palm's facing
+  from the relaxed hand's curl (the open shape's moves, less their part along the hand bone), and search the angles for
+  the palm, fingers and wrist place wanted. First check that the script reproduces what the judge saw. A script that
+  took the angles in three.js's default order (pitch, yaw, roll) gave poses that looked nothing like its numbers on
+  film. The poses live in `OPEN_ARMS`, used only by bodies with the open hand shape.
+- **A thumb that stands off the palm turns toward the first finger in three dimensions.** The base thumb stands off
+  the palm as well as across it, so turning it within the palm's plane closed little of the gap (12 degrees of 27).
+  `thumb_in` (0.55) turns it at its first joint straight toward the first finger's line (23 of 43 degrees).
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 

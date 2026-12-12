@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 3 waits for the look judge. Each walker body now carries an open hand as two shape keys, opened by a wave or by showing the hands; the fingers are thicker with round tips; the bedroll Walker's hands hang beside the tunic. The look judge passed the skirt in round 2 (c/look-verdicts a4c0c5c57). Round 1 went to the integrator as a step (the Director, 12 December).
+Status: not ready: round 4 waits for the look judge. On the walker bodies the wave now shows the open palm forward with the fingers up, the shown hands are raised to the chest with the palms forward and a little up, and the resting thumb lies along the first finger. The look judge held round 3 on the wave and the shown hands (c/look-verdicts cbb377fe4) and passed the skirt in round 2. Round 1 went to the integrator as a step (the Director, 12 December).
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
@@ -185,6 +185,49 @@ the side, without the skirt rows (`PEOPLE_WALK_SHEET=close`, `PEOPLE_WALK_CLOSE=
 families. The last row of the work sheet no longer sets walker-3 to rest in the middle of the others showing their
 hands (the round 2 sheet's mistake).
 
+## Round 4: the wave and the shown hands face out, and the resting thumb lies in (12 December 2026)
+
+The look judge held round 3 (c/look-verdicts cbb377fe4): the resting hands now read as hands (3.5 at 1.3 m), but the
+wave (2) and the shown hands (2.5) did not. The wave showed the camera the back of a hand with the fingers edge on and
+bunched, so it read as a raised fist or cup; the shown hands faced the ground with drooping fingers and the thumb hooked
+under. At rest, walker-4's right thumb and walker-2's (seen from a little behind the side) stood off the first finger
+in a hook.
+
+- **The wave, for a body with the open hand.** The elbow stands out to the side and the hand at head height, the
+  fingers up and the palm toward the person waved at; the forearm turns to and fro by 0.25 radian, as before. Upper
+  arm (pitch, yaw, roll) -0.81, 0.13, 0.89 (was -0.65, 0, -0.95); forearm -1.68, 0.02, 0.2 (was -1.45, 0, 0); hand 0,
+  -0.15, 0.15 (was not turned). On all four bodies the waving palm lies within 14 degrees of forward (before, it faced
+  up and in, square to forward), and the wrist is 0.15 m above the shoulder (0.08 m below it before).
+- **Shown hands, for a body with the open hand.** Both hands are raised to the chest, the elbows low and the wrists
+  bent back, the palms forward and a little up, the fingers up and out. Upper arm -0.55, 0.06, 0.01 (was -0.19, 0,
+  0.42); forearm -1.72, 0.3, 0.3 (was -0.55, 0, 0); hand -0.42, -0.49, 0.3 (was not turned); the left arm mirrors
+  them. A shown palm faces forward, 12 to 21 degrees up and up to 18 degrees in (it faced down and in before).
+- **How the poses were found.** A script loaded each walker body's file, posed its arm as `poseBone` does (the
+  standing figure's axes, the angles taken in the order yaw, pitch, roll, the elbow kept to its range) and read where
+  the palm faced from the relaxed hand's curl. It reproduced what the look judge saw in round 3 before it was used.
+  A first film (`d1`) showed that its first version took the angles in the wrong order; the poses here come from the
+  corrected script, checked on the film. The new poses apply only to the walker bodies (`OPEN_ARMS` in
+  `story-people-view.js`, chosen when the body has the open hand shape); other bodies' hands are built differently and
+  keep the older poses.
+- **The resting thumb.** `thumb_in` (0.55, an option of `add_hands`) turns the thumb at its first joint straight toward
+  the first finger's line: from 43 or 44 degrees off it, by 23 or 24. A first try turned it only within the palm's
+  plane (12 degrees of 26 or 27) and closed little of the gap, because the base thumb stands off the palm as well as
+  across it.
+
+| Body | Near triangles | Bytes (limit 520,000) | Picture quality |
+| --- | --- | --- | --- |
+| walker-1 | 6,491 | 517,620 to 518,044 | 62 |
+| walker-2 | 6,369 | 517,116 to 517,224 | 62 |
+| walker-3 | 6,211 | 519,680 to 519,716 | 66 |
+| walker-4 | 6,425 | 518,812 to 518,748 | 54 |
+
+Far triangles 1,686 or 1,687 (limit 1,740). The picture qualities are round 3's.
+
+Pictures: `docs/board/looks/people-rest-hands-at-work/round-4.jpg`, with a close cell of walker-1's waving hand and of
+the right hand shown, each at about 1.3 m (the wave's frames aim higher and toward the raised hand; the shown hands'
+row is filmed from 2.5 m so both hands stay in the frame); and `docs/board/looks/people-rest-hands-close/round-4.jpg`,
+the hands at rest, because the resting thumb changed.
+
 ## Round 1 checks (12 December 2026)
 
 On the lane with integration 327be815f: 57 of 58 suites passed in one run (the four guards, `test-story-people`,
@@ -211,3 +254,10 @@ and `["cart",-4,4,1,2]` joined as `["cart",-4,4,-2,2]`), `test-walk-solids` pass
 the scenes `story-night-5`, `story-day-4` and `people-ground` passed at the first try (soles within 0.2 cm of the
 drawn ground). The lane stands on integration 327be815f; integration has moved since, and of the card's files only
 `docs/board/board.yaml` changed there.
+
+## Round 4 checks (12 December 2026)
+
+The same list, 58 suites in one run, all passed, with the Night 2 outlines first cut again for the changed hands
+(walker-1's cart: `["cart",-4,4,-2,2]` and `["cart",-3,4,-2,2]` each split into two spans,
+and `["cart",-1,3,-2,-1]` and `["cart",-1,3,1,2]` gone). The build passed, and the scenes `story-night-5`,
+`story-day-4` and `people-ground` passed at the first try (soles within 0.2 cm of the drawn ground).

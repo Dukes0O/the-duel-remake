@@ -89,6 +89,8 @@ function walkShot(spec) {
   const centre = new camera.position.constructor();
   for (const root of roots) centre.add(root.getWorldPosition(camera.position.clone()));
   centre.multiplyScalar(1 / roots.length); centre.y += spec.height;
+  // `across` moves the aim along z, square to the way they walk: a walker's right hand is on the -z side.
+  centre.z += spec.across ?? 0;
   // Beside the way they walk (+x), turned `angle` from straight side on.
   camera.position.set(centre.x + Math.sin(spec.angle) * spec.distance, centre.y + spec.rise, centre.z + Math.cos(spec.angle) * spec.distance);
   camera.lookAt(centre.x, centre.y, centre.z);
@@ -205,11 +207,21 @@ async function workSheet(context, call, row, getY, setY, report) {
   let y = getY();
   const next = async words => { setY(y); await row(words); y = getY(); };
   const actions = [['wave', 'Waving'], ['haul-sack', 'Hauling a sack'], ['carry-bucket', 'Carrying a bucket'], ['show-hands', 'Showing the hands']];
-  const families = ['day-4-family-1', 'day-4-family-2', 'day-4-family-3', null];
+  // Round 4 (the look judge): the wave's row and the shown hands' row end in walker-1's right hand at about 1.3 m, in
+  // place of day-4-family-1's bedding and of the empty fifth place.
+  const close = {...hands, distance: 1.3, rise: 0, angle: 1.85, across: -.45};
+  const closeUp = {wave: {...close, height: 1.5, label: 'walker-1\'s waving hand, 1.3 m'},
+    'show-hands': {...close, height: 1.3, label: 'walker-1\'s right hand shown, 1.3 m'}};
+  const families = [null, 'day-4-family-2', 'day-4-family-3', null];
   for (const [k, [action, words]] of actions.entries()) {
-    await next(words + ': the four walker bodies (walker-1 to walker-4), 2.1 m' + (families[k] ? '; then ' + families[k] + ' with the bedding' : ''));
-    const shots = WORK.slice(0, 4).map(([id], i) => ({...hands, only: id, x: i * narrow, y, w: narrow, h: H, at: 1.4, label: id + ', ' + action}));
+    // A raised hand stands out of a frame aimed at the body's middle, so the wave's frames aim higher and toward it, and
+    // the shown hands' frames higher and from 2.5 m.
+    const aim = action === 'wave' ? {height: 1.3, across: -.2} : action === 'show-hands' ? {height: 1.25, distance: 2.5} : {};
+    await next(words + ': the four walker bodies (walker-1 to walker-4), ' + (aim.distance ?? hands.distance) + ' m' +
+      (families[k] ? '; then ' + families[k] + ' with the bedding' : closeUp[action] ? '; then walker-1\'s right hand at 1.3 m' : ''));
+    const shots = WORK.slice(0, 4).map(([id], i) => ({...hands, ...aim, only: id, x: i * narrow, y, w: narrow, h: H, at: 1.4, label: id + ', ' + action}));
     if (families[k]) shots.push({...hands, only: families[k], x: 4 * narrow, y, w: narrow, h: H, at: 1.4, label: families[k] + ', the bedding'});
+    if (closeUp[action]) shots.push({...closeUp[action], only: 'walker-1', x: 4 * narrow, y, w: narrow, h: H, at: 1.4});
     await call(setActions, WORK.slice(0, 4).map(([id]) => id), action);
     report.runs[action] = await call(run, 1.5, shots);
     report.runs[action].shapes = await call(handShapes);

@@ -42,6 +42,9 @@ from pathlib import Path
 RELAXED_HANDS = {s: {'index': (30, 25, 12), 'middle': (34, 28, 14), 'ring': (38, 30, 15), 'pinky': (42, 32, 16),
                      'thumb': (8, 12, 8)} for s in 'LR'}
 RELAXED_GATHER = .7
+# The resting thumb (round 4): left where the base hand puts it, it stood off the first finger, and the gap read as a
+# hook. It turns at its first joint this share of the way toward the first finger's line.
+RELAXED_THUMB_IN = .55
 # Two hand shapes (round 3, the Director's choice): bent hands built into every body made every wave a cupped, beckoning
 # hand and every shown hand a hook. The open hand, the fingers nearly straight as photographed and not drawn together,
 # is written into each body as a second shape of the same points (shape keys `openL` and `openR`), which the game
@@ -117,7 +120,7 @@ BODIES = {
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((890, 705), (965, 800)) * H1,
         'open_pose': OPEN_HANDS,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thumb_in': RELAXED_THUMB_IN, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (25, 690, 150, 820), 'R': (870, 690, 995, 820)},
             'rear': {'L': (870, 690, 995, 820), 'R': (25, 690, 150, 820)},
             'side': (860, 690, 975, 820), 'left': (860, 690, 975, 820)}},
@@ -198,7 +201,7 @@ BODIES = {
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((875, 692), (950, 812)) * body_scale(1.63),
         'open_pose': OPEN_HANDS,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thumb_in': RELAXED_THUMB_IN, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (40, 685, 165, 830), 'R': (855, 685, 975, 830)},
             'rear': {'L': (855, 685, 975, 830), 'R': (40, 685, 165, 830)},
             'side': (840, 680, 935, 810), 'left': (840, 680, 935, 810)}},
@@ -328,7 +331,7 @@ BODIES = {
         # 2's mean share of the height, 9.4%.
         'hand_length': math.dist((882, 700), (950, 828)) * body_scale(1.83) * .9,
         'open_pose': OPEN_HANDS,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thumb_in': RELAXED_THUMB_IN, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (25, 690, 165, 845), 'R': (845, 690, 990, 845)},
             'rear': {'L': (845, 690, 990, 845), 'R': (25, 690, 165, 845)},
             'side': (800, 680, 905, 835), 'left': (800, 680, 905, 835)}},
@@ -421,7 +424,7 @@ BODIES = {
         'hand_pose': RELAXED_HANDS,
         'hand_length': math.dist((895, 690), (948, 780)) * body_scale(1.69),
         'open_pose': OPEN_HANDS,
-        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
+        'hands': {'curl': 1.2, 'gather': RELAXED_GATHER, 'thumb_in': RELAXED_THUMB_IN, 'thick': FINGER_THICK, 'blunt': FINGER_BLUNT, 'photo': {
             'front': {'L': (40, 670, 165, 800), 'R': (865, 665, 985, 795)},
             'rear': {'L': (865, 665, 985, 795), 'R': (40, 670, 165, 800)},
             'side': (830, 680, 940, 800), 'left': (830, 680, 940, 800)}},

@@ -804,10 +804,14 @@ def add_hands(person, base):
         hand[:3, 3] = joints['wrist' + side] - hand[:3, :3] @ wrist
         middle = unit(base.tail[f'middle_01_{suffix}'] - base.head[f'middle_01_{suffix}'])
 
-        def pose(table, curl_by, gather):
+        index = unit(base.tail[f'index_01_{suffix}'] - base.head[f'index_01_{suffix}'])
+
+        def pose(table, curl_by, gather, thumb_in=0.):
             # `gather` (PEOPLE-REST-ARMS-AND-SKIRT round 2): the share by which each finger turns at its first knuckle,
             # across the palm, toward the middle finger, so a resting hand's fingers lie together instead of spread as
             # the base hand's are (0, every body until then). The thumb is left as it is.
+            # `thumb_in` (round 4): the share by which the thumb turns at its first joint toward the first finger's line,
+            # so a resting thumb lies along the first finger instead of standing off it in a hook.
             moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
             for finger, angles in table.items():
                 parent = hand
@@ -825,6 +829,13 @@ def add_hands(person, base):
                         a, b = flat(bone), flat(middle)
                         turn_by = math.atan2(np.cross(a, b) @ normal, a @ b) * gather
                         bend = np.array(Matrix.Rotation(turn_by, 3, Vector(normal))) @ bend
+                    if i == 1 and thumb_in and finger == 'thumb':
+                        # Straight toward the first finger's line (the base thumb stands off the palm as well as
+                        # across it, so a turn within the palm's plane closed little of the gap).
+                        line = bend @ bone
+                        apart = math.acos(max(-1., min(1., float(line @ index))))
+                        print(f'thumb {suffix}: {math.degrees(apart):.0f} degrees from the first finger, turned in {math.degrees(apart * thumb_in):.0f}')
+                        bend = np.array(Matrix.Rotation(apart * thumb_in, 3, Vector(unit(np.cross(line, index))))) @ bend
                     parent = moves[name] = parent @ about(base.head[name], bend)
                 moves[f'{finger}_04_leaf_{suffix}'] = parent
             return moves
@@ -856,7 +867,7 @@ def add_hands(person, base):
         def place(moves):
             total = sum(base.weights[name] for name in moves)
             return sum((points @ move.T)[:, :3] * base.weights[name][:, None] for name, move in moves.items()) / np.maximum(total, 1e-9)[:, None]
-        moves = pose(CURL, hands['curl'], hands.get('gather', 0.))
+        moves = pose(CURL, hands['curl'], hands.get('gather', 0.), hands.get('thumb_in', 0.))
         moved = place(moves)
         # `open` (round 3): a second shape of the same hand, open for a wave or for showing the hands, carried as each
         # point's move from the first shape (the point attribute `open`); a walker body is written with it as a shape key.
