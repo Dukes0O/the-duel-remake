@@ -927,6 +927,19 @@ tasks:
     locks: []
     details: "docs/board/cards/HARNESS-OPEN-ROAM-WAIT.md"
 
+  - id: HARNESS-HELD-TURN
+    title: "A tool started inside a turn its seat holds uses that turn instead of queueing for a second one"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "building"
+    claimed_by: "Ansel (K), laptop session, line Tools and saves, on branch lane/HARNESS-HELD-TURN"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HARNESS-HELD-TURN.md"
+
   - id: WALK-SOLIDS-STANDS
     title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
     owner: "claude"

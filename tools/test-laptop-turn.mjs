@@ -414,6 +414,38 @@ try {
   const sweptStops = [];
   const swept = await status({...world(), stop: pid => { sweptStops.push(pid); live.delete(pid); return true; }});
   assert.deepEqual(sweptStops, [60]); assert.equal(swept.stopped.length, 1); assert.equal(readState(file).turns.length, 0, 'saved with the turn given back');
+  // HARNESS-HELD-TURN: a tool started inside a turn its seat holds uses it; one with no such turn queues as before.
+  reset(); live.add(73); delete process.env.LAPTOP_TURN_HELD; delete process.env.LAPTOP_TURN_AS;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: true}], next: 2}));
+  const inside = await gate('browser-harness-1', ['scenario', 'x', '--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.equal(inside.turn.inherited, true, 'the held turn is used, not a second one'); assert.deepEqual(inside.args, ['scenario', 'x']);
+  assert.equal(readState(file).turns.length, 1, 'no second turn is taken'); await inside.done();
+  assert.equal(readState(file).turns.length, 1, 'finishing does not give the seat\'s turn back');
+  assert.equal(process.env.LAPTOP_TURN_HELD, '73', 'what the tool starts inherits the mark'); delete process.env.LAPTOP_TURN_HELD;
+  process.env.LAPTOP_TURN_AS = 'seat';
+  assert.equal((await gate('browser-harness-2', ['scenario', 'y'], {...quiet(), browser: true, pid: 73})).turn.inherited, true, 'LAPTOP_TURN_AS names the seat too');
+  delete process.env.LAPTOP_TURN_AS; delete process.env.LAPTOP_TURN_HELD;
+  const other = await gate('browser-harness-3', ['--as', 'nobody'], {...quiet(), browser: true, pid: 73});
+  assert.ok(other.turn.turn && !other.turn.inherited, 'a seat with no turn takes one as before'); await other.done(); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now - 120 * MIN, minutes: 35}], next: 2}));
+  const old = await gate('browser-harness-4', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(old.turn.turn && !old.turn.inherited, 'a turn past its minutes plus the grace is not used'); await old.done(); delete process.env.LAPTOP_TURN_HELD;
+  // The seat's turn must have the shape the tool needs, a live process, and no closed window over it; a new turn is named for the tool.
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: false}], next: 2}));
+  const noBrowser = await gate('browser-harness-5', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(noBrowser.turn.turn && !noBrowser.turn.inherited, 'a turn with no browser place is not used by a browser tool');
+  assert.equal(noBrowser.who, 'browser-harness-5', 'a new turn is named for the tool, not the seat');
+  assert.deepEqual(readState(file).turns.map(row => row.who).sort(), ['browser-harness-5', 'seat'], 'both rows are held: the seat\'s and the tool\'s own'); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: true, alone: false}], next: 2}));
+  await assert.rejects(gate('run-5', ['--as', 'seat'], {...quiet(), browser: true, alone: true, pid: 73, maxWaitMs: 1000}), /alone is a request/,
+    'a turn that is not alone is not used by a tool that must be alone: it is sent to a request'); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: 999, since: now, minutes: 35, browser: true}], next: 2}));
+  const dead = await gate('browser-harness-6', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(!dead.turn.inherited, 'a turn whose process is gone is not used'); delete process.env.LAPTOP_TURN_HELD;
+  // --no-turn marks the caller as the holder, so what it starts does not queue.
+  reset(); delete process.env.LAPTOP_TURN_HELD;
+  await gate('runner', ['--no-turn'], {...quiet(), pid: 74});
+  assert.equal(process.env.LAPTOP_TURN_HELD, '74', '--no-turn leaves the mark for children'); delete process.env.LAPTOP_TURN_HELD;
   // A booking taken marks its turn.
   reset(); live.add(50);
   await request('claude-tools', 'job', 10, world());
