@@ -33,3 +33,13 @@ move the pose.
 
 Checks: `test-river-crossings-walking`, every `test-deep-*.mjs` reached through `game.js`, the Night 5 scenario, the
 four guards, the build.
+
+## What it was (the lane, 12 December 2026)
+
+Not the centre-to-listener walk of line 102, which was clear both ways. The line above it failed: Clinker's seated
+origin overlapped the drawn kerb cell `site-walk/girder-bridge/337` with the normal 0.34 m body radius, so the pose
+itself was not free. Commit `f35b4c07a` had moved his seat 0.06 m toward that kerb on 11 December, and the night of
+11 December ran only the suites HEAD had touched, so nothing caught it until the full run a night later.
+
+The lane put his seat back on `clinkerAt`, 0.06 m inward, and kept the kerb solid, the listener, his sitting action,
+his facing and his blanket. No assertion changed. Branch `codex/BRIDGE-WALK-BLOCKED` at 6d34f8951.

@@ -1121,8 +1121,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
@@ -1194,10 +1193,34 @@ tasks:
     model: "sol"
     lane: "WORLD"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 12 December 2026, line BRIDGE-WALK-BLOCKED, on branch codex/BRIDGE-WALK-BLOCKED"
     needs: []
     locks: ["river-crossings"]
     details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
+
+  - id: BONEYARD-GIRDER-PILE
+    title: "The Boneyard's ring is empty: draw the four girders the flatbed comes for, and let the pile lose them as they load"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BONEYARD-GIRDER-PILE.md"
+
+  - id: NIGHT-SCENES-NO-OWNER
+    title: "Four browser scenarios fail every night with nobody on them: two harm scenes missing a resident, two looks timing out"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/NIGHT-SCENES-NO-OWNER.md"
 
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
