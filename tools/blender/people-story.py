@@ -588,7 +588,7 @@ def limb(person, spec, side):
     points = [person.joints[name + side] for name in spec['joints']]
     points.append(points[-1] + unit(points[-1] - points[-2]) * spec.get('extend', 0))
     lengths = np.cumsum([0] + [np.linalg.norm(b - a) for a, b in zip(points, points[1:])])
-    stations = []
+    stations, one_sided = [], []
     for s in np.arange(0, lengths[-1] + .001, .0125):
         i = min(int(np.searchsorted(lengths, s, 'right')) - 1, len(points) - 2)
         t = unit(points[i + 1] - points[i])
@@ -611,7 +611,22 @@ def limb(person, spec, side):
             centre = centre + e1 * (found[0] - found[1]) / 2 * front.scale
         else:
             a = (found[0] if found[0] is not None else found[1] if found[1] is not None else 0) * front.scale
+            if spec.get('one_edge') and (found[0] is None) != (found[1] is None):
+                one_sided.append((len(stations), 1 if found[0] is not None else -1))
         stations.append([s, centre, t, e1, a])
+    if one_sided:
+        # `one_edge` (PEOPLE-REST-ARMS-AND-SKIRT round 6): where the limb runs into the body on the photograph (an upper
+        # arm against a vest), only its outer edge is found, and the reach to it was taken as the half width: a rod as
+        # thin as the gap between the bone's line and that edge. There the ring keeps the outer edge and takes the
+        # median half width of the rings whose two edges were found, times `one_edge`, its middle that far inside.
+        both = [st[4] for i, st in enumerate(stations) if i not in {k for k, _ in one_sided} and st[4] > 0]
+        half = float(np.median(both)) * spec['one_edge'] if both else 0.
+        for i, sign in one_sided:
+            s, centre, t, e1, a = stations[i]
+            if half > a:
+                stations[i][1] = centre + e1 * sign * (a - half)
+                stations[i][4] = half
+        print(f'  {spec["name"]}{side}: {len(one_sided)} rings with one edge on the photograph, half width {half:.3f} m')
     widths = np.array([st[4] for st in stations])
     widths[widths == 0] = np.median(widths[widths > 0])
     widths = np.median(np.stack([np.roll(widths, 1), widths, np.roll(widths, -1)]), axis=0)
