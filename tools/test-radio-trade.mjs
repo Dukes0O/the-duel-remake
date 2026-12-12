@@ -605,7 +605,7 @@ import {TRADE_PLACES, TRADE_STORY, SET_PRICES, tradePosition} from '../src/world
 import {priceAtStep, tradeWeather, tradeBoard, tradeRecordAfter, readableTrade, emptyTrade, tradeDeal,
   tradeErrand, errandTerms, tradeObservation, knownTradeGoods, wellStopped} from '../src/world/open/trade-rule.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
-import {compactOpenJournal, savedOpenRecord, withReturnedTradeScrap} from '../src/world/open/open-save.js';
+import {compactOpenJournal, savedOpenRecord, settleOpenSavePoint, withReturnedTradeScrap} from '../src/world/open/open-save.js';
 import {errandScene} from '../src/world/open/content/talk-trade.js';
 import {validateTalkScene} from '../src/story/talk.js';
 import {tradeBoardSolids} from '../src/world/open/trade-rule.js';
@@ -961,6 +961,62 @@ for (const choice of firstReturn.choices) returnedWorld = applyEffects(returnedW
 const replayedReturn = tradePart.step(leaveState, {...leaveContext, world: returnedWorld}, .1);
 for (const choice of replayedReturn.choices) returnedWorld = applyEffects(returnedWorld, choice).world;
 equal(returnedWorld.open.home.scrap, 10, 'replaying an outing leave cannot return a box twice');
+for (const sellAfterSave of [false, true]) {
+  const initial = allFound();
+  initial.open.home = {...newHome('Save point cargo'), builds: [
+    {kind: 'tank', i: 15, j: 15, turn: 0, stage: 4, litres: 0, filled: 0},
+  ]};
+  const begun = settleOpenWorld({wasteland: {scrap: 500}}, initial);
+  check(begun.ok, 'cargo outing starts with a saved profile');
+  let keptProfile = begun.profile, atStart = initial;
+  let savedAtStart = {ledger: keptProfile.story.ledger, open: savedOpenRecord(keptProfile)};
+  let live = change(initial, [{type: 'scrap', by: -65}]);
+  let part = {...tradePart.step({}, {world: live, view: leaveView, seconds: 1}, .1).state, loads: [
+    {id: 'fuel', good: 'fuel', from: 'bought', paid: 25, riding: 'car', at: null},
+    {id: 'parts', good: 'parts', from: 'wreck', riding: 'flatbed', at: null},
+    {id: 'eggs', good: 'eggs', from: 'bought', paid: 24, eggs: 12, riding: 'flatbed', at: null},
+    {id: 'water', good: 'water', from: 'bought', paid: 16, riding: 'flatbed', at: null},
+  ]};
+  const liveBefore = structuredClone(live), partBefore = structuredClone(part);
+  const saveOptions = {pointId: 'glasshouse', daySeconds: 12, atStart, savedAtStart,
+    flags: {enabled: id => id === 'save-points'}};
+  const candidate = withReturnedTradeScrap(live, part);
+  const refused = settleOpenSavePoint(keptProfile, candidate, {...saveOptions, daySeconds: -1});
+  check(!refused.ok && refused.profile === keptProfile, 'refused cargo save leaves the saved profile alone');
+  const checkpoint = settleOpenSavePoint(keptProfile, candidate, saveOptions);
+  check(checkpoint.ok, 'save point accepts returned cargo on retry');
+  equal(checkpoint.profile.wasteland.scrap, 460, 'save point returns only the paid fuel to the wallet');
+  equal([checkpoint.savedAtStart.open.home.scrap, checkpoint.savedAtStart.open.home.eggs,
+    checkpoint.savedAtStart.open.home.builds[0].litres], [10, 12, 80], 'save point keeps owned parts, eggs and water');
+  equal(live, liveBefore, 'save point leaves the live world untouched');
+  equal(part, partBefore, 'save point leaves live cargo aboard');
+  keptProfile = JSON.parse(JSON.stringify(checkpoint.profile));
+  atStart = checkpoint.atStart; savedAtStart = checkpoint.savedAtStart;
+  equal(savedOpenRecord(keptProfile).home, checkpoint.savedAtStart.open.home, 'cargo save reload keeps home goods');
+  const second = settleOpenSavePoint(keptProfile, withReturnedTradeScrap(live, part),
+    {...saveOptions, daySeconds: 13, atStart, savedAtStart});
+  check(second.ok, 'a second save point with the same cargo succeeds');
+  equal(second.profile.wasteland.scrap, 460, 'a second save point cannot refund fuel twice');
+  keptProfile = second.profile; atStart = second.atStart; savedAtStart = second.savedAtStart;
+  let expectedWallet = 460;
+  if (sellAfterSave) {
+    const sold = tradeDeal(live, 'radio-hill', part.loads, 'car', 4, {weather: calm});
+    check(!sold.reason, 'fuel can be sold after a save point');
+    live = change(live, sold.effects); part = {...part, loads: sold.loads};
+    expectedWallet = 435 + sold.price;
+  }
+  const exit = tradePart.step(part, {world: live, view: leaveView, seconds: 2, leave: {to: 'yard'}}, .1);
+  for (const choice of exit.choices) live = applyEffects(live, choice).world;
+  equal(exit.state.loads, [], 'real exit consumes the returned live cargo');
+  live = withReturnedTradeScrap(live, exit.state);
+  const finished = settleOpenWorld(keptProfile, live, {atStart, savedAtStart});
+  check(finished.ok, 'exit settlement accepts the save-point baseline');
+  equal(finished.profile.wasteland.scrap, expectedWallet, 'save point then exit accounts for each fuel drum once');
+  const loadedHome = savedOpenRecord(JSON.parse(JSON.stringify(finished.profile))).home;
+  equal([loadedHome.scrap, loadedHome.eggs, loadedHome.builds[0].litres], [10, 12, 80], 'save point then exit returns home goods exactly once');
+  const retry = settleOpenWorld(keptProfile, live, {atStart, savedAtStart});
+  equal(retry.profile, finished.profile, 'retrying exit against the same durable baseline produces the same save');
+}
 const brokenCrate = tradeDeal(allFound(), 'diner', [{...whole[0], eggs: 6}], 'car', 1, {weather: calm});
 equal(brokenCrate.price, 15, 'a half crate pays half of this board\'s thirty');
 equal(dealLine(TRADE_PLACES[0], brokenCrate), 'Dot: That is 15 scrap for the 6 whole eggs.', 'the partial-crate line explains the amount actually paid');
