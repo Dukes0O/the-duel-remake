@@ -682,19 +682,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-POWER-UPS.md"
 
-  - id: RAIDER-RUN-LOADOUT
-    title: "Raider Run: the garage equips a main gun, a special and a defence bought with stars"
-    owner: "codex"
-    model: "sol"
-    cloud: "no"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-LOADOUT (built on codex/RAIDER-RUN-POWER-UPS)"
-    needs: [RAIDER-RUN-POWER-UPS]
-    locks: [arcade-raider-run]
-    details: "docs/board/cards/RAIDER-RUN-LOADOUT.md"
-
   - id: RAIDER-RUN-TWO-PLAYER
     title: "Raider Run: a plain two-player round, keyboard and joystick, each with their own lives, stars and loadout"
     owner: "codex"
@@ -704,7 +691,7 @@ tasks:
     size: "M"
     status: "review"
     claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Raider Run, on branch codex/RAIDER-RUN-TWO-PLAYER (built on codex/RAIDER-RUN-LOADOUT)"
-    needs: [RAIDER-RUN-LOADOUT]
+    needs: []
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER.md"
 
@@ -1171,18 +1158,6 @@ tasks:
     locks: []
     details: "docs/board/cards/BONEYARD-GIRDER-PILE.md"
 
-  - id: NIGHT-SCENES-NO-OWNER
-    title: "Four browser scenarios fail every night with nobody on them: two harm scenes missing a resident, two looks timing out"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "M"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/NIGHT-SCENES-NO-OWNER.md"
-
   - id: GARAGE-CAR-SHOWS-GEAR
     title: "Raider Run's garage: the car on the stand shows what is equipped, so stars buy something a player can see"
     owner: "claude"
@@ -1191,7 +1166,7 @@ tasks:
     lane: "ARCADE"
     size: "S"
     status: "ready"
-    needs: [RAIDER-RUN-LOADOUT]
+    needs: []
     locks: []
     details: "docs/board/cards/GARAGE-CAR-SHOWS-GEAR.md"
 
