@@ -1219,6 +1219,18 @@ tasks:
     locks: []
     details: "docs/board/cards/LOOK-STANDS-DRAW-NEAR-BODY.md"
 
+  - id: BROW-SPUN-NO-CONTACT
+    title: "The Brow spun a car off the road at 166 km/h with no contact, no crash counted and no message, once in eight passes"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "DRIVE"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BROW-SPUN-NO-CONTACT.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
