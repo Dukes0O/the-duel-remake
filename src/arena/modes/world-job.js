@@ -3662,6 +3662,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       duel._storyCallout(event.text, 6, true, false, {plate: true});
       night2Cue(duel, event.cue);
     }
+    if (event.type === 'day4PotLost') {
+      duel._storyCallout('Moss: ' + event.text, 6, true, false, {plate: true});
+      night2Cue(duel, event.cue);
+    }
     if (event.type === 'day4Bend') {
       duel._storyCallout(event.text, 6, true);
       night2Cue(duel, event.cue);
