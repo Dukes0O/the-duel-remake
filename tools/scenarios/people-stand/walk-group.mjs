@@ -3,9 +3,9 @@
 // `lastWalkersArrive` request), are told to walk on one frame, walk 7 m, stop, stand, and are told to walk 4 m more.
 // They are moved by the game itself (the world job's own frame, `__qaApp.advance`, a twentieth of a second at a time)
 // and drawn by the game's view a frame for each, so the walk, the stop and the start are the game's own.
-// The sheet shows them setting off, walking, stopping and setting off again, three-quarter from ahead, and one
-// of them close up through the stop. The report has, for every frame, each person's place and the height of each
-// foot, so the steps can be counted.
+// The sheet shows them setting off, walking and stopping (a frame every 0.1 s from the first stop to 0.6 s),
+// three-quarter from ahead. The report has, for every frame, each person's place, the height of each foot and of the
+// hips, so the steps, their length and the hips' drop can be measured.
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
@@ -30,7 +30,7 @@ async function run(seconds, shots) {
   const group = scene.getObjectByName('Wasteland story people'), feet = {};
   for (const person of people) {
     const root = group.getObjectByName('story-person-' + person.id), found = {};
-    root.traverse(n => { if (n.isBone) { const name = n.name.replace(/_\d+$/, '').replace(/\./g, ''); if (/^foot[LR]$/.test(name) && !found[name]) found[name] = n; } });
+    root.traverse(n => { if (n.isBone) { const name = n.name.replace(/_\d+$/, '').replace(/\./g, ''); if (/^(foot[LR]|pelvis)$/.test(name) && !found[name]) found[name] = n; } });
     feet[person.id] = found;
   }
   const p = new (api.camera.position.constructor)();
@@ -47,8 +47,10 @@ async function run(seconds, shots) {
     for (const person of people) {
       const f = feet[person.id];
       const l = f.footL.getWorldPosition(p.clone()), r = f.footR.getWorldPosition(p.clone()), y = person.position.y;
+      const hips = f.pelvis?.getWorldPosition(p.clone());
       row[person.id] = {x: +person.position.x.toFixed(3), z: +person.position.z.toFixed(3), action: person.action,
-        L: +(l.y - y).toFixed(3), R: +(r.y - y).toFixed(3), Lx: +l.x.toFixed(3), Rx: +r.x.toFixed(3)};
+        L: +(l.y - y).toFixed(3), R: +(r.y - y).toFixed(3), Lx: +l.x.toFixed(3), Rx: +r.x.toFixed(3),
+        H: hips ? +(hips.y - y).toFixed(3) : null};
     }
     frames.push(row);
     for (const shot of shots) {
@@ -134,8 +136,7 @@ export async function walkGroupStand(context) {
   await call(page.settle, 30);
   await call(page.text, ['A group walking, stopping and setting off (' + round + '): three Walkers told to walk on one frame, by the game\'s own walk'], 10, 28, 22, '#fff', true);
   const side = {angle: .75, distance: 7.5, rise: .5, height: .85, fov: 40, window: [1920, 1200], scale: .62};
-  const close = {only: 'walker-4', angle: -.35, distance: 2.6, rise: .1, height: .45, fov: 40, window: [1920, 1200]};
-  let y = 50;
+    let y = 50;
   const row = words => call(page.text, [words], 8, y + 16, 15).then(() => { y += 26; });
   const report = {round, at, group: GROUP, runs: {}};
   await row('Setting off: told to walk on one frame; three-quarter from ahead, 7.5 m from the group\'s middle, from a 1920 x 1200 window cut at 0.62');
@@ -148,11 +149,12 @@ export async function walkGroupStand(context) {
   await row('Stopping: from the moment the first of them stops');
   const near = (spec, x, label) => ({...spec, x, y, w: W, h: H, event: 'near', left: .3, label});
   const stop = (spec, x, after, label) => ({...spec, x, y, w: W, h: H, event: 'stop', after, label: label + after * 1000 + ' ms after the first stops'});
-  const shots3 = [near(side, 0, '30 cm before the first stops'), ...[.2, .45, .8].map((after, i) => stop(side, (i + 1) * W, after, ''))];
+  // Round 2 (the look judge): the stop a frame every 0.1 s from the first stop to 0.6 s, all three, in two rows.
+  const shots3 = [near(side, 0, '30 cm before the first stops'), ...[0, .1, .2].map((after, i) => stop(side, (i + 1) * W, after, ''))];
   y += H + 8;
-  await row('One of them through the stop, close up from 2.6 m');
-  const shots4 = [near(close, 0, 'Walker 4, 30 cm before the first stops'), ...[.1, .3, .55].map((after, i) => stop(close, (i + 1) * W, after, 'Walker 4, '))];
-  // The first walk and the stop (with the close-ups), then standing, then setting off again for 4 m.
+  await row('Stopping, continued: a frame every 0.1 s');
+  const shots4 = [.3, .4, .5, .6].map((after, i) => stop(side, i * W, after, ''));
+  // The first walk and the stop, then standing, then setting off again for 4 m.
   report.runs.walk = await call(run, 8, [...shots1, ...shots2, ...shots3, ...shots4]);
   await call(walkOn, 4);
   report.runs.again = await call(run, 5, []);

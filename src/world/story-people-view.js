@@ -541,6 +541,25 @@ function walkHabit(person) {
 }
 // The person's share of the stride with its wander, `walked` metres on.
 const strideShare = (habit, walked) => habit.stride * (1 + HABIT.wander * Math.sin(2 * Math.PI * walked / habit.wave + habit.phase));
+// PEOPLE-WALK-NATURAL round 2: over the last `strides` strides of a walk, a walker lengthens or shortens the stride
+// (within the stride's own limits, src/stride.js; no more than `longer` times the usual, nor past `tallest` of the
+// height, where a hip reaches past its range behind) so that the body arrives
+// as one foot swings past the other, half way through its swing (`R` at phase `pass`, `L` half a stride on). Then the feet are close together at the stop, the foot
+// in the air comes down beside the other, and no step reaches ahead of a body that is about to stand. In round 1 the
+// body could arrive with the feet a full stride apart, held in a low, wide stance (a fencer's lunge, the look judge).
+const ARRIVE = Object.freeze({strides: 3, pass: (1 + WALK_STANCE) / 2, longer: 1.12, tallest: .82});
+function walkLeft(person, at) {
+  // A person told to stand has no walk left (the path is cleared as the walk ends); one moved without a path of its own
+  // (a routine that places the person each frame) or round a loop is never near the end of one.
+  if (person.action === 'stand') return 0;
+  if (!person.path?.length || person.loop) return Infinity;
+  let left = 0, from = at;
+  for (let k = person.nextPoint ?? 0; k < person.path.length; k++) {
+    left += Math.hypot(person.path[k].x - from.x, person.path[k].z - from.z);
+    from = person.path[k];
+  }
+  return left + (person.beyond ?? 0);
+}
 
 function newGait(rig, person, at, yaw, seated) {
   const ground = {x: 0, z: 0}, feet = {}, habit = walkHabit(person);
@@ -597,7 +616,24 @@ function moveFeet(figure, person, at, yaw, dt) {
   const moving = g.still < .07;
   if (travel > 0) {
     const running = person.action === 'run' || g.speed > 2.6;
-    const stride = running ? runStride(leg, height, g.speed) : walkStride(leg, height, strideShare(g.habit, person.distance ?? 0));
+    let stride = running ? runStride(leg, height, g.speed) : walkStride(leg, height, strideShare(g.habit, person.distance ?? 0));
+    const left = running ? Infinity : walkLeft(person, at);
+    if (left < ARRIVE.strides * stride) {
+      // The stride, within its limits, that brings the phase to a foot's mid-swing as the walk ends, nearest the usual.
+      // Measured against the person's own stride without its wander, so a plan once found holds to the end.
+      const usual = walkStride(leg, height, g.habit.stride);
+      const least = walkStride(leg, height, 0), most = Math.min(walkStride(leg, height, 9), Math.max(usual, Math.min(usual * ARRIVE.longer, ARRIVE.tallest * height)));
+      let best = null;
+      for (let k = 0; k < 10; k++) {
+        const target = Math.floor(2 * g.u) / 2 + (ARRIVE.pass % .5) + k / 2;
+        if (target <= g.u + 1e-6) continue;
+        // This frame's step and the rest of the walk, over what is left of the phase to the target.
+        const fit = (travel + left) / (target - g.u);
+        if (fit < least - 1e-9 || fit > most + 1e-9) continue;
+        if (!best || Math.abs(fit - usual) < Math.abs(best - usual)) best = fit;
+      }
+      if (best) stride = best;
+    }
     Object.assign(g, {stride, running, duty: running ? runDuty(leg, stride) : WALK_STANCE,
       ahead: running ? RUN.ahead * leg : stride * WALK_STANCE / 2, rise: (running ? RUN.lift : WALK.lift) * leg,
       early: running ? .6 : .8});
