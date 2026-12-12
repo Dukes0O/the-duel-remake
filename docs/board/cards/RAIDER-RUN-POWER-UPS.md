@@ -65,6 +65,13 @@ cover the game with crates on (the Director's rule 18 review, given to the Integ
 reached ten levels in stage 1, which may be too generous; the look judge rules on how often crates come, and any change
 to that rate goes to RAIDER-RUN-LOADOUT's builder or its own card.
 
+**One of those four picks no longer holds (the Director, 12 December 2026).** "A crate is collected only by steering
+over it" was replaced by `RAIDER-RUN-PICKUPS-MISSED`, because a player who drove onto a crate and slowed or stopped on
+it watched it sit there, which reads as the game cheating him. A crate is now taken on first contact with a car that is
+being driven at all (`37946041b`). What that pick was protecting, an abandoned go playing itself to a clear, is held
+instead by the go ending 120 seconds after the last thing either driver did, in any phase, with its scores kept
+(`5390431f9`). Build from this paragraph, not from the 10 December line above it.
+
 ## The crate rate, ruled (the Director, 12 December 2026, from the arcade lead's measurements)
 
 The arcade lead measured stage 1 over 40 seeds a case, with a scripted player the rules suite tunes to clear it about
