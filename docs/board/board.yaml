@@ -1243,6 +1243,30 @@ tasks:
     locks: ["arcade-raider-run"]
     details: "docs/board/cards/ARCADE-SHOW-THE-DIFFICULTY.md"
 
+  - id: FIND-VISITS-STABLE-IDS
+    title: "A find visit gets an id that does not move when the journal changes, so the trade journal can ever be folded"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "STORY"
+    size: "L"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/FIND-VISITS-STABLE-IDS.md"
+
+  - id: HOME-UPGRADE-KEEPS-SCRAP
+    title: "Switching Home Ground on throws away the scrap a player earned while it was off"
+    owner: "codex"
+    model: "sol"
+    cloud: "no"
+    lane: "STORY"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HOME-UPGRADE-KEEPS-SCRAP.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
