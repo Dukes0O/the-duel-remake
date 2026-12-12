@@ -264,22 +264,22 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
   const row = (base, buying) => {
     const causes = [{step: base.step, reason: base.reason, night: 0}];
     const add = (step, reason, since = night) => causes.push({step, reason, night: since});
-    if (base.good === 'water') for (const n of weather.dry) add(1, 'Dry spell, no rain', n);
+    if (base.good === 'water') for (const n of weather.dry) add(1, 'We are in a dry spell, with no rain.', n);
     // Repeated dry draws renew a spell rather than doubling its strength.
     if (base.good === 'water' && weather.dry.length > 1) causes.splice(1, weather.dry.length - 1);
     if (wellStopped(world, place, weather) && ['water', 'eggs'].includes(base.good))
-      add(base.good === 'water' ? 2 : 1, "Well's stopped", Math.max(1,
+      add(base.good === 'water' ? 2 : 1, 'The well has stopped.', Math.max(1,
         storyWellStopped(world, place) ? world.open.threads['dry-pump'].began ?? night : 0,
         ...weather.wells.filter(r => r.place === place.id).map(r => r.night)));
-    for (const run of weather.runouts) if (run.place === place.id && run.good === base.good) add(1, 'Run out of ' + base.good, run.night);
+    for (const run of weather.runouts) if (run.place === place.id && run.good === base.good) add(1, 'We have run out of ' + base.good + '.', run.night);
     for (const mark of world.ledger.marks) {
       const prefix = 'radio/raid/' + place.id + '/';
       if (!mark.startsWith(prefix)) continue;
       const [, taken, stamp] = mark.slice(prefix.length).match(/^([a-z]+)\/(\d+)$/) ?? [];
-      if (recent(night, Number(stamp), 3) && (base.good === 'parts' || base.good === taken)) add(1, 'Raiders broke the gate', Number(stamp));
+      if (recent(night, Number(stamp), 3) && (base.good === 'parts' || base.good === taken)) add(1, 'Raiders broke the gate.', Number(stamp));
     }
     const deliveries = (world.open.trade?.delivered[place.id]?.[base.good] ?? []).filter(n => recent(night, n, 2));
-    if (deliveries.length) add(-Math.min(2, deliveries.length), 'Plenty of ' + base.good + ' this week', Math.max(...deliveries));
+    if (deliveries.length) add(-Math.min(2, deliveries.length), 'We have plenty of ' + base.good + ' this week.', Math.max(...deliveries));
     for (const story of TRADE_STORY) {
       if (story.market || story.castWell || story.good && story.good !== base.good || story.place && story.place !== place.id) continue;
       if (story.west && tradePosition(place, world.open.landSeed).x >= tradePosition(tradePlace('tin-town')).x) continue;
@@ -297,7 +297,7 @@ export function tradeBoard(world, placeId, {partOfDay = 'day', weather = tradeWe
       if (story.nights && !recent(night, ended, story.nights)) continue;
       add(story.step, story.reason, since);
     }
-    if (buying && wordOf(world, place.people) === 'Wary') add(-1, 'Wary price',
+    if (buying && wordOf(world, place.people) === 'Wary') add(-1, 'We pay less to people we are wary of.',
       world.ledger.history.findLast(change => change.type === 'word' && change.key === place.people)?.night ?? 0);
     let step = Math.max(-2, Math.min(2, causes.reduce((sum, c) => sum + c.step, 0)));
     if (market && buying) step = Math.max(0, step);
@@ -351,7 +351,7 @@ export function tradeDeal(world, placeId, loads, vehicle, serial = 0, options = 
   if (!board) return no('The board is turned to the wall.');
   const load = ridingIn(loads, vehicle).at(-1);
   if (!load) {
-    if (board.sells.soldOut) return no('Sold out till tomorrow');
+    if (board.sells.soldOut) return no("I'm sold out till tomorrow.");
     if (world.scrap < board.sells.price) return no('You have not enough scrap for this load.');
     const good = board.sells.good, price = board.sells.price;
     return {loads: [...loads, {id: 'load-' + (serial + 1), good, from: 'bought', paid: price, riding: vehicle, at: null,

@@ -10,7 +10,7 @@ const scene = {stocks: {embers: 4}, lines: [
   {speaker: 'auntie-solder', words: "That's the gate bell. I forgot we had a gate bell."},
   {speaker: 'cinder', words: 'Eleven people. Blankets for about six. It freezes tonight.', radio: true}],
   thoughts: ["If I give one, that's three nights. And Bess isn't back yet.", "I wonder what happens to eleven people out there if I don't."],
-  questions: [{id: 'road', words: 'Where are you going?', lines: [{speaker: 'rell', words: 'The south pans, over the Girder Bridge.'}]}],
+  questions: [{id: 'road', words: 'Where are you going?', asked: 'I told you already that we go to the south pans, over the Girder Bridge.', lines: [{speaker: 'rell', words: 'The south pans, over the Girder Bridge.'}]}],
   choices: [{id: 'give', words: 'Take one. No terms.', thought: 'Kindness travels. I wonder who else is on that road.',
     plain: {stock: 'embers', before: 4, after: 3}, effects: [{type: 'stock', stock: 'embers', by: -1}]},
     {id: 'refuse', words: "I can't. Four embers, four nights.", effects: []}]};

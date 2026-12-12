@@ -13,7 +13,7 @@ const clinker = words => line('clinker', words);
 const boLine = words => line('bo', words);
 const scene = (...lines) => ({lines, autoAdvance: true});
 const choice = (id, words, extra = {}) => ({id, words, ...extra});
-const question = (id, words, answer) => ({id, words, lines: [boy(answer)]});
+const question = (id, words, asked, answer) => ({id, words, asked, lines: [boy(answer)]});
 const price = (before, by) => ({stock: 'embers', before, after: before + by});
 const radio = {radio: true};
 
@@ -25,14 +25,20 @@ export const NIGHT_5_HEARTH = scene(
 export const NIGHT_5_BELL = scene(auntie('No, not tonight. Whoever that is, the answer is no.'),
   auntie('Go on, go and see who it is.'));
 
+// Who told the boy, with what he says when he is asked a second time.
 function answerWho(ledger) {
-  if (ledger.marks.some(id => id.startsWith('school-fire-'))) return "Miss Quill did. She said you gave her fire even though she couldn't pay.";
-  if (night5FireRule(ledger) === 'anyone') return "Everybody did. It's all over the road.";
-  return "Nobody did. Everyone said you wouldn't, but I came anyway.";
+  if (ledger.marks.some(id => id.startsWith('school-fire-')))
+    return {answer: "Miss Quill did. She said you gave her fire even though she couldn't pay.",
+      asked: "Miss Quill told me, and she said you gave her fire even though she couldn't pay."};
+  if (night5FireRule(ledger) === 'anyone')
+    return {answer: "Everybody did. It's all over the road.", asked: "Everybody told me, because it's all over the road."};
+  return {answer: "Nobody did. Everyone said you wouldn't, but I came anyway.",
+    asked: "Nobody told me, and everyone said you wouldn't, but I came anyway."};
 }
 
 export function night5Gate(state) {
   const {ledger, bo} = state;
+  const who = answerWho(ledger);
   const embers = ledger.stocks.embers;
   return {
     actionsFirst: true,
@@ -52,11 +58,13 @@ export function night5Gate(state) {
     ],
     questions: [
       {id: 'smoke-knows', words: "Does Old Smoke know you're here?",
+        asked: 'He knows everything, remember, and he told me to go and see what you would do.',
         lines: [boy('No.'), boy('Yes, he does. He knows everything. He told me to go and see what you would do.')]},
-      question('believe-the-boy', 'Why should I believe you?', "You shouldn't. My dad says you should never believe anybody who turns up at a gate."),
+      question('believe-the-boy', 'Why should I believe you?', "I'll say it again: you shouldn't, because my dad says you should never believe anybody who turns up at a gate.", "You shouldn't. My dad says you should never believe anybody who turns up at a gate."),
       question('what-would-clinker-do', 'What would Clinker do, if it were me out there?',
+        "Like I said, he'd make you watch it go out, and I think it's so he doesn't have to feel bad by himself.",
         "He'd make you watch it go out. He always does that. I think it's so he doesn't have to feel bad by himself."),
-      question('who-told-you', 'Who told you we would give you fire?', answerWho(ledger)),
+      question('who-told-you', 'Who told you we would give you fire?', who.asked, who.answer),
     ],
     choices: [
       ...(embers > 0 ? [

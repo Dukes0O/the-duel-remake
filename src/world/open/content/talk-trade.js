@@ -12,11 +12,11 @@ export const TRADE_TALK = Object.freeze({
 export function errandScene(place, errand) {
   return {id: errand.id, lines: [{speaker: place.person,
     words: `Could you bring ${TRADE_GOODS[errand.good].words} within two nights? I'll give you ${errand.price} scrap, whatever the board says by then, and I'll owe you one.`}],
-  choices: [{id: errand.id + '/accept', words: "I'll bring it."}, {id: errand.id + '/refuse', words: 'Not today.'}]};
+  choices: [{id: errand.id + '/accept', words: "I'll bring it."}, {id: errand.id + '/refuse', words: "No, I can't do that today."}]};
 }
 export function dealLine(place, deal) {
-  const value = deal.kept ? `${deal.price}, as I promised` : deal.partialEggs !== undefined ?
-    `${deal.price} for the ${deal.partialEggs} whole eggs` : `${deal.price}, as the board says`;
-  return `${place.keeper}: ${value}${deal.gift ? ', and ' + deal.gift + ' for the road' : ''}.`;
+  const value = deal.kept ? `That is ${deal.price} scrap, as I promised` : deal.partialEggs !== undefined ?
+    `That is ${deal.price} scrap for the ${deal.partialEggs} whole eggs` : `That is ${deal.price} scrap, as the board says`;
+  return `${place.keeper}: ${value}${deal.gift ? ', and here is ' + deal.gift + ' for the road' : ''}.`;
 }
-export const priceLine = (place, row) => `${place.name}: ${row.good} ${['eggs', 'parts'].includes(row.good) ? 'are' : 'is'} dear on the board. ${row.reason}.`;
+export const priceLine = (place, row) => `At ${place.name.replace(/^The /, 'the ')}, ${row.good} ${['eggs', 'parts'].includes(row.good) ? 'are' : 'is'} dear on the board. ${row.reason}`;

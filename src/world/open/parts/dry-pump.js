@@ -123,7 +123,7 @@ export function dryPumpStep(context, record, previous, dt, decision) {
       choices: options.map(row => ({id: `${id}/${row.id}`, words: rule.line(row.words),
         ...(row.plain ? {detail: rule.line(row.plain)} : {}), ...(row.thought ? {thought: rule.line(row.thought)} : {})})),
       questions: questions.filter(row => rule.ask(row.when) || row.when?.asked).map(row => ({id: row.id,
-        words: rule.line(row.words), lines: lines(row.lines), ...(row.when?.asked ? {needs: [row.when.asked]} : {})}))};
+        words: rule.line(row.words), asked: row.asked && rule.line(row.asked), lines: lines(row.lines), ...(row.when?.asked ? {needs: [row.when.asked]} : {})}))};
     if (!scene.lines.length && !scene.thoughts.length && !scene.choices.length) return false;
     const asked = scene.questions.filter(row => rule.has('asked', row.id)).map(row => row.id);
     out.requests.push({type: 'talk', id, scene, speaker: by, asked, threadPriority: true,
