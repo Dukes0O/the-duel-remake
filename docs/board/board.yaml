@@ -935,7 +935,8 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK"
+    waiting_on: "claude"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK; built and waiting on the merge of 52fc5658e"
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
@@ -989,18 +990,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
 
-  - id: PEOPLE-REST-ARMS-AND-SKIRT
-    title: "A walker who stops lets the arms hang dead straight, and a long skirt shows the far leg through its front split in mid-stride"
-    owner: "claude"
-    model: "opus"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"
-
   - id: PEOPLE-WAVE-AND-SHOWN-HANDS
     title: "People who wave or show their hands: open palms that read at the nearest camera, and sleeves that hold at the elbow and cuff"
     owner: "claude"
@@ -1009,7 +998,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "ready"
-    needs: [PEOPLE-REST-ARMS-AND-SKIRT]
+    needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-WAVE-AND-SHOWN-HANDS.md"
 
@@ -1024,18 +1013,6 @@ tasks:
     needs: [WASTE-CARS-IN-CHASES]
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
-
-  - id: LOOK-WASH-SAND-SCENE
-    title: "look-wash-sand waits for the retired Story Wall: reach the Wash's sand by a path the game still has"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
 
   - id: LOOK-SCENES-CAMERA-SETTLE
     title: "Look scenes measure while the chase camera is still easing into place: let it settle first, in every scene"
