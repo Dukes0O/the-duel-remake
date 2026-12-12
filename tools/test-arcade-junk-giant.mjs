@@ -733,6 +733,11 @@ function GUARDRANGE() { return 130; }
   check(hintAt().includes('CLIMB A BUILDING AT ITS EDGE'), 'in play the first hint is to climb at an edge');
   go.stats.holds = 1;
   check(hintAt().includes('PUNCH THE WINDOWS IN'), 'once a hold is taken, to punch');
+  check(hintAt().includes('PRESS SPACE:'), 'alone, with the first player\'s punch key');
+  const second = go.monsters[1].state;
+  go.monsters[1].state = 'walk';
+  check(hintAt().includes('PRESS SPACE OR U:'), 'with player 2 in, with both players\' punch keys');
+  go.monsters[1].state = second;
   go.stats.holes = 1;
   check(!hintAt().includes('PRESS UP AGAIN'), 'once a window is in, nothing, until he hangs at the top of a wall');
   const tower = go.towers[0];
@@ -744,7 +749,57 @@ function GUARDRANGE() { return 130; }
   check(!hintAt().includes('CLIMB A BUILDING'), 'hints are for the first day only');
 }
 
-// 17. ARCADE-JUNK-GIANT-FACE-WALL (Kyle): on a wall the giant faces it, his back to the camera, and the fist that goes in
+// 17. ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof reads as a blow. The giant is built and posed here (three.js
+// runs without a screen; its few painted textures draw on a stand-in canvas) and his fists are measured in his own
+// space, in points from his feet, +z his front. The fist on the side he faces goes up over his head and comes down in
+// front of him to the roof's edge, the other arm swings up and back, and after-images trace the fist's path.
+{
+  const paint = new Proxy({}, {get: (_, key) => key === 'getImageData' ? () => ({data: new Uint8ClampedArray(4)})
+    : key === 'createImageData' ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})
+    : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({addColorStop() {}}) : () => {}, set: () => true});
+  const hadDocument = 'document' in globalThis, before = globalThis.document;
+  globalThis.document = {createElement: () => ({width: 0, height: 0, style: {}, getContext: () => paint})};
+  const THREE = await import('three');
+  const {createGiant} = await import('../arcade/games/junk-giant/monsters.js');
+  const at = new THREE.Vector3();
+  const blowAt = (giant, facing, t, extra = {}) => giant.pose({x: 0, h: 0, jump: 0, moving: 0, facing, roof: true,
+    punch: MONSTER.punchSeconds * (1 - t), eat: 0, heldFor: 0, hurt: 0, stun: 0, struckProof: 0, ...extra}, 0, false);
+  const fist = (giant, arm) => { giant.object.updateMatrixWorld(true);
+    return giant.object.worldToLocal(giant.arms[arm].fist.localToWorld(at.set(0, -3, 0))).toArray(); };
+  const trail = giant => giant.ghosts.filter(ghost => ghost.visible).map(ghost => [...ghost.matrix.elements.slice(12, 15)]);
+  const near = (a, b) => a.length === b.length && a.every((v, i) => Array.isArray(v) ? near(v, b[i]) : Math.abs(v - b[i]) < 1e-6);
+  const giant = createGiant(null);
+  for (const facing of [1, -1]) {
+    const blow = facing > 0 ? 1 : 0, other = 1 - blow, side = facing > 0 ? 1 : -1;
+    blowAt(giant, facing, .3);
+    const up = fist(giant, blow);
+    check(up[1] > MONSTER.height, `facing ${facing}: early in the blow the fist is up over his head (${up[1].toFixed(1)})`);
+    blowAt(giant, facing, .6);
+    const [x, y, z] = fist(giant, blow), [ox, oy, oz] = fist(giant, other);
+    check(y < 12 && z > 8, `facing ${facing}: at the blow it is down in front of him at the roof (${y.toFixed(1)} up, ${z.toFixed(1)} out)`);
+    check(x * side > 0, `facing ${facing}: on the side he faces`);
+    check(oy > 35 && oz < 0 && ox * side < 0, `facing ${facing}: the other fist is up and back, on the far side (${oy.toFixed(1)} up)`);
+    check(trail(giant).length >= 2 && trail(giant).every(([, gy], i, all) => i === 0 || gy > all[i - 1][1]),
+      `facing ${facing}: after-images trace the fist's path, each higher the longer ago`);
+  }
+  blowAt(giant, 1, .6);
+  const right = [fist(giant, 1), fist(giant, 0), trail(giant)];
+  blowAt(giant, -1, .6);
+  const left = [fist(giant, 0), fist(giant, 1), trail(giant)].map(group => Array.isArray(group[0]) ? group.map(([a, b, c]) => [-a, b, c]) : [-group[0], group[1], group[2]]);
+  check(near(left, right), 'facing left is facing right in a mirror');
+  // The blow seen first at its end draws the same as one seen all the way through (the swing's middle was once kept
+  // from the last frame that passed it, so a blow first drawn late traced its after-images from a hanging arm).
+  const fresh = createGiant(null);
+  blowAt(fresh, 1, .6);
+  check(near(trail(fresh), right[2]), 'a blow first drawn late draws the same after-images');
+  for (const extra of [{punch: 0}, {roof: false}]) {
+    blowAt(giant, 1, .45, extra);
+    check(trail(giant).length === 0, `no after-images ${extra.roof === false ? 'in a punch on the street' : 'with no blow'}`);
+  }
+  if (hadDocument) globalThis.document = before; else delete globalThis.document;
+}
+
+// 18. ARCADE-JUNK-GIANT-FACE-WALL (Kyle): on a wall the giant faces it, his back to the camera, and the fist that goes in
 // is the one nearest the building: his right on a building's left edge, his left on its right edge. The giant is built
 // and posed here (three.js runs without a screen; its few painted textures draw on a stand-in canvas), turned as the
 // scene turns him, and measured in the picture's space: +x to the right, +z towards the camera.
@@ -787,6 +842,98 @@ function GUARDRANGE() { return 130; }
     const [, , hz] = where(giant.head);
     check(giant.eyes.map(where).every(([, , z]) => z > hz + 2), `on the street, facing ${facing > 0 ? 'right' : 'left'}, he still turns towards the camera`);
     check(punchingArm(facing, false) === (facing > 0 ? LEFT : RIGHT), 'and punches with the arm on the side he faces as the player sees it');
+  }
+  if (hadDocument) globalThis.document = before; else delete globalThis.document;
+}
+
+// 19. ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend (Kyle chose the facing because it is the only way that makes physical
+// sense): while he climbs, both hands and both feet touch the building. The building's front is at z 0 and its corner
+// post stands from 0.6 points either side of its edge, from z -1.2 to 0.9 (towers.js). Each fist and boot is measured
+// over a grid of points through its block: the nearest is within half a point of the building, and its middle is not
+// inside it. A hold stays put on the building while the limb holds it.
+{
+  const paint = new Proxy({}, {get: (_, key) => key === 'getImageData' ? () => ({data: new Uint8ClampedArray(4)})
+    : key === 'createImageData' ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})
+    : key === 'createLinearGradient' || key === 'createRadialGradient' ? () => ({addColorStop() {}}) : () => {}, set: () => true});
+  const hadDocument = 'document' in globalThis, before = globalThis.document;
+  globalThis.document = {createElement: () => ({width: 0, height: 0, style: {}, getContext: () => paint})};
+  const THREE = await import('three');
+  const {createGiant, giantYaw, punchingArm, holdHeight, CLIMB_HOLDS, WALL_GAP} = await import('../arcade/games/junk-giant/monsters.js');
+  const giant = createGiant(null);
+  const tower = {left: 60, cols: 4};
+  const holdFor = facing => holdsOf(tower).find(hold => hold.facing === facing);
+  check(holdsOf(tower).every(hold => Math.abs(hold.x - (hold.edge < 0 ? tower.left : towerRight(tower))) === MONSTER.edge),
+    'a hold is MONSTER.edge points out from the edge, as the giant\'s holds take it');
+  const solid = facing => { const edge = facing > 0 ? tower.left : towerRight(tower);
+    return [[tower.left, towerRight(tower), -34, 0], [edge - .6, edge + .6, -1.2, .9]]; };
+  const off = (p, facing) => Math.min(...solid(facing).map(([x0, x1, z0, z1]) => Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1))));
+  const within = (p, facing) => solid(facing).some(([x0, x1, z0, z1]) => p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1);
+  const FIST = [0, -3, .4, 5, 4.3, 4.7], SOLE = [0, -2.4, 1.6, 3.8, .7, 5.2], GRID = [-1, -.5, 0, .5, 1];
+  const nearest = (node, [cx, cy, cz, hx, hy, hz], facing) => { let d = Infinity;
+    for (const a of GRID) for (const b of GRID) for (const c of GRID) d = Math.min(d, off(node.localToWorld(new THREE.Vector3(cx + a * hx, cy + b * hy, cz + c * hz)), facing));
+    return d; };
+  const middle = (node, [cx, cy, cz]) => node.localToWorld(new THREE.Vector3(cx, cy, cz));
+  const place = (facing, h, punch = 0, more = {}) => {
+    const hold = holdFor(facing);
+    const monster = {x: hold.x, h, jump: 0, moving: 0, facing, edge: hold.edge, roof: false, punch, eat: 0, heldFor: 0, hurt: 0, stun: 0, ...more};
+    giant.pose(monster, 0, true, {x: (hold.edge < 0 ? tower.left : towerRight(tower)) - hold.x, z: -WALL_GAP});
+    giant.object.position.set(hold.x, h, WALL_GAP);
+    giant.object.rotation.set(0, giantYaw(facing, true), 0);
+    giant.object.updateMatrixWorld(true);
+  };
+  const limbs = facing => [['right hand', giant.arms[0].fist, FIST, 0], ['left hand', giant.arms[1].fist, FIST, 1],
+    ['right boot', giant.legs[0].ankle, SOLE, -1], ['left boot', giant.legs[1].ankle, SOLE, -1]];
+  for (const [edge, facing] of [['left', 1], ['right', -1]]) for (const punching of [false, true]) {
+    let worst = 0, inside = 0, poses = 0;
+    for (let h = 14; h <= 120; h += 1.3) {
+      place(facing, h, punching ? MONSTER.punchSeconds * .6 : 0);
+      for (const [, node, block, arm] of limbs(facing)) {
+        if (punching && arm === punchingArm(facing, true)) continue;
+        worst = Math.max(worst, nearest(node, block, facing));
+        inside += within(middle(node, block), facing) ? 1 : 0;
+      }
+      poses++;
+    }
+    check(worst <= .5 && inside === 0, `on a building's ${edge} edge, ${punching ? 'mid-punch, the other hand and both feet' : 'climbing, both hands and both feet'} touch it in all ${poses} poses up the wall (furthest ${worst.toFixed(2)} off, ${inside} inside it)`);
+  }
+  for (const [edge, facing] of [['left', 1], ['right', -1]]) {
+    const names = ['right hand', 'left hand', 'right boot', 'left boot'], phases = [];
+    const inner = punchingArm(facing, true);
+    for (let i = 0; i < 4; i++) {
+      const isHand = i < 2, isInner = (i % 2) === inner;
+      phases.push((isHand ? CLIMB_HOLDS.hand : CLIMB_HOLDS.foot)[isInner ? 'inner' : 'outer'].phase);
+    }
+    const moved = [0, 0, 0, 0];
+    let before = null;
+    for (let h = 20; h <= 90; h += .25) {
+      place(facing, h);
+      const now = limbs(facing).map(([, node, block]) => middle(node, block));
+      if (before) for (let i = 0; i < 4; i++) {
+        const p = ((h - .25) / CLIMB_HOLDS.stride + phases[i]) % 1, q = (h / CLIMB_HOLDS.stride + phases[i]) % 1;
+        if (p < CLIMB_HOLDS.holding && q < CLIMB_HOLDS.holding && q > p) moved[i] = Math.max(moved[i], now[i].distanceTo(before[i]));
+      }
+      before = now;
+    }
+    check(moved.every(m => m < .01), `on the ${edge} edge each hold stays put while it is held (${names.map((n, i) => n + ' ' + moved[i].toFixed(3)).join(', ')})`);
+    check(phases[inner] === phases[2 + (1 - inner)] && phases[1 - inner] === phases[2 + inner] && phases[0] !== phases[1],
+      `on the ${edge} edge a hand moves up with the opposite foot, and the hands in turn`);
+  }
+  // Each hold, once let go, is taken again a stride higher.
+  for (const h of [CLIMB_HOLDS.hand.inner, CLIMB_HOLDS.hand.outer, CLIMB_HOLDS.foot.inner, CLIMB_HOLDS.foot.outer])
+    check(Math.abs((30 + CLIMB_HOLDS.stride + holdHeight(30 + CLIMB_HOLDS.stride, h)) - (30 + holdHeight(30, h)) - CLIMB_HOLDS.stride) < 1e-9,
+      'a hold taken again is a stride higher on the building');
+  // From behind, both fists are above his shoulders, and the far one shows beside his head: further in than its middle.
+  for (const [edge, facing] of [['left', 1], ['right', -1]]) {
+    place(facing, 60);
+    const head = giant.head.getWorldPosition(new THREE.Vector3()), outer = 1 - punchingArm(facing, true);
+    const far = middle(giant.arms[outer].fist, FIST), shoulder = giant.arms[outer].shoulder.getWorldPosition(new THREE.Vector3());
+    check(far.y > shoulder.y && (far.x - head.x) * facing > 3, `on the ${edge} edge the far fist is above his shoulder and beside his head, towards the building (${((far.x - head.x) * facing).toFixed(1)} in)`);
+  }
+  // Holding someone on a wall, his left hand keeps them at his mouth.
+  for (const facing of [1, -1]) {
+    place(facing, 60, 0, {heldFor: .3});
+    check(Math.abs(giant.arms[1].upper.rotation.x + 2.4) < 1e-9 && Math.abs(giant.arms[1].elbow.rotation.x + 1.4) < 1e-9,
+      `on a wall facing ${facing > 0 ? 'right' : 'left'}, a hand holding someone stays at his mouth`);
   }
   if (hadDocument) globalThis.document = before; else delete globalThis.document;
 }

@@ -7,18 +7,18 @@
 // Lengths are the rules' points, a quarter of a metre each: x along the street, y up from it, z out of the buildings'
 // faces towards the camera. A model in metres is drawn four times its size.
 import * as THREE from 'three';
-import {FIELD, HEALTH, MONSTER, SQUARE, windowCentre} from './rules.js';
+import {FIELD, HEALTH, MONSTER, SQUARE, towerRight, windowCentre} from './rules.js';
 import {makeRng} from '../../kit/seeded.js';
 import {createAssets} from './assets.js';
 import {createEffects} from './effects.js';
-import {createGiant, createHenny, giantYaw} from './monsters.js';
+import {WALL_GAP, createGiant, createHenny, giantYaw} from './monsters.js';
 import {SINK_SECONDS, createHeap, createTower} from './towers.js';
 import {dirtTexture, rockTexture, skyTexture} from './textures.js';
 
 const METRE = 4;
 // How fast the Giant turns, in radians a second.
 const TURN_SPEED = 16;
-const MONSTER_Z = 10, ROOF_Z = -9, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
+const MONSTER_Z = 10, ROOF_Z = -5, WALKER_Z = 30, CAR_Z = 46, TRUCK_Z = 54, HELI_Z = 26, SHOT_Z = 14;
 // The camera keeps the whole field in view: the street a little below the bottom edge, room above the tallest building.
 const VIEW = Object.freeze({left: -12, right: FIELD.width + 12, bottom: -30, room: MONSTER.height + 34, least: 150});
 const SKIES = Object.freeze({
@@ -434,6 +434,10 @@ export function createScene(win, doc) {
     if (heli) warm.add(heli.object);
     for (const name of WALKER_MODELS) for (const outline of [false, true]) { const made = body(name, 'idle', 1, outline); if (made) warm.add(made.object); }
     for (const type of ['pie', 'ham', 'beans', 'dynamite', 'cactus', 'wire']) warm.add(thing(type), outlined(thing(type), OUTLINE.thing));
+    // The fist's after-images in the blow down from a roof (ARCADE-JUNK-GIANT-ROOF-BLOW) are hidden until a blow, and a
+    // hidden thing is not compiled: one of each stands in the warm-up, or the first blows would draw none.
+    monsterObjects();
+    for (const ghost of world.giant.ghosts) warm.add(new THREE.Mesh(ghost.geometry, ghost.material));
     scene.add(warm);
     try { await (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)); }
     catch { /* a picture still comes without it; only the first sight of a thing is slower */ }
@@ -582,8 +586,10 @@ export function createScene(win, doc) {
       const wall = monster.on !== null && monster.h > 0 && !monster.roof, roof = monster.on !== null && monster.roof;
       const tower = monster.on !== null ? go.towers[monster.on] : null;
       const fluttering = monster.index === 1 && tower && tower.state !== 'standing' && tower.state !== 'shaking';
-      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, fluttering);
-      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? MONSTER_Z - 1 : MONSTER_Z);
+      // The Giant's hands and feet take holds on the building (its face is at z 0): he is told where its corner is.
+      const corner = wall && tower ? {x: (monster.edge < 0 ? tower.left : towerRight(tower)) - monster.x, z: -WALL_GAP} : null;
+      drawn.pose({...monster, moving: wall ? 0 : last.moving}, clock, wall, monster.index === 0 ? corner : fluttering);
+      object.position.set(monster.x, monster.h + monster.jump, roof ? ROOF_Z : wall ? WALL_GAP : MONSTER_Z);
       // Big Henny: side-on along the street, turned a little towards the camera; on a wall, turned a little in to it.
       // The Giant: turned well towards the camera on the street and the roof (round 5), so his eyes and his figure read;
       // on a wall facing it, his back turned three quarters to the camera (ARCADE-JUNK-GIANT-FACE-WALL).
