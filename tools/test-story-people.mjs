@@ -939,6 +939,8 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   assert.ok(joint('head').y > 1.4, 'and he stands upright');
   view.dispose();
   console.log('Story people: Clinker sits on the bridge deck under ' + triangles + ' triangles of sacks, his head and right hand outside them.');
+}
+
 // OPEN-T-ROAD-SECOND-DRIVE: somebody drawn with another figure is found by his or her own name, so the talk frames
 // Tally (drawn with Walker 7's old drawing) and Sump's rider (Walker 2's) as themselves.
 {
