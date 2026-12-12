@@ -1134,8 +1134,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"

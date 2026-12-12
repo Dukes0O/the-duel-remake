@@ -61,3 +61,14 @@ pictures like every car here.
   Reyes's bonus still applies to it.
 - This card changes how it looks. How it drives (power, weight, grip) stays as it is, because those numbers set races,
   replays and its price; making it drive like a beast too would be a card of its own with a balance check.
+
+## Where it stands (the Director, 12 December 2026)
+
+Published in batches to f96ca03ca: the recipe itself, the McLaren F1, the Falcone F42 rebuilt as the F40, and the
+Banshee Muscle rebuilt as the 1969 Mustang Boss 429 (Kyle's rename of 8 December 2026). The F42 has come off the
+excused list in `test-car-whole`, so it now has to meet the real car's length, width, wheelbase, tracks and tyre
+sizes within tolerance.
+
+Still drawn to an earlier model's sizes, worst first: `stuttgart_959s`, `ferrari_enzo`, `bugatti_bolide`. Each is one
+round of the recipe, and the line that built the first four has closed, so the card is unclaimed and the next builder
+starts from the recipe and the photographs, not from a method of its own.
