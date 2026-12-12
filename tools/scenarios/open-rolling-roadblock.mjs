@@ -45,8 +45,9 @@ export async function run(context) {
   await evaluate('placeCar', gap, point('roadblock-turn'));
   await evaluate('advance', .5);
   await context.screenshot('rolling-roadblock-gap-between-the-wrecks');
-  // After a clean watch the trucks come from 290 m at 10 m/s and jam at the wrecks after about 28 s.
-  for (let stretch = 0; stretch < 6; stretch++) await evaluate('advance', 5);
+  // After a clean watch the trucks come from 290 m at 20 m/s, brake over the last 30 m and jam at the wrecks after
+  // about 16 s (OPEN-T-ROAD-SECOND-DRIVE). The car then holds the opening for 15 s.
+  for (let stretch = 0; stretch < 4; stretch++) await evaluate('advance', 5);
   await context.screenshot('rolling-roadblock-trucks-jammed');
   for (let stretch = 0; stretch < 4; stretch++) await evaluate('advance', 5);
   await wait('phase', id, 'week-open');

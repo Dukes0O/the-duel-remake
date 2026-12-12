@@ -1,5 +1,6 @@
 // OPEN-T-SALT-MILE: The Salt Mile in the open land, with no graphics and memory-only saves.
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import story from '../src/story/threads/content/salt-mile.js';
 import {OPEN_THREADS, createThreadsPart, openThreadSigns, threadsAtBankedHearth} from '../src/world/open/parts/threads.js';
 import {abandonOpenMission, missionsPart, prepareThreadMission} from '../src/world/open/parts/missions.js';
@@ -23,7 +24,7 @@ import {openEveningAmount} from '../src/world-job-camera.js';
 import {activeTalkStep} from '../src/world/jobs/steps/talk.js';
 import {peoplePart} from '../src/world/open/parts/people.js';
 import {paintedSign} from '../src/world/open/sign-view.js';
-import {createSaltMileLook} from '../src/world/open/looks/salt-mile-look.js';
+import {createSaltMileLook, FINISH_GATE} from '../src/world/open/looks/salt-mile-look.js';
 import {run as scenario} from './scenarios/open-salt-mile.mjs';
 
 const id = story.id;
@@ -444,8 +445,32 @@ const behind = gap => state => onLine(state, Math.max(-3, state.along - gap), -2
   shown({...begin(world), parts: {threads: {places: {checkpointsEnabled: true}}}});
   assert.ok(drawn("Lug's board") && drawn('Salt Mile oil drums'));
   assert.equal(look.group.getObjectByName('Salt Mile oil drums').count, saltMileDrums().length);
+  // RAID-AND-RACE-SIGNALS: the finish gate stands over the line, square to the last leg, with the drums, its posts outside
+  // the last pair of drums and its banner reading FINISH both ways; it is drawn from the bend, 800 m short of it.
+  {
+    const gate = look.group.getObjectByName('Salt Mile finish gate'), finish = spot('finish');
+    assert.ok(gate.visible && Math.hypot(gate.position.x - finish.x, gate.position.z - finish.z) < 1e-9 &&
+      Math.abs(gate.rotation.y - finish.heading) < 1e-9, 'the gate stands on the line, square to the last leg');
+    const banners = gate.children.filter(child => child.name === 'FINISH painted shed sign');
+    assert.equal(banners.length, 2, 'the banner reads FINISH on both faces');
+    assert.ok(banners.every(banner => banner.visible && banner.position.y >= 9.5), 'the banner hangs 10 m up');
+    // At the line the camera passes under the banner: its foot is above the highest driving camera, the wide camera
+    // behind a tall truck 7.5 m above the truck's feet (render3d.js), with half a metre to spare.
+    gate.updateMatrixWorld(true);
+    const foot = Math.min(...gate.children.filter(child => child.position.y >= FINISH_GATE.bannerHeight - .5 &&
+      child.position.y <= FINISH_GATE.bannerHeight + .5).map(child => new THREE.Box3().setFromObject(child).min.y)) - gate.position.y;
+    assert.ok(foot >= 8, `the banner's foot is ${foot.toFixed(2)} m up, above every driving camera`);
+    assert.ok(Math.abs(banners[0].rotation.y - banners[1].rotation.y) === Math.PI);
+    const lastDrums = saltMileDrums().filter(drum => Math.hypot(drum.x - finish.x, drum.z - finish.z) < 8);
+    assert.equal(lastDrums.length, 2);
+    assert.ok(Math.abs(FINISH_GATE.postSide) > Math.max(...lastDrums.map(drum => Math.hypot(drum.x - finish.x, drum.z - finish.z))),
+      'its posts stand outside the last pair of drums');
+    assert.ok(gate.getObjectByName('Salt Mile finish squares').count === 25, 'a chequered band lies across the strip');
+    look.update({...begin(world), parts: {threads: {places: {checkpointsEnabled: true}}}}, spot('drum-two'));
+    assert.ok(gate.visible, 'the gate is drawn from the bend');
+  }
   shown({...begin(world), parts: {threads: {places: {checkpointsEnabled: false}}}});
-  assert.ok(!drawn("Lug's board") && !drawn('Salt Mile oil drums'), 'with the switch off nothing is drawn');
+  assert.ok(!drawn("Lug's board") && !drawn('Salt Mile oil drums') && !drawn('Salt Mile finish gate'), 'with the switch off nothing is drawn');
   shown({...begin(from('stake', [{type: 'thread', id, end: 'walked-away'}])), parts: {threads: {places: {checkpointsEnabled: true}}}});
   assert.ok(!drawn("Lug's board"), 'the board comes down when the storyline ends');
   look.dispose();
@@ -725,6 +750,79 @@ assert.ok(played.ledger.marks.includes(id + '/left-mile'));
   }
 }
 
+// 17. RAID-AND-RACE-SIGNALS, in the production game with memory-only saves, reading the caption on the screen a tenth
+// of a second at a time: the count and GO each show the moment they are said, Parrot's thought gives way to the count,
+// a car down the mile is told where the finish is and has the result at the line, and a car that sits still is warned
+// and then told why the race ended.
+{
+  const raceCaptions = async drive => {
+    const captions = createCaptionQueue(), shown = [];
+    await playFriendsHeadless(async context => {
+      const app = globalThis.window.__qaApp, {duel} = app;
+      const said = {};
+      duel.onStoryCaption = (...args) => {
+        if (args[0]) said[args[0]] ??= duel.state.stageTimeSec;
+        addStoryCaption(captions, ...args);
+      };
+      const {evaluate, wait, use, walk} = await openFriendsScenario(context, id, from('stake', [], base({night: 7})),
+        {x: start.x - 10, z: start.z + 6}, start);
+      await evaluate('setClock', DUSK_START + 180);
+      await evaluate('advance', .5);
+      await use(.6);
+      await walk({x: lug.x - 1.5, z: lug.z});
+      await wait('choose', "I'll put up my word for twelve scrap.");
+      await evaluate('advance', 10.4);
+      await walk({x: parrot.x - 1.5, z: parrot.z});
+      await wait('choose', "I'll race Lug for the pot.");
+      await evaluate('advance', .4);
+      await wait('phase', id, 'mile');
+      // Straight back into the car beside Parrot, while her thought is still on the screen.
+      await evaluate('placeCar', {x: start.x - 10, z: start.z + 6}, start);
+      let along = -3, last = null;
+      for (let tick = 0; tick < 450; tick++) {
+        const active = duel.state.arena.worldJob.open.parts.missions?.active;
+        if (drive && active && active.state.elapsed >= 3.05) {
+          along += 7;
+          const p = escortPoint(active.state.route.path, along), q = escortPoint(active.state.route.path, along + 5);
+          const side = point => ({x: point.x - Math.cos(p.heading) * 2, z: point.z + Math.sin(p.heading) * 2});
+          await evaluate('placeCar', side(p), side(q));
+        }
+        app.advance(.1);
+        const text = captions.advance(duel.state.stageTimeSec);
+        if (text !== last) shown.push({text, at: duel.state.stageTimeSec, said: said[text]});
+        last = text;
+        if (!active && tick > 40 && !text) break;
+      }
+    });
+    return shown;
+  };
+  const showing = (shown, text) => shown.find(row => row.text === text);
+  const prompt = (shown, text) => {
+    const row = showing(shown, text);
+    assert.ok(row, 'shown: ' + text + ' in ' + JSON.stringify(shown.map(entry => entry.text)));
+    assert.ok(row.at - row.said < .15, text + ' shows when it is said, not ' + (row.at - row.said).toFixed(2) + ' s later');
+    return row;
+  };
+  const still = await raceCaptions(false);
+  const count = ['3', '2', '1', 'Go! Drive for the first pair of drums.'].map(text => prompt(still, text));
+  assert.ok(count.every((row, index) => !index || row.at > count[index - 1].at), 'the count reads 3, 2, 1 and GO in order');
+  assert.equal(still.filter(row => count.some(word => word.text === row.text)).length, 4, 'each count word shows once');
+  const thought = "If I beat him, I'll have done it in front of everybody who backed him.";
+  assert.ok(!still.some(row => row.text === thought && row.at > count[0].at), "Parrot's thought does not come back after the count");
+  const warned = prompt(still, 'You have not gained any ground for ten seconds, so drive on or the race will count you out.');
+  const ended = prompt(still, 'You have not gained any ground for twenty seconds, so the race counts you as having left it.');
+  assert.ok(Math.abs(warned.at - count[3].at - 10) < .3 && Math.abs(ended.at - count[3].at - 20) < .3,
+    'the warning comes ten seconds after GO and the reason at twenty');
+  const after = still.slice(still.indexOf(ended) + 1);
+  assert.ok(!after.some(row => /lengths? (ahead|behind)|level with/.test(row.text)), 'no gap call comes back over the reason');
+  assert.ok(after[0].text.startsWith('Lug: You left the mile'), "Lug's line follows the reason");
+  const driven = await raceCaptions(true);
+  const ahead = prompt(driven, 'The finish line is under the banner at the last pair of drums.');
+  const won = prompt(driven, 'You crossed the line first.');
+  assert.ok(won.at > ahead.at, 'the finish ahead comes before the line');
+}
+
 console.log('The Salt Mile: switch, director, course, board, ignoring, tin, offer, six race ends, rematch, outing, ' +
   'saves, people, look, the browser script, the dusk light, the parked car, the board\'s line, the scenes\' wait ' +
-  'for the game, the gap call, the fault words, Lug\'s pace and the pull-up passed.');
+  'for the game, the gap call, the fault words, Lug\'s pace and the pull-up, and the count, the finish and the stop on ' +
+  'the screen passed.');

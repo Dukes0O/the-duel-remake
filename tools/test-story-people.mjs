@@ -712,7 +712,8 @@ for (const person of openCast) {
   assert.ok(person.height > 1.2 && person.height < 2 && STORY_FIGURES[person.id].pace > .8 && STORY_FIGURES[person.id].pace < 2);
   setStoryPersonAction(person,'walk',toPath(person));
 }
-advanceStoryPeople(openCast,.32,flat);
+// PEOPLE-WALK-NATURAL: each waits a beat of up to 0.45 s before setting off, so the walk runs 0.8 s (it was 0.32 s).
+advanceStoryPeople(openCast,.8,flat);
 drawWork();
 assert.ok(openCast.every(p=>p.distance>0 && p.position.z>0));
 for (const person of openCast) setStoryPersonAction(person,'stand');
@@ -939,6 +940,32 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   assert.ok(joint('head').y > 1.4, 'and he stands upright');
   view.dispose();
   console.log('Story people: Clinker sits on the bridge deck under ' + triangles + ' triangles of sacks, his head and right hand outside them.');
+}
+
+// OPEN-T-ROAD-SECOND-DRIVE: somebody drawn with another figure is found by his or her own name, so the talk frames
+// Tally (drawn with Walker 7's old drawing) and Sump's rider (Walker 2's) as themselves.
+{
+  const view = createStoryPeopleView(loadRealAsset);
+  const people = createStoryPeople([
+    {id: 'tally', figure: 'walker-7', position: {x: 0, y: 0, z: 0}},
+    {id: 'sumps-rider', figure: 'walker-2', position: {x: 3, y: 0, z: 0}},
+  ]);
+  const job = {storyPeople: people};
+  view.update(job, {x: 1.5, z: 5}, 0);
+  await view.group.userData.ready;
+  assert.ifError(view.group.userData.loadError);
+  view.update(job, {x: 1.5, z: 5}, 1 / 60);
+  view.group.updateMatrixWorld(true);
+  for (const person of people) {
+    const head = view.group.getObjectByName('story-bubble-' + person.id);
+    assert.ok(head, person.id + ' has a speech anchor under his or her own name');
+    const at = head.getWorldPosition(new THREE.Vector3());
+    assert.ok(Math.hypot(at.x - person.position.x, at.z - person.position.z) <= person.radius && at.y > 1.2,
+      person.id + "'s speech anchor is at his or her own head");
+  }
+  assert.equal(view.group.getObjectByName('story-bubble-walker-7'), undefined, "Tally's anchor is not named for Walker 7");
+  assert.equal(view.group.getObjectByName('story-bubble-walker-2'), undefined, "the rider's anchor is not named for Walker 2");
+  view.dispose();
 }
 
 // The existing rig carries a real bandage and needs no position change to show it.

@@ -20,6 +20,14 @@ export async function run(context) {
     if (!app.visitWasteland()) throw Error('The memory career did not enter the Wasteland.');
     app.advance(8);
     if (!app.startOpenRoam() || !app.chooseOpenRoamReturn('saved')) throw Error('The memory career did not reopen its save.');
+    return true;
+  })()`);
+  // OPEN-ROAM-TIN-COOK: the game does not step while the Scablands it has just started to draw is loading, so the
+  // outing's people are placed only once it is drawn; a scene that went on at once found no one in Tin Town.
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'open-roam' && " +
+    "window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'", 'the open land drawn', 90_000);
+  await context.evaluate(`(() => {
+    const app = window.__qaApp, duel = app.duel, key = ${JSON.stringify(playersKey)};
     app.advance(4);
     const state = duel.state, job = state.arena.worldJob, cues = [];
     duel.onChange((_state, event) => {

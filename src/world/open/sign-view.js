@@ -31,6 +31,7 @@ import {heistLampPose} from './content/mission-kinds.js';
 import {lookoutHeading} from './content/mission-kinds.js';
 import {TOLL_GATE, TOLL_ID, TOLL_WRECKS, tollPlace} from './content/mall-road-toll-places.js';
 import {roadblockGapWrecks} from './content/rolling-roadblock-places.js';
+import {createGapWrecks} from './looks/rolling-roadblock-look.js';
 import {createDaceLook} from './looks/dace-goes-looking-look.js';
 import {DACE_ID, DACE_LANDMARKS} from './content/dace-goes-looking-places.js';
 import {createFlagSiteView} from './looks/somebody-elses-flag-look.js';
@@ -531,15 +532,9 @@ export function createSignView({loadAsset} = {}) {
       // The rolling roadblock's gap: four wreck stacks along the East Road, seen from 700 m (ROADBLOCK-PLAN-AND-GAP).
       const gapWrecks = view.roadblockGap ? roadblockGapWrecks(open.world) : null;
       const gapVisible = !!gapWrecks && distanceBetween(here, gapWrecks[1]) <= 700;
+      // OPEN-T-ROAD-SECOND-DRIVE: each stack is two wrecked cars, not a squashed scrap heap.
       if (gapVisible && !gapLook) {
-        gapLook = new THREE.Group();
-        gapLook.name = 'The rolling roadblock gap wrecks';
-        for (const at of gapWrecks) {
-          const wreck = lookoutHeap(at);
-          wreck.scale.set(.95, .58, 1.35);
-          wreck.position.y += drawnShift?.(at.x, at.z) ?? 0;
-          gapLook.add(wreck);
-        }
+        gapLook = createGapWrecks(gapWrecks, drawnShift);
         group.add(gapLook);
       }
       if (gapLook) gapLook.visible = gapVisible;

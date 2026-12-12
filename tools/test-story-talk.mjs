@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Group, Object3D, Scene, PerspectiveCamera, Vector3} from 'three';
 import {App} from '../src/app.js';
 import {pageFunctions, pageSource} from './scenarios/story-talk.mjs';
-import {createTalkSpeakerLookup, speechPlacement, talkCameraPose, talkRoomPose} from '../src/story/talk-view.js';
+import {createTalkSpeakerLookup, speakerName, speechPlacement, talkCameraPose, talkRoomPose} from '../src/story/talk-view.js';
 import {registerSceneSystem, syncScene} from '../src/scene-systems.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {Duel} from '../src/game.js';
@@ -16,8 +16,8 @@ const askEffects = [{type: 'mark', id: 'knows-the-ford'}];
 const scene = {stocks: {embers: 4, feud: 3},
   lines: [{speaker: 'rell', words: 'One ember.'}, {speaker: 'auntie-solder', words: 'Four nights.', radio: true}],
   thoughts: ['Three nights left.', 'It freezes tonight.'],
-  questions: [{id: 'road', words: 'Which road?', lines: [{speaker: 'rell', words: 'The ford.', low: true}], effects: askEffects},
-    {id: 'camp', needs: ['road'], words: 'Where do you camp?', lines: [{speaker: 'rell', words: 'At the Wash.'}]}],
+  questions: [{id: 'road', words: 'Which road?', asked: 'I told you already that we take the ford.', lines: [{speaker: 'rell', words: 'The ford.', low: true}], effects: askEffects},
+    {id: 'camp', needs: ['road'], words: 'Where do you camp?', asked: 'I told you already that we camp at the Wash.', lines: [{speaker: 'rell', words: 'At the Wash.'}]}],
   choices: [give, {id: 'locked', needs: ['apprentice'], words: 'Send the apprentice.', effects: []}]};
 const advance = {type: 'advance'};
 const select = index => ({type: 'select', index});
@@ -51,7 +51,7 @@ assert.equal(screen().line.low, true);
 assert.deepEqual(screen().stocks, {embers: 4});
 act(advance);
 assert.deepEqual(screen().options.map(opt => opt.words), ['Which road?', 'Where do you camp?', give.words]);
-assert.equal(screen().options[0].disabled, 'You have already asked this.');
+assert.equal(screen().options[0].disabled, 'I told you already that we take the ford.');
 assert.deepEqual(screen().options.map(opt => opt.number), [1, 2, 3], 'unlocking a question keeps every visible number consecutive');
 assert.equal(act(select(0)), undefined, 'an asked question cannot be selected again');
 assert(talkScreen(scene, run, ['apprentice']).options.some(opt => opt.words === 'Send the apprentice.'));
@@ -225,3 +225,9 @@ console.log('Story talk passed. Dialogue order, questions, hidden effects, branc
     {id: 'eggs', amount: 2, stay: true, effects: [], asked: [], questionEffects: []});
   assert.equal(act({type: 'select', index: 0}).state.phase, 'done');
 }
+
+// OPEN-T-ROAD-SECOND-DRIVE: a name with an apostrophe keeps it in the talk box's speaker tag.
+assert.equal(speakerName('sumps-rider'), "Sump's rider");
+assert.equal(speakerName('clinkers-boy'), "Clinker's boy");
+assert.equal(speakerName('auntie-solder'), 'Auntie Solder');
+assert.equal(speakerName('ash-men'), 'Ash Men');

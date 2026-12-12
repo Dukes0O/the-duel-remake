@@ -16,6 +16,7 @@ import {DUSK_START} from '../src/world/open/day-rule.js';
 import {lookoutSees} from '../src/world/open/content/mission-kinds.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {roadblockPlace, roadblockGapWrecks} from '../src/world/open/content/rolling-roadblock-places.js';
+import {createGapWrecks} from '../src/world/open/looks/rolling-roadblock-look.js';
 import {playFriendsHeadless, pageFunctions, pageSource} from './open-friends-harness.mjs';
 import {run as scenario} from './scenarios/open-rolling-roadblock.mjs';
 
@@ -155,6 +156,32 @@ assert.ok(opening > 6 && opening < 7, 'an opening one truck wide: ' + opening.to
 const gapSolids = result => result.requests.find(row => row.type === 'solids' && row.id === id + '/wrecks')?.solids;
 assert.equal(gapSolids(frame(begin(from('plan')), ditch))?.length, 4, 'the wrecks stand while the storyline runs');
 assert.deepEqual(gapSolids(frame(left, finch, onFoot)), [], 'and are gone when it ends');
+// OPEN-T-ROAD-SECOND-DRIVE: each stack is drawn as two wrecked cars, one crushed on top of the other, inside its solid.
+{
+  const wrecks = roadblockGapWrecks(base()), look = createGapWrecks(wrecks);
+  assert.deepEqual(look.children.map(mesh => mesh.name), ['Gap wrecks sheet', 'Gap wrecks frame', 'Gap wrecks rubber']);
+  const reach = wrecks.map(() => ({across: 0, along: 0, low: Infinity, high: -Infinity}));
+  for (const mesh of look.children) {
+    const points = mesh.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), z = points.getZ(i);
+      const index = wrecks.reduce((best, at, k) =>
+        Math.hypot(x - at.x, z - at.z) < Math.hypot(x - wrecks[best].x, z - wrecks[best].z) ? k : best, 0);
+      const at = wrecks[index], stack = reach[index], dx = x - at.x, dz = z - at.z;
+      const height = points.getY(i) - scablandsSurfaceHeightAt(at.x, at.z);
+      stack.across = Math.max(stack.across, Math.abs(dx * Math.cos(at.heading) - dz * Math.sin(at.heading)));
+      stack.along = Math.max(stack.along, Math.abs(dx * Math.sin(at.heading) + dz * Math.cos(at.heading)));
+      stack.low = Math.min(stack.low, height);
+      stack.high = Math.max(stack.high, height);
+    }
+  }
+  for (const [index, stack] of reach.entries()) {
+    assert.ok(stack.across <= 1.85 && stack.along <= 3, 'stack ' + index + ' stays inside its solid');
+    assert.ok(stack.low > -.3 && stack.low < .3, 'stack ' + index + ' stands on the road');
+    assert.ok(stack.high > 2.4 && stack.high < 3.2, 'stack ' + index + ' is two cars high: ' + stack.high.toFixed(2) + ' m');
+  }
+  look.traverse(node => node.geometry?.dispose());
+}
 const gapMission = (effects = []) => active(step(begin(from('gap', effects)), gap, dusk));
 assert.equal(active(step(begin(from('gap')), gap)), undefined, 'the trucks run at dusk');
 assert.equal(gapMission().mission.kind, 'gap');
@@ -211,6 +238,22 @@ for (let i = 0; i < 5; i++) leaving = step(leaving, aside, dusk, 1);
 assert.ok(active(leaving), 'a few seconds out of the opening are forgiven');
 leaving = step(leaving, aside, dusk, 1);
 assert.equal(record(leaving).beat, 'lost', 'six seconds out of the opening let a truck through');
+// OPEN-T-ROAD-SECOND-DRIVE: the wait in the opening was 28 seconds after a clean scout. The trucks now come faster
+// and brake into the wrecks, so the jam comes in about 13 to 16 seconds, and never so soon that the car cannot get there.
+const jamSeconds = effects => {
+  let open = step(begin(from('gap', effects)), gap, dusk);
+  for (let seconds = .5; seconds <= 40; seconds += .5) {
+    open = step(open, atGap, dusk, .5);
+    if (active(open)?.state.wedged) return seconds;
+  }
+  return Infinity;
+};
+const plainJam = jamSeconds([]), scoutedJam = jamSeconds(marks('watched-the-turn'));
+const alertedJam = jamSeconds(marks('watched-the-turn', 'lookout-seen'));
+assert.ok(plainJam >= 11 && plainJam <= 15, 'the trucks jam in about 13 seconds: ' + plainJam);
+assert.ok(scoutedJam >= 14 && scoutedJam <= 18, 'a clean scout waits about 16 seconds, not 28: ' + scoutedJam);
+assert.ok(alertedJam >= 8 && alertedJam < plainJam, 'alerted Rats come sooner, with time still to reach the gap: ' +
+  alertedJam);
 const fired = step(step(begin(from('gap')), gap, dusk), gap, {...dusk, missionShot: true});
 assert.equal(record(fired).beat, 'lost', 'an early shot lets the trucks close the gap');
 

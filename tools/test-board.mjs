@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdirSync, mkdtempSync, cpSync, readdirSync, 
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, orphanCards, parseBoard, parseCompleted, workSplit,
+import { COMPLETED_FILE, DONE, OPEN, OWNERS, ownerOf, orphanCards, parseBoard, parseCompleted, readCloudRegister, workSplit,
   BULLETIN_HEAD, addMessage, clockFromIdent, dropMessages, liveMessages, parseBulletin, trimBulletin } from './board.mjs';
 import { stampLine } from './new-line-cards.mjs';
 
@@ -40,6 +40,17 @@ check(!/^completed:/m.test(text), 'board.yaml holds no completed line; the close
   check(sample.length === 2 && /^B-2: .*closed.*delete the file/.test(sample[0]) && /^C-3: .*no entry on the board/.test(sample[1]),
     'a fault names the card and says whether it is closed or has no entry');
   check(orphanCards(['A-1'], ['A-1'], []).length === 0, 'an open card with a file is fine');
+}
+// CLOUD-REGISTER: each line of docs/board/cloud.md names a card on the board or in completed.txt, a cloud/<CARD> branch of the same name, and is not listed twice.
+{
+  const rows = readCloudRegister(readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8'));
+  const closedIds = parseCompleted(completedText);
+  check(rows.length > 0, 'the cloud register lists the cloud sessions running');
+  const written = readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8').split(/\r?\n/).filter(line => /^- /.test(line));
+  check(written.length === rows.length, 'every register line follows the form (a line that does not would never be watched)');
+  check(rows.every(row => ids.includes(row.card) || closedIds.includes(row.card)), 'each cloud register line names a card on the board or in completed.txt');
+  check(rows.every(row => row.branch === 'cloud/' + row.card) && new Set(rows.map(row => row.card)).size === rows.length, 'each line names cloud/<CARD>, once');
+  check(readCloudRegister('- A-1 | cloud/A-1 | session: x | started: 2026-12-11 | by: y\n- bad line\n').length === 1, 'a line that does not follow the form is not read');
 }
 // The default view is one short line a card; --full keeps every title.
 {

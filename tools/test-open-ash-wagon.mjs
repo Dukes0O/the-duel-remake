@@ -15,6 +15,8 @@ import {settleOpenWorld, savedOpenRecord} from '../src/world/open/open-save.js';
 import {DUSK_START, DARK_START} from '../src/world/open/day-rule.js';
 import {scablandsSurfaceHeightAt, scablandsFloorsAt} from '../src/world/scablands-ground.js';
 import {ashWagonPlace, ashWagonSpot} from '../src/world/open/content/ash-wagon-places.js';
+import {QUIET_METRES} from '../src/world/open/content/friends-threads.js';
+import {witnessSign} from '../src/story/threads/signs.js';
 import {longHaulPlace} from '../src/world/open/content/long-haul-places.js';
 import {ashWagonPose, createAshWagonLook} from '../src/world/open/looks/ash-wagon-look.js';
 import {playFriendsHeadless, pageFunctions, pageSource} from './open-friends-harness.mjs';
@@ -199,9 +201,62 @@ assert.equal(record(home.open).end, 'doubled');
 assert.ok(has(home.open, 'went-home-first') && has(home.open, 'double-tenth'));
 assert.equal(home.open.world.ledger.words.walkers, 'Wary');
 assert.equal(home.open.world.ledger.feud, 'Raiding');
-const standing = step(talk(answerTalk.open, 'answer', 'stand', rell, {...onFoot, ...dark}), rell, {...onFoot, ...dark});
+const standFrame = frame(talk(answerTalk.open, 'answer', 'stand', rell, {...onFoot, ...dark}), rell, {...onFoot, ...dark});
+const standing = standFrame.open;
 assert.equal(active(standing)?.mission.kind, 'defend');
 assert.equal(active(standing).state.route.entries.length, 3);
+// OPEN-T-ROAD-SECOND-DRIVE: the three Ash Men come one at a time, and Rell says where each one is coming from. The man
+// on the road sets out four seconds in, the man in the dark on one side at twelve and the man on the other side at
+// twenty. A man still waiting stands at his entry and is given no order to walk.
+const rellSays = moment => 'Rell: ' + story.beats.defend.mission.lines.find(row => row.moment === moment).words;
+assert.ok(said(standFrame).includes(rellSays('begin')), 'Rell says how they will come as the stand begins');
+assert.equal(standFrame.requests.find(row => row.type === 'say' && row.text === rellSays('begin'))?.urgent, true,
+  "Rell's warning goes ahead of the talk's last lines on screen");
+const defence = active(standing), homes = defence.state.homes, roadMan = defence.id + '/1';
+const facingRoad = Math.atan2(homes[roadMan].x - ruts.x, homes[roadMan].z - ruts.z);
+const atEntries = Object.entries(homes).map(([actorId, at]) => ({id: actorId, position: at}));
+const wave = (open, fighter, seconds = 24) => {
+  const setOut = {}, warnings = [];
+  for (let second = 1; second <= seconds && active(open)?.id === defence.id; second++) {
+    const result = frame(open, fighter.position, {...onFoot, ...dark, actors: atEntries, fighter: {health: 100, ...fighter}}, 1);
+    for (const row of result.requests.filter(row => row.type === 'moveBrandAsh')) setOut[row.id] ??= second;
+    assert.ok(result.requests.every(row => row.type !== 'say' || row.urgent === true), 'each warning goes first');
+    warnings.push(...said(result));
+    open = result.open;
+  }
+  return {setOut, warnings};
+};
+const waveAtRuts = wave(standing, {position: ruts, yaw: facingRoad});
+assert.deepEqual(waveAtRuts.setOut, {[roadMan]: 4, [defence.id + '/0']: 12, [defence.id + '/2']: 20});
+assert.deepEqual(waveAtRuts.warnings, [rellSays('coming-ahead'), rellSays('coming-right'), rellSays('coming-left')],
+  'facing down the road, the first man is ahead and the other two come from each side');
+const byRellFacingRoad = Math.atan2(homes[roadMan].x - rell.x, homes[roadMan].z - rell.z);
+assert.deepEqual(wave(standing, {position: rell, yaw: byRellFacingRoad}).warnings,
+  [rellSays('coming-ahead'), rellSays('coming-right'), rellSays('coming-left')],
+  'from beside Rell, the two out in the dark are off to each side of the screen, not straight ahead');
+const backToRoad = wave(standing, {position: ruts, yaw: facingRoad + Math.PI}, 5);
+assert.deepEqual(backToRoad.warnings, [rellSays('coming-behind')], 'with the road behind the player, Rell says so');
+const sideMan = homes[defence.id + '/2'];
+const walkedUp = wave(standing, {position: {x: sideMan.x + 6, z: sideMan.z}, yaw: 0}, 2);
+assert.equal(walkedUp.setOut[defence.id + '/2'], 1, 'a waiting man sets out at once when the player walks up to him');
+// OPEN-T-ROAD-SECOND-DRIVE: near the camp, from the answer to the end of the stand, another storyline's radio call
+// waits, so its words do not run over the stand's opening. It is heard once the player has driven off.
+const withMail = beat => apply(from(beat), [{type: 'thread', id: 'night-mail', to: 'call'}], 'mail');
+const mailHeard = (world, at) => {
+  const view = {checkpointsEnabled: true, partOfDay: 'dark', player: {position: at}, carPosition: at, onFoot: false};
+  const entry = openThreadSigns({world, view}).find(row => row.id === 'night-mail');
+  assert.ok(entry, 'the night mail is calling');
+  return witnessSign(entry, view, 0, .1).witnessed;
+};
+const fromRell = metres => ({x: rell.x + (away(1).x - ruts.x) * metres, z: rell.z + (away(1).z - ruts.z) * metres});
+const farFromCamp = fromRell(QUIET_METRES + 50);
+assert.equal(mailHeard(withMail('answer'), fromRell(QUIET_METRES - 20)), false, 'the call waits as the player drives up to Rell');
+assert.equal(mailHeard(withMail('answer'), farFromCamp), true, 'the call is heard on the way, before the camp');
+assert.equal(mailHeard(withMail('defend'), ruts), false, 'the call waits through the stand');
+assert.equal(mailHeard(withMail('defend'), farFromCamp), true, 'the call is heard once the player has gone');
+assert.equal(mailHeard(withMail('count'), rell), true, 'the count is no fight, so the call is heard there');
+assert.equal(mailHeard(apply(withMail('defend'), [{type: 'thread', id, end: 'stood'}], 'stood'), ruts), true,
+  'after the stand the call is heard at the camp');
 const stand = (open, won) => {
   if (!won) return step(open, ruts, {...onFoot, ...dark, fighter: {position: ruts, knockedDown: true}});
   const mission = active(open);

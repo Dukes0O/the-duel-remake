@@ -244,12 +244,12 @@ export function tollTalk(context, record, beat, rule) {
   if (!view.openRoam || !view.onFoot) return {};
   const who = people.find(person => atTollPerson(context, record, person, 2.5));
   if (!who) return {};
-  const questions = available.filter(row => row.to === who).map(row => ({id: row.id, words: rule.line(row.words),
+  const questions = available.filter(row => row.to === who).map(row => ({id: row.id, words: rule.line(row.words), asked: row.asked && rule.line(row.asked),
     lines: row.lines.filter(line => rule.ask(line.when)).map(line => lineFor(line, rule))}));
   if (who === 'nan-tallow' && beatId === 'gate' && questions.some(row => row.id === 'nan-hello') &&
       !questions.some(row => row.id === 'why-pay')) {
     const follow = beat.questions.find(row => row.id === 'why-pay');
-    questions.push({id: follow.id, words: follow.words, needs: ['nan-hello'],
+    questions.push({id: follow.id, words: follow.words, asked: follow.asked, needs: ['nan-hello'],
       lines: follow.lines.map(line => lineFor(line, rule))});
   }
   const choices = options.filter(row => permitted(row, who)).map(row => ({

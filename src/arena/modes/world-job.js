@@ -823,6 +823,7 @@ function takeJobCarContacts(duel, worldJob) {
 
 function updateJobActors(duel, worldJob, dt) {
   const step = worldJob.job.steps[worldJob.job.stepIndex];
+  clearDay3CarRoof(duel, worldJob, step, dt);
   updateJobActor(duel, worldJob, step?.actor, dt);
   const wall = step?.riderSafeWall;
   if (wall && worldJob.job.stepState.loaded && !worldJob.ridersRetreating) {
@@ -1469,6 +1470,31 @@ function runDay3Rider(duel, worldJob, step, rider, dt) {
   }
 }
 
+// Day 3 riders slide off the player's roof or boot, including wrecks. Ground-level rams keep their normal rules.
+function clearDay3CarRoof(duel, worldJob, step, dt) {
+  if (step?.kind !== 'day-3-road' || duel.state.onFoot || dt <= 0) return;
+  const car = position(duel, duel.state), yaw = worldPose(duel, duel.state).heading;
+  const spec = duel._vehicleSpec(duel.state), c = Math.cos(yaw), s = Math.sin(yaw);
+  for (const def of step.gasRaiders ?? []) {
+    const rider = worldJob.actors.find(actor => actor.id === def.id), body = jobBodyOf(rider);
+    if (!body || !def.turnsOnCar) continue;
+    const above = rider.position.y - car.y;
+    if (above < .25 || above > 3.5) continue;
+    const dx = rider.position.x - car.x, dz = rider.position.z - car.z;
+    const across = dx * c - dz * s, along = dx * s + dz * c;
+    const angle = (rider.heading ?? 0) - yaw;
+    const width = spec.halfWidth + Math.abs(Math.cos(angle)) * body.halfX + Math.abs(Math.sin(angle)) * body.halfZ;
+    const length = spec.halfLength + Math.abs(Math.sin(angle)) * body.halfX + Math.abs(Math.cos(angle)) * body.halfZ;
+    if (Math.abs(across) >= width + .2 || Math.abs(along) >= length) continue;
+    const side = Math.sign(across) || Math.sign(def.stationSide) || 1;
+    const travel = width + .3 - Math.abs(across);
+    const before = rider.position;
+    const moved = stepMover(before, {x: before.x + c * side * travel, z: before.z - s * side * travel},
+      {radius: 1.3, grid: worldJob.solidGrid?.movers ?? worldJob.solidGrid, height: before.y});
+    rider.position = {x: moved.x, y: moved.y, z: moved.z};
+  }
+}
+
 function updateJobActor(duel, worldJob, actorDef, dt) {
   if (!actorDef) return;
   let actor = worldJob.actors.find(item => item.id === actorDef.id);
@@ -1596,7 +1622,7 @@ function tradeViewOf(duel, worldJob, state, landedDrop) {
     timberEggs: home?.on ? timberEggs(home) : 0,
     homeBusy: home?.on === true && !!home.prompt, homeRun: !!(home?.timberRun || home?.raid || home?.raidOut),
     hail: !!encounter && ['pass', 'trouble'].includes(encounter.phase), mission: !!worldJob.open.parts.missions?.active,
-    partsAboard: worldJob.open.parts.trade?.partsAboard === true};
+    partsAboard: worldJob.open.parts.trade?.partsAboard === true, daySeconds: worldJob.open.daySeconds};
 }
 
 function shoveCar(duel, shove) {
@@ -2720,12 +2746,8 @@ function watchDay3Car(duel, worldJob, dt) {
   const road = day3RoadPlace(step, day3RoadAlong(step, car));
   const off = day3OffRoad(step, {...car, y}, {roadY: scablandsSurfaceHeightAt(road.x, road.z)});
   const driving = (state.input?.throttle ?? 0) > 0;
-  const still = worldJob.day3Still ??= {at: {...car}, seconds: 0};
-  if (!driving || Math.hypot(car.x - still.at.x, car.z - still.at.z) >= DAY_3_RECOVER.stillMetres) {
-    still.at = {...car};
-    still.seconds = 0;
-  } else still.seconds += Math.max(0, dt);
-  worldJob.day3Lost = off || still.seconds >= DAY_3_RECOVER.stillSeconds;
+  const still = worldJob.day3Still ??= {at: {...car}, seconds: 0, slow: 0};
+  worldJob.day3Lost = off || night5StillStep(still, car, driving, Math.abs(state.speedMph || 0) * 1.609344, dt);
 }
 
 function routeWorldNight2(duel, worldJob, previous, next) {
@@ -3338,6 +3360,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     ...(currentStep?.kind === 'rider-fight' || currentStep?.escape ? {riderFight:worldJob.riderFight} : {}),
     ...(worldJob.night2 ? {night2Action: night2Action(worldJob, point, state.onFoot, carriedCar)} : {}),
     ...(currentStep?.gasLoad ? {carContacts:worldJob.gasCarContacts ?? [],
+      playerFlamerReady: !state.onFoot && (state.combat?.cooldowns?.flamethrower ?? 0) <= 0,
       playerFlaming:state.onFoot ? state.fighter?.flaming === true && state.footWeapons?.selected === 'hand-flamer' :
         (state.combat?.flameBursts ?? []).some(burst => burst.ownerId === 'player')} : {}),
     ...bellowsFacts,
@@ -3452,7 +3475,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
         homeMachineInput: worldJob.homeMachineInput ?? null} : {}),
       // RADIO-GOODS: the radio's loads, behind their own switch.
       ...(openRoam && checkpointsEnabled && duel.featureFlags?.enabled('scablands-radio') === true ?
-        {trade: tradeViewOf(duel, worldJob, state, landedDrop)} : {})}, dt);
+        {trade: {...tradeViewOf(duel, worldJob, state, landedDrop), talking: currentStep?.kind === 'talk'}} : {})}, dt);
     worldJob.homeMachineInput = null;
     if (worldJob.homeNameInput) worldJob.homeNameInput = null;
     worldJob.ashHit = false;
@@ -3660,6 +3683,10 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
     }
     if (event.type === 'day4Riders') {
       duel._storyCallout(event.text, 6, true, false, {plate: true});
+      night2Cue(duel, event.cue);
+    }
+    if (event.type === 'day4PotLost') {
+      duel._storyCallout('Moss: ' + event.text, 6, true, false, {plate: true});
       night2Cue(duel, event.cue);
     }
     if (event.type === 'day4Bend') {

@@ -5,7 +5,7 @@ const clinker = words => line('clinker', words);
 const imre = words => line('captain-imre', words, {radio: true});
 const rell = words => line('rell', words);
 const choice = (id, words) => ({id, words});
-const question = (id, speaker, words, answer) => ({id, words, lines: [line(speaker, answer)]});
+const question = (id, speaker, words, answer, asked) => ({id, words, asked, lines: [line(speaker, answer)]});
 
 export const DAY_3_WAYS = Object.freeze([
   {id: 'bridge', name: 'The Girder Bridge', known: "This is the short road, but it crosses the Ash Men's ground, and they will want a toll or a fight."},
@@ -20,13 +20,17 @@ const morning = [
 ];
 const questions = [
   question('rough-ground', 'moss', 'How does Bess handle rough ground?',
-    'Badly. Every bump shakes a cupful of gas out of the tank, and the ford is nothing but bumps.'),
+    'Badly. Every bump shakes a cupful of gas out of the tank, and the ford is nothing but bumps.',
+    'Badly, as I said: every bump shakes a cupful of gas out of the tank.'),
   question('bridge-price', 'cinder', 'What will they want at the bridge?',
-    "Clinker holds the bridge, and he'll want a toll. He won't want scrap, though. He'll want one of our embers, so that he can watch it go out."),
+    "Clinker holds the bridge, and he'll want a toll. He won't want scrap, though. He'll want one of our embers, so that he can watch it go out.",
+    "Careful with this, because I have said it already: Clinker will want a toll at the bridge, and it will be one of our embers, so that he can watch it go out."),
   question('ford-question', 'rell', 'Can Bess cross your ford?',
-    "Bess can cross it, but only at night and only slowly. You drive exactly where Dace's lantern shows you, and nowhere else."),
+    "Bess can cross it, but only at night and only slowly. You drive exactly where Dace's lantern shows you, and nowhere else.",
+    "Our answer has not changed: Bess can cross it, but only at night and only slowly, driving exactly where Dace's lantern shows you."),
   question('under-them', 'odessa', 'Could we go under them?',
-    "There's a boring machine called Mabel rusting at the Dig, and it still runs, most of the time. Starting the cut takes a whole day with no gas run, but after that the tunnel is your road for good, and never theirs."),
+    "There's a boring machine called Mabel rusting at the Dig, and it still runs, most of the time. Starting the cut takes a whole day with no gas run, but after that the tunnel is your road for good, and never theirs.",
+    "I have already told you, and I am rather proud of it: Mabel still runs, most of the time, and once we have made the cut, the tunnel is your road for good."),
 ];
 
 export function day3Forge(embers, roads) {

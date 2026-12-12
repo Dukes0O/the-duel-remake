@@ -1,7 +1,9 @@
 // RADIO-GOODS: the four goods the radio's trade carries (docs/story/the-radio.md, section 3.1, and
 // docs/board/cards/RADIO-GOODS.md), as loads a player packs, carries and can lose on the road. Every number of the goods
 // is here; src/world/open/trade-rule.js holds what they do and src/world/open/parts/trade.js runs them. Nothing here is
-// bought, sold or saved: RADIO-WANTS sets the prices.
+// saved here. RADIO-WANTS calculates the price from these set prices and the world's facts.
+export const TRADE_PLACE_IDS = Object.freeze(['diner', 'tin-town', 'glasshouse', 'radio-hill', 'bus-ring', 'ships', 'old-tam']);
+export const SET_PRICES = Object.freeze({eggs: 24, water: 16, fuel: 25, parts: 20});
 
 // Each good: its words, its weight on a vehicle, and what one load holds. A crate of eggs is the Timber Road's crate as
 // it is (TIMBER in content/home-timber.js: 80 kg, 12 eggs); four 20-litre cans of water ride in a crate of the same

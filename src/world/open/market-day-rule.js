@@ -217,8 +217,10 @@ export function marketDayStep(context, record, previous, interact, activeMission
       return available ? [{id: row.id, words: rule.line(row.words), needs,
         ...(row.thought ? {thought: rule.line(row.thought)} : {})}] : [];
     });
-    const visibleQuestions = project(offered).map(option => ({...option,
-      lines: lines(questions.find(question => question.id === option.id).lines)}));
+    const visibleQuestions = project(offered).map(option => {
+      const entry = questions.find(question => question.id === option.id);
+      return {...option, asked: entry.asked && rule.line(entry.asked), lines: lines(entry.lines)};
+    });
     const visibleOptions = project(options);
     const heard = new Set();
     for (const event of view.jobEvents ?? []) {

@@ -242,3 +242,19 @@ Bo: five fictional studio views generated with Codex built-in image generation o
 Miss Quill: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
 
 Old Smoke: five fictional studio views generated with Codex built-in image generation on 10 December 2026. Method, prompts and scale: the later nights source photographs linked above.
+
+Captain Imre: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Mr Penny: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Gasket: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+Pim: five fictional studio views generated with Codex built-in image generation on 10 December 2026. [Photo method, prompts and scale](../../../tools/blender/references/borrowers/people-photos.md). Modelling references only.
+
+- Old Tam: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/old-tam-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Lug: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/lug-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Mrs Vane: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/mrs-vane-*.jpg`); PEOPLE-PHOTOS-REST Part 3.
+
+- Nan Tallow: five fictional source photographs, Codex built-in image generation, 10 December 2026 (`tools/blender/references/borrowers/nan-tallow-*.jpg`); PEOPLE-PHOTOS-REST Part 3.

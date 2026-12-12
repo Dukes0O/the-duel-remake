@@ -36,12 +36,13 @@ import {checkRole, isRole} from './roles.js';
 import {ROUTINES} from './content/routines.js';
 import {readableHome} from './home-rule.js';
 import {readableTown, TOWN_GROUPS} from './wall-town-notice-rule.js';
+import {tradeRecordAfter} from './open-record.js';
 
 export const LEDGER_EFFECTS = Object.freeze(['stock', 'word', 'feud', 'roadWord', 'mark', 'made', 'debt', 'promise',
   'settle', 'met', 'tell', 'read', 'shareHearth', 'rumour']);
 export const OPEN_EFFECTS = Object.freeze(['find', 'site', 'favour', 'scrap', 'thread', 'town', 'ground', 'crossing',
-  'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown']);
-const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown']);
+  'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown', 'trade']);
+const COUNTING = Object.freeze(['ground', 'crossing', 'rest', 'dirt', 'routine', 'outing', 'home', 'missionBoard', 'wallTown', 'trade']);
 const SQUARES = GROUND_COLUMNS * GROUND_ROWS;
 const LONGEST_SENTENCE = 259;
 const clip = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -54,6 +55,10 @@ function applyOpen(world, effect) {
   const {open} = world;
   const whole = value => { if (!Number.isSafeInteger(value)) throw new TypeError('The effect "' + effect.type + '" changes by a whole number.'); };
   switch (effect.type) {
+    case 'trade': {
+      open.trade = tradeRecordAfter(open.trade, {...effect, night: world.ledger.night});
+      return {key: effect.place, action: effect.action, good: effect.good};
+    }
     case 'wallTown': {
       if (!readableTown(effect.record)) throw new TypeError('A town effect needs a readable Ratchet record.');
       if (Object.hasOwn(open, 'wallTown') && !readableTown(open.wallTown)) throw new TypeError('Unknown Ratchet record; kept unchanged.');
@@ -212,7 +217,10 @@ export function applyEffects(world, {id: choiceId, effects}) {
     const fact = applyOpen(next, effect);
     if (!fact) continue;
     const change = {type: effect.type, ...fact, choiceId, night};
-    if (!COUNTING.includes(effect.type)) next.open.journal.push(change);
+    if (!COUNTING.includes(effect.type) || effect.type === 'trade') {
+      if (next.open.journal === world.open.journal) next.open.journal = [...next.open.journal];
+      next.open.journal.push(change);
+    }
     changes.push(change);
   }
   return changes.length ? {world: next, changes} : {world, changes};
@@ -234,6 +242,9 @@ export function checkEffect(effect, {roles = null} = {}) {
     else if (effect.text.length > LONGEST_SENTENCE) say('The sentence of the effect "' + effect.type + '" is longer than ' + LONGEST_SENTENCE + ' letters.');
   };
   switch (effect.type) {
+    case 'trade':
+      try { tradeRecordAfter(null, {...effect, night: 1}); } catch (error) { say(error.message); }
+      break;
     case 'wallTown': if (!readableTown(effect.record)) say('A town effect needs a readable Ratchet record.'); break;
     case 'routine': {
       const row = ROUTINES.find(row => row.id === effect.id);

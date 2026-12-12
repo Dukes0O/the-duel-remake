@@ -118,8 +118,11 @@ export const rollingRoadblock = {
       // Gasket's spikes turn the last truck back, so two trucks come instead of three. Lug's middle truck hangs back once.
       const lanes = rule.ask(mission.rule.spikes) ? TRUCK_LANES.slice(0, 2) : TRUCK_LANES;
       const standing = (scouted ? 1 : 0) + (lug ? 1 : 0);
+      // OPEN-T-ROAD-SECOND-DRIVE: the trucks bear down on the gap at 20 m/s and ease up over their last 30 m, so a car
+      // already in the opening waits about 16 s for them after a clean scout (it was 28 s), 13 s without one and 10 s
+      // when the Rats were alerted.
       return {...mission, rule: {...mission.rule, path, lanes, lags: lanes.map((_, i) => lug && i === 1 ? LUG_GAP_ROOM : 0),
-        speed: 10, stopMetres: 9, inGapMetres: 3.5, holdMetres: 6,
+        speed: 20, brakeMetres: 30, stopMetres: 9, inGapMetres: 3.5, holdMetres: 6,
         // A clean scout and Lug's lift each take five seconds off the hold.
         holdSeconds: 20 - 5 * standing, outOfLineSeconds: alerted ? 4 : 6}};
     }

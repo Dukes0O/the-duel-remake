@@ -394,8 +394,9 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       <div class="combat-lamp-progress" role="status" hidden><b></b><div class="combat-armor-track"><i></i></div></div>
     </div>
     <div class="combat-foot-kit">
+      <small class="combat-foot-mouse"></small>
       <div class="combat-foot-action"></div>
-      <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
+      <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small></div>
     </div>
     <div class="combat-slot-bar" role="group" aria-label="Combat weapons">
       ${WEAPON_IDS.map((id,slot) => `<button type="button" data-combat-weapon="${id}" data-combat-slot="${slot}" title="${WEAPONS[id].name} · Key ${slot+1} · Gamepad D-pad ${CAR_SLOT_PAD[slot]}"><span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">${slot+1} ${CAR_SLOT_DIRECTIONS[slot]}</span><span class="combat-slot-name">${WEAPONS[id].name}</span><span class="combat-slot-state"></span></button>`).join('')}
@@ -539,7 +540,13 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
     host.classList.toggle('night-2-routes', !!state.arena?.worldJob?.night2);
     host.classList.toggle('story-arrows', (app._switches?.() ?? app.duel?.featureFlags)?.enabled?.('story-choices') === true);
     drawLampProgress(state);
-    if (!showCombat) return;
+    // DAY-4-PILE-AND-PROMPTS: the whole hud is hidden while a stationary step runs (the forge crane, the kiln count), but its on-foot
+    // prompts kept the last words and shown state they had when the player last walked. Put them away too, so nothing in the layout reads
+    // as an empty prompt; the on-foot block below sets each again, from the state, on the first frame the player is on foot.
+    if (!showCombat) {
+      for (const prompt of [footAction, footReticle, carPointer, townPointer, alternativePointer]) prompt.hidden = true;
+      return;
+    }
 
     const worldJob = state.arena?.worldJob, chapter = worldJob?.night2;
     // One "Your car" pill: a story that names its own route to the car (Night 2) shows that one, not this straight-line pointer too.
@@ -597,7 +604,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const holstered = !belt && chapter?.holstered === true;
       const handsReady = !belt || (!!heldFootItem(state) && footItemRaised(state.footWeapons, state.stageTimeSec));
       const controlHint = app.footEntryHint || app.footMouseHint;
-      footGearBox.hidden = holstered && !controlHint;
+      footGearBox.hidden = holstered;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
       footAction.hidden = holstered || state.footWeapons?.lowered === true;

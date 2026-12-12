@@ -4,7 +4,8 @@ import {App} from '../src/app.js';
 import {chapterById} from '../src/story/chapters.js';
 import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
 import {bankLedgerHearth, beginLedger, recordLedgerChoice, savedLedger} from '../src/story/ledger-save.js';
-import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
+import {day4Dot, day4Gate, day4PotReturn, day4School, day4ShipsSurround, day4Woodpile} from '../src/story/scenes/day-4.js';
+import {actOnTalk, startTalk, talkScreen} from '../src/story/talk.js';
 import {applyDay4Raid, finishDay4, keepDay4Replay, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
 import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
@@ -89,6 +90,20 @@ test('the asks keep the visible costs and write only the chosen answers', () => 
   assert.deepEqual(day4Answers(createDay4(world(37, 0)), 'odessa'), ['plate-no']);
   assert(!day4Outings(answerDay4(initial, 'woodpile', 'wood-kiln')).includes('tower'));
   assert(day4Outings(answerDay4(initial, 'woodpile', 'wood-tower')).includes('tower'));
+});
+
+test('an asked woodpile question says so in the speaker’s own full sentence', () => {
+  const scene = day4Woodpile(createDay4(world()));
+  let run = startTalk(scene);
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const side = talkScreen(scene, run).options.findIndex(option => option.words === 'Which side do they come from?');
+  assert(side >= 0);
+  assert.equal(talkScreen(scene, run).options[side].disabled, undefined);
+  run = actOnTalk(scene, run, {type: 'select', index: side}).state;
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const again = talkScreen(scene, run).options.find(option => option.words === 'Which side do they come from?');
+  assert.equal(again.disabled, 'I have told you already, and I will say it carefully: they come from the bridge side, unless somebody has shown them another way in.');
+  assert.equal(talkScreen(scene, run).options.find(option => option.words === 'Who would keep it?').disabled, undefined);
 });
 
 test('a friend may carry the ships’ pot once while the player uses a different outing', () => {
@@ -332,7 +347,7 @@ test('the haul marker stays ahead of a truck off the road, and leads home throug
   assert(along(marker(result)) > k, `the marker shows road point ${along(marker(result))}, behind the truck beside point ${k}`);
   // Home: loaded, 80 m short of the road's last point, which lies just inside Tin Town's gate.
   const gatePoint = path[0].position;
-  const home = {loaded: 4, picked: 4, index: path.length - 2};
+  const home = {loaded: 4, picked: 4, index: step.home.length - 2};
   const outside = {x: gatePoint.x, y: 0, z: gatePoint.z + 80};
   result = stepDay4Girders(step, home, moving(outside), .1);
   assert.equal(marker(result).id, path[0].id, 'outside the fence the marker shows the gate, not the yard beyond the fence');
@@ -356,8 +371,10 @@ test('the haul marker waits for the truck: it never runs ahead of the road point
     assert.equal(along(marker(result)), k + 1, `a truck at road point ${k} is shown point ${k + 1}`);
   }
   // Home: once the fourth girder is on, the marker starts from the pile end of the road, not from the gate.
+  // DAY-4-PILE-AND-PROMPTS: the way home leaves the pile for the road's last point but one, not back round the bay's turn.
   const home = stepDay4Girders(step, {loaded: 4, picked: 4, index: 0}, moving(path[path.length - 1].position), 1 / 60);
-  assert.equal(along(marker(home)), path.length - 2, 'leaving the pile loaded, the marker shows the next road point toward home');
+  assert.equal(marker(home).id, step.home[1].id, 'leaving the pile loaded, the marker shows the next road point toward home');
+  assert(!path.slice(-3, -1).some(row => row.id === marker(home).id), 'and it is not one of the bay\'s two turning points');
 });
 
 test('nobody stands inside the tower the crane raises: Tin Town’s folk row is away and the watchers stand clear', () => {
@@ -838,6 +855,29 @@ test('the Boneyard loading ring leaves the truck room to drive away forwards, cl
   assert(clearanceAt(4274, 3062) < 5, 'the old place was against the wreck (3.6 m)');
 });
 
+// DAY-4-PILE-AND-PROMPTS: the road turns round in a bay before the pile, so the truck stops facing home, not the Boneyard's bomber.
+import {PILE_BAY} from '../src/world/jobs/day-4-outing.js';
+test('the road turns round in a bay and reaches the pile heading home, with open ground all round the turn', () => {
+  const step = day4GirdersStep(), path = step.path, ring = step.pile;
+  const [mouth, far, last] = path.slice(-3).map(row => row.position);
+  assert.equal(path.slice(-3).filter(row => /bay-/.test(row.id)).length, 2, 'the road ends with the two points of the bay and the pile');
+  // The last leg runs from the bay's far end to the pile: it must point the way the truck goes home (the pile towards the road's last point).
+  const heading = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+  const home = heading(ring.position, step.home[1].position), arrival = heading(far, last);
+  const turned = Math.abs(Math.atan2(Math.sin(arrival - home), Math.cos(arrival - home)));
+  assert(turned < 35 * Math.PI / 180, `the truck reaches the pile ${(turned * 57.3).toFixed(0)} degrees off the way home`);
+  assert(Math.hypot(far.x - last.x, far.z - last.z) >= PILE_BAY.back - 1, 'the last leg is long enough to straighten the truck');
+  assert(Math.hypot(far.x - mouth.x, far.z - mouth.z) >= PILE_BAY.across - PILE_BAY.mouth - 1, 'the turn across is wide enough for a flatbed to come round');
+  for (const [name, at] of [['mouth', mouth], ['far end', far], ['pile', last]]) {
+    const clear = clearanceAt(at.x, at.z);
+    assert(clear >= 40, `the bay's ${name} is ${clear.toFixed(1)} m from the nearest wreck: a flatbed needs room to come round`);
+  }
+  // Out the way the wrecks stand is unchanged: they are still solid, and the old place was still against one.
+  assert(clearanceAt(4274, 3062) < 5, 'the bomber stays where it was');
+  // The marker on the way home never leads back through the bay.
+  assert(step.home.every(row => !/bay-/.test(row.id)), 'the way home skips the bay');
+});
+
 test('the lane from the town gate to the forge ring is wider than a flatbed and a half', () => {
   const ring = day4GirdersStep().drop.position, gate = {x: 5975, z: 62};
   let narrowest = Infinity;
@@ -900,7 +940,7 @@ import {GATE_PASS_METRES} from '../src/world/jobs/day-4-outing.js';
 
 test('on the way home the marker keeps the flatbed on the gate line until its tail is clear of the gate posts', () => {
   const step = day4GirdersStep(), gate = {x: 5975, z: 62}, TAIL = 3.25, POST = 1.05;
-  const marker = z => stepDay4Girders(step, {loaded: 4, picked: 4, index: step.path.length - 1}, {carPosition: {x: 5975, y: 0, z}, speedKmh: 20}, .1)
+  const marker = z => stepDay4Girders(step, {loaded: 4, picked: 4, index: step.home.length - 1}, {carPosition: {x: 5975, y: 0, z}, speedKmh: 20}, .1)
     .requests.find(request => request.type === 'marker').place;
   let flip = null;
   for (let z = 90; z >= 20; z -= .25) if (marker(z).id === step.drop.id) { flip = z; break; }
@@ -1001,4 +1041,60 @@ test('a caption is plated by the option its caller passes, not by its words', ()
   const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'), job = readFileSync(new URL('../src/arena/modes/world-job.js', import.meta.url), 'utf8');
   assert.match(hud, /toggle\('rider-call'.*captions\.plated\(\)/);
   assert.match(job, /event\.type === 'day4Riders'\) \{\s+duel\._storyCallout\(event\.text, 6, true, false, \{plate: true\}\)/);
+});
+
+// DAY-4-POT-LOST-WORD: each real loss speaks in the cab; the return repeats it at the gate.
+test('a lost lump names its cause immediately, including the final frame of a failed ships drive', () => {
+  const step = day4ShipsStep(world().ledger);
+  for (const [extra, cause] of [
+    [{hitKmh: 60}, 'the bumps knocked the heat out of it'],
+    [{speedKmh: 220, safeKmh: 45, groundRegion: 'scab-plates'}, 'we drove too fast over rough ground'],
+    [{}, 'the cold took the last of its heat'],
+  ]) {
+    for (const lumps of [2, 1]) {
+      const pot = {...step.pot, lumps, ember: .001};
+      const view = {carPosition: step.path[2].position, speedKmh: 0, safeKmh: Infinity, actors: [], ...extra};
+      const result = stepDay4Ships(step, {pot}, view, .1);
+      const losses = result.events.filter(event => event.type === 'day4PotLost');
+      assert.equal(losses.length, 1);
+      assert.equal(losses[0].text, (lumps === 2 ? 'A lump in the pot has gone out because ' : 'The pot has gone out because ') + cause + '.');
+      assert.equal(losses[0].cue, 'night.one.grey');
+      assert.equal(day4PotReturn(losses[0].text).lines[0].words, losses[0].text.replace('we drove', 'you drove'));
+      if (lumps === 1) {
+        assert.equal(result.complete, true);
+        assert.equal(result.goto, 'kiln-count');
+        assert(result.events.some(event => event.type === 'day4Ships' && !event.delivered));
+      } else {
+        const quiet = stepDay4Ships(step, result.state, {...view, hitKmh: 0, speedKmh: 0}, .1);
+        assert(!quiet.events.some(event => event.type === 'day4PotLost'), 'no new loss is silent');
+      }
+    }
+  }
+});
+
+test('Moss reports the empty pot and Auntie repeats its cause at the gate before the unchanged kiln count', () => {
+  withApp(({app, job, step, tick, speak, choose}) => {
+    tick(); speak();
+    choose("I can't spare any embers"); choose("I'm sorry, Miss Quill"); speak();
+    choose('Bess will have to stay'); choose('Keep the wood'); choose('Take the embers to the ships');
+    tick();
+    assert.equal(step().id, 'ships-drive');
+    const calls = [], callout = app.duel._storyCallout.bind(app.duel);
+    app.duel._storyCallout = (text, ...rest) => { calls.push({text, rest}); return callout(text, ...rest); };
+    job().job.stepState.pot = {...step().pot, lumps: 1, ember: .001};
+    tick(.1);
+    const text = 'The pot has gone out because the cold took the last of its heat.';
+    assert(calls.some(row => row.text === 'Moss: ' + text && row.rest[1] === true && row.rest[3]?.plate === true));
+    assert.equal(step().id, 'ships-pot-return');
+    assert.equal(job().chapter.shipsDelivered, false);
+    assert(job().chapter.ledger.marks.includes('day-4/ships-pot-lost'));
+    assert.deepEqual(step().chapterStage.carStart, NIGHT_2_SITES.car);
+    tick();
+    assert.equal(job().job.stepState.screen.line.speaker, 'auntie-solder');
+    assert.equal(job().job.stepState.screen.line.words, text);
+    speak();
+    assert.equal(step().id, 'kiln-count');
+    tick(4);
+    assert.equal(step().id, 'kiln', 'the gate reminder is not repeated');
+  });
 });

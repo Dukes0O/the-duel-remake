@@ -12,7 +12,7 @@ import {createHandcartView, createCampStool} from './handcart-view.js';
 import {placeFamilyPole, setFamilyLoad} from './family-bedding.js';
 import {wearSackBlanket} from './sack-blanket.js';
 import {showStoryWrap} from './story-wrap.js';
-import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo} from './jobs/story-people.js';
+import {HANDCART, STORY_FIGURES, TIN_TASKS, attendTo, personNumber, walkOffset} from './jobs/story-people.js';
 import {allowsCastBody, bodyIdFor, CAST_BODIES, LATER_NIGHTS_BODIES, NIGHT_2_BODIES, STORY_SOURCES} from './cast.js';
 import {JOINTS} from '../../tools/people-limits.mjs';
 import {runDuty, runStride, walkStride, WALK_STANCE} from '../stride.js';
@@ -503,6 +503,11 @@ const wrapAngle = value => value - 2 * Math.PI * Math.round(value / (2 * Math.PI
 // A step taken standing (to turn, to stop, to sit down or to stand up): how long it takes, how high the ankle rises
 // (shares of the leg), and how far a foot may be from its place, or turned from the body, before it steps.
 const STEP = Object.freeze({time: .3, lift: .07, off: .035, turn: .35});
+// PEOPLE-WALK-NATURAL: standing at ease after a walk. `reach`: how far (a share of the leg) a foot may stand ahead of
+// or behind its place; `ahead`: how far ahead of its place (a share of the leg) the foot in the air lands, if it was
+// all the way through its step; `land`: the least and most time that last step takes, and the time a whole step would
+// take; `step` and `lift`: how long a foot takes to step back into place, and how high it rises (a share of the leg).
+const REST = Object.freeze({reach: .07, ahead: .05, land: [.15, .4, .5], step: .4, lift: .035});
 // When a swinging foot moves on over the ground: from `[0]` of the way through its swing, for `[1]` of it. A walking foot
 // arrives early and is set down; a running foot arrives as it lands, or the body would still be far behind it.
 const SETTLE = Object.freeze({walk: [.05, .8], run: [.02, .96]});
@@ -516,14 +521,54 @@ function footHome(rig, side, at, yaw, seated, ground, ahead = 0, dir = null) {
     z: at.z - ground.z - spot.x * s + spot.z * c + (dir ? dir.z * ahead : 0)};
 }
 
+// PEOPLE-WALK-NATURAL: each person's own way of walking, the same every time for that person: `stride`, a share of the
+// stride the rule gives the leg (shorter with a load in the hands or on the back); `arms`, a share of the usual arm
+// swing; `lead`, the foot set off with from standing square (from `walkOffset`, which also sets the person's beat before
+// setting off, so people told to walk together set off at different places in the step); `into`, how far through its
+// swing the first foot starts;
+// `pause`, how long the person stands after stopping before stepping a foot back into place, if it needs it; `wander`,
+// how much the stride lengthens and shortens as the person walks on, and over how many metres (`wave`), so no two
+// people stay in step for long.
+const HABIT = Object.freeze({stride: [.91, .99], wander: .05, wave: [3, 5], loaded: .93, arms: [.8, 1.2], loadedArms: .7, into: [.4, .6], pause: [.25, .5]});
+const between = ([low, high], k) => low + (high - low) * k;
+function walkHabit(person) {
+  const id = person.id, loaded = Object.hasOwn(FAMILY_POSES, id) || carrying.has(person.action);
+  return {stride: between(HABIT.stride, personNumber(id, 2)) * (loaded ? HABIT.loaded : 1),
+    arms: between(HABIT.arms, personNumber(id, 3)) * (loaded ? HABIT.loadedArms : 1),
+    lead: walkOffset(person) < .5 ? 'R' : 'L', into: between(HABIT.into, personNumber(id, 5)),
+    pause: between(HABIT.pause, personNumber(id, 6)), wave: between(HABIT.wave, personNumber(id, 7)),
+    phase: 2 * Math.PI * personNumber(id, 8)};
+}
+// The person's share of the stride with its wander, `walked` metres on.
+const strideShare = (habit, walked) => habit.stride * (1 + HABIT.wander * Math.sin(2 * Math.PI * walked / habit.wave + habit.phase));
+// PEOPLE-WALK-NATURAL round 2: over the last `strides` strides of a walk, a walker lengthens or shortens the stride
+// (within the stride's own limits, src/stride.js; no more than `longer` times the usual, nor past `tallest` of the
+// height, where a hip reaches past its range behind) so that the body arrives
+// as one foot swings past the other, half way through its swing (`R` at phase `pass`, `L` half a stride on). Then the feet are close together at the stop, the foot
+// in the air comes down beside the other, and no step reaches ahead of a body that is about to stand. In round 1 the
+// body could arrive with the feet a full stride apart, held in a low, wide stance (a fencer's lunge, the look judge).
+const ARRIVE = Object.freeze({strides: 3, pass: (1 + WALK_STANCE) / 2, longer: 1.12, tallest: .82});
+function walkLeft(person, at) {
+  // A person told to stand has no walk left (the path is cleared as the walk ends); one moved without a path of its own
+  // (a routine that places the person each frame) or round a loop is never near the end of one.
+  if (person.action === 'stand') return 0;
+  if (!person.path?.length || person.loop) return Infinity;
+  let left = 0, from = at;
+  for (let k = person.nextPoint ?? 0; k < person.path.length; k++) {
+    left += Math.hypot(person.path[k].x - from.x, person.path[k].z - from.z);
+    from = person.path[k];
+  }
+  return left + (person.beyond ?? 0);
+}
+
 function newGait(rig, person, at, yaw, seated) {
-  const ground = {x: 0, z: 0}, feet = {};
-  const stride = walkStride(rig.length, STORY_FIGURES[person.figure ?? person.id].height);
+  const ground = {x: 0, z: 0}, feet = {}, habit = walkHabit(person);
+  const stride = walkStride(rig.length, STORY_FIGURES[person.figure ?? person.id].height, habit.stride);
   for (const [side] of SIDES) feet[side] = {...footHome(rig, side, at, yaw, seated, ground), yaw, pitch: 0, swing: null};
   return {feet, ground, last: {x: at.x, z: at.z, distance: person.distance ?? 0}, u: 0, still: 1, speed: 0,
     moving: false, motion: 0, run: 0, drop: 0, dir: {x: Math.sin(yaw), z: Math.cos(yaw)}, running: false,
     stride, duty: WALK_STANCE, ahead: stride * WALK_STANCE / 2, rise: WALK.lift * rig.length,
-    early: .8};
+    early: .8, habit, rest: null};
 }
 
 // A foot in the air: from where it left (and how high it was then) to `to`, `s` of the way through its swing; a swing
@@ -571,7 +616,24 @@ function moveFeet(figure, person, at, yaw, dt) {
   const moving = g.still < .07;
   if (travel > 0) {
     const running = person.action === 'run' || g.speed > 2.6;
-    const stride = running ? runStride(leg, height, g.speed) : walkStride(leg, height);
+    let stride = running ? runStride(leg, height, g.speed) : walkStride(leg, height, strideShare(g.habit, person.distance ?? 0));
+    const left = running ? Infinity : walkLeft(person, at);
+    if (left < ARRIVE.strides * stride) {
+      // The stride, within its limits, that brings the phase to a foot's mid-swing as the walk ends, nearest the usual.
+      // Measured against the person's own stride without its wander, so a plan once found holds to the end.
+      const usual = walkStride(leg, height, g.habit.stride);
+      const least = walkStride(leg, height, 0), most = Math.min(walkStride(leg, height, 9), Math.max(usual, Math.min(usual * ARRIVE.longer, ARRIVE.tallest * height)));
+      let best = null;
+      for (let k = 0; k < 10; k++) {
+        const target = Math.floor(2 * g.u) / 2 + (ARRIVE.pass % .5) + k / 2;
+        if (target <= g.u + 1e-6) continue;
+        // This frame's step and the rest of the walk, over what is left of the phase to the target.
+        const fit = (travel + left) / (target - g.u);
+        if (fit < least - 1e-9 || fit > most + 1e-9) continue;
+        if (!best || Math.abs(fit - usual) < Math.abs(best - usual)) best = fit;
+      }
+      if (best) stride = best;
+    }
     Object.assign(g, {stride, running, duty: running ? runDuty(leg, stride) : WALK_STANCE,
       ahead: running ? RUN.ahead * leg : stride * WALK_STANCE / 2, rise: (running ? RUN.lift : WALK.lift) * leg,
       early: running ? .6 : .8});
@@ -582,15 +644,17 @@ function moveFeet(figure, person, at, yaw, dt) {
   g.motion += ((moving ? 1 : 0) - g.motion) * blend;
   if (moving && (travel > 0 || !g.moving)) {
     if (!g.moving) {
-      // Setting off: the foot already in the air, or else the one further behind, is half way through its swing; the
-      // other is half way through carrying the weight, where it stands.
+      // Setting off: the foot already in the air, or else the one further behind, or from standing square the person's
+      // own foot, is part way through its swing (the person's own share); the other carries the weight where it stands.
       const along = side => g.feet[side].x * g.dir.x + g.feet[side].z * g.dir.z;
-      const lead = g.feet.L.swing ? 'L' : g.feet.R.swing ? 'R' : along('L') < along('R') - .01 ? 'L' : 'R';
-      const p = duty + (1 - duty) / 2;
+      const lead = g.feet.L.swing ? 'L' : g.feet.R.swing ? 'R' : along('L') < along('R') - .03 ? 'L'
+        : along('R') < along('L') - .03 ? 'R' : g.habit.lead;
+      const p = duty + (1 - duty) * g.habit.into;
+      g.rest = null;
       g.u = p - (lead === 'L' ? .5 : 0);
       const foot = g.feet[lead];
       if (foot.swing) {
-        const now = swingPlace(foot, foot.swing.timed ? STEP.lift * leg : g.rise, foot.swing.timed ? .8 : g.early);
+        const now = swingPlace(foot, foot.swing.timed ? foot.swing.rise ?? STEP.lift * leg : g.rise, foot.swing.timed ? .8 : g.early);
         Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
         foot.swing = lift(foot, p, now.lift);
       } else foot.swing = lift(foot, (p - duty) / (1 - duty));
@@ -607,7 +671,7 @@ function moveFeet(figure, person, at, yaw, dt) {
         const s = clamp01((p - duty) / (1 - duty));
         if (!foot.swing) foot.swing = lift(foot, s);
         else if (foot.swing.timed) {
-          const now = swingPlace(foot, STEP.lift * leg, .8);
+          const now = swingPlace(foot, foot.swing.rise ?? STEP.lift * leg, .8);
           Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
           foot.swing = lift(foot, Math.min(s, .9), now.lift);
         }
@@ -618,35 +682,48 @@ function moveFeet(figure, person, at, yaw, dt) {
       }
     }
   } else if (!moving) {
+    // A walker who stops (not one who runs or sits) stands at ease: a foot may stand up to `reach` ahead of or behind
+    // its place, and a foot that must step waits the person's own pause and steps slowly and low.
+    if (g.moving && !g.running && !seated) g.rest = {since: 0, reach: REST.reach * leg};
+    if (g.rest) g.rest.since += dt;
+    if (seated) g.rest = null;
     for (const [side] of SIDES) {
       const foot = g.feet[side];
       foot.p = undefined;
       if (!foot.swing) continue;
       if (!foot.swing.timed) {
-        // Stopping with a foot in the air: it comes down under its hip.
+        // Stopping with a foot in the air: walking, it finishes its step, shortened, landing a little ahead of its place
+        // as far as it had come through the step, in the time the step had left; running or sitting, it comes down under
+        // its hip.
         const now = swingPlace(foot, g.rise, g.early);
         Object.assign(foot, {x: now.x, z: now.z, yaw: now.yaw, pitch: foot.swing.drawn ?? now.pitch});
-        foot.swing = {...lift(foot, 0, now.lift), timed: true, time: 0, duration: .25};
+        const q = now.q, easy = !!g.rest;
+        foot.swing = {...lift(foot, 0, now.lift), timed: true, time: 0,
+          duration: easy ? Math.min(REST.land[1], Math.max(REST.land[0], (1 - q) * REST.land[2])) : .25,
+          ahead: easy ? REST.ahead * leg * q * q * (3 - 2 * q) : 0};
       }
       const w = foot.swing;
       w.time += dt;
       w.s = clamp01(w.time / w.duration);
-      w.to = footHome(rig, side, at, yaw, seated, g.ground);
+      w.to = footHome(rig, side, at, yaw, seated, g.ground, w.ahead ?? 0, g.dir);
       w.toYaw = yaw;
       if (w.s >= 1) land(foot);
     }
     if (!g.feet.L.swing && !g.feet.R.swing) {
-      // The foot furthest from its place (or most turned from the body) steps there.
+      // The foot furthest from its place (or most turned from the body) steps there; at ease, a foot ahead of or behind
+      // its place by no more than `reach` is in its place.
+      const reach = g.rest?.reach ?? 0, s = Math.sin(yaw), c = Math.cos(yaw);
       let worst = null, most = 1;
       for (const [side] of SIDES) {
         const foot = g.feet[side], home = footHome(rig, side, at, yaw, seated, g.ground);
-        const off = Math.hypot(foot.x - home.x, foot.z - home.z) / STEP.off + Math.abs(wrapAngle(foot.yaw - yaw)) / STEP.turn;
+        const dx = foot.x - home.x, dz = foot.z - home.z, along = dx * s + dz * c, across = dx * c - dz * s;
+        const off = Math.hypot(Math.max(0, Math.abs(along) - reach), across) / STEP.off + Math.abs(wrapAngle(foot.yaw - yaw)) / STEP.turn;
         if (off > most) { most = off; worst = side; }
       }
-      if (worst) {
+      if (worst && (!g.rest || g.rest.since >= g.habit.pause)) {
         const foot = g.feet[worst];
-        foot.swing = {...lift(foot, 0), timed: true, time: 0, duration: STEP.time,
-          to: footHome(rig, worst, at, yaw, seated, g.ground), toYaw: yaw};
+        foot.swing = {...lift(foot, 0), timed: true, time: 0, duration: g.rest ? REST.step : STEP.time,
+          rise: g.rest ? REST.lift * rig.length : undefined, to: footHome(rig, worst, at, yaw, seated, g.ground), toYaw: yaw};
       }
     }
   }
@@ -716,7 +793,7 @@ function fitLegs(figure, at, yaw, turn, under, drop) {
   const {rig, gait: g, joints} = figure;
   const s = Math.sin(yaw), c = Math.cos(yaw);
   for (const [side] of SIDES) {
-    const foot = g.feet[side], place = foot.swing ? swingPlace(foot, foot.swing.timed ? STEP.lift * rig.length : g.rise,
+    const foot = g.feet[side], place = foot.swing ? swingPlace(foot, foot.swing.timed ? foot.swing.rise ?? STEP.lift * rig.length : g.rise,
       foot.swing.timed ? .8 : g.early) : {x: foot.x, z: foot.z, yaw: foot.yaw, lift: 0, pitch: foot.pitch};
     const wx = place.x + g.ground.x - at.x, wz = place.z + g.ground.z - at.z;
     Object.assign(footPlace[side], {x: wx * c - wz * s, z: wx * s + wz * c, lift: place.lift, yaw: wrapAngle(place.yaw - yaw),
@@ -938,7 +1015,7 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
       poseBone(joints['foot' + side], -.26 * sit - .44 * campSleep + 1.29 * longLeg);
     }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
-    poseBone(joints['upper_arm' + side], swing * (.31 + .19 * running) * (1 - push) -
+    poseBone(joints['upper_arm' + side], swing * (.31 * (gait?.habit.arms ?? 1) + .19 * running) * (1 - push) -
       .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
       -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
     const slight = slightness(profile.width);
@@ -1725,6 +1802,13 @@ export function createStoryPeopleView(loadAsset) {
       const drawn = drawnBody(person), figureId = person.figure ?? person.id;
       const trial = trialSource(person);
       const figure = makeFigure(figureId, asset, drawn, trial, person.trialLevel ?? (trial ? 'near' : null));
+      // The talk finds its speaker's head by the person's own name, so somebody drawn with another figure (Tally with
+      // Walker 7's old drawing, Sump's rider with Walker 2's) is found and framed as himself or herself
+      // (OPEN-T-ROAD-SECOND-DRIVE).
+      if (person.id !== figureId) {
+        const anchor = figure.root.getObjectByName('story-bubble-' + figureId);
+        if (anchor) anchor.name = 'story-bubble-' + person.id;
+      }
       const look = walkerLook(person, drawn);
       if (look) {
         wearLook(figure.body, look, looks, sources[index] + (person.trialLevel === 'far' ? '|far' : ''));

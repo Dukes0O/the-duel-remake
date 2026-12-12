@@ -23,9 +23,12 @@ export async function run(context) {
     app.profile = {...app.profile, story: {...app.profile.story, version: 1, open}};
     app._saveProfile();
     if (!app.startOpenRoam('timber')) throw Error('Timber yard hook refused');
-    app.advance(4);
     return true;
   }, open));
+  // OPEN-ROAM-TIN-COOK: the game does not step while the Scablands it has just started to draw is loading, so time is advanced only once it is drawn.
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'open-roam' && " +
+    "window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'", 'the open land drawn', 90_000);
+  await context.evaluate('window.__qaApp.advance(4); true');
   await context.waitFor('!!window.__qaApp.duel.state.arena?.worldJob?.open?.parts.home?.timberRun', 'active Timber Road', 90000);
   await context.evaluate(source(arrival => {
     const app = window.__qaApp, part = app.duel.state.arena.worldJob.open.parts.home;

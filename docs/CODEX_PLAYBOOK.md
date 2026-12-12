@@ -307,6 +307,11 @@ it names. No card under a hold of Kyle's is started (`waiting_on: "kyle"`, or a 
 - **A card nobody has claimed**, given to the cloud directly, must be listed under CODEX CAN START NOW by
   `node tools/board.mjs`. The first commit on `codex/<card>` sets its `claimed_by` to "Codex (cloud)" with the date.
 - **A card claimed for anyone else** is not started. Say so and stop, so that two sessions never build one card.
+- **Every cloud brief carries this line** (CLOUD-REGISTER, Kyle, 11 December 2026; the director's brief for a Codex or a Claude cloud session alike):
+  "To ask the director anything, write it into `docs/board/questions/<CARD>.md` on your branch and push. A cloud session
+  cannot message the director, and nobody sees a chat." The director also adds the session's line to `docs/board/cloud.md`
+  when it starts and removes it when its work is merged or dropped; `doorbell watch` rings when a registered branch is
+  still for 3 hours with no "ready to merge" note.
 
 **What a cloud cannot do, so does not try.**
 - Start a browser. Write the browser scenario the card asks for, prove that each string it sends to the page parses
