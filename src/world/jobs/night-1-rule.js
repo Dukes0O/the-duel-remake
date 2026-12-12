@@ -194,9 +194,9 @@ export function stepNight1Drive(step, state, view, dt = 0) {
   for (const id of view.night1ScavengerTakes ?? []) {
     if (!(pot.lumps > 0)) break;
     pot = {...pot, lumps: pot.lumps - 1, ember: pot.lumps > 1 ? pot.ember : 0, out: pot.lumps === 1};
-    events.push({type: 'night1LumpLost', cue: 'world.ember.spark', text: 'A scavenger took a lump from the pot.', id});
+    events.push({type: 'night1LumpLost', cue: 'story.ember.taken', text: 'A scavenger took a lump from the pot.', id});
   }
-  if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'night.one.grey',
+  if (coolingFast && !state.coolingFast) events.push({type: 'night1Cooling', cue: 'story.ember.cooling',
     text: 'Slow down. The pot is losing heat at this speed.'});
   const recoveryAnchor = state.recoveryAnchor ?? here;
   const moved = here && recoveryAnchor && gap(here, recoveryAnchor) >= 2;

@@ -100,7 +100,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Tools and saves, on branch lane/QA-FIRE-VIEW-FRAMES; waiting on laptop booking 94 at 14:45 (the laptop alone, the HDMI Dell)"
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
@@ -423,7 +423,7 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED; every booked drive is done, waiting on the merge of af46a38e4"
     needs: []
     locks: []
     details: "docs/board/cards/CLAUDE-HAND-DRIVES.md"
@@ -668,19 +668,6 @@ tasks:
     details: "docs/board/cards/PEOPLE-REBUILD-OWN-BODIES.md"
 
 
-
-  - id: ARCADE-JUNK-GIANT-ROOF-BLOW
-    title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
-    needs: []
-    locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
 
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
@@ -927,19 +914,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
-  - id: LOOK-GIRDER-MEN-SACK
-    title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
-
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
     owner: "claude"
@@ -948,23 +922,10 @@ tasks:
     lane: "STORY"
     size: "M"
     status: "building"
-    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3"
-    needs: []
+    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3; every merged set is done, waiting on the sets these cards hold"
+    needs: [FAR-REGION, SHOW-NIGHT-CHALLENGE-BOUT, SHOW-NIGHT-CHALLENGE-WAGON, SHOW-NIGHT-CHALLENGE-CANNON, SHOW-NIGHT-CHALLENGE-HOME, SHOW-NIGHT-CHALLENGE-RADIO]
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
-
-  - id: ARCADE-GAMES-LOOK-2
-    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
-    owner: "claude"
-    model: "fable"
-    cloud: "no"
-    lane: "ART"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
   - id: WEST-STREET-MARKET-SIGN
     title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
@@ -1022,7 +983,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "backlog"
-    needs: [LOOK-GIRDER-MEN-SACK]
+    needs: []
     locks: []
     details: "docs/board/cards/LOOK-SCENES-CAMERA-SETTLE.md"
 
@@ -1134,8 +1095,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
@@ -1201,16 +1161,112 @@ tasks:
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-EIGHT-FRAMES.md"
 
-  - id: LOOK-PICTURES-COMMITTED
-    title: "A look sheet's pictures belong in the repository: the evidence check fails on an untracked one"
+  - id: BONEYARD-GIRDER-PILE
+    title: "The Boneyard's ring is empty: draw the four girders the flatbed comes for, and let the pile lose them as they load"
     owner: "codex"
-    model: "sol"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BONEYARD-GIRDER-PILE.md"
+
+  - id: NIGHT-SCENES-NO-OWNER
+    title: "Four browser scenarios fail every night with nobody on them: two harm scenes missing a resident, two looks timing out"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/NIGHT-SCENES-NO-OWNER.md"
+
+  - id: GARAGE-CAR-SHOWS-GEAR
+    title: "Raider Run's garage: the car on the stand shows what is equipped, so stars buy something a player can see"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ARCADE"
+    size: "S"
+    status: "ready"
+    needs: [RAIDER-RUN-LOADOUT]
+    locks: []
+    details: "docs/board/cards/GARAGE-CAR-SHOWS-GEAR.md"
+
+  - id: PEOPLE-OPEN-HANDS-REST
+    title: "The open hand on every other body that waves or shows its hands: Cinder, Odessa, Moss, Dot, clinkers-boy, and what to do about the stock rider"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: [PEOPLE-WAVE-AND-SHOWN-HANDS]
+    locks: []
+    details: "docs/board/cards/PEOPLE-OPEN-HANDS-REST.md"
+
+  - id: LOOK-STANDS-DRAW-NEAR-BODY
+    title: "Every look stand draws the body a player at the camera would see, so no verdict is taken on a far body again"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-STANDS-DRAW-NEAR-BODY.md"
+
+  - id: BROW-SPUN-NO-CONTACT
+    title: "The Brow spun a car off the road at 166 km/h with no contact, no crash counted and no message, once in eight passes"
+    owner: "codex"
+    model: "astra"
+    cloud: "no"
+    lane: "DRIVE"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BROW-SPUN-NO-CONTACT.md"
+
+  - id: LAPTOP-WAIT-SURVIVES-A-CUT-PIPE
+    title: "A line's wait for the laptop must not end because its script read only the first line of the output"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
     lane: "QA"
     size: "S"
     status: "ready"
     needs: []
     locks: []
-    details: "docs/board/cards/LOOK-PICTURES-COMMITTED.md"
+    details: "docs/board/cards/LAPTOP-WAIT-SURVIVES-A-CUT-PIPE.md"
+
+  - id: ARCADE-SOUNDS-RAIDER-RUN
+    title: "Raider Run's real sounds: all of cue sheet 2.3, a step per crate level, the lost level after the hit, a warning before an idle go ends"
+    owner: "claude"
+    model: "fable"
+    cloud: "no"
+    lane: "SOUND"
+    size: "M"
+    status: "ready"
+    needs: [RAIDER-RUN-POWER-UPS, RAIDER-RUN-LOADOUT]
+    locks: ["arcade-raider-run"]
+    details: "docs/board/cards/ARCADE-SOUNDS-RAIDER-RUN.md"
+
+  - id: SCENE-WAITS-WITHOUT-A-CLOCK
+    title: "A browser scene's wait ends when the thing is ready or nothing is moving, never on a clock, so a busy laptop cannot fail a check"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SCENE-WAITS-WITHOUT-A-CLOCK.md"
 
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"

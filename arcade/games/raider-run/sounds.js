@@ -18,11 +18,16 @@ export const SOUNDS = Object.freeze({
   'arcade.special': [noise(.5, 1), tone(80, 30, .6, 'square'), tone(1600, 200, .4, 'sawtooth', .6)],
   'arcade.star': [tone(1568, 2093, .035, 'triangle', .45)],
   'arcade.card': notes([784, 988, 1175, 1568], .06, 'triangle'),
+  'arcade.power-drop': [tone(1800, 1400, .05, 'triangle', .45), tone(2200, 1800, .05, 'triangle', .45)],
+  'arcade.power-up': notes([659, 988, 1319, 1976], .055, 'triangle'),
+  'arcade.power-full': notes([988, 1319, 1976, 2637], .055, 'triangle'),
+  'arcade.power-lost': notes([392, 196], .1, 'triangle'),
   'arcade.rescue': notes([659, 784, 988, 1319], .07, 'triangle'),
   'arcade.stage': notes([392, 523, 659, 784], .1),
   'arcade.go': notes([784, 1046], .08),
   'arcade.clear': notes([523, 659, 784, 1046, 784, 1046, 1319], .09),
   'arcade.buy': notes([659, 988, 1319], .06),
+  'arcade.equip': notes([784, 1175], .07),
   'arcade.refused': [tone(160, 140, .14, 'square', .6)],
   'arcade.move': [tone(900, 900, .03, 'square', .4)],
   'arcade.ride': notes([330, 392, 523, 659], .07),
@@ -48,11 +53,17 @@ export function cueFor(event) {
     case 'special': return 'arcade.special';
     case 'star': return 'arcade.star';
     case 'card': return 'arcade.card';
+    case 'powerDrop': return 'arcade.power-drop';
+    case 'powerUp': return 'arcade.power-up';
+    case 'powerFull': return 'arcade.power-full';
+    case 'powerLost': return 'arcade.power-lost';
     case 'rescue': return 'arcade.rescue';
     case 'stage': return 'arcade.stage';
     case 'go': return 'arcade.go';
     case 'stageClear': return 'arcade.clear';
     case 'buy': return 'arcade.buy';
+    case 'equip': return 'arcade.equip';
+    case 'move': return 'arcade.move';
     case 'refused': return 'arcade.refused';
     case 'ride': return 'arcade.ride';
     case 'join': return 'arcade.join';

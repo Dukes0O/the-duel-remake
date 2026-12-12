@@ -744,7 +744,7 @@ export class EngineAudio {
     filter.frequency.value = frequency;
     if (rise) {
       filter.frequency.setValueAtTime(frequency, start);
-      filter.frequency.exponentialRampToValueAtTime(rise.endFrequency, start + rise.seconds);
+      filter.frequency.exponentialRampToValueAtTime(rise.endFrequency, start + (rise.over ?? rise.seconds));
     }
     filter.Q.value = 0.65;
     gain.gain.setValueAtTime(0, start);
@@ -1124,6 +1124,7 @@ export class EngineAudio {
     destination, scale = 1, onEnd = null, crewShock = false, summitAttack = false, worldHandFlamer = false, day3GasRun = false, day4GasRun = false,
   } = {}) {
     this._syncMixer();
+    id = this.storySound.voiceFor(id);
     const def = bank(id);
     // The open Scablands' cards name their cues before OPEN-SOUND registers them (docs/story/open-scablands.md, section 22):
     // until then such a cue is silent rather than stopping the game.
@@ -1153,7 +1154,10 @@ export class EngineAudio {
         else
           for (const layer of def.layers || [])
             this._layer(
-              layer,
+              // A story cue plays its noise as written: the sweep to `endFrequency` and the slow start `attack`.
+              def.written && layer.kind === 'noise' && (layer.endFrequency || layer.attack)
+                ? {...layer, rise: {endFrequency: layer.endFrequency ?? layer.frequency, seconds: layer.attack ?? .005,
+                  over: layer.duration}} : layer,
               this._cueOutput,
               scale * (def.files ? 1 : def.volume),
             );

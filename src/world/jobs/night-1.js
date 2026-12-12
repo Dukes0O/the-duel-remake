@@ -349,7 +349,7 @@ export function followNight1Road(worldJob, here) {
 export function routeNight1(worldJob, previous, next) {
   const chapter = worldJob.night1;
   const step = worldJob.job.steps[previous];
-  const warnedAboutAsh = () => next.events.push({type: 'night1Danger', cue: 'arena.tell',
+  const warnedAboutAsh = () => next.events.push({type: 'night1Danger', cue: 'story.seen',
     text: 'The Ash Men saw you. They will come looking.'});
   if (next.events.some(event => event.type === 'night1ScoutSaw') && !chapter.washScoutSaw) {
     const before = chapter.ledger.feud;
@@ -387,7 +387,7 @@ export function routeNight1(worldJob, previous, next) {
   if (arrived?.lost) {
     chapter.pot = {...chapter.pot, lumps: 1, ember: 100, out: false}; chapter.carUnavailable = true;
     record(chapter, 'took-rest', [mark('ash-took-fire'), mark('night-1-car-at-dawn')]);
-    next.events.push({type: 'night1Cue', cue: 'gate.latch'}, {type: 'night1Cue', cue: 'night.one.grey'});
+    next.events.push({type: 'night1Cue', cue: 'story.gate.latch'}, {type: 'night1Cue', cue: 'night.one.grey'});
   }
   if (step.id === 'reserve') {
     chapter.pot = {...freshNight1Pot(), lumps: 1};

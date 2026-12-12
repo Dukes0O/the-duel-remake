@@ -18,7 +18,8 @@ const destination = await vehicleExportDirectory('unlocks');
 const exporter = new GLTFExporter(), manifest = [];
 const visibilityTargets = {
   dusthawk_rally: { front: [.57,.89,2.12], rear: [.78,1.2,-2.1], exhaust: [.59,.34,-2.105], plate: [0,.745,-2.087] },
-  banshee_muscle: { front: [.72,.805,2.555], rear: [.72,.82,-2.55], exhaust: [.71,.32,-2.544], plate: [0,.694,-2.543] },
+  // CAR-RECIPE: the Boss 429's outer headlamp, middle tail lamp, pipe and plate (src/banshee-muscle-vehicle.js).
+  banshee_muscle: { front: [.765,.587,2.25], rear: [.63,.695,-2.247], exhaust: [.50,.27,-2.386], plate: [0,.36,-2.312] },
   viper_proto: { front: [.78,.423,2.255], rear: [.64,.58,-2.45], exhaust: [.23,.435,-2.444], plate: [0,.554,-2.447] },
   titan_monster: { front: [.62,2.18,2.09], rear: [.78,2.16,-2.085], exhaust: [.70,1.81,-2.204], plate: [0,2.12,-2.086] },
 };

@@ -172,6 +172,27 @@ async function settle(frames) {
   return true;
 }
 
+// LOOK-GIRDER-MEN-SACK: the chase camera eases toward its place by 1 - exp(-14 dt) a render (src/render3d.js, `camera.position.lerp`), with
+// dt the real time between renders, so after a pose it is still a few centimetres off for a hundred renders or more, and two renders of
+// the same frame differ over the whole picture (50,000 pixels, shrinking by a fifth a render). `seenPixels` drops pixels that differ
+// between two renders as "moving", so a half-settled camera threw away the sack's own pixels, and how many depended on how fast the
+// machine rendered. Render until the camera has been still for 5 renders (at most 600), then measure.
+async function converge() {
+  const {camera} = window.__render;
+  let last = camera.position.clone(), lastTurn = camera.quaternion.clone(), calm = 0, renders = 0;
+  while (calm < 5 && renders < 600) {
+    window.__qaApp.onFrame?.(window.__qaApp.duel.state);
+    window.__render.renderFrame({presentationSeconds: 12 + renders / 60});
+    await new Promise(requestAnimationFrame);
+    renders++;
+    const moved = camera.position.distanceTo(last), turned = camera.quaternion.angleTo(lastTurn);
+    last.copy(camera.position); lastTurn.copy(camera.quaternion);
+    calm = moved < 2e-4 && turned < 2e-6 ? calm + 1 : 0;
+  }
+  window.__render.renderFrame();
+  return {renders, calm};
+}
+
 // Night 1: put the bridge's specimen world in place, the car at the specimen's place and the camera where asked.
 function poseNight1(world, inspection) {
   const app = window.__qaApp, s = app.duel.state;
@@ -321,7 +342,7 @@ function hidePanels() {
 
 const least = (seen, pixels, what) => {
   if (!seen.visible || seen.count - seen.noise < pixels)
-    throw Error(`${what} changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${pixels} are needed`);
+    throw Error(`${what} changes ${seen.count} pixels of the picture (${seen.noise} by chance); at least ${pixels} are needed; moving ${seen.moving}, strong ${seen.strong}, box ${JSON.stringify(seen.box)}, area ${JSON.stringify(seen.area)}`);
 };
 
 function bridgeSpecimen(elapsed) {
@@ -502,10 +523,11 @@ async function dayThree(context, snapshots) {
     await call(context, settle, 45);
     await context.waitFor(`window.__qaApp.visualReady && document.querySelector('#view3d')?.dataset.warmupStatus === 'ready'`, name + ' drawn', 90000);
     await pose(values);
+    await call(context, converge);
     const frame = await call(context, menFrame), hole = await call(context, holeSeen);
     const shot = {name, since: values.since, flight, frame, hole};
-    await check(frame, hole, shot);
     await context.screenshot(name);
+    await check(frame, hole, shot);
     snapshots.push(shot);
     return shot;
   };

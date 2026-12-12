@@ -31,9 +31,9 @@ pictures and the measuring check (`tools/test-car-whole.mjs`). Each car gets a r
 
 | Order | Car | Follows | Where it stands |
 | --- | --- | --- | --- |
-| done, rounds 1 and 2 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2; the five faults left are in `docs/board/looks/car-recipe/round-2-review.md` |
-| 1 | Falcone F42 (the default starter) | Ferrari F40 | 11 to 27% too large in every size; boxy and toy-like. Codex's pictures in the art library |
-| 2 | Banshee Muscle, to become the '69 Boss 429 | 1969 Ford Mustang Boss 429 | Kyle, 8 December: "make the muscle car into a '69 BOSS 302 or 429, just an absolute beast". Codex's pictures in the art library |
+| done, rounds 1 to 4 | McLaren F1 | McLaren F1 | 35% to 74% as seen in round 1, 79% after round 2, 80% after round 3 (creases added to the recipe), passed by Argus; round 4 (scoop shading, shoulder line and tail, wider sunk lamps) 3 of 5 as seen in Argus's corrected verdict (d75cc35ee), merged as better than the old car; round 5 (the bubble cabin, hard creases) after the F42's round 3, `docs/board/looks/car-recipe/round-4-review.md` |
+| done, rounds 1 and 2 | Falcone F42 (the default starter) | Ferrari F40 | 41% to 77% as seen in round 1, at the F40's factory sizes, passed by Argus; round 2 (the front wings' ripple, the nose, the fins, the lamp covers) 2.5 of 5 as seen in Argus's corrected verdict (d75cc35ee), merged as better than the old car; round 3 (a sculpted nose) after the Boss 429's round 3, `docs/board/looks/falcone-f42/round-2-review.md` |
+| done, rounds 1 and 2 | Banshee Muscle, now the '69 Boss 429 | 1969 Ford Mustang Boss 429 | 25% to 74% as seen in round 1, at the Boss 429's factory sizes, passed by Argus at 3 of 5; round 2 (the stance, scoop, nose, side crease and roof) 2 of 5 as seen by Kyle and Argus's corrected verdict, merged as better than the old car; a real round 3 is next, `docs/board/looks/banshee-muscle/round-2-review.md` |
 | 3 | Stuttgart 959-S (starter) | Porsche 959 | 13 to 31% too large; does not read as a 959. Codex's pictures in the art library |
 | 4 | Dusthawk Rally | a rally hatch | a box on wheels, toy-like at both cameras |
 | 5 | Viper Prototype | a circuit prototype | toy-like, a bubble canopy and a tall wing |
@@ -61,3 +61,14 @@ pictures like every car here.
   Reyes's bonus still applies to it.
 - This card changes how it looks. How it drives (power, weight, grip) stays as it is, because those numbers set races,
   replays and its price; making it drive like a beast too would be a card of its own with a balance check.
+
+## Where it stands (the Director, 12 December 2026)
+
+Published in batches to f96ca03ca: the recipe itself, the McLaren F1, the Falcone F42 rebuilt as the F40, and the
+Banshee Muscle rebuilt as the 1969 Mustang Boss 429 (Kyle's rename of 8 December 2026). The F42 has come off the
+excused list in `test-car-whole`, so it now has to meet the real car's length, width, wheelbase, tracks and tyre
+sizes within tolerance.
+
+Still drawn to an earlier model's sizes, worst first: `stuttgart_959s`, `ferrari_enzo`, `bugatti_bolide`. Each is one
+round of the recipe, and the line that built the first four has closed, so the card is unclaimed and the next builder
+starts from the recipe and the photographs, not from a method of its own.

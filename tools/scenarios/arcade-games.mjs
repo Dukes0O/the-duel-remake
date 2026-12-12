@@ -2,7 +2,8 @@
 // Each game is opened by the cabinet's real launcher on a QA page (tools/arcade-check.html) in a memory-only tab, with
 // keys sent as a player sends them, and must:
 //   start: say `ready` within five seconds of Space on the start screen, with no click;
-//   play: score within a minute for a player who sweeps the arrows and holds fire, and say that score;
+//   play: score within a minute for a player who sweeps the arrows and holds fire, pressing it again at each sweep, and
+//     say that score;
 //   keep a smooth frame rate: at least 55 frames a second over ten seconds of play, with the game's own work under
 //     8 milliseconds in 95 frames of every 100;
 //   pause: hold its picture still after `pause` (no more than 16 of 320x180 pixels changed by more than 8 levels, and the
@@ -132,6 +133,11 @@ export async function run(context) {
     let scored = null, timed = null;
     for (let sweep = 0; Date.now() - opened < 60000; sweep++) {
       const arrow = sweep % 2 ? 'ArrowLeft' : 'ArrowRight';
+      // A player presses fire again and again. A game may wait for a new press to leave a menu (Raider Run's choice of
+      // one or two players, and its garage), so fire is let go and pressed again at the start of each sweep.
+      await key('Space', false);
+      await sleep(60);
+      await key('Space', true);
       await key(arrow, true);
       await sleep(700);
       await key(arrow, false);

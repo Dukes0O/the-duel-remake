@@ -493,6 +493,7 @@ function stageAfter(chapter, step, result, cue, wrecked) {
     case 'caught': return selected.id === 'keep-secret' ? 'close' : selected.id;
     case 'scout':
       if (action === 'scout-escaped') recordNight2(chapter, action, NIGHT_2_EFFECTS[action]);
+      else if (action) cue('story.scout.caught');
       return action;
     case 'light-pump':
       chapter.lamps.pump = true;

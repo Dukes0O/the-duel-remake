@@ -8,6 +8,9 @@
 - Merge ready cards in batches with the checks of rule 12, rerunning a cloud card's suites on the laptop.
 - Mend small faults; send larger ones back to the line.
 - Close each card in its merge commit.
+- Keep each batch's suite record in the bulletin entry as text, one line a suite: its name, passed or failed, and a
+  failure's first line. The pictures and the build output may go; those words are what lets a later fault be traced to
+  a merge, and on 12 December 2026 their absence cost us one.
 - Send each look sheet to the look judge. Its verdict is on `origin/c/look-verdicts`: merge that branch into each
   batch that carries a look sheet, instead of copying the verdict by hand.
 

@@ -2447,7 +2447,7 @@ function enterWorldNight1(duel, worldJob) {
   }
   if (step?.id === 'walk-bridge-home') {
     if (!duel.state.onFoot) placeWorldFighter(duel);
-    night2Cue(duel, 'gate.latch');
+    night2Cue(duel, 'story.gate.latch');
   }
 }
 
@@ -2648,7 +2648,7 @@ export function recoverNight1Bridge(duel) {
   world.job.stepState.scoopBrazier = null;
   syncJobCarSolids(world, duel);
   duel._callout(byBridge ? 'You are back on the bridge, and the pot is safe.' : 'You are back on the road, and the pot is safe.', 2);
-  night2Cue(duel, 'gate.latch');
+  night2Cue(duel, 'story.gate.latch');
   duel.emit({recovered: true});
   return true;
 }
@@ -2672,7 +2672,7 @@ export function recoverDay3Road(duel) {
   world.day3Lost = false;
   syncJobCarSolids(world, duel);
   sayLine(duel, world, 'day-3-recovered');
-  night2Cue(duel, 'gate.latch');
+  night2Cue(duel, 'story.gate.latch');
   duel.emit({recovered: true});
   return true;
 }
@@ -2708,7 +2708,7 @@ export function recoverNight5Road(duel) {
   world.night5Lost = false;
   syncJobCarSolids(world, duel);
   duel._callout('You are back on the road at the last marker, facing the way on.', 2);
-  night2Cue(duel, 'gate.latch');
+  night2Cue(duel, 'story.gate.latch');
   duel.emit({recovered: true});
   return true;
 }
@@ -3708,7 +3708,7 @@ function runWorldJobStep(duel, worldJob, dt, bopHit) {
       seconds:0, position:{...event.position}}});
     if (event.type === 'day3Bump') duel.emit({arenaTell:{id:'day-3-plate-bump', cue:'world.bess.leak',
       seconds:0, position:worldJob.actors.find(actor => actor.id === currentStep.actorId)?.position ?? {...point}}});
-    if (event.type === 'day3Ember') duel.emit({arenaTell:{id:'kiln-ember', cue:'world.ember.spark', position:{...point}}});
+    if (event.type === 'day3Ember') duel.emit({arenaTell:{id:'kiln-ember', cue:'story.ember.baked', position:{...point}}});
     if (event.type === 'ford-wheel') duel.emit({arenaTell:{id:'ford-wheel', cue:'world.bess.leak', position:{...point}}});
     if (event.type === 'ford-free') duel.emit({arenaTell:{id:'ford-free', cue:'world.bess.plug', position:{...point}}});
     if (currentStep?.gasLoad && event.type === 'gasPlug') duel.emit({arenaTell:{id:'gas-plug', cue:'world.bess.plug',

@@ -335,15 +335,21 @@ Measured from the bank as it stands on 10 December 2026, each cue alone, at the 
   `story-choices` alone gives the whole of its sound.
 - **The race music stops** for the length of a story job and its result.
 
-**Built on 10 December 2026, behind `story-choices`** (`src/story-sound.js`, `tools/test-story-sound.mjs`): the two
-new kinds of giving way, the shortest gap, the race music stopping, and the cues of section 3.3 and of the furnace in
-section 3.9 that are marked built. A new cue names its seat in the bank, and the check measures it against that seat.
-A scene file plays a cue where its own event fires. The cues built here are different: no scene asks for them by
-name. `src/story-sound.js` reads what the story's state already shows (which job is up, which step, how the night
-ended, where the furnace is, which fires are lit) and plays them from that, so that no scene file had to change.
-**Still to build:** noise played as written (it changes released sounds, so each is measured before and after), a cue
-with no place, the story's own copy of each cue that needs a second switch, and the levels of the cues the scenes
-already play.
+**Built behind `story-choices`** (`src/story-sound.js`, `tools/test-story-sound.mjs`): the two new kinds of giving
+way, the shortest gap, the race music stopping, the story's instruments (section 3.3) and the furnace (10 December
+2026), and the levels and new cues of sections 3.4 to 3.9 marked built (12 December 2026). A new cue names its seat in
+the bank, and the check measures it against that seat.
+
+A sound that a story job shares with the rest of the game keeps its own entry unchanged. The bank holds a story copy
+with the seat's level and its written sweeps and soft starts, and `STORY_VOICES` in `src/story-sound.js` plays the copy
+while a story job is up. So a scene keeps asking for `world.brand.catch` and hears `story.brand.catch`. A job's rule
+names a new cue only where one sound had two meanings (a lump taken, a lump baked, the pot cooling, a toll paid, the
+raid's bell, a body over the wall, the scout stopped, "the Ash Men saw you", his fire put out).
+
+**Still to build:** `story.danger`; the recorded sounds of section 4 (`story.queue`, `story.walkers.arrive`,
+`story.air.tin-town`, `story.scavengers.near`, `story.wood.built` and `story.wood.burned`); the sounds that today have
+no event at all (the pump lamp on Night 2, the school's and Odessa's asks on Day 4, the ships' outing, the girders);
+the swish of `world.brand.swing`; the borer through the mixer; and a cue with no place.
 
 ### 3.3 The story's own instruments (all new, made in code)
 
@@ -383,37 +389,37 @@ Turn: the air and any music drop under it.
 | `story.talk.line` | Each line of talk on a plate, at the speaker | Somebody spoke | Talk | The reader's pace | -31.2, -51.0 | **Keep** |
 | `story.thought` | A line the player thinks | The player's own thought: softer and lower than speech | Talk | The reader's pace | -35.6, -51.9 | **Keep** |
 | `story.talk.choose` | The player picks an answer | The answer is given | Own | The player's presses | -19.5, -37.1 | **Keep** the sound. For a night's one main decision the bell of the ledger follows it (below) |
-| `story.ledger.open` | The ledger opens | A page turning | Own | 0.3 s | -31.4, -47.9 | **Change.** The written stroke is not played today |
-| `story.ledger.choose` | A choice is made in the ledger | Chosen | Own | 0.2 s | -39.7, -58.3 | **Change.** Not heard today at -58 |
-| `story.journal.note` | "Remembered": the night's result is kept | The game has written down what you did, and will read it back | Reward | Once a scene | -31.7, -44.1 | **Change.** The level, and the stroke |
-| `luck.kind` | Luck falls the player's way | Good luck: two notes up | Reward | Once a roll | -29.8, -41.1 | **Change** (the level only) |
-| `luck.unkind` | Luck falls against the player | Bad luck: two notes down | Alarm less 6 dB | Once a roll | -30.6, -41.3 | **Change** (the level only) |
+| `story.ledger.open` | The ledger opens | A page turning | Own | 0.3 s | -31.4, -47.9 | **Change.** The written stroke is not played today **Built** 12 December. |
+| `story.ledger.choose` | A choice is made in the ledger | Chosen | Own | 0.2 s | -39.7, -58.3 | **Change.** Not heard today at -58 **Built** 12 December. |
+| `story.journal.note` | "Remembered": the night's result is kept | The game has written down what you did, and will read it back | Reward | Once a scene | -31.7, -44.1 | **Change.** The level, and the stroke **Built** 12 December. |
+| `luck.kind` | Luck falls the player's way | Good luck: two notes up | Reward | Once a roll | -29.8, -41.1 | **Change** (the level only) **Built** 12 December. |
+| `luck.unkind` | Luck falls against the player | Bad luck: two notes down | Alarm less 6 dB | Once a roll | -30.6, -41.3 | **Change** (the level only) **Built** 12 December. |
 | `town.gate.bell` | Somebody comes to the gate (Night 2, Night 5) | A scene is beginning: go to the gate | Turn | Once a scene | -15.3, -24.5 | **Keep.** It no longer starts a raid (below) |
-| `story.raid.bell` | A raid begins (Day 4's night, Night 5) | They are coming over the wall, now | Alarm | Once a raid | uses the gate bell | **New.** The same bell struck fast, three times |
+| `story.raid.bell` | A raid begins (Day 4's night, Night 5) | They are coming over the wall, now | Alarm | Once a raid | uses the gate bell | **New.** The same bell struck fast, three times **Built** 12 December. |
 | `night.whistle` | The watch, a tower or a friend sees people coming on foot; the lamp fight starts | A warning from your own side | Alarm less 6 dB | 2 s | -21.1, -29.2 | **Keep** for warnings. It stops playing for "the scout is caught" (Night 2), which is a win |
 | `world.ashmen.horn` | Riders are coming | The Ash Men, by road | Alarm | 6 s (the rules' own) | -17.4, -29.9 | **Keep** the horn. The story plays its own copy, `story.riders.horn`, so it needs no second switch |
-| `story.ember.lost` | A lump goes grey; the tally of lost lumps on arrival | One ember fewer, for good | Alarm | 0.5 s | `night.one.grey`: -20.3, -31.4 | **Change.** Today's sound, kept for the loss alone, with its falling hiss played as written |
-| `story.ember.cooling` | The pot is cooling too fast, every 2 s while it is | Slow down or feed it | Alarm less 6 dB | 2 s | uses `night.one.grey` | **New.** A short dull tick. Today the loss itself plays as the warning and cuts itself off |
-| `world.ember.spark` | A jolt throws a spark from the pot | The pot is being shaken | Alarm less 6 dB | 0.3 s | -15.1, -31.9 | **Keep** for the jolt alone |
-| `story.ember.taken` | A scavenger or a raider takes an ember | It was taken | Alarm | 0.5 s | uses the spark | **New.** The loss, with a snatch before it |
-| `world.ember.scoop` | An ember is lifted into or out of a pot: relit at a brazier, given, lent, returned, banked | An ember changed hands | Reward | 0.5 s | -26.2, -37.9 | **Change.** The rising scrape is not played today |
-| `story.ember.baked` | The kiln bakes an ember (Day 3) | One more night of fire | Reward | 0.5 s | uses the spark | **New.** The scoop and a rising note |
-| `world.brand.catch` | A lamp or a brand takes light | Lit | Reward | 0.3 s | -29.9, -42.1 | **Change.** Lamps lit in a raid play this, not the spark |
-| `world.brand.out` | A lamp or a fire is put out | Out | Alarm less 6 dB | 0.5 s | -22.4, -34.1 | **Keep** |
-| `night.lamp.gutter` | A raider starts to smother a lamp or the hearth | Get to that lamp | Alarm | 1 s for each lamp | -24.6, -39.7 | **Change** (the level, and the falling hiss) |
+| `story.ember.lost` | A lump goes grey; the tally of lost lumps on arrival | One ember fewer, for good | Alarm | 0.5 s | `night.one.grey`: -20.3, -31.4 | **Change.** Today's sound, kept for the loss alone, with its falling hiss played as written **Built** 12 December. |
+| `story.ember.cooling` | The pot is cooling too fast, every 2 s while it is | Slow down or feed it | Alarm less 6 dB | 2 s | uses `night.one.grey` | **New.** A short dull tick. Today the loss itself plays as the warning and cuts itself off **Built** 12 December. |
+| `world.ember.spark` | A jolt throws a spark from the pot | The pot is being shaken | Alarm less 6 dB | 0.3 s | -15.1, -31.9 | **Keep** for the jolt alone **Built** 12 December. |
+| `story.ember.taken` | A scavenger or a raider takes an ember | It was taken | Alarm | 0.5 s | uses the spark | **New.** The loss, with a snatch before it **Built** 12 December. |
+| `world.ember.scoop` | An ember is lifted into or out of a pot: relit at a brazier, given, lent, returned, banked | An ember changed hands | Reward | 0.5 s | -26.2, -37.9 | **Change.** The rising scrape is not played today **Built** 12 December. |
+| `story.ember.baked` | The kiln bakes an ember (Day 3) | One more night of fire | Reward | 0.5 s | uses the spark | **New.** The scoop and a rising note **Built** 12 December. |
+| `world.brand.catch` | A lamp or a brand takes light | Lit | Reward | 0.3 s | -29.9, -42.1 | **Change.** Lamps lit in a raid play this, not the spark **Built** 12 December. |
+| `world.brand.out` | A lamp or a fire is put out | Out | Alarm less 6 dB | 0.5 s | -22.4, -34.1 | **Keep** **Built** 12 December. |
+| `night.lamp.gutter` | A raider starts to smother a lamp or the hearth | Get to that lamp | Alarm | 1 s for each lamp | -24.6, -39.7 | **Change** (the level, and the falling hiss) **Built** 12 December. |
 | `night.lamp.sack` | A sack goes over a lamp, or falls from the bridge | The sack landed | World | 0.3 s | -21.6, -38.0 | **Keep** for sacks. It stops playing for the toll paid over the wall |
 | `world.brand.swing` | The player swings the brand | The swing | Own | 0.6 s (the rules' own) | -24.6, -41.5 | **Change** (the swish is not played as written) |
 | `night.lamp.strike` | The brand lands | It landed | Own | 0.6 s | -26.5, -43.9 | **Keep** |
 | `fight.boof` | A blow lands hard enough to stop the picture for an instant | A real hit | Reward | 0.2 s | -13.7, -28.3 | **Keep.** "Ramming something should feel big." |
-| `night.ash-man.down` | An Ash Man is knocked flat | One down | Reward | 0.2 s | -25.4, -41.1 | **Change** (the level) |
+| `night.ash-man.down` | An Ash Man is knocked flat | One down | Reward | 0.2 s | -25.4, -41.1 | **Change** (the level) **Built** 12 December. |
 | `night.ash-man.poof` | An Ash Man goes up in ash | One gone for the night | Reward | 0.2 s | -18.9, -31.0 | **Keep** |
 | `arena.tell` | An enemy winds up to strike | A blow is coming: move | Alarm less 6 dB | 1.1 s (the rules' own) | a released cue | **Keep** |
-| `world.ash.throw` | Ash is thrown at the car or the pot | That was aimed at the fire | Alarm less 6 dB | 3 s (the rules' own) | -23.0, -36.4 | **Change** (the falling hiss) |
+| `world.ash.throw` | Ash is thrown at the car or the pot | That was aimed at the fire | Alarm less 6 dB | 3 s (the rules' own) | -23.0, -36.4 | **Change** (the falling hiss) **Built** 12 December. |
 | `rider.breaks-off` | A rider gives up the chase | One fewer: an engine falling away | Reward | 1 s | -25.2, -35.7 | **Keep.** A real thing sounds like itself: an engine leaving falls in pitch, and that is good news here |
 | `rider.crew-bail` | A rider's crew jumps | Their car is finished | World | 0.5 s | -29.8, -44.0 | **Keep** |
 | `rider.won` | The rider fight is won | The road is yours | Turn | Once | -27.2, -36.9 | **Keep** the two rising notes |
 | `rider.surrounded` | The riders have the player boxed in | The fight is lost | Turn | Once | -24.8, -33.8 | **Keep** the falling notes |
-| `story.gate.latch` | The player is set back on the road (R), walks home from the bridge, or arrives with a lump lost | The gate closed behind you | World | 1 s | mute | **New.** The story's uses of `gate.latch` are mute today |
+| `story.gate.latch` | The player is set back on the road (R), walks home from the bridge, or arrives with a lump lost | The gate closed behind you | World | 1 s | mute | **New.** The story's uses of `gate.latch` are mute today **Built** 12 December. |
 | `world.harm.warning.radio` | A townsperson is in the car's way | Stop: that is one of yours | Alarm | 2 s | -21.3, -40.9 | **Keep** |
 | `world.harm.mission-failed` | A townsperson is run down | The job is lost | Turn | Once | -21.0, -31.1 | **Keep** |
 
@@ -422,15 +428,15 @@ Turn: the air and any music drop under it.
 | Cue | Plays when | Tells the player | Seat | Today | Mark |
 | --- | --- | --- | --- | --- | --- |
 | `story.night.begins` | The yard's back gate, late afternoon | Night 1: one toll | Turn | none | **New** |
-| `story.ember.lost`, `story.ember.cooling`, `world.ember.spark`, `world.ember.scoop` | The pot run | Section 3.4 | | | |
+| `story.ember.lost`, `story.ember.cooling`, `world.ember.spark`, `world.ember.scoop` | The pot run | Section 3.4 | | | **Built** 12 December. |
 | `world.ground.river-soft` | The car bogs in the Wash | The ground has you: the pot is cooling while you sit | World | recorded mud | **Keep** |
 | `story.scavengers.near` | Scavengers appear on the Boneyard road | Somebody wants the pot | Alarm less 6 dB | A borrowed Bowl scrape at volume 4.2 | **Change.** A cue of the story's own from the same recording, measured |
-| `story.ember.taken` | A scavenger takes a lump | Section 3.4 | Alarm | the spark | **New** |
-| `story.riders.horn` | The second and later warnings at the bridge; before each rider's ram or shot (2 s) | They are on the bridge. Cinder says the first warning in words | Alarm | -17.4, -26.0 | **Keep** |
-| `world.bridge.ash` | Ash falls from the bridge | The ash is down: drive round it | World | -29.8, -41.5 | **Change** (the level) |
-| `world.ash.throw`, `rider.*`, `night.ash-man.down` | The fight with the riders | Section 3.4 | | | |
-| `story.seen` | "The Ash Men saw you" | Section 3.3 | Turn | the warning tick | **New** |
-| `night.one.lamp` | The fire reaches Tin Town; the gate lamp is lit | The fire is in | Reward | -39.3, -46.2 | **Change.** The win of the night at -46. Reward seat, and `story.night.held` follows it |
+| `story.ember.taken` | A scavenger takes a lump | Section 3.4 | Alarm | the spark | **New** **Built** 12 December. |
+| `story.riders.horn` | The second and later warnings at the bridge; before each rider's ram or shot (2 s) | They are on the bridge. Cinder says the first warning in words | Alarm | -17.4, -26.0 | **Keep** **Built** 12 December. |
+| `world.bridge.ash` | Ash falls from the bridge | The ash is down: drive round it | World | -29.8, -41.5 | **Change** (the level) **Built** 12 December. |
+| `world.ash.throw`, `rider.*`, `night.ash-man.down` | The fight with the riders | Section 3.4 | | | **Built** 12 December. |
+| `story.seen` | "The Ash Men saw you" | Section 3.3 | Turn | the warning tick | **New** **Built** 12 December. |
+| `night.one.lamp` | The fire reaches Tin Town; the gate lamp is lit | The fire is in | Reward | -39.3, -46.2 | **Change.** The win of the night at -46. Reward seat, and `story.night.held` follows it **Built** 12 December. |
 | `night.whistle`, `world.brand.swing`, `night.lamp.strike`, `night.lamp.gutter`, `night.lamp.sack`, `night.ash-man.poof`, `fight.boof` | After dark: the fight at the gate lamp | Section 3.4 | | | |
 | `story.night.held` or `story.night.lost` | The night closes | Section 3.3 | Turn | none | **New** |
 
@@ -443,12 +449,12 @@ Nothing plays today when the throwers come out of the dark at the gate lamp: the
 | `story.night.begins` | The hearth, at dusk | Night 2: two tolls | Turn | none | **New** |
 | `town.gate.bell` | Auntie Solder's line at the gate | Strangers | Turn | -15.3, -24.5 | **Keep** |
 | `story.walkers.arrive` | The Walkers come up to the gate | Many feet, slow, no engines: these are not riders | World | none | **New**, recorded steps (section 4) |
-| `story.ledger.bell` | The night's one main decision is made | It is written, and it will come back | Turn | none | **New.** One soft low bell after `story.talk.choose`. It plays for the one main decision of each night and day, five times in the act |
+| `story.ledger.bell` | The night's one main decision is made | It is written, and it will come back | Turn | none | **New.** One soft low bell after `story.talk.choose`. It plays for the one main decision of each night and day, five times in the act **Built** 12 December. |
 | `night.whistle` | The watch sees the scout (if a watch was traded for) | Your side has seen somebody | Alarm less 6 dB | -21.1, -29.2 | **Keep** |
-| `story.scout.caught` | The scout is caught | He will not carry word of your lamps | Reward | the whistle | **New.** Two rising notes |
-| `luck.kind`, `luck.unkind` | Dace steals or does not; how Clinker's offer falls | Section 3.4 | | -41 | **Change** |
-| `world.brand.catch` | The pump lamp is lit | Lit | Reward | none | **Change.** Silent today |
-| `world.ember.scoop` | The ember given or traded | Section 3.4 | Reward | | **Change** |
+| `story.scout.caught` | The scout is caught | He will not carry word of your lamps | Reward | the whistle | **New.** Two rising notes **Built** 12 December. |
+| `luck.kind`, `luck.unkind` | Dace steals or does not; how Clinker's offer falls | Section 3.4 | | -41 | **Change** **Built** 12 December. |
+| `world.brand.catch` | The pump lamp is lit | Lit | Reward | none | **Change.** Silent today **Built** 12 December. |
+| `world.ember.scoop` | The ember given or traded | Section 3.4 | Reward | | **Change** **Built** 12 December. |
 | `night.camp.taken` | The crews take the Walkers' camp | A loss that was yours to stop | Turn | -27.0, -35.2 | **Keep** the falling notes |
 | `rider.*`, `world.ash.throw`, `night.ash-man.down`, `night.lamp.*` | The fight in the Wash, and the scout on foot | Section 3.4 | | | |
 | `story.night.held` or `story.night.lost` | The night closes | Section 3.3 | Turn | none | **New** |
@@ -458,17 +464,17 @@ Nothing plays today when the throwers come out of the dark at the gate lamp: the
 | Cue | Plays when | Tells the player | Seat | Today | Mark |
 | --- | --- | --- | --- | --- | --- |
 | `story.day.begins` | The forge yard, first light | A day's work | Turn | none | **New** |
-| `story.ledger.bell` | The road is chosen | Section 3.6 | Turn | none | **New** |
-| `story.riders.horn` | The raid on the tanker starts; a second rider; a rider turns on the car | Riders | Alarm | -17.4, -29.9 | **Keep** |
-| `world.bess.leak` | The tank is holed, or weeps on rough ground | Gas is running out on the road, and gas is embers | Alarm | -16.6, -29.4 | **Keep** the sound. Alarm seat; shortest gap 1 s |
-| `world.bess.plug` | A hole is plugged | Stopped | Reward | -27.1, -44.0 | **Change.** Not heard today at -44. It ends rising |
-| `world.gas.flash` | Leaked gas flashes | Fire on the road: keep clear | Alarm less 6 dB | -24.8, -39.7 | **Change** (the level) |
+| `story.ledger.bell` | The road is chosen | Section 3.6 | Turn | none | **New** **Built** 12 December. |
+| `story.riders.horn` | The raid on the tanker starts; a second rider; a rider turns on the car | Riders | Alarm | -17.4, -29.9 | **Keep** **Built** 12 December. |
+| `world.bess.leak` | The tank is holed, or weeps on rough ground | Gas is running out on the road, and gas is embers | Alarm | -16.6, -29.4 | **Keep** the sound. Alarm seat; shortest gap 1 s **Built** 12 December. |
+| `world.bess.plug` | A hole is plugged | Stopped | Reward | -27.1, -44.0 | **Change.** Not heard today at -44. It ends rising **Built** 12 December. |
+| `world.gas.flash` | Leaked gas flashes | Fire on the road: keep clear | Alarm less 6 dB | -24.8, -39.7 | **Change** (the level) **Built** 12 December. |
 | `night.lamp.sack` | A sack is dropped from the bridge | Section 3.4 | World | | **Keep** |
-| `story.ember.baked` | The kiln bakes an ember from the gas | Section 3.4 | Reward | the spark | **New** |
-| `world.furnace.horn` | The gas reaches the kiln | The tanker's own horn: she is home | Turn | -17.4, -27.6 | **Keep.** It is the tanker's horn in the story and is named so: `story.bess.horn`, a tone lower than the riders' |
-| `world.forge.catch` | The forge takes light | The forge is lit | Reward | -29.7, -38.9 | **Change** (the swell is not played as written) |
+| `story.ember.baked` | The kiln bakes an ember from the gas | Section 3.4 | Reward | the spark | **New** **Built** 12 December. |
+| `world.furnace.horn` | The gas reaches the kiln | The tanker's own horn: she is home | Turn | -17.4, -27.6 | **Keep.** It is the tanker's horn in the story and is named so: `story.bess.horn`, a tone lower than the riders' **Built** 12 December. |
+| `world.forge.catch` | The forge takes light | The forge is lit | Reward | -29.7, -38.9 | **Change** (the swell is not played as written) **Built** 12 December. |
 | The borer's sounds | Under the mesa | The machine's work | Own | Sent to the master directly, past the mixer | **Change.** They go through the vehicle's path like every other machine, so that a pause, a mute and an alarm reach them |
-| `story.gate.latch` | Set back on the road with R | Section 3.4 | World | mute | **New** |
+| `story.gate.latch` | Set back on the road with R | Section 3.4 | World | mute | **New** **Built** 12 December. |
 
 ### 3.8 Day 4: Word gets round, and the night they come over the wall
 
@@ -476,21 +482,21 @@ Nothing plays today when the throwers come out of the dark at the gate lamp: the
 | --- | --- | --- | --- | --- | --- |
 | `story.day.begins` | The gate, first light | A day's work | Turn | none | **New** |
 | `story.queue` | While the askers wait at the gate | How many came: the longer the Word on the road, the more voices | Bed | none | **New**, recorded (section 4, the one download) |
-| `world.ember.scoop` | An ember is given to Dot, Miss Quill or Odessa | Section 3.4 | Reward | | **Change.** The school's and Odessa's asks are silent today |
+| `world.ember.scoop` | An ember is given to Dot, Miss Quill or Odessa | Section 3.4 | Reward | | **Change.** The school's and Odessa's asks are silent today **Built** 12 December. |
 | `story.wood.burned` and `story.wood.built` | The woodpile choice | Wood into the kiln (a rush of flame), or wood into a tower (saw and hammer) | Own | none | **New** |
-| `world.bellows.load` | A girder is loaded | Loaded | Own | -27.5, -42.1 | **Change** (the level) |
+| `world.bellows.load` | A girder is loaded | Loaded | Own | -27.5, -42.1 | **Change** (the level) **Built** 12 December. |
 | `vehicle.crush` | A girder is dropped | Dropped | Alarm less 6 dB | a released cue | **Keep** |
-| `story.tower.raised` | The tower stands | Built: it will see riders for the rest of the game | Reward | -24.2, -35.6 | **Change** (the level, and the creak as written) |
-| `story.rule.shouted` | The town's rule is set | The largest choice in the act, called out across the yard | Turn | -26.7, -39.2 | **Change.** Turn seat, the two calls as written, and `story.ledger.bell` after it |
-| `story.riders.horn`, `arena.tell` | The outing's riders and bends | Section 3.4 | | | **Keep** |
-| `story.raid.bell` | The raid begins | Section 3.4 | Alarm | the gate bell | **New** |
-| `story.raid.over-wall` | A raider drops inside the wall | One more inside, and where | Alarm less 6 dB | "ash thrown" | **New.** A body landing on dirt |
+| `story.tower.raised` | The tower stands | Built: it will see riders for the rest of the game | Reward | -24.2, -35.6 | **Change** (the level, and the creak as written) **Built** 12 December. |
+| `story.rule.shouted` | The town's rule is set | The largest choice in the act, called out across the yard | Turn | -26.7, -39.2 | **Change.** Turn seat, the two calls as written, and `story.ledger.bell` after it **Built** 12 December. |
+| `story.riders.horn`, `arena.tell` | The outing's riders and bends | Section 3.4 | | | **Keep** **Built** 12 December. |
+| `story.raid.bell` | The raid begins | Section 3.4 | Alarm | the gate bell | **New** **Built** 12 December. |
+| `story.raid.over-wall` | A raider drops inside the wall | One more inside, and where | Alarm less 6 dB | "ash thrown" | **New.** A body landing on dirt **Built** 12 December. |
 | `night.whistle` | The tower or the watch calls a side | Section 3.4 | Alarm less 6 dB | | **Keep** |
-| `world.tintown.gate` | The west gate is opened from inside | The gate is open: they have a way in | Alarm | -27.4, -38.8 | **Change.** The worst turn of the raid at -39. Alarm seat, iron on iron |
-| `story.store.robbed` | The store is robbed | Embers are gone from the store | Alarm | -27.2, -40.4 | **Change** (the level) |
-| `story.toll.paid` | The player pays the toll over the wall | Paid, in embers | Own | the sack | **New.** The scoop, falling |
-| `night.lamp.gutter`, `world.brand.out`, `world.brand.catch`, `world.brand.swing`, `night.lamp.strike`, `night.ash-man.*` | The fight for the lamps | Section 3.4 | | | |
-| `world.town.wake` | The raid is broken | The town is up and they are running | Turn | -29.7, -38.9 | **Change** (the level, and the swell as written) |
+| `world.tintown.gate` | The west gate is opened from inside | The gate is open: they have a way in | Alarm | -27.4, -38.8 | **Change.** The worst turn of the raid at -39. Alarm seat, iron on iron **Built** 12 December. |
+| `story.store.robbed` | The store is robbed | Embers are gone from the store | Alarm | -27.2, -40.4 | **Change** (the level) **Built** 12 December. |
+| `story.toll.paid` | The player pays the toll over the wall | Paid, in embers | Own | the sack | **New.** The scoop, falling **Built** 12 December. |
+| `night.lamp.gutter`, `world.brand.out`, `world.brand.catch`, `world.brand.swing`, `night.lamp.strike`, `night.ash-man.*` | The fight for the lamps | Section 3.4 | | | **Built** 12 December. |
+| `world.town.wake` | The raid is broken | The town is up and they are running | Turn | -29.7, -38.9 | **Change** (the level, and the swell as written) **Built** 12 December. |
 | `story.night.held` or `story.night.lost` | The night closes | Section 3.3 | Turn | none | **New** |
 
 The ships' outing, the boxed load and the girders coming home or being lost have no sound today. Each takes a cue
@@ -503,8 +509,8 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 | --- | --- | --- | --- | --- | --- |
 | `story.night.begins.5` | The hearth, at dusk | The last night: five tolls | Turn | none | **Built** |
 | `town.gate.bell` | The boy at the gate | Somebody is at the gate | Turn | -15.3, -24.5 | **Keep** |
-| `story.ledger.bell` | The boy is answered | Section 3.6 | Turn | none | **New** |
-| `story.lights.far` | From the tower: lights on the road | They are coming, and there are many | World | -36.4, -46.8 | **Change.** Not heard today. Far engines, low, growing |
+| `story.ledger.bell` | The boy is answered | Section 3.6 | Turn | none | **New** **Built** 12 December. |
+| `story.lights.far` | From the tower: lights on the road | They are coming, and there are many | World | -36.4, -46.8 | **Change.** Not heard today. Far engines, low, growing **Built** 12 December. |
 | `story.midnight` | Midnight | Section 3.3 | Turn | none | **Built** |
 | `story.furnace.doors` | The furnace stops at the gate; "his fire" | Iron doors as big as a house | Turn | -19.8, -32.7 | **Keep** the sound, played as written |
 | `story.furnace.roll` | The furnace on the road | Section 3.3 | Bed | none | **Built** |
@@ -514,10 +520,10 @@ from section 3.4 when its lock is free: the scoop for an ember paid, `vehicle.cr
 | `story.furnace.hit` | A hit on the open furnace | That hurt it | Reward | a borrowed hit tick at 1.8 | **Built** |
 | `story.furnace.cinders` | Its cinders land | Fire on the road | Alarm less 6 dB | a borrowed flame start | **Built** |
 | `story.furnace.dead` | The furnace dies | The fight is won: the biggest sound of the act | Turn | none | **Built.** The roll stops, the doors fall, and the fire in it goes out in one long hiss |
-| `story.riders.horn`, `night.whistle` | The party in the tunnel, hostile or friendly; the riders for the last lump | Section 3.4 | Alarm, Alarm less 6 dB | | **Keep** |
+| `story.riders.horn`, `night.whistle` | The party in the tunnel, hostile or friendly; the riders for the last lump | Section 3.4 | Alarm, Alarm less 6 dB | | **Keep** **Built** 12 December. |
 | The raid's cues of section 3.8 | The fight in the town | | | | |
-| `world.brand.out` | His fire is put out | A choice: you were as he is | Turn | -22.4, -34.1 | **Change.** Turn seat here, and the ledger's bell |
-| `world.ember.scoop` | His fire is banked; embers given or lent | Section 3.4 | Reward | | **Change** |
+| `world.brand.out` | His fire is put out | A choice: you were as he is | Turn | -22.4, -34.1 | **Change.** Turn seat here, and the ledger's bell **Built** 12 December. |
+| `world.ember.scoop` | His fire is banked; embers given or lent | Section 3.4 | Reward | | **Change** **Built** 12 December. |
 | `story.hearth.out` | The hearth is put out | The fire is gone | Turn | -21.2, -31.1 | **Keep** the sound, played as written |
 | `story.ending.*` | The ending | Section 3.3 | Turn | none for four of five | **Built** |
 
