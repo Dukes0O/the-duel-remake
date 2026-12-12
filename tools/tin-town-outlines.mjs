@@ -111,7 +111,9 @@ export async function cutTinTown() {
     return heights.get(key);
   };
   const {rows, exceptions} = walkingOutline(group, ground, {fitJamb: (mesh, state) =>
-    mesh.parent?.userData.doorPanel || state === 'dry-pump' && mesh.name.startsWith('dry-pump/') ||
+    mesh.parent?.userData.doorPanel || state === 'forge-shed' &&
+      /^(Back room |Sheet-covered cabinet)/.test(mesh.parent?.name ?? '') ||
+    state === 'dry-pump' && mesh.name.startsWith('dry-pump/') ||
     state === 'mall' && /half-buried-mall-front-wall|mall-perimeter-pier/.test(mesh.name)});
   nightOne.dispose(); nightTwo.dispose(); rooms.dispose(); board.dispose(); forge.dispose(); gate.userData.dispose(); shacks.userData.dispose();
   return {boxes: compactWalkRows(rows), exceptions};

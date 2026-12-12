@@ -1,6 +1,7 @@
 import {installWalkingTown} from '../src/world/scablands-story-data.js';
 import assert from 'node:assert/strict';
-import {Vector3} from 'three';
+import {Raycaster, Vector3} from 'three';
+import {createTinTownShacks} from '../src/world/tin-town-shacks.js';
 import {checkWalkOpening, checkWalkSurface} from './town-walk-checks.mjs';
 import {sampleWorld} from '../src/world/open/samples.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
@@ -16,7 +17,7 @@ import {canUseFrom} from '../src/world/jobs/steps/reach.js';
 import {createFighter, stepFighter} from '../src/onfoot.js';
 import {FOOT_GRADE, TRUCK_GRADE, stepMover} from '../src/world/scablands-movers.js';
 import {createSignView} from '../src/world/open/sign-view.js';
-import {createBuildingView} from '../src/world/open/building-view.js';
+import {createBuildingView, roomCameraFor} from '../src/world/open/building-view.js';
 import {scablandsSurfaceHeightAt} from '../src/world/scablands-ground.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
 import {night2Job, createNight2, enterNight2Step} from '../src/world/jobs/night-2.js';
@@ -66,7 +67,13 @@ for (const row of BUILDINGS) {
   assert.equal(roomAt(walk([0,d/2+1],[0,0],.34))?.id,row.id);
   assert.equal(roomAt(walk([0,0],[0,d/2+1],.34)),null);
   for (const [from,to] of [[[w/2+1,0],[0,0]],[[-w/2-1,0],[0,0]],[[0,-d/2-1],[0,0]],
-    [[w/2-.4,d/2+1],[w/2-.4,0]]]) assert.equal(roomAt(walk(from,to,.34)),null);
+    [[w/2-.4,d/2+1],[w/2-.4,0]]]) {
+    const stopped = walk(from,to,.34);
+    if (row.backRoom && from[1] === -d/2-1) {
+      assert.equal(roomAt(stopped)?.id,row.id + '/back-room','the north approach now starts in the back room');
+      assert.ok(stopped.z < centre.z-d/2-.3,'the shut shared door still stops entry to the forge');
+    } else assert.equal(roomAt(stopped),null);
+  }
   assert.equal(roomAt(walk([0,d/2+2],[0,0],1)),null,'the car cannot fit between the jambs');
   assert.ok(inBay(row,pointInBuilding(row,row.carBay.at)) && !inBay(row,centre));
 }
@@ -169,6 +176,93 @@ drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
 assert.equal(drawing.group.getObjectByName('forge-shed/roof').visible,false);
 const forgeRoom = drawing.group.getObjectByName(forge.id), washRoom = drawing.group.getObjectByName(shed.id);
 drawing.group.updateMatrixWorld(true);
+// The new room is part of Odessa's shed; the door stays shut until the gift card.
+{
+  assert.equal(washRoom.getObjectByName('Sheet-covered cabinet'),undefined,'no other shed gains a room');
+  assert.equal(forgeRoom.getObjectByName('Back room roof').visible,false,'the interior cutaway includes the lean-to');
+  const cabinet = forgeRoom.getObjectByName('Sheet-covered cabinet');
+  assert.ok(cabinet && forgeRoom.getObjectByName('Back room shut door'));
+  for (const name of ['Back room shared wall','Back room side','Back room rear','Back room shut door','Sheet-covered cabinet']) {
+    let touched = 0;
+    forgeRoom.traverse(prop => {
+      if (prop.name !== name) return;
+      prop.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const positions = mesh.geometry.getAttribute('position'), point = new Vector3();
+        for (let i=0;i<positions.count;i++) {
+          point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld);
+          if (checkWalkSurface(grid.walking,point,name,[forge.id])) touched++;
+        }
+      });
+    });
+    assert.ok(touched > 0,name + ' has measured walking solids');
+  }
+  function trace(from,to) {
+    let feet = {...pointInBuilding(forge,from),y:forgeRoom.position.y};
+    const start = {...feet}, goal = pointInBuilding(forge,to);
+    for (let i=1;i<=100;i++) feet = stepMover(feet,
+      {x:feet.x+(goal.x-start.x)/100,z:feet.z+(goal.z-start.z)/100},
+      {radius:.34,grade:FOOT_GRADE,grid:grid.movers});
+    return feet;
+  }
+  for (const [from,to] of [[[0,-1],[0,-3]],[[0,-3],[0,-1]]]) {
+    const feet = trace(from,to), shared = pointInBuilding(forge,[0,-2]);
+    assert.ok(from[1] > -2 ? feet.z > shared.z+.3 : feet.z < shared.z-.3,'closed door blocks both ways');
+  }
+  for (const [from,to] of [[[-1,-3],[-3,-3]],[[1,-3],[3,-3]],[[1,-3.8],[1,-5.5]]]) {
+    const feet = trace(from,to), goal = pointInBuilding(forge,to);
+    assert.ok(Math.hypot(feet.x-goal.x,feet.z-goal.z) > .5,'outer lean-to wall stops the walker');
+  }
+  const route = [[0,-2.45],[1,-2.45],[1,-3.94],[-.85,-3.94],[-.85,-2.45],[0,-2.45]];
+  for (let i=1;i<route.length;i++) {
+    const feet = trace(route[i-1],route[i]), goal = pointInBuilding(forge,route[i]);
+    assert.ok(Math.hypot(feet.x-goal.x,feet.z-goal.z) < .01,'clear floor around the covered cabinet: ' + JSON.stringify({from:route[i-1],to:route[i],feet,goal}));
+  }
+  const blocked = trace([0,-2.45],[0,-3.2]), centre = pointInBuilding(forge,[0,-3.2]);
+  assert.ok(blocked.z > centre.z+.4,'covered cabinet stops the walker');
+  const inside = roomAt({...centre,y:forgeRoom.position.y});
+  assert.equal(inside?.id,forge.id + '/back-room','back room has its own interior');
+  assert.deepEqual(inside.services,[],'the rack room adds no service');
+  const camera = roomCameraFor(inside.id,forgeRoom.position.y);
+  drawing.update({serviceSheds:true,open:{parts:{buildings:{inside:inside.id}}}},centre);
+  // Include the actual neighbouring shacks: a camera-position check alone missed their rusty roof.
+  const shacks = createTinTownShacks(BUILDINGS.map(row => row.shell));
+  // Match scablands-scene: the service sheds replace their old occupied shells.
+  shacks.userData.occupied.visible = false;
+  drawing.group.updateMatrixWorld(true);
+  shacks.updateMatrixWorld(true);
+  const eye = new Vector3().copy(camera.position), meshes = [];
+  for (const root of [drawing.group,shacks]) root.traverseVisible(node => {
+    if (node.isMesh && node.material.visible !== false) meshes.push(node);
+  });
+  for (const [name, offset] of [['Sheet-covered cabinet',[0,1.1,-2.83]],['parts-rack',[-1.28,.9,-3.2]]]) {
+    const point = new Vector3(offset[0],offset[1],offset[2]).applyMatrix4(forgeRoom.matrixWorld);
+    const direction = point.clone().sub(eye), length = direction.length();
+    const ray = new Raycaster(eye,direction.normalize(),0,length);
+    const target = forgeRoom.getObjectByName(name);
+    const hits = ray.intersectObjects(meshes,false).filter(hit => {
+      for (let node = hit.object; node; node = node.parent) if (node === target) return false;
+      return true;
+    });
+    assert.equal(hits.length,0,name + ' has a clear camera ray; blocked by ' + hits.map(hit => {
+      const path = [];
+      for (let node = hit.object; node; node = node.parent) path.push(node.name || node.type);
+      return path.join('/') + ' at ' + hit.point.toArray().join(',');
+    }).join('; '));
+  }
+  shacks.traverse(node => { node.geometry?.dispose(); });
+  assert.equal(camera.side,'south');
+  assert.ok(camera.position.z > centre.z && Math.abs(camera.target.z-centre.z) < .001,'camera faces the cabinet front from above the forge');
+  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,true);
+  const sharedPanels = forgeRoom.children.filter(node => node.name === 'Back room shared wall');
+  assert.equal(sharedPanels.length,2);
+  assert.ok(sharedPanels.every(panel => !panel.visible),'both shared panels cut away inside back room');
+  assert.equal(forgeRoom.getObjectByName('Back room shut door').visible,true);
+  assert.equal(forgeRoom.getObjectByName('Back room roof').visible,false);
+  drawing.update({serviceSheds:true,open:offered.open},pointInBuilding(forge));
+  assert.ok(sharedPanels.every(panel => panel.visible),'forge view restores both shared panels');
+  assert.equal(forgeRoom.getObjectByName('Back room rear').visible,true,'forge view restores the rear wall');
+}
 for (const [row, room] of [[forge,forgeRoom],[shed,washRoom]]) {
   for (const thing of row.room.things) {
     const prop = room.getObjectByName(thing.id ?? thing);
