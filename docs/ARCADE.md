@@ -238,7 +238,8 @@ The browser scene `arcade-games` opens each game through the cabinet's real laun
 and checks that it:
 
 - **starts**: sends `ready` within five seconds of Space on the start screen, with no click;
-- **plays**: a player who sweeps the arrows and holds fire scores within a minute, and the game sends that score;
+- **plays**: a player who sweeps the arrows and holds fire, pressing it again at each sweep, scores within a minute,
+  and the game sends that score;
 - **pauses**: the picture holds still after `pause` and moves again after `resume`;
 - **ends and reports**: a go left alone ends within three minutes and sends `over` with a whole score, and nothing
   after it, and the launcher closes it and shows the board;
