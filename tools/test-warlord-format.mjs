@@ -143,7 +143,9 @@ test('the intro shows name, car and taunt and freezes the fight until accepted',
   const screen = screens.warlordIntroScreen(duel.state, views);
   const text = Object.values(screen).join(' ');
   ok(/SAWTOOTH SAL/i.test(text), 'intro names Sal');
-  ok(/BANSHEE MUSCLE/i.test(text), 'intro names her car');
+  // CAR-RECIPE: the Banshee Muscle is shown as the '69 Boss 429 (its id stays banshee_muscle); the screen escapes the
+  // apostrophe.
+  ok(/69 BOSS 429/i.test(text), 'intro names her car');
   ok(typeof screen.description === 'string' && screen.description.trim().length > 0, 'intro has one text taunt');
   const api = await rules();
   equal(api.beginWarlordEvent(duel), true, 'accepting starts countdown');

@@ -12,12 +12,14 @@ import sys
 from pathlib import Path
 
 SIZES = {
-    'falcone_f42': (2.30, 4.80, 1.36),
+    # CAR-RECIPE: the F42 is drawn at the Ferrari F40's sizes (its race footprint stays 2.04 by 4.70).
+    'falcone_f42': (1.97, 4.358, 1.124),
     'stuttgart_959s': (2.30, 4.80, 1.48),
     'falcone_heritage': (2.36, 4.80, 1.36),
     'aurora_gt': (2.34, 4.80, 1.32),
     'dusthawk_rally': (2.10, 4.20, 1.68),
-    'banshee_muscle': (2.26, 5.10, 1.47),
+    # CAR-RECIPE: the Banshee is drawn at the 1969 Mustang Boss 429's sizes (its race footprint stays 2.26 by 5.10).
+    'banshee_muscle': (1.811, 4.76, 1.29),
     'viper_proto': (2.20, 4.90, 1.10),
     'titan_monster': (2.80, 5.20, 3.60),
     'koenigsegg_jesko': (2.10, 4.95, 1.25),
@@ -49,6 +51,9 @@ CAR_RULES = {
     'longhaul': {'cabin_front': 1.8, 'cabin_rear': .8, 'turret_z': 1.3},
     # The Skyline (SKYLINE-FULL-GAME): see ground_y in body_skin_from_source.
     'nissan_skyline_gtr_r34': {'shell_ratio': .36, 'ground_y': 0.0, 'raider_doors': [(-.95, -.30), (-.115, .874)]},
+    # CAR-RECIPE: the Boss 429's lofted skin is denser than the old Banshee's, and its kit also carries Sal's saws; a
+    # lighter shell keeps the kit plus Gunn's shared turret under the 12000-triangle ceiling.
+    'banshee_muscle': {'shell_ratio': .32},
     'falcone_sirena': {'quarter': (.70, .78), 'quarter_reach': [(.57, .30), (.57, .57)], 'stack_z': -1.74,
                        'raider_doors': [(-.80, -.30), (-.10, .85)]},
 }
