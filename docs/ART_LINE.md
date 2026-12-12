@@ -1394,8 +1394,21 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   attribute is removed from it, and `open_shape` in `people-walker.py` writes the shape keys on the near body last.
   `fit_rest_pose` turns the arm's points about the shoulder, so the moves are turned by the same angle
   (`turn_open_shape`).
-- **An open hand is nearly straight.** At 8 to 16 degrees a joint a raised hand still read as cupped; `OPEN_HANDS`
-  bends 0 to 5 degrees, with the fingers not drawn together.
+- **An open hand is straight from knuckle to tip, with the thumb out in the palm's plane.** `OPEN_HANDS` bends each
+  finger joint back 3 to 6 degrees and spreads the fingers a third again of the base hand's spread (`OPEN_GATHER`
+  -0.35). The base thumb stands about 30 degrees out of the palm toward its front, so with the first finger it makes a C;
+  `thumb_flat` turns it into the palm's plane and `thumb_out` a further 15 degrees away from the first finger
+  (PEOPLE-WAVE-AND-SHOWN-HANDS round 2). The looks that judged the open hand before that round were of the far bodies,
+  which have no open hand (next bullet).
+- **Film the level the player sees (PEOPLE-WAVE-AND-SHOWN-HANDS round 2).** A body with two levels is drawn near or far
+  by its distance from the viewer the scene hands the people view (`FAR_LEVEL_METRES`, 12 m), not from the camera. The
+  walk-group stand handed it a viewer more than 12 m away, so every walk-group sheet until that round showed the far
+  bodies, even at 1.3 m: the open hand was never on film, the judge scored the relaxed hand built into the far body as a
+  "cupped claw", and elbow, cuff, resting-hand and skirt marks were judged on bodies a player sees only beyond 12 m. A
+  stand that films people draws, in each shot, the level the game draws for a player at the camera (as the Bo,
+  clinkers-boy and Miss Quill stands, and now walk-group, do), and records which body was hidden. Before reshaping
+  something a sheet shows, check that the sheet draws the thing changed: read back from the scene which mesh is visible,
+  not only what its settings are.
 - **Thicker, rounder fingers.** At 1 m the base hand's fingers read as thin, pointed claws. `thick` (1.3) pushes each
   finger's flesh out from its bones' line, `blunt` (0.5) adds up to half as much again toward the tip of the last
   joint, and points past the tip are drawn back, so the finger ends round.

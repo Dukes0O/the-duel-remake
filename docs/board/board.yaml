@@ -958,7 +958,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "building"
-    claimed_by: "Claude (Imogen, the people builder), since 12 December 2026, on branch lane/PEOPLE-WAVE-AND-SHOWN-HANDS: round 1 (walker-3's sleeve and the cuffs mended in the bodies) waits for the look judge"
+    claimed_by: "Claude (Imogen, the people builder), since 12 December 2026, on branch lane/PEOPLE-WAVE-AND-SHOWN-HANDS: round 2 (the open hand on the near bodies, which the stand now draws, and the near bodies' hands at rest and skirt) waits for the look judge"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-WAVE-AND-SHOWN-HANDS.md"
