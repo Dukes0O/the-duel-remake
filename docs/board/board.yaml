@@ -1224,6 +1224,17 @@ tasks:
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-EIGHT-FRAMES.md"
 
+  - id: LOOK-PICTURES-COMMITTED
+    title: "A look sheet's pictures belong in the repository: the evidence check fails on an untracked one"
+    owner: "codex"
+    model: "sol"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-PICTURES-COMMITTED.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"

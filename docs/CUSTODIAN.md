@@ -9,6 +9,18 @@ custodian may remove, how, and what stays.
 - **Aim: 30 GB free.** When free space is under the aim, the custodian sweeps everything this page allows. When a sweep
   leaves less than the floor, the custodian tells the Director what would free more and how much.
 
+## Night-check pictures: one run is kept
+
+A night check saves 1.1 to 2.0 GB of pictures. The custodian keeps the pictures of **one run, the newest**, so that its
+failures can be read. Earlier runs' pictures go as soon as a newer run has finished. A failure that is still open is
+photographed again by the next run, which puts failed scenarios first, and every run's logs and reports are kept.
+Keeping a second run would cost up to 2 GB and no step in the night check reads it.
+
+## Lanes of finished sessions
+
+The Session keeper archives a finished session first and then tells the custodian, who removes that session's folder.
+The custodian removes no folder that a session still sits in.
+
 ## What the custodian may remove without asking
 
 The custodian removes each of these only when no running program is using the folder and no heavy job is running in it.
@@ -24,6 +36,11 @@ The custodian removes each of these only when no running program is using the fo
 
 Build output (`dist`, `.qa-dist`, `.evidence`) may be deleted permanently (Kyle, 28 October 2026). Everything else goes
 to the Recycle Bin. The Recycle Bin is on C:, so it frees no room until it is emptied, and only Kyle empties it.
+
+Before removing any lane, the custodian lists its ignored files (`git status --porcelain --ignored`), because
+`git worktree remove` deletes them permanently. Anything other than `node_modules`, `dist`, `.qa-dist`, `.evidence` or
+`__pycache__` is moved to the Recycle Bin first, or the lane stays and the Director is told. The standing job takes the
+second course.
 
 ## What needs the Director's yes
 
@@ -44,9 +61,8 @@ to the Recycle Bin. The Recycle Bin is on C:, so it frees no room until it is em
   and reports.
 - Licensed third-party files, their credits, and the game's assets.
 
-## How a lane session helps
+## Room a lane takes
 
-A session that finishes its line is archived by the Session keeper. Its lane can then go on the custodian's next pass.
 A lane takes about 0.85 GB before anything is built in it.
 
 ## Stopping programs
