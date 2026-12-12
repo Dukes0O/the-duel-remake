@@ -97,3 +97,5 @@ Kyle approved the new limits in his own words, first as relayed by the Director 
 - over the truss: at least 0.59 s (was 1.5; measured 0.84 s: the same 0.25 s below)
 
 `test-day-3-looks` passes 5 of 5. Status: ready for merge once the lane tier, the four guards, the build and the third `look-girder-men` run pass (results below).
+
+The enlarged close-ups of rounds 5 to 7 (`round-N-close.jpg`, named above) were removed from the tree before merging: the repository keeps one sheet per round, and the hygiene test counts an enlarged capture as a raw one. Git history holds them.
