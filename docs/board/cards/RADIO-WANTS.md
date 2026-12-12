@@ -65,6 +65,22 @@ and one independent review. The card keeps its first name, RADIO-WANTS, because 
   `trade` that is journalled like the others. A record without it reads as empty. Scrap moves through the `scrap`
   effect and `spendScrap`, as every price does. No price is saved.
 
+## Design
+
+- Banked nights use the ledger night. Named draws are keyed by seed, event and starting night; expiry is exclusive.
+  A stopped well is suppressed by a mend on or after its draw. Ties in newest causes use table order.
+- Keep no prices. `seen` stamps a night; an observation mark records the goods then dear, so the map never learns
+  remotely. Errand promise ids encode place, good, asking night and fixed maximum price in the existing ledger.
+- A mend pays 30 scrap, consumes a box, takes ten seconds held beside the board's pump and gives one favour.
+  A partial egg crate pays its surviving share and cannot fulfil a whole-crate promise. A sale consumes its eggs or
+  water from Home Ground only when sourced there. Bought eggs and water never debit Home Ground.
+- Two loads of seller stock and two glut steps end profitable same-night loops. Refund only the drum's actual
+  purchase cost; parts return as 10 scrap. Outing settlement runs once on leave.
+- Add the small wiring hooks needed in open-view, the job's trade view and the map drawing; keep all trade rules
+  in the named trade files. Sound aliases go in radio/sounds/wants.js, following the later sound decision in the story.
+- Keep scablands-radio's existing off switch. Browser pictures and the independent save/price review belong to
+  Claude at merge under the laptop brief.
+
 ## Files
 
 New: `src/world/open/content/trade-places.js`, `src/world/open/content/talk-trade.js`,

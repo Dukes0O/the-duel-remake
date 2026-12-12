@@ -332,6 +332,24 @@ No price moves more than half its set price either way, and no place is short fo
 No good is on both halves of one board. No load is lost to a closed game, and no price or good changes while the game
 is off (Home Ground's rule). The Sawpit's food-for-timber trade and Ratchet's own trade are not touched.
 
+**RADIO-WANTS's saved facts (10 December 2026).** The optional `open.trade` holds `delivered`, `bought`, `mended`
+and `seen`, as night stamps and counts. An old record without it stays unchanged. Prices are calculated, never saved.
+An observation mark, `trade/seen/<place>/<night>/<visit>/<goods>`, keeps only the dear goods the player learned about;
+it does not teach the map about later changes. A one-off promise uses
+`trade/errand/<place>/<good>/<asking-night>/<fixed-pay>/<count>` in the existing ledger, due two nights later.
+RADIO-CALLS can report a raid with `radio/raid/<place>/<taken-good>/<night>`; trade reads that fact for three nights.
+All event expiry counts banked nights, with the ending night excluded. A mend pays 30 scrap and consumes one box.
+Ordinary egg crates reserve dark brown eggs for special orders. A saved snapshot returns unsold drums at their actual
+cost and collected parts as 10 scrap a box to Home Ground's store (to the wallet before Home Ground exists). Bought
+eggs return to the store and bought water to its tanks; a load that cannot be stored gets its actual cost back. The live cargo is
+kept until the outing ends; a refund marker makes snapshot retries safe. Outing numbers come from the existing
+journal and refund marks, so repeated outings on one night have separate receipts without another saved field.
+Each outing numbers its choices, including two choices made without advancing the clock. The boards and pumps have physical shapes.
+A short F trades in the car or on foot beside it; a brief hold while reading on foot asks about an errand. Generic
+parts mend weather stoppages, while the Dry Pump's authored brass-valve job keeps its own completion fact. The Diner,
+Tin Town and Glasshouse read the Mall Road closure as a break in their supplies; opening that road pauses the price
+rise for its existing seven nights. Those three supply links interpret the design's "places on the Mall Road".
+
 ## 4. Trouble: the radio
 
 ### 4.1 Who can call, and where a call is heard

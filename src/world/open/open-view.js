@@ -13,9 +13,10 @@ import {createSiteView} from './site-view.js';
 import {createSignView} from './sign-view.js';
 import {createHomeGroundView} from './looks/home-ground-look.js';
 import {createTradeLoadsView} from './looks/trade-loads-look.js';
+import {createTradeBoardView} from './looks/trade-board-look.js';
 
 const VIEW_PARTS = [createSiteView, createBuildingView, createSignView, createHomeGroundView, createMissionBoardView,
-  createArcadeView, createTradeLoadsView];
+  createArcadeView, createTradeLoadsView, createTradeBoardView];
 
 export function createOpenView(context, makers = VIEW_PARTS) {
   const group = new THREE.Group();

@@ -1,6 +1,9 @@
 // OPEN-STATE: optional versioned story record. Work with profile values only.
 // App owns the job outcome, player identity and storage write.
 import {featureFlags} from '../../feature-flags.js';
+import {readableTrade} from './open-record.js';
+import {tradeReturnEffects} from './trade-rule.js';
+import {applyEffects} from './open-effects.js';
 import {savedMissionBoard, writeMissionBoard} from '../../story/mission-board-save.js';
 import {registerStory, writeStory} from '../../story/story-save.js';
 import {bankOpenHearth, savedLedger} from '../../story/ledger-save.js';
@@ -23,6 +26,15 @@ const learners = new Map(ROUTINES.map(row => [row.id, [...row.learner.people, ro
 const unavailable = 'This open land cannot be read by this version of the game.';
 const failure = (profile, reason) => ({ok: false, changed: false, profile, reason});
 
+// A saved snapshot has no loose cargo. Refund it in that candidate only; failed saves and retries keep the live world.
+export function withReturnedTradeScrap(world, part) {
+  if (!part?.on || part.returned) return world;
+  const id = part.returnId;
+  if (world.ledger.marks.includes(id)) return world;
+  const effects = tradeReturnEffects(world, part.loads ?? []);
+  return effects.length ? applyEffects(world, {id, effects: [...effects, {type: 'mark', id}]}).world : world;
+}
+
 function readable(entry) {
   return (entry?.version === 1 || (entry?.version === OPEN_RECORD_VERSION &&
     (entry.savePointId === null || isSavePointId(entry.savePointId)))) &&
@@ -40,6 +52,7 @@ function readable(entry) {
     // HOME-GROUND-1: the player's own ground, only once he has been given it with the switch on.
     (!Object.hasOwn(entry, 'home') || readableHome(entry.home)) &&
     (!Object.hasOwn(entry, 'wallTown') || readableTown(entry.wallTown)) &&
+    (!Object.hasOwn(entry, 'trade') || readableTrade(entry.trade)) &&
     Array.isArray(entry.driven) && entry.driven.every(square => count(square) && square < GROUND_COLUMNS * GROUND_ROWS) &&
     Array.isArray(entry.journal) && entry.journal.every(object);
 }
@@ -140,7 +153,7 @@ function summaryGroup(row) {
 export function compactOpenJournal(record, bankedNight, {atBank = false} = {}) {
   if (!atBank && record.journal.length <= OPEN_JOURNAL_LIMIT)
     return {record, overflow: 0};
-  const audit = new Set(['find', 'site', 'favour', 'scrap', 'town', 'feud']);
+  const audit = new Set(['find', 'site', 'favour', 'scrap', 'town', 'feud', 'trade']);
   const summaries = new Map();
   const latest = lastRuleRows(record.journal);
   const older = night => count(night) && night < bankedNight;
