@@ -18,7 +18,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {clock, readState, sweepAndStop} from './laptop-turn.mjs';
-import {bookingSession, idleGap, lapsedBookings, readyNotMerged} from './watcher-checks.mjs';
+import {bookingSession, cloudStill, idleGap, lapsedBookings, readCloudRegister, readyNotMerged} from './watcher-checks.mjs';
 
 const MIN = 60000;
 export const WATCH_SECONDS = 120;
@@ -71,8 +71,9 @@ export const questionIsNew = ({blob, base, integration}) => Boolean(blob) && blo
 //   pushes     [{branch, sha}]                       previousTips  {branch: sha}  the tips at the last look (empty on the first look: nothing is news)
 //   ready      [{branch, card, sha, status, tipAt, merged, fresh}]  the change notes' status lines; `fresh` is a tip that is new since the last look
 //   questions  [{branch, file, sha}]                 an unanswered question file a branch adds
+//   cloud      [{card, branch, sha, tipAt, status}]  the registered cloud branches (docs/board/cloud.md) that exist, with their change note's status
 export function collect(look) {
-  const {schedule = {}, lanes = [], pushes = [], previousTips = {}, ready = [], questions = [], sessions = {}, director = 'the director', now = Date.now()} = look;
+  const {schedule = {}, lanes = [], pushes = [], previousTips = {}, ready = [], questions = [], cloud = [], sessions = {}, director = 'the director', now = Date.now()} = look;
   const found = [];
   for (const lane of lanes) if (/^exit -?\d+/.test(lane.last ?? ''))
     found.push({kind: 'lane-ended', key: `lane:${lane.name}:${lane.last}`, text: `The Codex lane ${lane.name} has ended (${lane.last}). Its last message is in .evidence/codex-briefs/${lane.name}-last.md.`});
@@ -91,6 +92,7 @@ export function collect(look) {
   const recent = {...schedule, requests: (schedule.requests ?? []).filter(row => row.status !== 'lapsed' || now - row.at < LAPSED_HOURS * 3600000)};   // an old lapse is history, not news
   for (const item of lapsedBookings(recent, {sessions, director})) found.push({kind: 'lapsed', key: item.key, text: item.text});
   for (const item of readyNotMerged(ready.filter(row => now - row.tipAt < RECENT_DAYS * 86400000), schedule, {now, director})) found.push({kind: 'ready-late', key: item.key, text: item.text});
+  for (const item of cloudStill(cloud, {now, director})) found.push({kind: 'cloud-still', key: item.key, text: item.text});
   const idle = idleGap(schedule, {now, director, sessions});
   if (idle) found.push({kind: 'idle', key: idle.key, text: idle.text});
   return found;
@@ -144,6 +146,18 @@ export function lookNow({dir = doorbellDir(), now = Date.now(), sessions = known
         questions.push({branch, file, sha: blob});
     }
   }
+  // CLOUD-REGISTER: the registered cloud branches that exist (their tips are in `tips`: the look lists cloud/* heads).
+  const cloud = [];
+  try {
+    for (const row of readCloudRegister(readFileSync(join(repoRoot, 'docs', 'board', 'cloud.md'), 'utf8'))) {
+      const sha = tips[row.branch]; if (!sha) continue;
+      const ref = `origin/${row.branch}`;
+      const tipAt = Number(tryGit('log', '-1', '--format=%ct', ref) ?? 0) * 1000;
+      if (!tipAt) continue;   // the branch is not fetched here: no age to judge
+      cloud.push({card: row.card, branch: row.branch, sha, tipAt,
+        status: (tryGit('show', `${ref}:docs/changes/${row.card}.md`)?.match(/^Status:\s*(.+)$/m)?.[1] ?? '').trim()});
+    }
+  } catch { /* no register here: nothing to watch */ }
   const briefs = join(repoRoot, '.evidence', 'codex-briefs'), lanes = [];
   for (const name of existsSync(briefs) ? readdirSync(briefs) : []) {
     const m = name.match(/^(.+)-log\.txt$/);
@@ -152,7 +166,7 @@ export function lookNow({dir = doorbellDir(), now = Date.now(), sessions = known
   }
   mkdirSync(dir, {recursive: true}); writeFileSync(seen, JSON.stringify(tips));
   return {schedule: readState(), lanes, pushes: Object.entries(tips).map(([branch, sha]) => ({branch, sha})), previousTips: first ? tips : previousTips,
-    ready, questions, sessions, director, now};
+    ready, questions, cloud, sessions, director, now};
 }
 
 // The laptop-turn sweep with stopping on (what `laptop-turn status` does), made on each pass of `watch`: a job still running when a closed window

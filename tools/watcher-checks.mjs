@@ -2,6 +2,7 @@
 // line-watch.mjs, outside this repository) asks of the schedule and of the branches. They are plain functions that return what to tell
 // and to whom; line-watch.mjs sends the words and remembers each key, so every message goes once. The Watcher builds and merges nothing.
 import {SEAT_LINES, BOOKING_GRACE_MIN, clock} from './laptop-turn.mjs';
+export {readCloudRegister} from './board.mjs';
 
 const MIN = 60000;
 export const WAKE_MINUTES = 35;
@@ -56,6 +57,15 @@ export function readyNotMerged(branches, state, {now, director, hours = READY_HO
 // WATCHER-IDLE-LAPTOP: the laptop holds no turn and the next booking is 20 minutes or more away. Reported to the Director once per gap (keyed by the
 // booking the gap ends at), with the free time, the next bookings in order, and which could move up: ones whose length fits before every closed window.
 // The Watcher moves nothing; the Director moves a booking with `laptop-turn.mjs approve <n> <HH:MM>`, and bookingWakes then follows the new time.
+// A registered cloud branch with no push for 3 hours whose change note does not say "ready to merge" goes once per tip to the Director. A new push
+// is a new tip, so it rings again only after another 3 still hours. `tips`: [{card, branch, sha, tipAt, status}] for the registered branches that exist.
+export const CLOUD_STILL_HOURS = 3;
+export function cloudStill(tips, {now, director, hours = CLOUD_STILL_HOURS}) {
+  return tips.filter(row => now - row.tipAt >= hours * 3600000 && !/^ready/i.test(row.status ?? '')).map(row => ({
+    to: director, key: `cloud-still:${row.card}:${row.sha}`,
+    text: `Alarm clock: cloud line ${row.card} has not pushed for ${Math.floor((now - row.tipAt) / 3600000)} hours (${row.branch}, tip ${row.sha.slice(0, 9)}), and its change note does not say ready to merge.`}));
+}
+
 export const IDLE_GAP_MINUTES = 20;
 export function idleGap(state, {now, director, sessions = {}}) {
   if ((state.turns ?? []).length) return null;
