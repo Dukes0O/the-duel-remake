@@ -1,6 +1,6 @@
 # QA-FIRE-VIEW-FRAMES
 
-Status: read-only finding, nothing changed yet; the measurement waits for a booking on the HDMI Dell after Kyle's print.
+Status: building (the race on the burnt course, the measurement that failed, is not yet timed)
 
 **What I read (night of 10 December, from the card's own record).** The card puts the first miss on the night of 29 November (`e979a2f14`,
 committed 28 November 19:03). I diffed that commit against the one before the previous night (`7dea1b748~1`, 27 November) for everything a race
@@ -26,3 +26,21 @@ laptop is doing, not a regression from a commit. It also means a retiming at one
 current integration tip and five times at `a0f63f625` (1 December, both passed), alternating tip, control, tip, control; report p95 for each run.
 If the two sets overlap, the limit is the problem (a margin, or the limit moves to the median of three runs, which is Kyle's call); if the tip is
 steadily higher, bisect between the two with the same five-run pairs. About 25 minutes in all.
+
+## Timing, 12 December (booking 86)
+
+12 December 2026, booking 86: the laptop alone, the HDMI Dell, integration tip `0b01c15a1` against the control `a0f63f625`
+(the control with the current runner, harness and turn files copied in, game files unchanged).
+
+| Scene | Measurement | Tip p95 | Control p95 |
+|---|---|---|---|
+| fire-view, 2 runs each | High, 150 m over a 43-cell fire | 16.8, 16.9 | 16.8, 16.8 |
+| fire-view, 2 runs each | Performance, the same | 16.8, 16.8 | 16.8, 16.8 |
+| deep-frames, 1 run each | High and Performance | 16.8 | 16.8 |
+
+Limit 18.5 ms: all pass, and tip and control measure the same.
+
+Not measured: the card's failures were races on the burnt course (black and fireweed). `fire-view` reaches those only after a
+drop flight and many pictures; the first uncut run was still short of them when it was stopped at 8 minutes, so the later runs were
+stopped after the two fire measurements. Next: time the whole scene once on each side (allow 45 minutes alone), or give the
+scene a way to run only its race measurements.
