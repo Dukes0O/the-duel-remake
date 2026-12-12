@@ -1206,7 +1206,8 @@ tasks:
     model: "sol"
     lane: "WORLD"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 12 December 2026, line BRIDGE-WALK-BLOCKED, on branch codex/BRIDGE-WALK-BLOCKED"
     needs: []
     locks: ["river-crossings"]
     details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
