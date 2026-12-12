@@ -13,3 +13,7 @@ clear floor around the upright. Leave the neighbouring shack untouched.
 The measured rack blocks the cabinet's west return path in the front corner. Options: remove the rack, move another
 forge fitting, or turn the rack against the lean-to's west wall. Pick: turn the rack against the west wall; keep it
 and all other fittings, and prove the complete walk round the cabinet.
+
+Inside camera: the shared wall hides the lean-to from the main forge's south camera. Options: remove the shared
+wall in every interior view, or give the back room its own interior id, north camera and rear-wall cutaway.
+Pick: its own interior view. Keep the shut shared door visible from the forge and restore its original camera.
