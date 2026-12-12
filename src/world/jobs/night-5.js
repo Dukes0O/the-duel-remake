@@ -134,8 +134,8 @@ function gatePeople(state) {
 
 // PEOPLE-REBUILD-LATER-NIGHTS: Clinker sits on the deck with his back against the bridge's side girder, a kerb 0.35 m
 // high whose middle runs 0.71 m beyond `clinkerAt`, and faces across the road. Sitting, his hips are 0.32 m behind his
-// place and his back half a metre behind it, so his place is 0.65 m in from the girder's middle.
-const clinkerSeat = {position: bridgeSide(nearBridge, 6.3 + .06), yaw: Math.atan2(-Math.cos(roadHeading), Math.sin(roadHeading))};
+// place and his back half a metre behind it. Keep his origin at clinkerAt so the normal foot body clears the kerb.
+const clinkerSeat = {position: clinkerAt, yaw: Math.atan2(-Math.cos(roadHeading), Math.sin(roadHeading))};
 const clinker = () => person('clinker', clinkerSeat.position, clinkerSeat.yaw, {action: 'sleep'});
 const hearthWithBoy = () => [...atHearth(), person('clinkers-boy', offset(hearth, -1.9, .1), Math.PI / 2,
   {action: 'sit'})];
