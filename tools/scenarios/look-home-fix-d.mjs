@@ -27,9 +27,13 @@ export async function run(context) {
     app.profile = {...app.profile, story: {...app.profile.story, version: 1, open}};
     app._saveProfile();
     if (!app.startOpenRoam()) throw Error('Open roam refused.');
-    app.audio.setMuted(true); app.advance(3);
+    app.audio.setMuted(true);
     return true;
   }, {...newWorld({seed: 19, night: 4}).open, home}));
+  // OPEN-ROAM-TIN-COOK: the game does not step while the Scablands it has just started to draw is loading, so time is advanced only once it is drawn.
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'open-roam' && " +
+    "window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'", 'the open land drawn', 90_000);
+  await context.evaluate('window.__qaApp.advance(3); true');
   await context.waitFor('window.__qaApp?.visualReady && !!window.__qaApp.duel.state.arena?.worldJob?.open?.parts.home?.on', 'home drawing', 90000);
   const place = async (point, yaw = 0) => context.evaluate(source((point, yaw) => {
     const app = window.__qaApp, state = app.duel.state;
