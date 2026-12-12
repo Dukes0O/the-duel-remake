@@ -996,7 +996,8 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "S"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (Imogen, the people builder), since 11 December 2026, on branch lane/PEOPLE-REST-ARMS-AND-SKIRT: ready for the integrator: the resting hands and skirt passed at 4; the wave and shown hands go on in PEOPLE-WAVE-AND-SHOWN-HANDS"
     needs: []
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"

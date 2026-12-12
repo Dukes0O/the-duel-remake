@@ -1246,6 +1246,95 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   person walking steadily. The camera stand (`tools/scenarios/people-stand/walk-group.mjs`) records feet and hips for
   every frame.
 
+### Arms at ease, and a slit that laps (PEOPLE-REST-ARMS-AND-SKIRT, 11 December 2026)
+
+- **A standing person's arms are not straight.** At rest each forearm bends 0.24 to 0.38 radian at the elbow (from
+  the person's id), the upper arm comes a little forward and in, and the forearm turns so the palms face the thighs
+  (`EASE` in `src/world/story-people-view.js`). The ease comes in as the walk stops and goes as it starts; a carry, a
+  wave, a task, sitting, sleeping, a cart and a run pose the arms their own way.
+- **A gesture's yaw is about the upright, not along the bone** (`poseBone` takes the standing figure's axes). Turned
+  by yaw, a bent forearm swings sideways, so the same yaw on both arms bends one elbow more than the other (12 degrees
+  apart on the stand). Mirror a forearm's yaw by side, and measure both elbows after any turn.
+- **Measure a swing frame by frame, not from stills.** The arms followed a stride counted from where each foot last
+  stood, so a foot in the air counted where it had left the ground: the hands jumped from one end of the swing to the
+  other in one frame at every footfall (0.27 to 0.30 m in 0.05 s). Every still looked right. The stand now records
+  each hand and elbow every frame (`walk-group.json`); a hand moving more than about 0.12 m in a twentieth of a second
+  while walking is a jump. Count anything that follows the feet from where they are drawn (`swingPlace`), and against
+  the person's usual step, never the step of the moment: that falls to almost nothing as a walk ends, and 5 cm between
+  the feet then read as a full stride the other way.
+- **A slit opens as far as a leg pushes it.** With each edge of a front slit weighted wholly to its own thigh, a
+  stride parts the two halves by the whole distance between the legs, and the far leg shows through from the thigh
+  down. `slit_part` in the shared builder (`tools/blender/people-story.py`) sets the share of the legs' spread by which
+  a front slit opens; the cloth beside it eases to its usual weights over twice the vent's width. Walker 4's smock
+  takes 0.35. A rebuild for weights alone keeps the points, picture positions and picture: compare the old and new
+  file attribute by attribute before committing it.
+
+### Hands at rest, and a skirt that follows both legs (PEOPLE-REST-ARMS-AND-SKIRT round 2, 12 December 2026)
+
+- **The walker bodies have no finger bones.** Their rig has 17 bones, and a hand is one bone. The fingers are posed
+  when the body is built (`hand_pose` in `tools/blender/people-walker.py`), so the build sets how every hand of that
+  body looks, at rest and on a carry. Bends of 8 to 16 degrees a joint, on the base hand's spread, read at 1 m as a
+  stiff, spread claw. `RELAXED_HANDS` bends most at the knuckle and least at the tip (index 30, 25, 12 degrees, up to
+  the little finger's 42, 32, 16), and `gather` (0.7, an option of `add_hands` in `people-story.py`) turns each finger
+  toward the middle finger at its first knuckle, so the fingers lie together.
+- **Check a rebuilt hand by where the points went, not point by point.** A new bend changes the hand's points and
+  their places in the picture, so a file compared attribute by attribute differs nearly everywhere. Instead, find each
+  old point in the new file: in the four rebuilt bodies, every near point that moved lies on a hand.
+- **The palm faces the thigh from a turn at the wrist.** The bodies' hands are built palm forward, as photographed. A
+  turned forearm alone swings the hand in front of the body. `EASE.wrist` turns the hand bone about the upright, mirrored
+  by side, by the ease. It never turns a hand that holds something (a held thing hangs from the hand's bone) or an arm
+  that a wave, a carry, work or a seat poses.
+- **A long skirt's back follows the back leg fully.** With `follow` (1, 0.5), a leg swinging back pulled the smock's
+  back only halfway, so side on the thigh showed above the hem. Walker 4's smock now follows both legs fully
+  (`follow` (1, 1)); only the weights changed.
+- **Film the close views on a sheet of their own.** The 500 KB limit on a looks sheet holds a sheet of four rows of
+  four. The stand makes the hands and side-on views as `PEOPLE_WALK_SHEET=close`, and the carries and waves as
+  `PEOPLE_WALK_SHEET=work`.
+
+### Two hand shapes in one body, and fingers that read at 1 m (PEOPLE-REST-ARMS-AND-SKIRT round 3, 12 December 2026)
+
+- **One built curl cannot serve every pose.** The relaxed hand that suits rest and carries cups a raised hand into a
+  beckoning one and hooks hands held out. With no finger bones, a body carries a second hand shape as shape keys
+  (glTF morph targets): `openL` and `openR`, stored only for the hand points, blended by the game
+  (`morphTargetInfluences` in `story-people-view.js`). A wave opens the waving hand; showing the hands opens both.
+- **Make the open shape before the hand is thinned.** `add_hands` poses the hand a second time from the same points
+  and stores each point's move as a point attribute, `open`. Blender's thinning (decimate) carries a point attribute
+  with the points it keeps; it cannot be applied to a mesh with shape keys. So the far body is made first, the
+  attribute is removed from it, and `open_shape` in `people-walker.py` writes the shape keys on the near body last.
+  `fit_rest_pose` turns the arm's points about the shoulder, so the moves are turned by the same angle
+  (`turn_open_shape`).
+- **An open hand is nearly straight.** At 8 to 16 degrees a joint a raised hand still read as cupped; `OPEN_HANDS`
+  bends 0 to 5 degrees, with the fingers not drawn together.
+- **Thicker, rounder fingers.** At 1 m the base hand's fingers read as thin, pointed claws. `thick` (1.3) pushes each
+  finger's flesh out from its bones' line, `blunt` (0.5) adds up to half as much again toward the tip of the last
+  joint, and points past the tip are drawn back, so the finger ends round.
+- **A wide garment needs a wider arm.** The bedroll Walker's flared tunic put the hands on its front at rest.
+  `EASE_WIDE` in `story-people-view.js` brings that body's arms in less (0.35 radian), named by the body.
+- **A file over its limit lowers its picture, not its shape.** The shape keys add about 25 KB to a walker file. The
+  export lowers the picture's JPEG quality two steps at a time until the file fits, and prints the quality it used.
+- **Find an arm pose by where the palm faces, not by eye (round 4).** An open hand is only as good as the way it is
+  turned: the round 3 wave showed the back of the hand edge on, and shown hands faced the ground. Load the body's file
+  in Node with three.js, pose the arm exactly as `poseBone` does (the standing figure's axes, the angles in the order
+  yaw, pitch, roll, as `angles` is made in `story-people-view.js`, the elbow kept to its range), read the palm's facing
+  from the relaxed hand's curl (the open shape's moves, less their part along the hand bone), and search the angles for
+  the palm, fingers and wrist place wanted. First check that the script reproduces what the judge saw. A script that
+  took the angles in three.js's default order (pitch, yaw, roll) gave poses that looked nothing like its numbers on
+  film. The poses live in `OPEN_ARMS`, used only by bodies with the open hand shape.
+- **A thumb that stands off the palm turns toward the first finger in three dimensions.** The base thumb stands off
+  the palm as well as across it, so turning it within the palm's plane closed little of the gap (12 degrees of 27).
+  `thumb_in` (0.55) turns it at its first joint straight toward the first finger's line (23 of 43 degrees).
+- **Before easing an arm's angles, look at the body (PEOPLE-REST-ARMS-AND-SKIRT rounds 5 and 6).** Easing the walker
+  bodies' elbows from 93 to 75 degrees ended walker-1's flap but not walker-3's block: his shoulders and elbows were set
+  on his arms' upper edges, 4 cm outside the middle of the arm measured across the front photograph, so his elbow
+  turned about the sleeve's surface, and his upper arm, which runs into his vest on that photograph, was drawn 1.4 to
+  1.9 cm thick (the reach from the bone's line to the one edge found). Measure each arm across the front photograph
+  (its two edges at points along shoulder, elbow and wrist) and set the joints on its middle line; where only one edge
+  shows, give the ring the width of the rings whose two edges were found (a `one_edge` option for `limb`, tried for
+  PEOPLE-WAVE-AND-SHOWN-HANDS). A sleeve's closing disc painted in the wrist's skin reads as the pink inside of an
+  empty sleeve as soon as the wrist bends: turn the cuff's cloth in toward the wrist and leave its middle dark. Gentle
+  angles still help (a forearm turned off the upper arm's line at the elbow squashes it; a wrist bent 31 degrees lifts
+  the hand out of its cuff), but a wider pose to spare the elbow read as a shrug.
+
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
 Kyle chose this way for the rebuild of the cast on 4 December 2026, with the head carved from the photographs,
