@@ -2,7 +2,8 @@
 // and posed each frame from the rules' monster (arcade/games/junk-giant/rules.js):
 // - the Junk Giant, Odessa's scrap giant: girder legs, an oil-barrel chest, tyre shoulders, plate arms, engine-block
 //   fists and a bucket head with ember eyes and a scoop jaw, in The Duel's own Town materials (rusted steel,
-//   galvanised tin, red oxide, iron);
+//   galvanised tin, red oxide, iron); on his back a boiler with a firebox and two smoking stacks that rise above his
+//   head (ARCADE-GAMES-LOOK), which the player sees whenever he climbs;
 // - Big Henny, a Home Ground hen grown huge: a feathered body, hackles, a tail fan and wings of layered feathers, a red
 //   comb and wattles, big comic eyes, and a beak that opens. Her peck plays in full: the wind-up, the dart and the bob
 //   back. Her flap beats both wings; off a falling building she flutters down.
@@ -10,6 +11,7 @@
 // A monster is built facing +z with its feet at the origin, 56 points tall (the rules' MONSTER.height), and the scene
 // turns it to face along the street.
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {HENNY, MONSTER} from './rules.js';
 import {featherTexture, scrapTexture, sparkTexture} from './textures.js';
 
@@ -106,19 +108,26 @@ export const punchingArm = (facing, wall) => (facing > 0) === !wall ? 1 : 0;
 export const WALL_GAP = 9;
 // The climb's holds (ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend; Kyle: on a wall both hands and both feet touch the
 // building). He hugs the building's corner, facing it: his far hand grips the front of the corner post, above his
-// shoulder, his near hand the face further in, and both boots stand on the face, toes in. From behind, both hands show
-// beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
+// shoulder, his near hand the face further in, and his near boot stands on the face, toes in. From behind, both hands
+// show beside his head. A hold stays put on the building while he rises; every `stride` points of climb each limb in turn
 // lets go and takes a hold a stride higher, a hand with the opposite foot. `x` is how far along the face from the corner,
 // `top` the highest a hold is from his feet. The fist's middle sits `fistOut` points off the face, so the fist rests on
 // it; the corner post stands `postFront` points proud of the face. Every hold is within his reach all the way through.
+// ARCADE-GAMES-LOOK, the spread (the look judge: from behind, his near arm and both legs crowded together in front of
+// the barrel): his far boot stands round the corner on the building's side wall, `round` points back from the face, so
+// that leg hangs down under him apart from the near leg, which steps out along the face; and his near hand grips higher,
+// clear of his near knee.
 export const CLIMB_HOLDS = Object.freeze({stride: 12, holding: .75, lean: .1, headOut: .4, fistOut: 4, postFront: .9,
-  hand: {inner: {x: 10, top: 50, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
-  foot: {inner: {x: 11, top: 21, phase: .5}, outer: {x: 3, top: 22, phase: 0}}});
+  hand: {inner: {x: 13, top: 56, phase: 0}, outer: {x: 1, top: 55, phase: .5}},
+  foot: {inner: {x: 13, top: 23, phase: .5}, outer: {round: 6, top: 19, phase: 0}}});
 // How high a hold is now, from his feet, `climbed` points up the wall: held still, then moved up a stride.
 export const holdHeight = (climbed, {top, phase}) => {
   const {stride, holding} = CLIMB_HOLDS, p = ((climbed / stride + phase) % 1 + 1) % 1;
   return p < holding ? top - p * stride : top - holding * stride + ease((p - holding) / (1 - holding)) * holding * stride;
 };
+
+// The light given to the Giant's far leg on a building's edge: each of its materials' own glow.
+const FAR_LEG_LIGHT = Object.freeze({rust: 0x5a321a, tin: 0x403c36, oxide: 0x562418, sole: 0x2a2622});
 
 export function createGiant(assets) {
   const m = townMaterials(assets);
@@ -137,18 +146,23 @@ export function createGiant(assets) {
     const a = i / 8 * Math.PI * 2;
     mesh(hips, new THREE.BoxGeometry(2.6, 4.4, 2.2), m.rust, Math.cos(a) * 9.2, 0, Math.sin(a) * 9.2).rotation.y = -a;
   }
+  // ARCADE-GAMES-LOOK-2: each leg has its own copies of its materials, so the leg that stands round a building's
+  // corner, in the building's shadow, can be given a little light of its own (the look judge: from behind that leg was
+  // nearly black, and could pass for a hanging leg). `lit` is each material with the light it is given there.
   const legs = [-1, 1].map(side => {
+    const rust = m.rust.clone(), tin = m.tin.clone(), oxide = m.oxide.clone(), sole = rubber.clone();
     const hip = pivot(hips, side * 6.4, -1.4, 0);
-    girder(hip, 10.6, m.rust, 5.4, 4.4);
+    girder(hip, 10.6, rust, 5.4, 4.4);
     const knee = pivot(hip, 0, -10.6, 0);
     // A hubcap for a knee.
-    mesh(knee, new THREE.CylinderGeometry(3.4, 3.4, 1.2, 16), m.tin, 0, 0, 2.6).rotation.x = Math.PI / 2;
-    girder(knee, 9.6, m.rust, 5, 4);
+    mesh(knee, new THREE.CylinderGeometry(3.4, 3.4, 1.2, 16), tin, 0, 0, 2.6).rotation.x = Math.PI / 2;
+    girder(knee, 9.6, rust, 5, 4);
     const ankle = pivot(knee, 0, -9.6, 0);
     // A boot: an oil drum cut down, its lid a sole.
-    mesh(ankle, new THREE.CylinderGeometry(4, 4.6, 3.4, 16), m.oxide, 0, -1, 1);
-    mesh(ankle, new THREE.BoxGeometry(7.6, 1.4, 10.4), rubber, 0, -2.4, 1.6);
-    return {hip, knee, ankle};
+    mesh(ankle, new THREE.CylinderGeometry(4, 4.6, 3.4, 16), oxide, 0, -1, 1);
+    mesh(ankle, new THREE.BoxGeometry(7.6, 1.4, 10.4), sole, 0, -2.4, 1.6);
+    return {hip, knee, ankle, blinks: [rust, tin, oxide], sole,
+      lit: [[rust, new THREE.Color(FAR_LEG_LIGHT.rust)], [tin, new THREE.Color(FAR_LEG_LIGHT.tin)], [oxide, new THREE.Color(FAR_LEG_LIGHT.oxide)], [sole, new THREE.Color(FAR_LEG_LIGHT.sole)]]};
   });
   // The chest: an oil barrel, beaten and banded, a radiator grille on its front.
   const chest = pivot(hips, 0, 2.2, 0);
@@ -174,6 +188,42 @@ export function createGiant(assets) {
     for (let i = 0; i < 4; i++) mesh(fist, new THREE.CylinderGeometry(1.15, 1.15, 1.8, 10), m.tin, -3.6 + i * 2.4, -6.4, 4.4).rotation.x = Math.PI / 2;
     return {shoulder, upper, elbow, fist, side};
   });
+  // ARCADE-GAMES-LOOK: the pack on his back, which faces the player whenever he climbs: a boiler with a domed top and
+  // iron bands, a firebox door with three glowing bars, a red valve wheel, two stacks that rise above his head (Kyle,
+  // 10 December 2026, on the stacks above his head: "those are fine") and a hose to each shoulder. It is joined into
+  // three pieces, one for each material. The chest's barrel stands from 0 to 18 points up, its back at z = -10.
+  const STACKS = [{x: 4.2, from: 18, to: 41, wide: [1.8, 2.2]}, {x: -4.4, from: 17, to: 35.5, wide: [1.35, 1.7]}], PACK_Z = -13.5;
+  const packGlow = new THREE.MeshBasicMaterial({map: sparkTexture(), color: 0xff7a18, blending: THREE.AdditiveBlending, depthWrite: false,
+    transparent: true, toneMapped: false, opacity: .5});
+  {
+    const at = (geometry, x, y, z, turn = null) => { if (turn) geometry.rotateX(turn); return geometry.translate(x, y, z); };
+    const boiler = [at(new THREE.CylinderGeometry(6.6, 6.6, 16, 18), 0, 9, -12.5),
+      at(new THREE.SphereGeometry(6.6, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 17, -12.5),
+      ...STACKS.map(stack => at(new THREE.CylinderGeometry(stack.wide[1] + .5, stack.wide[1] + .5, 1.3, 12), stack.x, stack.to - .2, PACK_Z))];
+    const iron = [...[2.5, 9, 15.5].map(y => at(new THREE.TorusGeometry(6.7, .55, 6, 24), 0, y, -12.5, Math.PI / 2)),
+      at(new THREE.BoxGeometry(7.6, 7.4, 1.4), 0, 6.4, -18.9),
+      at(new THREE.CylinderGeometry(.4, .4, 2, 6), -3.6, 14.4, -18.2, Math.PI / 2),
+      ...STACKS.map(stack => at(new THREE.CylinderGeometry(stack.wide[0], stack.wide[1], stack.to - stack.from, 12), stack.x, (stack.from + stack.to) / 2, PACK_Z)),
+      ...[-1, 1].map(side => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(side * 5, 13, -10),
+        new THREE.Vector3(side * 11, 19.5, -7), new THREE.Vector3(side * 13, 17.5, -2)]), 10, .9, 6))];
+    // The bars' own light and the valve's red paint: one unlit piece, each part in its own colour.
+    const tint = (geometry, colour) => { const c = new THREE.Color(colour), n = geometry.attributes.position.count, colours = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) colours.set([c.r, c.g, c.b], i * 3);
+      return geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3)); };
+    const bright = [...[4.2, 6.4, 8.6].map(y => tint(at(new THREE.BoxGeometry(5.6, .85, .5), 0, y, -19.7), 0xffa030)),
+      tint(at(new THREE.TorusGeometry(2.2, .45, 6, 16), -3.6, 14.4, -18.9), 0xa82418),
+      // A pressure gauge: a pale dial in a dark ring, facing back.
+      tint(at(new THREE.CircleGeometry(1.5, 14).rotateY(Math.PI), 3.3, 14.2, -19.35), 0xd8d0b4),
+      tint(at(new THREE.TorusGeometry(1.6, .3, 5, 14), 3.3, 14.2, -19.2), 0x2a2624),
+      tint(at(new THREE.BoxGeometry(.25, 1.2, .1).rotateZ(-.7), 3.55, 14.5, -19.45), 0xa82418)];
+    mesh(chest, mergeGeometries(boiler), m.rust);
+    mesh(chest, mergeGeometries(iron), m.iron);
+    mesh(chest, mergeGeometries(bright), new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false})).castShadow = false;
+    // The firebox's glow in the air just behind the door: a sheet that faces back, so it shows only from behind him.
+    const fire = new THREE.Mesh(new THREE.PlaneGeometry(19, 19).rotateY(Math.PI), packGlow);
+    fire.position.set(0, 6.4, -20.4);
+    chest.add(fire);
+  }
   // The neck: a collar; the head: an upturned bucket, wide at the rim, with two glowing ember eyes under an iron brow,
   // and a scoop for a jaw.
   const neck = pivot(chest, 0, 18.2, .5);
@@ -196,7 +246,7 @@ export function createGiant(assets) {
   const jaw = pivot(head, 0, .6, 1.6);
   mesh(jaw, new THREE.CylinderGeometry(6, 5.6, 3.2, 16, 1, false, -Math.PI / 2, Math.PI), m.rust, 0, -1.4, 0);
   for (let i = 0; i < 5; i++) mesh(jaw, new THREE.ConeGeometry(.75, 1.8, 5), m.tin, -3 + i * 1.5, .4, 5.4);
-  const flash = flashing(Object.values(m));
+  const flash = flashing([...Object.values(m), ...legs.flatMap(leg => leg.blinks)]);
   const held = pivot(arms[1].fist, 0, -5, 4);
   // ARCADE-JUNK-GIANT-ROOF-BLOW: the blow down from a roof. The fist on the side he faces goes up over his head and
   // hammers down in front of him onto the roof's front edge, bent over it on bent knees, his other arm thrown up and
@@ -237,7 +287,7 @@ export function createGiant(assets) {
   // Turn an offset along the street and out of the building into the giant's own space (he is turned by `yaw`).
   const own = (out, x, y, z, yaw) => out.set(x * Math.cos(yaw) - z * Math.sin(yaw), y, x * Math.sin(yaw) + z * Math.cos(yaw));
   const hold = new THREE.Vector3(), face = new THREE.Vector3(), pole = new THREE.Vector3(), turnBack = new THREE.Quaternion();
-  const toeIn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+  const toeIn = new THREE.Quaternion(), toe = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   // The boot's sole block, in the ankle's space: how far forward its middle is, and its half size.
   const BOOT = {z: 1.6, half: [3.8, .7, 5.2]};
   // Put his hands and feet on their holds. `corner` is the building's corner from him in the world (x along the street,
@@ -247,7 +297,6 @@ export function createGiant(assets) {
     const {fistOut, postFront, hand, foot} = CLIMB_HOLDS;
     const inner = punchingArm(f, true), outer = 1 - inner;
     own(face, 0, 0, 1, yaw);
-    toeIn.setFromAxisAngle(UP, Math.atan2(-face.x, -face.z));
     root.updateMatrixWorld(true);
     const handAt = (i, along, proud, h) => {
       // A hand holding someone to his mouth (his left) keeps them there.
@@ -261,9 +310,12 @@ export function createGiant(assets) {
     handAt(outer, hand.outer.x, postFront, hand.outer);
     if (monster.jump > 0 || monster.leaping) return;
     for (const [i, h] of [[inner, foot.inner], [outer, foot.outer]]) {
-      // The boot points straight in at the face, its toe on it (the hips, and so the boot's frame, are not turned).
+      // The boot points straight in at its wall, its toe on it (the hips, and so the boot's frame, are not turned): the
+      // face, or for a hold round the corner the building's side wall, behind the corner post.
       const leg = legs[i];
-      own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]);
+      if (h.round) { own(hold, corner.x - f * (BOOT.z + BOOT.half[2]), holdHeight(climbed, h), corner.z - h.round, yaw); own(toe, f, 0, 0, yaw); }
+      else { own(hold, corner.x + f * h.x, holdHeight(climbed, h), corner.z, yaw).addScaledVector(face, BOOT.z + BOOT.half[2]); toe.copy(face).negate(); }
+      toeIn.setFromAxisAngle(UP, Math.atan2(toe.x, toe.z));
       pole.set(leg.hip.position.x * 2.2, 22, 16);
       leg.knee.rotation.set(reach(leg.hip, 10.6, 9.6, 1, hold, pole), 0, 0);
       leg.ankle.quaternion.copy(turnBack.copy(leg.hip.quaternion).multiply(leg.knee.quaternion).invert()).multiply(toeIn);
@@ -314,6 +366,11 @@ export function createGiant(assets) {
     for (const ghost of ghosts) ghost.material.opacity = ghost.userData.opacity * (1 - clamp01((t - .5) / .3));
   };
   return {
+    // Where the top of stack `i` (0 the tall one, 1 the short one) is in the world, for the scenery's smoke.
+    stackTop(i, out) {
+      chest.updateWorldMatrix(true, false);
+      return out.set(STACKS[i].x, STACKS[i].to + 1, PACK_Z).applyMatrix4(chest.matrixWorld);
+    },
     object: root, held, legs, arms, head, jaw, eyes, ember, ghosts,
     // Pose the giant for this frame. `facing` is turned by the scene; this sets the joints only.
     // On a wall, `corner` is the building's corner from him: along the street, and out of its face (negative: behind him).
@@ -374,7 +431,12 @@ export function createGiant(assets) {
       if (monster.stun > 0) head.rotation.z = Math.sin(clock * 9) * .3;
       if (wall) grip(monster, corner ?? {x: ((monster.facing ?? 1) > 0 ? 1 : -1) * MONSTER.edge, z: -WALL_GAP}, monster.punch > 0);
       flash(blinkFor(monster, clock));
+      // On a building's edge, a little light on the leg that stands round the corner (the blink has just set each
+      // material's own glow, so this is added after it).
+      const far = wall && !(monster.jump > 0 || monster.leaping) ? 1 - punchingArm(monster.facing ?? 1, true) : -1;
+      legs.forEach((leg, i) => { leg.sole.emissive.setScalar(0); if (i === far) for (const [material, light] of leg.lit) material.emissive.add(light); });
       ember.emissiveIntensity = 1.6 + Math.sin(clock * 6) * .5;
+      packGlow.opacity = .46 + .12 * Math.sin(clock * 13) + .06 * Math.sin(clock * 29);
     },
   };
 }

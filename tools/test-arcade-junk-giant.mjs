@@ -850,7 +850,9 @@ function GUARDRANGE() { return 130; }
 // sense): while he climbs, both hands and both feet touch the building. The building's front is at z 0 and its corner
 // post stands from 0.6 points either side of its edge, from z -1.2 to 0.9 (towers.js). Each fist and boot is measured
 // over a grid of points through its block: the nearest is within half a point of the building, and its middle is not
-// inside it. A hold stays put on the building while the limb holds it.
+// inside it. A hold stays put on the building while the limb holds it. Since ARCADE-GAMES-LOOK's spread, his far boot
+// stands on the building's side wall, round the corner; the same measure covers it, because the side wall is part of
+// the same solid.
 {
   const paint = new Proxy({}, {get: (_, key) => key === 'getImageData' ? () => ({data: new Uint8ClampedArray(4)})
     : key === 'createImageData' ? (w, h) => ({data: new Uint8ClampedArray(w * h * 4)})
@@ -928,6 +930,31 @@ function GUARDRANGE() { return 130; }
     const head = giant.head.getWorldPosition(new THREE.Vector3()), outer = 1 - punchingArm(facing, true);
     const far = middle(giant.arms[outer].fist, FIST), shoulder = giant.arms[outer].shoulder.getWorldPosition(new THREE.Vector3());
     check(far.y > shoulder.y && (far.x - head.x) * facing > 3, `on the ${edge} edge the far fist is above his shoulder and beside his head, towards the building (${((far.x - head.x) * facing).toFixed(1)} in)`);
+  }
+  // ARCADE-GAMES-LOOK, the spread (the look judge: from behind, his near arm and both legs crowded together): seen
+  // straight on from behind, at every pose up the wall, his two boots stand well apart across the picture (the far one
+  // round the corner on the building's side wall), and his near fist is well above his near knee and above his shoulder.
+  // Before the spread the boots were 8 points apart and the fist 16 above the knee.
+  for (const [edge, facing] of [['left', 1], ['right', -1]]) {
+    const inner = punchingArm(facing, true), outer = 1 - inner, corner = facing > 0 ? tower.left : towerRight(tower);
+    let boots = Infinity, overKnee = Infinity, overShoulder = Infinity, round = true;
+    for (let h = 14; h <= 120; h += .5) {
+      place(facing, h);
+      const near = middle(giant.legs[inner].ankle, SOLE), far = middle(giant.legs[outer].ankle, SOLE), fist = middle(giant.arms[inner].fist, FIST);
+      boots = Math.min(boots, Math.abs(near.x - far.x));
+      overKnee = Math.min(overKnee, fist.y - giant.legs[inner].knee.getWorldPosition(new THREE.Vector3()).y);
+      overShoulder = Math.min(overShoulder, fist.y - giant.arms[inner].shoulder.getWorldPosition(new THREE.Vector3()).y);
+      round &&= (far.x - corner) * facing < 0 && far.z < 0 && (near.x - corner) * facing > 0 && near.z > 0;
+    }
+    check(boots >= 16 && overKnee >= 21 && overShoulder >= 3, `on the ${edge} edge, from behind, his boots are apart and his near fist is clear of his knee (boots ${boots.toFixed(1)} apart, fist ${overKnee.toFixed(1)} above the knee and ${overShoulder.toFixed(1)} above the shoulder)`);
+    check(round, `on the ${edge} edge his far boot stands round the corner on the side wall and his near boot on the face`);
+    // ARCADE-GAMES-LOOK-2: the leg round the corner stands in the building's shadow, and has a little light of its own;
+    // the near leg has none, and in the street neither has.
+    const glow = leg => Math.max(...leg.lit.map(([material]) => material.emissive.r + material.emissive.g + material.emissive.b));
+    place(facing, 40);
+    check(glow(giant.legs[outer]) > .05 && glow(giant.legs[inner]) === 0, `on the ${edge} edge the leg round the corner has a little light of its own, and the near leg none`);
+    giant.pose({x: 0, h: 0, jump: 0, moving: 0, facing, roof: false, punch: 0, eat: 0, heldFor: 0, hurt: 0, stun: 0}, 0, false);
+    check(glow(giant.legs[0]) === 0 && glow(giant.legs[1]) === 0, `in the street, facing ${facing > 0 ? 'right' : 'left'}, neither leg has that light`);
   }
   // Holding someone on a wall, his left hand keeps them at his mouth.
   for (const facing of [1, -1]) {
