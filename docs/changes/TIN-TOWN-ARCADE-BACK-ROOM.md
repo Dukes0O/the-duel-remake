@@ -1,4 +1,4 @@
-Status: ready to merge
+Status: part 2 camera fix in progress
 Built a corrugated lean-to behind Odessa's forge, with matching frame, floor and light, a shut inside door,
 and one sheet-covered upright. Only the forge changes; its rack moves against the lean-to's west wall. Own north cutaway.
 Design: 3.6 by 2.4 metres, shortened to avoid the existing north shack. The gift card owns opening and unveiling.
