@@ -77,7 +77,8 @@ a stray full stop after the reason. All now read as sentences in the keeper's vo
   "and here is a pie for the road."), "No, I can't do that today." and the price news "At the Glasshouse, eggs are dear on
   the board. {reason}", where the reason brings its own full stop.
 - `looks/trade-board-look.js` and `trade-rule.js`: "I'm sold out till tomorrow."
-- `docs/story/the-radio.md` is the design page and still quotes the old short reasons; it was left as written.
+- `docs/story/the-radio.md`, the design page, now quotes the same reasons, price lines and refusals as the game (the
+  price board's picture is a little wider to hold them), so the page and the game agree.
 
 ## Changed assertions and fixtures (rule 18)
 
