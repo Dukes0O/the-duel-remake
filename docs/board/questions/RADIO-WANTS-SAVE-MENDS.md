@@ -1,8 +1,10 @@
 # RADIO-WANTS-SAVE-MENDS decisions
 
 - Missing old-home scrap: use zero only when absent; keep the home version and all existing fields.
-- Journal growth: fold old trade choice rows by stable action prefix, using the existing bank boundary. Do not cap or drop rows. Keep the last banked night and newer rows exact, including outing numbers and observation counts. This preserves retry receipts and every current-night reader. Unknown choice formats stay exact.
+- Journal growth: STOPPED after the full reader audit. `content/finds-threads.js:findVisit` uses the absolute journal array index in saved entry marks and choice ids. `content/finds-thread.js` uses those marks to prevent replaying entry effects. Folding trade rows before a retained thread moves that index even when the thread row stays exact.
 - Store eggs: pass the live Timber Road reservation into the sale rule, as packing already does. Refuse a sale that would spend those eggs; keep the cargo and wallet unchanged.
 - Save then exit: exercise the real settlement functions with a refunded candidate and its returned baseline, then settle the live exit. Check fuel, parts, food and retry behaviour without storage access.
 
-Options considered: a hard journal cap could discard progress; keeping per-tap prefixes would not cure growth. Pick: fold only recognised old trade ids. No existing save needs a new meaning or a version upgrade.
+Reproduction (plain in-memory data): ten night-1 trade scrap rows, then a night-2 Dog thread arrival. The proposed bank fold changed `findVisit` from `waiting/10` to `waiting/1`. Existing entry marks would no longer match. The fold and its tests were removed; journal behaviour is unchanged by this card.
+
+Options: cap rows (loses receipts); fold only rows after every find arrival (does not cure growth across future arrivals); introduce persistent stable visit ids and migrate existing receipts (needs its own save design and checks). Pick: stop item 2 under Kyle's explicit save-preservation instruction, and carry on with items 3 and 4. The Director needs a follow-up card for stable find visits before trade compaction. No player save was accessed.

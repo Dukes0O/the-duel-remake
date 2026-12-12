@@ -124,19 +124,9 @@ function lastRuleRows(journal) {
   return new Set([...arrivals.values(), ...starts.values(), ...burns.values()]);
 }
 
-// Only called for banked, older nights. Trade receipts contain an outing,
-// night, tick and tap counter; none is read again after that night. Also
-// recognise older summaries, whose last numeric component was already removed.
-function tradeSummaryPrefix(prefix) {
-  if (/^trade\/return\/\d+(?:\/\d+)?$/.test(prefix)) return 'trade/return';
-  if (!/^trade\/outing\/\d+\/\d+\/(deal|look|heard|mend|accept|broken|broadcast)\//.test(prefix)) return prefix;
-  return prefix.replace(/^trade\/outing\/\d+\/\d+\//, 'trade/outing/')
-    .replace(/\/\d+(?=\/|$)/g, '');
-}
-
 function summaryGroup(row) {
   if (row.type === 'summary') {
-    if (typeof row.choicePrefix === 'string') return {choicePrefix: tradeSummaryPrefix(row.choicePrefix)};
+    if (typeof row.choicePrefix === 'string') return {choicePrefix: row.choicePrefix};
     if ((row.kind === 'thread-arrival' || row.kind === 'thread-start') &&
       typeof row.thread === 'string' && isBeat(row.beat)) return {kind: row.kind, thread: row.thread, beat: row.beat};
     if (row.kind === 'site-burn' && typeof row.site === 'string') return {kind: row.kind, site: row.site};
@@ -151,7 +141,7 @@ function summaryGroup(row) {
   // count anywhere in the id (checkpoint/<cp>/crossing-17/won,
   // checkpoint/night-3/recovery-2/lift), so those counts go wherever they are.
   // Other numbers belong to a name (mall-road-2) and stay.
-  return {choicePrefix: tradeSummaryPrefix(row.choiceId).replace(/\/\d+$/, '')
+  return {choicePrefix: row.choiceId.replace(/\/\d+$/, '')
     .replace(/(\/(?:crossing|recovery|night))-\d+(?=\/|$)/g, '$1')};
 }
 
