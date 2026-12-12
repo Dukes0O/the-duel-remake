@@ -53,6 +53,8 @@ const KEEP_CLEAR = Object.freeze([
   [-7.5, -42.59], [26, 47.91],
   // open/content/dace-goes-looking-places.js
   [-4, -40], [-1.7, -40], [-7.8, -37.8], [-2.65, -37.9], [-2.65, -42], [-2.65, -39.8], [-6.3, -41.75],
+  // open/content/trade-places.js: the trading spot
+  [26, 39],
   // open/content/home-mule-jobs.js, market-day-places.js
   [42, 14], [22, 35],
   // open/content/people-town.js: stops
