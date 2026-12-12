@@ -24,3 +24,10 @@ Not held:
 
 Night 5's fence, the next part, gets its own sheet. If its camera comes closer than 6 m, that sheet should show the
 man's hand on the roll and the blanket's outline at that distance.
+
+## Later note (12 December 2026): rounds 1 and 2 were drawn on the far bodies
+
+The Director's survey of the camera stands found that the stand behind this card's sheets placed the game's viewer far
+enough away that the far bodies were drawn, not the near bodies a player beside these people sees. Rounds 1 and 2 were
+judged on the far bodies. They are not known to be wrong: a sleeping body or a family at a hearth may look the same on
+either body. When the stand is mended, the sheet will be filmed again on the near bodies and scored fresh.
