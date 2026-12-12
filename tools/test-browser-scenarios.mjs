@@ -626,6 +626,7 @@ test('a harness scene that goes silent is named and stopped', async () => {
   const {spawn} = await import('node:child_process');
   assert.match(suite.silentStallLine('Harness wait: the town\nHarness wait: The Dig button\n', 300000), /for 300 s.*waited on was The Dig button\./);
   assert.match(suite.silentStallLine('only line\n', 5000), /none named \(its last line was: only line\)/);
+  assert.ok(suite.SILENT_LIMIT_MS > 300_000, 'longer than the longest scene wait (300 s)');
   assert.ok(suite.SILENT_LIMIT_MS >= 120_000, 'the real limit is generous: a slow scene is not stopped');
   const run = (script, limitMs) => new Promise(done => {
     const child = spawn(process.execPath, ['-e', script], {stdio: ['ignore', 'pipe', 'pipe']});
@@ -641,4 +642,12 @@ test('a harness scene that goes silent is named and stopped', async () => {
   assert.equal(talking.stalled, false, 'a scene that keeps printing is left alone');
   const early = await run("console.log('Harness stage: chrome'); setTimeout(() => {}, 1500)", 600);
   assert.equal(early.stalled, false, 'a start that has not reached its scenario is the start limit\'s to judge');
+});
+
+// BROWSER-HARNESS-START-HANG: the stall line is what the report shows when the stopped child wrote no report.
+test('a stopped scene shows its stall line as the failure', async () => {
+  const line = 'Harness scene silent: it printed nothing for 420 s after reaching its scenario; the last step it waited on was the Dig button.';
+  const stopped = fixture(['look-dace'], {scenario: async () => ({exitCode: 1, output: 'Harness stage: scenario\n' + line + '\n', reportPath: undefined})});
+  await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], stopped.operations);
+  assert.equal(stopped.summary.rows[0].error, line);
 });

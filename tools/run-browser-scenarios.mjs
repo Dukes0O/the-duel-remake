@@ -546,7 +546,7 @@ export function watchStart(output, limitMs, onStall) {
 }
 
 // A scene that has reached its scenario but prints nothing for SILENT_LIMIT_MS is stopped with one line naming the step it last waited on.
-export const SILENT_LIMIT_MS = Number(process.env.HARNESS_SILENT_LIMIT_MS) || 300_000;
+export const SILENT_LIMIT_MS = Number(process.env.HARNESS_SILENT_LIMIT_MS) || 420_000;   // above the longest scene wait (300 s)
 export const silentStallLine = (output, limitMs) => {
   const waits = [...String(output).matchAll(/^Harness wait: (.+)$/gm)].map(match => match[1]);
   const lastLine = String(output).split(/\r?\n/).filter(Boolean).at(-1) ?? 'nothing';
@@ -583,10 +583,17 @@ async function runScenario(name, outputDir, qaBundle, options) {
     if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'});
     else child.kill('SIGKILL');
   };
-  const silence = watchSilence(() => output, SILENT_LIMIT_MS, stopChild);
+  // The output is trimmed to its last 32 KB, so the scenario stage is remembered here: both watchers read it through seen().
+  let reached = false;
+  const seen = () => (reached ? 'Harness stage: scenario\n' : '') + output;
+  const silence = watchSilence(seen, SILENT_LIMIT_MS, stopChild);
   for (const stream of [child.stdout, child.stderr])
-    stream.on('data', chunk => { output = (output + chunk.toString()).slice(-32_000); silence.touch(); });
-  const watch = watchStart(() => output, START_LIMIT_MS, stopChild);
+    stream.on('data', chunk => {
+      output += chunk.toString();
+      if (/^Harness stage: scenario\b/m.test(output)) reached = true;
+      output = output.slice(-32_000); silence.touch();
+    });
+  const watch = watchStart(seen, START_LIMIT_MS, stopChild);
   const exitCode = await new Promise((done, reject) => {
     child.once('error', reject);
     // close includes final report output and the harness's private cleanup.
@@ -646,7 +653,7 @@ export async function main(args = process.argv.slice(2), {
       let run, report = null, evidenceDir = null, error = null;
       try {
         run = await scenario(name, outputDir, bundle, {timingOnly: !!options.timingOnly, headed: !!options.headed});
-        if (!run.reportPath) throw Error('The browser harness did not write a report path.');
+        if (!run.reportPath) throw Error(run.output.match(/^Harness (?:start stalled|scene silent): .+$/m)?.[0] ?? 'The browser harness did not write a report path.');
         report = JSON.parse(await read(run.reportPath, 'utf8'));
         evidenceDir = outputDir;
       } catch (cause) {error = cause.message;}

@@ -10,7 +10,8 @@ Booking 62 on 11 December 2026: `the-dig` and `far-region` each hung with no out
 
 - Booking 80 (11 December 2026, three harness scenes at once, HARNESS_TRACE=1): the start hang did not reproduce. far-region and look-home-timber passed; the-dig failed at its own scene step ("Timed out waiting for The Dig button without the town", carded as THE-DIG-SCENE-BUTTON). The 6-minute silence of fire-view in booking 36 therefore may be a stall after the scenario began, which the start limit does not watch.
 - `tools/browser-harness.mjs`: a `waitFor` that is not met at once prints `Harness wait: <label>`.
-- `tools/run-browser-scenarios.mjs`: `watchSilence` stops a child that has reached its scenario and then printed nothing for 5 minutes (`HARNESS_SILENT_LIMIT_MS` overrides) and adds one line: "Harness scene silent: ... the last step it waited on was X." A scene that legitimately computes for over 5 minutes without printing would be stopped; none is known.
-- Test: `test-browser-scenarios` (38 tests; the new one stops a real silent child, leaves a talking one and a not-yet-started one alone).
+- `tools/run-browser-scenarios.mjs`: `watchSilence` stops a child that has reached its scenario and then printed nothing for 7 minutes (`HARNESS_SILENT_LIMIT_MS` overrides; above the longest scene wait, 300 s) and adds one line: "Harness scene silent: ... the last step it waited on was X." A scene that legitimately computes for over 5 minutes without printing would be stopped; none is known.
+- Review (one independent review), mended: the stall line is now the failure shown in the report (the child writes no report, so it used to read only "did not write a report path"); the silence limit is above the five 300 s waits; the runner remembers that the scenario stage was reached, so the 32 KB output trim cannot hide it. Said plainly: a kill leaves the harness's temp profile folder until the 24 h stale sweep.
+- Test: `test-browser-scenarios` (39 tests; the new one stops a real silent child, leaves a talking one and a not-yet-started one alone).
 
 Not yet done: the proof of the fixed start with three harnesses at once (booking 81).
