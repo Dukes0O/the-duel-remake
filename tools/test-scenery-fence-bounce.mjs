@@ -1,5 +1,6 @@
 // SCENERY-FENCE-BOUNCE: native side-on rams at real thin fences, with memory-only state.
 import assert from 'node:assert/strict';
+import {DRIVE} from '../src/config.js';
 import {Duel} from '../src/game.js';
 import {SOLID_GRID, createJobSolidGrid} from '../src/world/scablands-solids.js';
 import {homeSolids, newHome} from '../src/world/open/home-rule.js';
@@ -57,6 +58,7 @@ function ram(car, fence, face, mph, playerTarget) {
   const participant = state.arena.participants.find(p => p.id === cpu.arenaId);
   const contacts = [], nativeStatic = duel._staticContacts, nativeVehicle = duel._vehicleContact;
   let tick = 0, closingMph = 0;
+  const stepStarts = new Map();
   duel._vehicleContact = function(a, b, ...rest) {
     const speed = attacker.speedMph;
     const result = Reflect.apply(nativeVehicle, this, [a, b, ...rest]);
@@ -65,6 +67,16 @@ function ram(car, fence, face, mph, playerTarget) {
   };
   duel._staticContacts = function(actor, ...rest) {
     const before = worldPose(duel, actor), from = duel.course.worldAt(actor.prevS, actor.prevLateral);
+    const stepStart = stepStarts.get(actor);
+    if (stepStart) {
+      assert.equal(actor.prevS, stepStart.s, 'contact sweep starts at this step: s');
+      assert.equal(actor.prevLateral, stepStart.lateral, 'contact sweep starts at this step: lateral');
+      // Motion plus at most one whole body envelope of overlap separation.
+      // A shove's free-body velocity includes sideways travel absent from speedMph.
+      const allowance = stepStart.speed * DT + Math.hypot(envelope.width, envelope.length) + .1;
+      assert.ok(Math.hypot(before.x - from.x, before.z - from.z) <= allowance,
+        `${car}/${fence}/${face}/${mph}/${playerTarget}/${tick}: sweep exceeds speed and contact separation (${allowance} m)`);
+    }
     const hit = actor === target && sweepObstacle(from, before, wall, before.heading + (actor.slipAngle || 0), spec);
     const result = Reflect.apply(nativeStatic, this, [actor, ...rest]);
     if (hit) {
@@ -79,6 +91,9 @@ function ram(car, fence, face, mph, playerTarget) {
   try {
     for (tick = 0; tick < 12; tick++) {
       Object.assign(participant, {targetId: null, reactionSec: 10});
+      for (const actor of [state, cpu]) stepStarts.set(actor, {s: actor.s, lateral: actor.lateral,
+        speed: actor.knock ? Math.hypot(actor.knock.vx, actor.knock.vz)
+          : Math.abs(actor.speedMph) * DRIVE.mphToWorld + Math.abs(actor.pushVelocity || 0)});
       duel.step(DT);
       positions.push(out(worldPose(duel, target)));
     }
