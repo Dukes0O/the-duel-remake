@@ -203,25 +203,29 @@ const WORK = [['walker-1', -3.6, 0], ['walker-2', -1.2, 0], ['walker-3', 1.2, 0]
   ['day-4-family-1', -3.6, 5], ['day-4-family-2', 0, 5], ['day-4-family-3', 3.6, 5]];
 async function workSheet(context, call, row, getY, setY, report) {
   const hands = {distance: 2.1, rise: .1, height: 1.15, fov: 45, window: [1920, 1200], scale: .62, angle: 1.15};
-  const narrow = 4 * W / 5;
   let y = getY();
   const next = async words => { setY(y); await row(words); y = getY(); };
   const actions = [['wave', 'Waving'], ['haul-sack', 'Hauling a sack'], ['carry-bucket', 'Carrying a bucket'], ['show-hands', 'Showing the hands']];
-  // Round 4 (the look judge): the wave's row and the shown hands' row end in walker-1's right hand at about 1.3 m, in
-  // place of day-4-family-1's bedding and of the empty fifth place.
-  const close = {...hands, distance: 1.3, rise: 0, angle: 1.85, across: -.45};
-  const closeUp = {wave: {...close, height: 1.5, label: 'walker-1\'s waving hand, 1.3 m'},
-    'show-hands': {...close, height: 1.3, label: 'walker-1\'s right hand shown, 1.3 m'}};
+  // Round 5 (the look judge): the wave's row ends in walker-3's waving arm, and the shown hands' row in walker-3's left
+  // hand and walker-1's right, each at about 1.3 m (in place of day-4-family-1's bedding and the empty places). A
+  // walker's right hand is on the -z side, its left on the +z side.
+  const close = {...hands, distance: 1.3, rise: 0};
+  const right = {...close, angle: 1.85, across: -.45}, left = {...close, angle: 1.29, across: .45};
+  const closeUps = {wave: [{...right, height: 1.4, only: 'walker-3', label: 'walker-3\'s waving arm, 1.3 m'}],
+    'show-hands': [{...left, height: 1.3, only: 'walker-3', label: 'walker-3\'s left hand shown, 1.3 m'},
+      {...right, height: 1.3, only: 'walker-1', label: 'walker-1\'s right hand shown, 1.3 m'}]};
   const families = [null, 'day-4-family-2', 'day-4-family-3', null];
   for (const [k, [action, words]] of actions.entries()) {
     // A raised hand stands out of a frame aimed at the body's middle, so the wave's frames aim higher and toward it, and
-    // the shown hands' frames higher and from 2.5 m.
-    const aim = action === 'wave' ? {height: 1.3, across: -.2} : action === 'show-hands' ? {height: 1.25, distance: 2.5} : {};
+    // the shown hands' frames higher and from 3 m.
+    const aim = action === 'wave' ? {height: 1.3, across: -.2} : action === 'show-hands' ? {height: 1.25, distance: 3} : {};
+    const extra = closeUps[action] ?? [];
     await next(words + ': the four walker bodies (walker-1 to walker-4), ' + (aim.distance ?? hands.distance) + ' m' +
-      (families[k] ? '; then ' + families[k] + ' with the bedding' : closeUp[action] ? '; then walker-1\'s right hand at 1.3 m' : ''));
-    const shots = WORK.slice(0, 4).map(([id], i) => ({...hands, ...aim, only: id, x: i * narrow, y, w: narrow, h: H, at: 1.4, label: id + ', ' + action}));
-    if (families[k]) shots.push({...hands, only: families[k], x: 4 * narrow, y, w: narrow, h: H, at: 1.4, label: families[k] + ', the bedding'});
-    if (closeUp[action]) shots.push({...closeUp[action], only: 'walker-1', x: 4 * narrow, y, w: narrow, h: H, at: 1.4});
+      (families[k] ? '; then ' + families[k] + ' with the bedding' : extra.length ? '; then ' + extra.map(c => c.label).join(' and ') : ''));
+    const wide = 4 * W / (4 + Math.max(1, extra.length));
+    const shots = WORK.slice(0, 4).map(([id], i) => ({...hands, ...aim, only: id, x: i * wide, y, w: wide, h: H, at: 1.4, label: id + ', ' + action}));
+    if (families[k]) shots.push({...hands, only: families[k], x: 4 * wide, y, w: wide, h: H, at: 1.4, label: families[k] + ', the bedding'});
+    extra.forEach((c, i) => shots.push({...c, x: (4 + i) * wide, y, w: wide, h: H, at: 1.4}));
     await call(setActions, WORK.slice(0, 4).map(([id]) => id), action);
     report.runs[action] = await call(run, 1.5, shots);
     report.runs[action].shapes = await call(handShapes);

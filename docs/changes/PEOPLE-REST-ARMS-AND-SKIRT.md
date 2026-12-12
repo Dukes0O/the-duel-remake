@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 4 waits for the look judge. On the walker bodies the wave now shows the open palm forward with the fingers up, the shown hands are raised to the chest with the palms forward and a little up, and the resting thumb lies along the first finger. The look judge held round 3 on the wave and the shown hands (c/look-verdicts cbb377fe4) and passed the skirt in round 2. Round 1 went to the integrator as a step (the Director, 12 December).
+Status: not ready: round 5 waits for the look judge. On the walker bodies the wave and the shown hands now bend the elbow about 75 degrees with no turn at it and bend the wrist 16 degrees at most, so the sleeve keeps its thickness and the hand stays in its cuff; the open fingers are a little apart. The look judge held round 4 on the elbows and the cuff (c/look-verdicts bafd931db) and passed the skirt in round 2. Round 1 went to the integrator as a step (the Director, 12 December).
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
@@ -228,6 +228,44 @@ the right hand shown, each at about 1.3 m (the wave's frames aim higher and towa
 row is filmed from 2.5 m so both hands stay in the frame); and `docs/board/looks/people-rest-hands-close/round-4.jpg`,
 the hands at rest, because the resting thumb changed.
 
+## Round 5: elbows that keep their thickness, a hand that stays in its cuff, and open fingers apart (12 December 2026)
+
+The look judge held round 4 (c/look-verdicts bafd931db): the wave (3) and the shown hands (3) now read, and the shown
+hands stay at chest height, but the sleeve broke at the bent elbow (a dark flap on walker-1, a square box and a rod-thin
+upper arm on walker-3, walker-3's left forearm squashed into a flat wedge), and in the close cell walker-1's hand sat on
+the rim of its cuff over the empty inside of the sleeve. The waving fingers were held together and curled at the tips.
+The resting hands rose to 4; the resting hand is unchanged in this round.
+
+- **Gentler elbows, no turn at the elbow.** Round 4's elbows bent 93 to 95 degrees, and its shown hands turned the
+  forearm 0.3 radian off the upper arm's line at the elbow. The poses were searched again (the same script, see round 4)
+  with the elbow bent no more than about 75 degrees, the forearm within 0.1 of the upper arm's line, and the wrist bent
+  0.2 at most each way.
+  - The wave: upper arm (pitch, yaw, roll) -1.06, 0.71, 0.15 (round 4: -0.81, 0.13, 0.89); forearm -1.25, 0, 0.1
+    (-1.68, 0.02, 0.2); hand -0.2, -0.17, 0.15 (0, -0.15, 0.15). The elbow stands 0.12 to 0.14 m below the shoulder
+    and the wrist 0.04 to 0.06 m above it; the elbow bends 73 to 75 degrees. The wave rocks the hand at the wrist, side
+    to side in the palm's plane (0.15 radian of the hand's pitch), instead of turning the forearm at the elbow by 0.25.
+    The waving palm lies within 12 degrees of forward (18 as the hand rocks).
+  - Shown hands: upper arm -0.66, 0.86, -0.34 (round 4: -0.55, 0.06, 0.01); forearm -1.25, 0, 0.1 (-1.72, 0.3, 0.3);
+    hand -0.2, -0.07, 0.15 (-0.42, -0.49, 0.3); the left arm mirrors them. The hands stay at chest height (0.13 to
+    0.16 m below the shoulder, 0.31 to 0.36 m out from it); the elbow bends 73 to 75 degrees and the wrist 12 to 15
+    (round 4: 31). A shown palm faces forward, 13 to 17 degrees up and 13 to 25 degrees in; the fingers point out
+    rather than up, because pointing them up needs the wrist bend that lifted the hand out of its cuff.
+- **Open fingers apart and straighter.** The open shape takes back a little of the base hand's curl at the outer
+  joints (index and middle -2, -5, -6 degrees; ring and little finger 0, -4, -6; thumb 0, 0, -4; round 4: 0 to 5) and
+  turns each finger away from the middle finger at its first knuckle by a quarter of the base hand's spread
+  (`OPEN_GATHER` -0.25; round 4: 0). The open shapes move 255 to 259 points a hand, at most 0.074 to 0.097 m.
+
+| Body | Near triangles | Bytes (limit 520,000) | Picture quality |
+| --- | --- | --- | --- |
+| walker-1 | 6,491 | 518,044 to 518,048 | 62 |
+| walker-2 | 6,369 | 517,224 to 517,220 | 62 |
+| walker-3 | 6,211 | 519,716 to 519,720 | 66 |
+| walker-4 | 6,425 | 518,748 to 518,744 | 54 |
+
+Picture: `docs/board/looks/people-rest-hands-at-work/round-5.jpg`. The wave's row ends in walker-3's waving arm at about
+1.3 m; the shown hands' row, filmed from 3 m so that both hands stay in the frame, ends in walker-3's left hand and
+walker-1's right at about 1.3 m. The rest sheet is not sent again: the resting hand did not change.
+
 ## Round 1 checks (12 December 2026)
 
 On the lane with integration 327be815f: 57 of 58 suites passed in one run (the four guards, `test-story-people`,
@@ -261,3 +299,8 @@ The same list, 58 suites in one run, all passed, with the Night 2 outlines first
 (walker-1's cart: `["cart",-4,4,-2,2]` and `["cart",-3,4,-2,2]` each split into two spans,
 and `["cart",-1,3,-2,-1]` and `["cart",-1,3,1,2]` gone). The build passed, and the scenes `story-night-5`,
 `story-day-4` and `people-ground` passed at the first try (soles within 0.2 cm of the drawn ground).
+
+## Round 5 checks (12 December 2026)
+
+The same list, 58 suites in one run, all passed; the Night 2 outlines, cut again after the rebuild, did not change. The
+build passed, and the scenes `story-night-5`, `story-day-4` and `people-ground` passed at the first try.

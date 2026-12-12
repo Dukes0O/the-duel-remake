@@ -1323,6 +1323,12 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
 - **A thumb that stands off the palm turns toward the first finger in three dimensions.** The base thumb stands off
   the palm as well as across it, so turning it within the palm's plane closed little of the gap (12 degrees of 27).
   `thumb_in` (0.55) turns it at its first joint straight toward the first finger's line (23 of 43 degrees).
+- **Keep a skinned arm's bends gentle (round 5).** The walker bodies' sleeves bend with the bones by weight alone. An
+  elbow bent 93 to 95 degrees folded the sleeve into a flap or a square box and thinned the upper arm behind it; a
+  forearm turned 0.3 radian off the upper arm's line at the elbow squashed it flat; a wrist bent 31 degrees lifted the
+  hand out of its cuff over the sleeve's empty inside. Search poses with the elbow bent about 75 degrees at most, the
+  forearm within 0.1 of the upper arm's line, and the wrist bent 0.2 radian at most each way; turn the palm with the
+  upper arm instead, and let a wave rock the hand at the wrist, not turn the forearm.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 

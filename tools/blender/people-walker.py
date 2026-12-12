@@ -50,8 +50,12 @@ RELAXED_THUMB_IN = .55
 # is written into each body as a second shape of the same points (shape keys `openL` and `openR`), which the game
 # turns to on a wave or on showing the hands; the relaxed hand stays the body's own, for rest and carries. At the
 # photographed bends (8 to 16 degrees a joint) a raised hand still read as cupped, so the open hand is nearly straight.
-OPEN_HANDS = {s: {'index': (0, 3, 2), 'middle': (0, 4, 2), 'ring': (2, 4, 3), 'pinky': (3, 5, 3),
-                  'thumb': (0, 4, 2)} for s in 'LR'}
+# Round 4's open hand (0 to 5 degrees a joint) still held the fingers together, curled at the tips, on a wave (round 5):
+# the base hand's own curl is taken back a little at the outer joints (negative bends), and `OPEN_GATHER` below 0 turns
+# each finger away from the middle finger at its first knuckle, a quarter again of the base hand's spread.
+OPEN_HANDS = {s: {'index': (-2, -5, -6), 'middle': (-2, -5, -6), 'ring': (0, -4, -6), 'pinky': (0, -4, -6),
+                  'thumb': (0, 0, -4)} for s in 'LR'}
+OPEN_GATHER = -.25
 # Thicker fingers with round ends (round 3): the base hand's thin, pointed fingers read at 1 m as claws.
 FINGER_THICK, FINGER_BLUNT = 1.3, .5
 
@@ -779,7 +783,7 @@ def add_posed_hands(person, base):
             table_['CURL'] = angles
             spec['hands'] = {**hands, 'curl': 1.0, 'finger_curl': {}}
             if spec.get('open_pose'):
-                spec['hands']['open'] = {'angles': spec['open_pose'][side], 'gather': 0.}
+                spec['hands']['open'] = {'angles': spec['open_pose'][side], 'gather': OPEN_GATHER}
             before = len(person.parts)
             B['add_hands'](person, base)
             for part in person.parts[before:]:

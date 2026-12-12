@@ -553,16 +553,20 @@ const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, wr
 // A body whose coat stands out from the hips holds its arms out at rest by this much more (radians), so the hands hang
 // beside the thighs, not on the coat's front (round 3: the bedroll Walker's flared tunic).
 const EASE_WIDE = Object.freeze({'walker-2': .35});
-// A body with an open hand shape (the walker bodies, PEOPLE-REST-ARMS-AND-SKIRT round 4) waves and shows its hands with
-// the open palm toward the person it faces: [pitch, yaw, roll] of the right arm, mirrored for the left. The wave's
-// elbow stands out to the side with the hand at head height, fingers up, the palm forward, the forearm turning to and
-// fro; shown hands are raised to the chest, the elbows low and the wrists bent back, the palms forward and a little up
-// and the fingers up and out. Found by posing each walker body's arm as poseBone does and reading where the palm faces:
-// on all four bodies the waving palm lies within 14 degrees of forward, and a shown palm faces forward, 12 to 21
-// degrees up and up to 18 degrees in. Other bodies keep the older poses: their hands are built differently.
+// A body with an open hand shape (the walker bodies, PEOPLE-REST-ARMS-AND-SKIRT rounds 4 and 5) waves and shows its
+// hands with the open palm toward the person it faces: [pitch, yaw, roll] of the right arm, mirrored for the left. The
+// wave's elbow stands out a little below the shoulder with the hand just above it, fingers up and out, the palm
+// forward, the hand rocking side to side at the wrist (`turn`, in the hand's pitch, which moves the fingers in the
+// palm's plane); shown hands are raised to the chest, the palms forward and a little up and the fingers out. Found by
+// posing each walker body's arm as poseBone does and reading where the palm faces: on all four bodies the waving palm
+// lies within 12 degrees of forward (18 as the hand rocks), and a shown palm faces forward, 13 to 17 degrees up and 13
+// to 25 degrees in. Round 4's elbows bent 93 to 95 degrees and the sleeve folded into a flap; these bend 73 to 75, the
+// forearm keeps within 0.1 of the upper arm's line (a turn at the elbow broke the sleeve) and the wrist bends 12 to 16
+// degrees at most, besides the wave's rocking (round 4's bent 31 and lifted the hand out of its cuff). Other bodies
+// keep the older poses: their hands are built differently.
 const OPEN_ARMS = Object.freeze({
-  wave: {upper: [-.81, .13, .89], forearm: [-1.68, .02, .2], hand: [0, -.15, .15], turn: .25},
-  show: {upper: [-.55, .06, .01], forearm: [-1.72, .3, .3], hand: [-.42, -.49, .3]},
+  wave: {upper: [-1.06, .71, .15], forearm: [-1.25, 0, .1], hand: [-.2, -.17, .15], turn: .15},
+  show: {upper: [-.66, .86, -.34], forearm: [-1.25, 0, .1], hand: [-.2, -.07, .15]},
 });
 function easeHabit(id) {
   return {elbow: between(EASE.elbow, personNumber(id, 9)), forward: between(EASE.forward, personNumber(id, 10))};
@@ -1084,9 +1088,9 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   const openHands = !!shapes && 'openR' in shapes;
   const waving = wave || person.action === 'wave', showing = person.action === 'show-hands';
   if (waving && openHands) {
-    const {upper, forearm, turn} = OPEN_ARMS.wave;
+    const {upper, forearm} = OPEN_ARMS.wave;
     poseBone(joints.upper_armR, ...upper);
-    poseBone(joints.forearmR, forearm[0], forearm[1] + turn * Math.sin(clock * 8), forearm[2]);
+    poseBone(joints.forearmR, ...forearm);
   } else if (waving) {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
@@ -1152,8 +1156,9 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   for (const [side, sign] of SIDES) {
     const hand = joints['hand' + side];
     if (!hand) continue;
-    const open = !openHands || hand.bone.children.length ? null :
-      showing ? OPEN_ARMS.show.hand : waving && side === 'R' ? OPEN_ARMS.wave.hand : null;
+    const {wave: {hand: waveHand, turn}} = OPEN_ARMS;
+    const open = !openHands || hand.bone.children.length ? null : showing ? OPEN_ARMS.show.hand :
+      waving && side === 'R' ? [waveHand[0] + turn * Math.sin(clock * 8), waveHand[1], waveHand[2]] : null;
     if (open) poseBone(hand, open[0], sign * open[1], sign * open[2]);
     else poseBone(hand, 0, posedArms || hand.bone.children.length ? 0 : sign * EASE.wrist * ease, 0);
   }
