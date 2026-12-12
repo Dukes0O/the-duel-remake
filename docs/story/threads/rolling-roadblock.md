@@ -100,7 +100,7 @@ From the Crow's Step the three engines sound like one. Below, their lamps line u
 
 ### Scene 5a. Run the gap
 
-Four stacks of wrecks narrow the East Road to an opening one truck wide. At dusk the three trucks come back from their turn abreast and bear down on the gap. From the lookout's inside approach the car can reach it before the trucks line up. If the driver unrolls Gasket's spikes, the last truck backs off. If Lug knows the driver, he eases up once. When the car is in the opening as they arrive, the trucks try to turn in together, grind their bumpers into the wrecks and wedge sideways, and the car holds the opening until they give up.
+Four stacks of wrecks narrow the East Road to an opening one truck wide. Each stack is a wrecked car on its wheels with a second car crushed on its roof. At dusk the three trucks come back fast from their turn abreast and brake hard into the gap, so the car in the opening waits about a quarter of a minute for them. From the lookout's inside approach the car can reach it before the trucks line up. If the driver unrolls Gasket's spikes, the last truck backs off. If Lug knows the driver, he eases up once. When the car is in the opening as they arrive, the trucks try to turn in together, grind their bumpers into the wrecks and wedge sideways, and the car holds the opening until they give up.
 
 > *They can take up a whole road, but they can't take up a gap wider than one truck.*
 

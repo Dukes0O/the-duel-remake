@@ -247,6 +247,15 @@ Tally points out the cart pin and lays her tools beside the axle. Both ways leav
 
 The player stands on foot between the road and Tally while she works. Her wrench strokes mark the minute. On the refused passage the riders come on foot, and the player drives them off and stays until the minute is done. If they break through first, they take the cart and everything left on Patience.
 
+On the refused passage the two riders leave their buggies one on each side of the road and come one at a time. The
+first sets out a few seconds after Tally starts, and the second about twelve seconds after him. Either one sets out
+sooner if the player walks up to him or hurts him. As each one sets out, Tally says where he is coming from, as the
+player stands.
+
+> **Tally:** *(refused passage, as she starts)* Two of them have left their buggies, one on each side of the road. Keep them away from me while I work.
+
+> **Tally:** *(as a rider sets out)* One of them is coming straight at you. / One of them is coming at you on your left. / One of them is coming at you on your right. / One of them is coming up behind you.
+
 On the paid passage the two riders stay in their buggies up the road, and Tally keeps the minute out loud. It counts
 only while the player stands within 30 m of her. A player who walks off stops it. After 10 s away Tally calls the
 player back, and after 20 s away the riders have had what was on the cart and the convoy goes home with it empty.

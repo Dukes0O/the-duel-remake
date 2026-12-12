@@ -110,8 +110,18 @@ export default {
       cue: 'open.wagon.answer',
       mission: {
         id: `${ID}/defend`, kind: 'defend', by: 'foot', enemy: 'ash-men', minutes: 2, holds,
+        // OPEN-T-ROAD-SECOND-DRIVE: the man on the road sets out first and the two in the dark beside it after him, one at
+        // a time, and Rell says where each one is coming from.
         rule: {at: 'ash-wagon-ruts', count: 3, drivenOutEndsIt: 3, weapons: ['brand', 'hand-flamer'],
-          entries: ['ash-wagon-camp-left', 'ash-wagon-camp-road', 'ash-wagon-camp-right']},
+          entries: ['ash-wagon-camp-left', 'ash-wagon-camp-road', 'ash-wagon-camp-right'], setOutSeconds: [12, 4, 20],
+          moments: ['begin', 'coming-ahead', 'coming-left', 'coming-right', 'coming-behind']},
+        lines: [
+          {speaker: 'rell', moment: 'begin', words: "The first one is coming down the road. The other two are waiting out in the dark on either side of it."},
+          {speaker: 'rell', moment: 'coming-ahead', words: "One of them is coming straight at you."},
+          {speaker: 'rell', moment: 'coming-left', words: "One of them is coming at you on your left."},
+          {speaker: 'rell', moment: 'coming-right', words: "One of them is coming at you on your right."},
+          {speaker: 'rell', moment: 'coming-behind', words: "One of them is coming up behind you."},
+        ],
         outcomes: {
           won: {lines: [{speaker: 'rell', words: "We kept the wood and the fat. We'll break camp at first light and use the ford, so they won't find us sitting here when the wagon comes round."}],
             effects: [stood, {type: 'word', person: 'walkers', by: 1}, {type: 'feud', of: 'ash-men', by: 1}], next: 'stood'},

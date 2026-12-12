@@ -1725,6 +1725,13 @@ export function createStoryPeopleView(loadAsset) {
       const drawn = drawnBody(person), figureId = person.figure ?? person.id;
       const trial = trialSource(person);
       const figure = makeFigure(figureId, asset, drawn, trial, person.trialLevel ?? (trial ? 'near' : null));
+      // The talk finds its speaker's head by the person's own name, so somebody drawn with another figure (Tally with
+      // Walker 7's old drawing, Sump's rider with Walker 2's) is found and framed as himself or herself
+      // (OPEN-T-ROAD-SECOND-DRIVE).
+      if (person.id !== figureId) {
+        const anchor = figure.root.getObjectByName('story-bubble-' + figureId);
+        if (anchor) anchor.name = 'story-bubble-' + person.id;
+      }
       const look = walkerLook(person, drawn);
       if (look) {
         wearLook(figure.body, look, looks, sources[index] + (person.trialLevel === 'far' ? '|far' : ''));

@@ -111,6 +111,16 @@ offers the player a place to wait (ASH-WAGON-FIXES).
 Three Ash Men come on foot, one down the road and two through the dark beside it, each with a lamp at his belt. The
 stores are behind Rell. If the camp holds, the three fall back to their lamps, and Rell starts getting the carts ready for the ford. If the player goes down or leaves, the men reach the wood and the jars.
 
+They come one at a time. The man on the road sets out a few seconds after the stand begins. The man on one side
+follows about eight seconds later, and the man on the other side eight seconds after that. A man still waiting stands
+at the edge of the dark with his lamp lit, and he sets out sooner if the player walks up to him or hurts him. As each
+one sets out, Rell says where he is coming from, as the player stands. No radio call is heard near the camp from the
+answer to the end of the stand.
+
+> **Rell:** *(as the stand begins)* The first one is coming down the road. The other two are waiting out in the dark on either side of it.
+
+> **Rell:** *(as a man sets out)* One of them is coming straight at you. / One of them is coming at you on your left. / One of them is coming at you on your right. / One of them is coming up behind you.
+
 **The Walkers keep their share.** Continue to `stood`.
 
 > **Rell:** We kept the wood and the fat. We'll break camp at first light and use the ford, so they won't find us sitting here when the wagon comes round.
