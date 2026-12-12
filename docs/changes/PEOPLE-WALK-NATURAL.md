@@ -1,6 +1,6 @@
 # PEOPLE-WALK-NATURAL
 
-Status: building, round 2 (the stop without a lunge).
+Status: ready. Round 2 waits for the look judge.
 
 Kyle, 10 December 2026, watching Day 4: the people march in step like soldiers, then halt with a left-right stamp.
 
@@ -141,3 +141,11 @@ within 1.5 cm of the walker's widest while walking steadily. The pairs keep step
 shows the stop a frame every 0.1 s from the first stop to 0.6 s for all three, in place of round 1's close-up row.
 
 No number in any check changed in round 2.
+
+**Checks for round 2** (11 December, on 25592b317, the lane with integration 059a14ad0 merged in): 57 of the 58
+suites in `tools/run-tests.mjs` passed (the four guards, `test-story-people`, `test-people-motion`, `test-people-whole`,
+`test-walk-solids`, `test-town-outposts-scene`, the Day, Night and open-world suites, hygiene, review evidence and
+feature flags among them). `test-scablands-drawn-feet` failed once on its timing limit (twelve figures in 0.21 ms a
+frame, against 0.15 ms) with four suites and other jobs running at once; run alone four times it took 0.05 to 0.06 ms
+and passed. It times the drawn ground under the feet, which this card does not change. `npm run build` passed, and the
+scenes story-night-5, story-day-4 and people-ground passed.
