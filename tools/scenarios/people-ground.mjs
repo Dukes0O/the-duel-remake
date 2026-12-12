@@ -69,7 +69,9 @@ function measure(ids) {
   });
   const skip = new Set();
   people.traverse(n => skip.add(n));
-  const ground = meshes.filter(n => !skip.has(n));
+  // The ground is what a sole can rest on. Paint laid over it (a see-through mesh that writes no depth and is walked over, such as Tin
+  // Town's trodden paths, drawn 5 cm up) is not: it is drawn under the boots.
+  const ground = meshes.filter(n => !skip.has(n) && !(n.material?.transparent && n.material.depthWrite === false && n.userData.walkThrough));
   const ray = new Raycaster();
   ray.camera = q.api.camera;
   const point = new Vector3();
