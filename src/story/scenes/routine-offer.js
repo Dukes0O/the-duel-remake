@@ -17,11 +17,11 @@ export function routineOffer(world, player, row = GAS_ROUTINE) {
       cinder("It's a routine by now, and a routine is something you can teach. I'm sure there are willing people in this town who would love to learn it from you. Then it needn't be you on that road every single time."),
     ],
     questions: [
-      {id: 'who', words: 'Who would want to learn it?', lines: people.map(person => line(person.id, person.words))},
-      {id: 'how', words: 'How do I teach somebody?', lines: [
+      {id: 'who', words: 'Who would want to learn it?', asked: "You have already heard from all of us who would like to learn it, so now it's up to you whom to take.", lines: people.map(person => line(person.id, person.words))},
+      {id: 'how', words: 'How do I teach somebody?', asked: 'I told you already that you take them with you on the next run and drive it the way you always do, so try not to hit anything.', lines: [
         cinder("You take them with you on the next run and drive it the way you always do. They sit beside you and watch. Whatever you do out there is what they'll learn, so try not to hit anything."),
       ]},
-      {id: 'how-much', words: 'Will they bring home as much as I do?', lines: [
+      {id: 'how-much', words: 'Will they bring home as much as I do?', asked: "I told you already that they won't bring home as much as you do, but that you get the whole day to yourself.", lines: [
         cinder("No, not at first, and maybe not ever. You'll get fewer embers from their run than from yours. What you get in return is the whole day to yourself."),
       ]},
     ],

@@ -11,7 +11,7 @@ const bo = words => line('bo', words);
 const moss = words => line('moss', words);
 const imre = words => line('captain-imre', words, {radio: true});
 const choice = (id, words) => ({id, words});
-const question = (id, words, ...lines) => ({id, words, lines});
+const question = (id, words, asked, ...lines) => ({id, words, asked, lines});
 const count = n => n === 1 ? 'one ember' : n === 0 ? 'no embers' : n + ' embers';
 const rows = (ids, labels) => ids.map(id => choice(id, labels[id]));
 function priced(state, scene, labels) {
@@ -45,8 +45,8 @@ export function day4Dot(state) {
     dot("I'm not here to beg like that lot in the queue. I'm here to do business."),
     dot("Give me two embers a week for my oven, and I'll pay you in pies, one a day, hot, at your gate. You'll say that isn't much, but only because you haven't tasted one hot."),
   ], thoughts: ["Pies won't keep the hearth burning, but people who have eaten well treat you differently."], questions: [
-    question('pie-worth', "What's a pie worth to a town?", dot('Ask Auntie Solder what her people have been eating for the last fortnight. Then ask her again with her mouth full of pie.')),
-    ...(wasLit ? [question('pie-word', 'Who told the road about us?', dot('I did. People kept asking me about the smell.'))] : []),
+    question('pie-worth', "What's a pie worth to a town?", 'I told you already to ask Auntie Solder what her people have been eating, and then to ask her again with her mouth full of pie.', dot('Ask Auntie Solder what her people have been eating for the last fortnight. Then ask her again with her mouth full of pie.')),
+    ...(wasLit ? [question('pie-word', 'Who told the road about us?', 'I told you already that it was me, because people kept asking me about the smell.', dot('I did. People kept asking me about the smell.'))] : []),
   ], choices: priced(state, 'dot', dotChoices)};
 }
 export function day4DotReply(id, ledger) {
@@ -68,9 +68,9 @@ export function day4School(state) {
     bo('Can I drive your car?'), quill("Bo, that's enough."), bo("I'd be really careful with it."),
   ], thoughts: ["Miss Quill can't pay, and nobody will ever owe me anything for this.",
     'I wonder what forty children will remember about this winter.'], questions: [
-    question('school-cold', 'How cold is it in there?', quill('The ink froze in the pots on Tuesday. The children thought that was wonderful, and I did not.')),
-    question('school-day', 'What do they do all day?', quill('They learn their letters and their sums, and they draw. Lately, all they draw is fires.')),
-    question('bo-car', 'Bo, what would you do with a car?', bo("I'd go and get the fire myself. Then you wouldn't have to decide who gets it.")),
+    question('school-cold', 'How cold is it in there?', 'I have already told you that the ink froze in the pots on Tuesday, and that I did not think it was wonderful.', quill('The ink froze in the pots on Tuesday. The children thought that was wonderful, and I did not.')),
+    question('school-day', 'What do they do all day?', 'I told you already that they learn their letters and their sums, and they draw, and lately all they draw is fires.', quill('They learn their letters and their sums, and they draw. Lately, all they draw is fires.')),
+    question('bo-car', 'Bo, what would you do with a car?', "I told you already that I'd go and get the fire myself, so that you wouldn't have to decide who gets it.", bo("I'd go and get the fire myself. Then you wouldn't have to decide who gets it.")),
   ], choices: priced(state, 'school', schoolChoices)};
 }
 export const day4SchoolRefusal = {
@@ -99,11 +99,12 @@ export function day4Woodpile(state) {
     cinder("The kiln bakes embers out of that woodpile, so every plank you put into a tower is a plank that never becomes an ember. A tower takes about two embers' worth of wood and half a day's work."),
     auntie('But every night we go without a tower, the first we know of the raiders is when a lamp goes out.'),
   ], questions: [
-    // The question's own words once it has been asked: the speaker who answered says so, in a full sentence.
-    {...question('raid-side', 'Which side do they come from?', cinder('They come from the bridge side, unless somebody has shown them another way in.')),
-      asked: 'I already told you that they come from the bridge side, unless somebody has shown them another way in.'},
-    {...question('tower-keeper', 'Who would keep it?', auntie("It won't be me. " + keepers)),
-      asked: "I already told you it won't be me, so you will have to choose somebody else."},
+    question('raid-side', 'Which side do they come from?',
+      'I already told you that they come from the bridge side, unless somebody has shown them another way in.',
+      cinder('They come from the bridge side, unless somebody has shown them another way in.')),
+    question('tower-keeper', 'Who would keep it?',
+      "I already told you it won't be me, so you will have to choose somebody else.",
+      auntie("It won't be me. " + keepers)),
   ], choices: rows(day4Answers(state, 'woodpile'), {'wood-tower': 'Set the wood aside for a tower.', 'wood-kiln': 'Keep the wood for the kiln.'})};
 }
 

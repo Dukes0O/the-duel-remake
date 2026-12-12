@@ -547,7 +547,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
         rule.ask(beat.when)) {
       const talkLine = row => ({...row, speaker: speaker(row), words: rule.line(row.words)});
       const questions = (beat.questions ?? []).filter(row => !rule.has('asked', row.id) && askWithQuestions(row.when, rule, null))
-        .map(row => ({id: row.id, words: rule.line(row.words), needs: pendingQuestions(row.when, rule),
+        .map(row => ({id: row.id, words: rule.line(row.words), asked: row.asked && rule.line(row.asked), needs: pendingQuestions(row.when, rule),
           lines: row.lines.map(talkLine)}));
       const choices = spoken.filter(row => askWithQuestions(row.when, rule, null)).map(row => ({
         id: sceneId + '/' + row.id, words: rule.line(row.words),
@@ -715,7 +715,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
     }
     if (atTalk && view.openRoam && decision.interact) {
       const questions = (beat.questions ?? []).filter(row => !rule.has('asked', row.id) && rule.ask(row.when)).map(row => ({
-        id: row.id, words: row.words, lines: row.lines.filter(line => rule.ask(line.when)).map(radioTalkLine),
+        id: row.id, words: row.words, asked: row.asked, lines: row.lines.filter(line => rule.ask(line.when)).map(radioTalkLine),
       }));
       const choices = spoken.map(row => ({id: row.id, words: row.words, detail: row.plain, thought: row.thought}));
       if (questions.length) choices.push({id: 'leave', words: 'End the conversation.'});
@@ -828,7 +828,7 @@ function outputFor(thread, context, record, state, observed, decision, dt) {
         const offered = hearth ? new Set(availableRescueHelpers(world, record.cast, rule.ask).map(row => row.id)) : null;
         scene.questions = (beat.questions ?? []).filter(row => (hearth || !rule.has('asked', row.id)) && rule.ask(row.when) &&
           (!offered || row.id === 'who-tally' || offered.has(row.id.replace(/^(?:rats-)?who-/, '')))).map(row => ({
-          id: row.id, words: rule.line(row.words),
+          id: row.id, words: rule.line(row.words), asked: row.asked && rule.line(row.asked),
           lines: row.lines.filter(line => rule.ask(line.when)).map(line => ({...line, speaker: line.as ?? line.speaker, words: rule.line(line.words)}))}));
         scene.thoughts = (beat.thoughts ?? []).map(row => typeof row === 'string' ? {thought: row} : row)
           .filter(row => rule.ask(row.when)).map(row => rule.line(row.thought));

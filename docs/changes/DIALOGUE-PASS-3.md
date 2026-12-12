@@ -29,28 +29,50 @@ One line used a figurative "quiet" for a road, which Kyle's writing rules rule o
   old "Several sittings. Some repairs take two days."
   new "Several sittings, and some repairs take two days."
 
-## Night 5's woodpile: "You have already asked this." (Director's request after Elio's hand play)
+## "You have already asked this.": every repeatable question speaks for itself (Director's request after Elio's hand play)
 
-Elio read the woodpile choice as "Which side do they come from?You have already asked this." The two were separate in the
-text: the question is the button's words, and the reason a question cannot be asked twice is a second small line
-(`talk-view.js`) added after it. On screen it sits on its own line, but a page read as text ran the two together with no
-break. The reason itself was one generic sentence for every question in every scene.
+Elio read the Night 5 woodpile choice as "Which side do they come from?You have already asked this." The two were
+separate in the text: the question is the button's words, and the reason a question cannot be asked twice is a second
+small line (`talk-view.js`) added after it. On screen it sits on its own line, but a page read as text ran the two
+together with no break. The reason itself was one generic sentence for every question in every scene. The Director then
+asked for every repeatable question to carry its own sentence, in the speaker's voice, so that the generic one could go.
 
 - `src/story/talk-view.js`: a space now sits between the question and its reason, so the page reads as two sentences.
-- `src/story/talk.js`: a question may carry its own `asked` sentence, which is shown in place of the generic one. A
-  question without it keeps "You have already asked this." exactly as before. An `asked` sentence is checked like every
-  other line (1 to 260 characters).
-- `src/story/scenes/day-4.js`, the woodpile scene (the only scene that has these questions), two questions now carry one:
-  - Cinder, "Which side do they come from?": "I already told you that they come from the bridge side, unless somebody has shown them another way in."
-  - Auntie Solder, "Who would keep it?": "I already told you it won't be me, so you will have to choose somebody else." (added for the same scene, so
-    the two questions read alike; the Director asked for Cinder's only, and this one is easy to take out)
+- `src/story/talk.js`: every question now needs an `asked` sentence (1 to 260 characters), which is what its speaker says
+  when the question is asked again, and it is shown where the generic "You have already asked this." used to be. The
+  generic sentence is gone from the code. A question without `asked` is refused when its scene is built, naming the question.
+- `src/world/open/check-tables.js`: the storyline checker lists `asked` among a question's keys and refuses a question
+  without one, so a storyline cannot ship a question that has nothing to say when asked again.
+- About 190 questions now carry an `asked` sentence, each in its speaker's voice and each repeating the answer already
+  given, so nothing new is said and no cost, choice or branch changes:
+  - Scenes: day 3 (4), day 4 (7, including Cinder's "Which side do they come from?" and Auntie Solder's "Who would keep
+    it?" at the woodpile), Night 1 (7), Night 2 (4), Night 5 (4, the boy's own sentence changing with who told him),
+    the routine offer (3).
+  - Storylines: Burned Camp (including the rescue helpers' questions in `burned-camp-home.js`), Dace Goes Looking, the
+    Dry Pump, Lights on the Whites, Mall Road Toll, Market Day (the seven guest questions, one sentence for every role),
+    Radio Hill Voice, the Runaway, Somebody Else's Flag and the Stranded Hauler.
+- The places where a storyline's questions are rebuilt for the talk screen now carry `asked` through
+  (`parts/threads.js` three places, `parts/dry-pump.js`, `dace-goes-looking-rule.js`, `mall-road-toll-places.js`,
+  `market-day-rule.js`, and `scenes/burned-camp.js`).
 - `tools/test-day-4.mjs`: a new test asks the woodpile question and checks that the reason is Cinder's sentence and
   that the other question is still open. An addition, not a changed assertion.
 
-## Changed assertions (rule 18)
+The thread pages in `docs/story/threads/` list each question with its answer and are not changed; the new sentences live
+in the content files next to the questions they belong to.
 
-None. No suite or page held any of these lines word for word. The three suites that pin "You have already asked this."
-(`test-story-talk`, `test-story-talk-input`, `test-open-somebody-elses-flag`) still pass on the generic sentence.
+## Changed assertions and fixtures (rule 18)
+
+Six edits to tests, all because a question now needs its own sentence. None weakens a check.
+
+- `tools/test-open-somebody-elses-flag.mjs`: held "You have already asked this." for the first signing question; now holds
+  that question's own `asked` sentence (Miss Pell's "whose water" reply), read from the content.
+- `tools/test-story-talk.mjs`: its sample scene's two questions gained `asked` sentences, and the assertion that held the
+  generic sentence now holds the sample's own.
+- `tools/test-story-talk-input.mjs`: a sample page's disabled reason changed from the generic sentence to a sample one
+  (the test is about the number keys and does not read the words).
+- `tools/test-day-3-screens.mjs`: three sample questions gained `asked` sentences.
+- `tools/test-open-shared.mjs`: the sample storyline that checks the new beat shape gained an `asked` on its question.
+- `tools/scenarios/story-talk.mjs`: its sample question gained an `asked` sentence.
 
 ## Checks
 
@@ -61,10 +83,12 @@ On `5bed71ba0`, which has current integration (`d05fb6302`) as its base: the fou
 `test-feature-flags`, `test-preview-launcher`): 16 suites passed, 0 failed, 0 not run, in 234 seconds. `npm run build`
 passed. No browser scene was played.
 
-The woodpile mend (on top of the above): the four guards plus `test-day-4`, `test-story-talk`, `test-story-talk-input`,
-`test-talk-reads-whole`, `test-day-3-screens`, `test-screen-places` and the five `test-night-5*` suites, 17 suites,
-0 failed, 0 not run, in 194 seconds, and `npm run build` passed. `test-open-somebody-elses-flag` also passed, and it
-pins the generic sentence, which is unchanged. No browser scene was played, so the page itself has not been looked at.
+The "asked" pass (on top of the above), run on the working tree: the four guards and 67 more suites, every suite whose name
+holds open, night, day, burned, story, thread, talk, doorbell, radio, under-the-wall, home-ground, site-reach, job-solids,
+screen-places, mission-board, arcade, world-job or feature: 71 passed, 0 failed, 0 not run, in 538 seconds, and
+`npm run build` passed. The first run failed seven suites, which were the six fixtures above and the radio scene
+(`scenes/burned-camp.js`) dropping `asked`; both were mended and the run repeated. No browser scene was played, so the
+page itself has not been looked at.
 
 ## Not reached: files not yet on integration
 

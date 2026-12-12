@@ -43,29 +43,29 @@ const guestTalks = role => {
   const OTHER = {all: ['glasshouse', 'walkers', 'radio-hill', 'deck-folk'].map(people => ({not: asked(people)}))};
   const ODD = id => ({all: [{asked: id}, {cast: 'odd'}]});
   const questions = [
-    {id: `ask-glasshouse-${role}`, to: 'marigold', words: ASK, when: asked('glasshouse'),
+    {id: `ask-glasshouse-${role}`, to: 'marigold', words: ASK, asked: 'I have already said that we will bring beans, and seedlings under glass, and that I want a wall that gets the sun.', when: asked('glasshouse'),
       lines: [
         say('marigold', "Did you say a market? I haven't sold beans across a table since Finch's mother was small. We'll bring beans, and seedlings under glass for people who want to grow their own."),
         say('marigold', 'Give us a wall that gets the sun, because seedlings sulk in the shade, and so do I. Tell me one thing first, though. Are the tinkers from the Bus Ring coming?', {when: {cast: 'odd'}}),
       ]},
-    {id: `what-tinkers-did-${role}`, to: 'marigold', words: 'What did the tinkers do to you?', when: ODD(`ask-glasshouse-${role}`),
+    {id: `what-tinkers-did-${role}`, to: 'marigold', words: 'What did the tinkers do to you?', asked: 'I told you already that a Road Rat drove a buggy straight through my frames, and that the tinkers had mended it the week before.', when: ODD(`ask-glasshouse-${role}`),
       lines: [say('marigold', 'Two winters ago a Road Rat drove a buggy straight through my frames. The tinkers had mended that buggy the week before, and they knew whose it was. They told me afterwards that a job was a job.')]},
-    {id: `ask-walkers-${role}`, to: 'rell', words: ASK, when: asked('walkers'),
+    {id: `ask-walkers-${role}`, to: 'rell', words: ASK, asked: "I told you already that we'll come, that we have salt to sell, and that you should put us near the gate.", when: asked('walkers'),
       lines: [
         say('rell', "We'll come. We have salt to sell, and my people will fetch and carry for anybody who is short of hands. Put us near the gate, will you? Walkers don't rest easy with a fence between them and the road."),
         say('wim', "Will there be pies? I've only ever had half of one."),
       ]},
-    {id: `who-minds-${role}`, to: 'rell', words: 'Do you mind who stands next to you?', when: {all: [{asked: `ask-walkers-${role}`}, {cast: 'odd'}, {fact: 'found', site: 'bus-ring'}]},
+    {id: `who-minds-${role}`, to: 'rell', words: 'Do you mind who stands next to you?', asked: "I said it before: I don't mind who stands next to me, so long as people mind their own carts.", when: {all: [{asked: `ask-walkers-${role}`}, {cast: 'odd'}, {fact: 'found', site: 'bus-ring'}]},
       lines: [say('rell', "I don't mind who stands next to me, so long as people mind their own carts. I'll tell you who does mind, though. The bean woman won't stand near the tinkers, and everybody on the road knows it except the tinkers.")]},
-    {id: `ask-radio-hill-${role}`, to: 'hetty', words: ASK, when: asked('radio-hill'),
+    {id: `ask-radio-hill-${role}`, to: 'hetty', words: ASK, asked: "I have already told you that I'd love to come, but Bern says that we can't both go, because somebody has to stay with the set.", when: asked('radio-hill'),
       lines: [
         say('hetty', "There's going to be a market! Bern, did you hear that? I've been listening to other people's lives for eleven years, and now I can go and look at some of them."),
         say('bern', "We can't both go, because somebody has to stay with the set, or nobody will be listening to the roads for a whole day. You'll have to choose which of us you want."),
       ]},
-    {id: `ask-deck-folk-${role}`, to: 'captain-imre', words: ASK, when: asked('deck-folk'),
+    {id: `ask-deck-folk-${role}`, to: 'captain-imre', words: ASK, asked: 'I have already told you that the Deck Folk will send a shore party of four, with rope and salt.', when: asked('deck-folk'),
       lines: [say('captain-imre', "The Deck Folk will send a shore party of four, with rope and salt. I'll enter it in the log as shore leave, which nobody on these ships has had in thirty years.")]},
     // Any other guest.
-    {id: `ask-guest-${role}`, to: `{${role}.leader}`, words: ASK, when: OTHER,
+    {id: `ask-guest-${role}`, to: `{${role}.leader}`, words: ASK, asked: "We have already told you that we'll come, and that we'll bring what we have to sell.", when: OTHER,
       lines: [say(`{${role}.leader}`, "You're holding a market at Tin Town? Nobody has asked us anywhere in a long time. We'll come, and we'll bring what we have to sell.")]},
   ];
   const thoughts = [
@@ -141,11 +141,11 @@ export default {
         {thought: 'Marigold, Rell and the sisters have never been in the same place at the same time. I wonder whether they would even like each other.', when: guestIs('glasshouse', 'walkers', 'radio-hill')},
       ],
       questions: [
-        {id: 'what-is-a-market', words: 'What is a market?',
+        {id: 'what-is-a-market', words: 'What is a market?', asked: "I told you already that it's a day when everybody brings what they have to one place, and nobody shoots at anybody until they've gone home.",
           lines: [say('dot', "It's a day when everybody brings what they have to one place, and nobody shoots at anybody until they've all gone home again. You're too young to have seen one, and so am I, very nearly.")]},
-        {id: 'why-tin-town', words: 'Why should it be at Tin Town?',
+        {id: 'why-tin-town', words: 'Why should it be at Tin Town?', asked: 'I said it before: Tin Town has a fence, a fire and Auntie Solder, and nobody misbehaves in front of her twice.',
           lines: [say('dot', 'Because Tin Town has a fence, a fire and Auntie Solder. Nobody misbehaves in front of Auntie Solder twice.')]},
-        {id: 'what-dot-gets', words: 'What do you get out of it, Dot?',
+        {id: 'what-dot-gets', words: 'What do you get out of it, Dot?', asked: "I told you already that I sell a hundred pies in one day and hear a whole year's gossip, and I never said it was kindness.",
           lines: [say('dot', 'I sell a hundred pies in one day, and I hear a whole year\'s gossip. I never said that I was doing this out of kindness.')]},
       ],
       choices: [
@@ -186,11 +186,11 @@ export default {
       ],
       questions: [
         ...talks.flatMap(talk => talk.questions),
-        {effects: [mark('odd-asked', 'The tinkers of the Bus Ring were asked to the market.')], id: 'ask-bus-ring', to: 'gasket', words: ASK, when: {cast: 'odd', is: 'bus-ring'},
+        {effects: [mark('odd-asked', 'The tinkers of the Bus Ring were asked to the market.')], id: 'ask-bus-ring', to: 'gasket', words: ASK, asked: "I have already said it: nobody has ever asked us to a market before, so yes, we'll come.", when: {cast: 'odd', is: 'bus-ring'},
           lines: [say('gasket', "Nobody has ever asked us to a market. People bring us their broken things after dark, and then they pretend that they've never met us. Yes, we'll come, and we'll mend whatever is put in front of us.")]},
-        {effects: [mark('heard-gasket')], id: 'why-mend-for-rats', to: 'gasket', words: "Why do you mend the Road Rats' buggies?", when: {asked: 'ask-bus-ring'},
+        {effects: [mark('heard-gasket')], id: 'why-mend-for-rats', to: 'gasket', words: "Why do you mend the Road Rats' buggies?", asked: "I told you already that a tinker who turns work away doesn't eat that week, and that I've been sorry about the bean woman's glass ever since.", when: {asked: 'ask-bus-ring'},
           lines: [say('gasket', "Because a tinker in the hill country who turns work away doesn't eat that week. I mended the buggy that went through the bean woman's glass. I've been sorry about that job ever since, and I've never found a way to say so.")]},
-        {id: 'what-tinkers-need', to: 'gasket', words: 'What do you need at a market?', when: {asked: 'ask-bus-ring'},
+        {id: 'what-tinkers-need', to: 'gasket', words: 'What do you need at a market?', asked: 'I said it before: we need an anvil and a fire, or all we can do is sell parts out of a box.', when: {asked: 'ask-bus-ring'},
           lines: [say('gasket', 'We need an anvil and a fire, or all we can do is sell parts out of a box. Put us by your forge, if your smith will have us.')]},
       ],
       choices: [
@@ -265,13 +265,13 @@ export default {
       ],
       thoughts: ["He gave up his gun, and he only wants a fan belt, but he's still a Road Rat, and half the people in this yard have a reason to hate the Road Rats."],
       questions: [
-        {id: 'ask-marigold', to: 'marigold', when: guestIs('glasshouse'), words: 'Marigold, what do you say?',
+        {id: 'ask-marigold', to: 'marigold', when: guestIs('glasshouse'), words: 'Marigold, what do you say?', asked: "I have said what I say: one of his kind drove through my glass, and I shan't sell beans in the same yard as him.",
           lines: [say('marigold', "I say that one of his kind drove through my glass. I shan't sell beans in the same yard as him.")]},
-        {id: 'ask-gasket', to: 'gasket', when: marked('odd-asked'), words: 'Gasket, would you sell to him?',
+        {id: 'ask-gasket', to: 'gasket', when: marked('odd-asked'), words: 'Gasket, would you sell to him?', asked: "I told you already that I'd sell a belt to anybody who hangs up a gun on the rack, but it's your market and I'll do as you say.",
           lines: [say('gasket', "I'd sell a belt to anybody who hangs up a gun on the rack, because that's what the rack is for. It's your market, though, and I'll do as you say.")]},
-        {id: 'ask-dot', to: 'dot', when: {not: marked('odd-asked')}, words: 'Dot, would you sell to him?',
+        {id: 'ask-dot', to: 'dot', when: {not: marked('odd-asked')}, words: 'Dot, would you sell to him?', asked: "I said it before: his scrap is as good as anybody's, but it's your market, so it's your choice.",
           lines: [say('dot', "His scrap is as good as anybody's, and his manners can't be worse than some I've served. It's your market, though, so it's your choice.")]},
-        {id: 'ask-auntie', to: 'auntie-solder', words: 'Auntie, what are the rules?',
+        {id: 'ask-auntie', to: 'auntie-solder', words: 'Auntie, what are the rules?', asked: "I told you already that my rules are about guns and hearth stones, and he hasn't broken either, so whether he comes in is yours to decide.",
           lines: [say('auntie-solder', "My rules are about guns and hearth stones, and he hasn't broken either of them. Whether he comes in is yours to decide. That's what you get for having an idea.")]},
       ],
       choices: [

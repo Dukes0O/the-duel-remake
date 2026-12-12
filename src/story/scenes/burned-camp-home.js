@@ -18,19 +18,24 @@ const helper = (id, person, when, words, offer, pick, job, extra = {}) => ({
 export const RESCUE_HELPERS = [
   helper('rell', 'rell', {fact: 'word', of: 'walkers', atLeast: 'Friendly'}, 'Rell, would you come?',
     "We owe you two nights' watch on your fence. I'll give you one night at their fence instead, with six of my people, and after that we're square. We can get through any drain that a goat can.",
-    'Rell, come with your people.', 'pen', {debts: ['walkers-watch', 'gate-watch'], people: 'walkers'}),
+    'Rell, come with your people.', 'pen', {debts: ['walkers-watch', 'gate-watch'], people: 'walkers',
+      asked: "I told you already that I'll give you one night at their fence with six of my people, and after that we're square."}),
   helper('dace', 'dace', homeDace, 'Dace, would you come?',
     "I can get through a drain faster than any of them, because I'm thinner. And I've run away from enough people to know how it's done.",
-    'Dace, come with us.', 'pen', {people: 'walkers'}),
+    'Dace, come with us.', 'pen', {people: 'walkers',
+      asked: 'I said it before: I can get through a drain faster than any of them, because I am thinner.'}),
   helper('moss', 'moss', undefined, 'Moss, would you bring Bess?',
     "If you ask me to, I'll bring Bess. But if they put a hole in Bess, nobody fetches gas tomorrow, and you'll be the one who explains that to Auntie.",
-    'Moss, bring Bess.', 'carry', {people: 'tin-town'}),
+    'Moss, bring Bess.', 'carry', {people: 'tin-town',
+      asked: "I told you already that I'll bring Bess if you ask me to, but that nobody fetches gas tomorrow if they put a hole in her."}),
   helper('keeper', 'you', {any: ['tower/crows-step', 'tower/west-fence'].map(id => ({fact: 'made', id}))}, 'Would you watch their road for us?',
     "I can't leave my tower, but I can watch their road for you. I'll tell you the moment the buggies turn round and come back.",
-    'Keep watch from your tower.', 'watch', {as: 'The keeper'}),
+    'Keep watch from your tower.', 'watch', {as: 'The keeper',
+      asked: "I said it before: I can't leave my tower, but I will watch their road and tell you the moment the buggies turn round."}),
   helper('tally', 'tally', {fact: 'mark', id: 'stranded-hauler/helped'}, 'Tally, could you help us?',
     'I sell tyres to Sump, so his gate opens for my truck. I could be delivering tyres at dusk tomorrow, very slowly, right in the middle of his gateway.',
-    'Tally, block their gate.', 'block', {people: 'traders', debts: ['stranded-hauler/tally-owes']}),
+    'Tally, block their gate.', 'block', {people: 'traders', debts: ['stranded-hauler/tally-owes'],
+      asked: 'I told you already that his gate opens for my truck, so I could be delivering tyres very slowly right in the middle of it.'}),
   helper('nat', 'slack', {any: ['kept', 'paid', 'kept-ahead'].map(ending => ({fact: 'mark', id: 'runaway/' + ending}))},
     'Nat, would you show them the way in?', '', 'Nat, show us the way in.', 'guide', {as: 'Nat', ashOnly: true}),
 ];
@@ -45,7 +50,7 @@ export const homeLines = [
 ];
 export const homeQuestions = RESCUE_HELPERS.filter(row => !row.ashOnly).map(row => ({
   id: 'rats-who-' + row.id, to: row.person, when: row.id === 'rell' ? row.when : withRats(row.when), words: row.words,
-  lines: [say(row.person, row.offer, row.as && {as: row.as})],
+  asked: row.asked, lines: [say(row.person, row.offer, row.as && {as: row.as})],
 }));
 export const nobodyComes = say('auntie-solder', "I've nobody to send with you. I'm not saying that to stop you. I'm saying it so that you know.");
 export const homeThoughts = [
