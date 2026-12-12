@@ -6,6 +6,9 @@
 - Once a day, list the Duel sessions and archive each finished one.
 - Before archiving a session with a worktree, unlink its `node_modules` junction: check its link type, remove the
   link, confirm it is gone. Never remove recursively.
+- After archiving a session, send the custodian the full path of the worktree folder it lived in. A finished
+  session's folder is about 0.85 GB that nobody can reclaim while the session sits in it. You archive; the custodian
+  removes the folder (`docs/CUSTODIAN.md`).
 - Post each run's report on the bulletin: what was archived, what was kept, and why.
 - Message the director only when a session looks stale or stuck.
 

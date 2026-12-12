@@ -13,6 +13,7 @@ sizes. A status snapshot applies only to its stated commit.
 | [HOW_WE_WORK.md](HOW_WE_WORK.md) | How to build, check, merge, release and tidy up, beneath AGENTS.md; keeps the cited rule numbers. |
 | [CODEX_PLAYBOOK.md](CODEX_PLAYBOOK.md) | Lane, review, merge and full-tier workflow. |
 | [OPERATIONS.md](OPERATIONS.md) | Current folders, private QA, live-game safety, release and rollback. |
+| [CUSTODIAN.md](CUSTODIAN.md) | Disk space: what the custodian may remove, when, and what stays. |
 | [roles/](roles/README.md) | The factory's staff and contractors, each staff role's one-page sheet, the lessons file and the weekly review. |
 | [decisions.md](board/decisions.md) | Director choices that the spec did not settle. |
 | [parked.md](board/parked.md) | Work waiting for an explicit reason or decision. |
