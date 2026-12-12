@@ -61,7 +61,7 @@ export function readyNotMerged(branches, state, {now, director, hours = READY_HO
 // is a new tip, so it rings again only after another 3 still hours. `tips`: [{card, branch, sha, tipAt, status}] for the registered branches that exist.
 export const CLOUD_STILL_HOURS = 3;
 export function cloudStill(tips, {now, director, hours = CLOUD_STILL_HOURS}) {
-  return tips.filter(row => now - row.tipAt >= hours * 3600000 && !/^ready/i.test(row.status ?? '')).map(row => ({
+  return tips.filter(row => now - row.tipAt >= hours * 3600000 && !/\bready to merge\b/i.test(row.status ?? '')).map(row => ({
     to: director, key: `cloud-still:${row.card}:${row.sha}`,
     text: `Alarm clock: cloud line ${row.card} has not pushed for ${Math.floor((now - row.tipAt) / 3600000)} hours (${row.branch}, tip ${row.sha.slice(0, 9)}), and its change note does not say ready to merge.`}));
 }

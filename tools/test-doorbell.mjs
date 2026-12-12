@@ -101,6 +101,7 @@ try {
     const hours = h => now - h * 3600000, row = (card, sha, tipAt, status = '') => ({card, branch: 'cloud/' + card, sha, tipAt, status});
     const still = collect({now, cloud: [row('CARD-A', 'a1a1a1a1a1a1', hours(4)), row('CARD-B', 'b2b2b2b2b2b2', hours(1)), row('CARD-C', 'c3c3c3c3c3c3', hours(9), 'ready to merge'),
       row('CARD-D', 'd4d4d4d4d4d4', hours(3), 'building')]});
+    check(collect({now, cloud: [row('CARD-E', 'e5e5e5e5e5e5', hours(9), 'done, ready to merge, hand drive owed')]}).length === 0, 'a note that says done, ready to merge does not ring');
     check(still.length === 2 && still.every(item => item.kind === 'cloud-still'), 'a registered branch with no push for 3 hours rings; a fresh one and a ready one do not');
     check(/cloud line CARD-A has not pushed for 4 hours/.test(still[0].text), 'it says the card and the hours');
     check(collect({now, cloud: [row('CARD-A', 'a1a1a1a1a1a1', hours(5))]})[0].key === still[0].key, 'the same tip keeps its key, so it rings once');

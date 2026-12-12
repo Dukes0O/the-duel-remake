@@ -46,6 +46,8 @@ check(!/^completed:/m.test(text), 'board.yaml holds no completed line; the close
   const rows = readCloudRegister(readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8'));
   const closedIds = parseCompleted(completedText);
   check(rows.length > 0, 'the cloud register lists the cloud sessions running');
+  const written = readFileSync(new URL('../docs/board/cloud.md', import.meta.url), 'utf8').split(/\r?\n/).filter(line => /^- /.test(line));
+  check(written.length === rows.length, 'every register line follows the form (a line that does not would never be watched)');
   check(rows.every(row => ids.includes(row.card) || closedIds.includes(row.card)), 'each cloud register line names a card on the board or in completed.txt');
   check(rows.every(row => row.branch === 'cloud/' + row.card) && new Set(rows.map(row => row.card)).size === rows.length, 'each line names cloud/<CARD>, once');
   check(readCloudRegister('- A-1 | cloud/A-1 | session: x | started: 2026-12-11 | by: y\n- bad line\n').length === 1, 'a line that does not follow the form is not read');
