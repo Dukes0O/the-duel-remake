@@ -1291,6 +1291,17 @@ tasks:
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
+  - id: THE-DIG-SCENE-BUTTON
+    title: "The Dig's browser scene times out waiting for The Dig button: a lost button or an old step"
+    owner: "codex"
+    model: "sol"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/THE-DIG-SCENE-BUTTON.md"
+
   - id: HUD-BOXES-OVERLAP-2
     title: "Three screen boxes: the jump height over the arena standings, the mouse hint behind the weapon box, the dead SEEN bar"
     owner: "codex"
