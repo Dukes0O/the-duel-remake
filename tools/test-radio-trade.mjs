@@ -605,12 +605,12 @@ import {TRADE_PLACES, TRADE_STORY, SET_PRICES, tradePosition} from '../src/world
 import {priceAtStep, tradeWeather, tradeBoard, tradeRecordAfter, readableTrade, emptyTrade, tradeDeal,
   tradeErrand, errandTerms, tradeObservation, knownTradeGoods, wellStopped} from '../src/world/open/trade-rule.js';
 import {applyEffects} from '../src/world/open/open-effects.js';
-import {savedOpenRecord, withReturnedTradeScrap} from '../src/world/open/open-save.js';
+import {compactOpenJournal, savedOpenRecord, withReturnedTradeScrap} from '../src/world/open/open-save.js';
 import {errandScene} from '../src/world/open/content/talk-trade.js';
 import {validateTalkScene} from '../src/story/talk.js';
 import {tradeBoardSolids} from '../src/world/open/trade-rule.js';
 import {tradeReturnEffects} from '../src/world/open/trade-rule.js';
-import {wellMendable} from '../src/world/open/trade-rule.js';
+import {tradeOutingId, wellMendable} from '../src/world/open/trade-rule.js';
 import {dealLine} from '../src/world/open/content/talk-trade.js';
 import {sweepObstacle} from '../src/collision.js';
 import {siteSpot} from '../src/world/open/site-rule.js';
@@ -811,6 +811,34 @@ equal(oldHomeWorld.open.home, oldHome, 'return leaves the live old home untouche
 const oldHomeSaved = settleOpenWorld(profile, oldHomeReturn);
 check(oldHomeSaved.ok, 'old home with returned parts can save');
 equal(savedOpenRecord(JSON.parse(JSON.stringify(oldHomeSaved.profile))).home, {...oldHome, scrap: 10}, 'old home scrap survives JSON save and load');
+// Old per-tap receipts fold; the last banked night and current reader inputs stay exact.
+let journalWorld = allFound();
+const recentRows = [9, 10].flatMap(night => [
+  {type: 'trade', action: 'seen', key: 'diner', night, choiceId: `trade/outing/${night}/7/look/diner/${night}/100/1`},
+  {type: 'scrap', night, choiceId: `trade/return/${night}/7`, before: 0, after: 10},
+]);
+const olderRows = Array.from({length: 2000}, (_, i) => {
+  const night = 1 + i % 8, choiceId = `trade/outing/${night}/${i + 1}/deal/diner/${night}/${i * 100}/${i + 1}`;
+  return [{type: 'trade', action: 'delivered', key: 'diner', good: 'eggs', night, choiceId},
+    {type: 'scrap', night, choiceId, before: 0, after: 30},
+    {type: 'scrap', night, choiceId: `trade/return/${night}/${i + 1}`, before: 0, after: 10}];
+}).flat();
+const legacySummary = {type: 'summary', choicePrefix: 'trade/outing/1/2/deal/diner/1/100', fromNight: 1, toNight: 1, entries: 2};
+journalWorld.open.journal = [...olderRows, legacySummary, ...recentRows];
+const journalBefore = structuredClone(journalWorld);
+const foldedJournal = compactOpenJournal(journalWorld.open, 9, {atBank: true}).record;
+equal(foldedJournal.journal.filter(row => row.type !== 'summary'), recentRows, 'recent trade receipts and their order stay exact');
+equal(foldedJournal.journal.length, recentRows.length + 2, 'thousands of trade taps fold to deal and return summaries');
+equal(foldedJournal.journal.filter(row => row.type === 'summary').reduce((sum, row) => sum + row.entries, 0), 6002, 'folding keeps the full audit entry count including old summaries');
+equal(compactOpenJournal(foldedJournal, 9, {atBank: true}).record, foldedJournal, 'trade folding is stable on retry');
+const foldedWorld = {...journalWorld, open: foldedJournal};
+equal(tradeOutingId(foldedWorld), tradeOutingId(journalWorld), 'folding keeps the next outing number');
+equal(tradeObservation(foldedWorld, tradeBoard(foldedWorld, 'diner', {weather: calm})),
+  tradeObservation(journalWorld, tradeBoard(journalWorld, 'diner', {weather: calm})), 'folding keeps observation ids');
+equal(tradeBoard(foldedWorld, 'diner'), tradeBoard(journalWorld, 'diner'), 'folding keeps prices');
+const retryChoice = {id: recentRows[2].choiceId, effects: [{type: 'scrap', by: 30}]};
+equal(applyEffects(foldedWorld, retryChoice).world.scrap, foldedWorld.scrap, 'folding keeps current trade retry protection');
+equal(journalWorld, journalBefore, 'journal folding leaves its source world unchanged');
 equal(tradeReturnEffects(w, [{id: 'uncollected', good: 'parts', from: 'wreck', riding: null, at: boardAt}]), [], 'uncollected wreck boxes stay at the wreck');
 const onceCarried = {...spareParts.loads[0], owned: true, riding: null, at: boardAt};
 check(tradeReturnEffects(w, [onceCarried]).some(e => e.type === 'home'), 'a collected box set down again returns home');
