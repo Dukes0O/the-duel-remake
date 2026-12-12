@@ -200,8 +200,17 @@ export default {
       notes: 'Use the paid or refused leg of the current haul. A completed first haul must not change the other leg on the repeat.',
       mission: {
         id: `${ID}/hold-road`, kind: 'defend', by: 'foot', enemy: 'road-rats', minutes: 1, holds,
+        // OPEN-T-ROAD-SECOND-DRIVE: the two come one at a time, and Tally says where each one is coming from.
         rule: {at: 'haul-axle-bend', holdSeconds: 60, quietAfterPayment: {after: 'paid-break'},
-          count: 2, drivenOutEndsIt: 2, weapons: ['brand', 'hand-flamer'], entries: ['haul-axle-left', 'haul-axle-right']},
+          count: 2, drivenOutEndsIt: 2, weapons: ['brand', 'hand-flamer'], entries: ['haul-axle-left', 'haul-axle-right'],
+          setOutSeconds: [4, 16], moments: ['begin', 'coming-ahead', 'coming-left', 'coming-right', 'coming-behind']},
+        lines: [
+          {speaker: 'tally', moment: 'begin', words: "Two of them have left their buggies, one on each side of the road. Keep them away from me while I work."},
+          {speaker: 'tally', moment: 'coming-ahead', words: "One of them is coming straight at you."},
+          {speaker: 'tally', moment: 'coming-left', words: "One of them is coming at you on your left."},
+          {speaker: 'tally', moment: 'coming-right', words: "One of them is coming at you on your right."},
+          {speaker: 'tally', moment: 'coming-behind', words: "One of them is coming up behind you."},
+        ],
         outcomes: {
           won: {cue: 'open.haul.repaired', lines: [{speaker: 'tally', words: "The wheel is back on. Get in your car and I'll get this lot home."}], next: 'mended-home'},
           lost: {next: 'lost-haul'},

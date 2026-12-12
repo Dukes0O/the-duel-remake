@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Group, Object3D, Scene, PerspectiveCamera, Vector3} from 'three';
 import {App} from '../src/app.js';
 import {pageFunctions, pageSource} from './scenarios/story-talk.mjs';
-import {createTalkSpeakerLookup, speechPlacement, talkCameraPose, talkRoomPose} from '../src/story/talk-view.js';
+import {createTalkSpeakerLookup, speakerName, speechPlacement, talkCameraPose, talkRoomPose} from '../src/story/talk-view.js';
 import {registerSceneSystem, syncScene} from '../src/scene-systems.js';
 import {SOUND_BANK} from '../src/sound-bank.js';
 import {Duel} from '../src/game.js';
@@ -225,3 +225,9 @@ console.log('Story talk passed. Dialogue order, questions, hidden effects, branc
     {id: 'eggs', amount: 2, stay: true, effects: [], asked: [], questionEffects: []});
   assert.equal(act({type: 'select', index: 0}).state.phase, 'done');
 }
+
+// OPEN-T-ROAD-SECOND-DRIVE: a name with an apostrophe keeps it in the talk box's speaker tag.
+assert.equal(speakerName('sumps-rider'), "Sump's rider");
+assert.equal(speakerName('clinkers-boy'), "Clinker's boy");
+assert.equal(speakerName('auntie-solder'), 'Auntie Solder');
+assert.equal(speakerName('ash-men'), 'Ash Men');
