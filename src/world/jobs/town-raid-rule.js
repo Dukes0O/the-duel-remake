@@ -81,7 +81,7 @@ function arrive(step, next, events, requests) {
   requests.push({type: 'spawnBrandAsh', id, kind, from: entry});
   if (step.lastNight && next.favourUsed && entry.side === 'west') next.roster[id].phase = 'turned';
   if (index === 0 || west && !next.pathsSaid) {
-    events.push({type: 'raidArrival', id, position: at(entry), cue: 'world.ash.throw'});
+    events.push({type: 'raidArrival', id, position: at(entry), cue: 'story.raid.over-wall'});
     if (index === 0 && step.memory.scout && litLamps(step, next).length)
       events.push(called('scout', entry));
     if (west) {
@@ -108,7 +108,7 @@ function startNight(step, next, events, requests) {
     next.boyActed = true;
     requests.push({type: 'lastStoryMove', id: 'clinkers-boy', place: step.westGate});
   }
-  events.push({type: 'raidNight', id: 'night', position: at(step.hearth), cue: 'town.gate.bell'});
+  events.push({type: 'raidNight', id: 'night', position: at(step.hearth), cue: 'story.raid.bell'});
 }
 
 function returnCarriedEmber(step, next, id, man, events) {
@@ -323,7 +323,7 @@ function runLastAid(step, next, view, events, requests) {
   const {boyAtMidnight, runner, walkers, favour} = step.lastNight;
   const putBack = (lamp, id) => {
     next.lamps[lamp.id] = true;
-    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.ember.spark'}, aided(id, lamp));
+    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.brand.catch'}, aided(id, lamp));
   };
   const putOut = events.filter(event => event.type === 'lampSmothered');
   if (boyAtMidnight === 'relight-pump' && !next.boyActed && putOut.some(event => event.id === 'pump')) {
@@ -339,7 +339,7 @@ function runLastAid(step, next, view, events, requests) {
     next.runnerActed = true;
   } else if (lamp && walkers && !next.fireWatchActed) {
     next.lamps[lamp.id] = true;
-    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.ember.spark'}, called('walkers', lamp));
+    events.push({type: 'lit', id: lamp.id, position: lamp.position, cue: 'world.brand.catch'}, called('walkers', lamp));
     requests.push({type: 'lastStoryMove', id: 'rell', place: lamp});
     next.fireWatchActed = true;
   }
@@ -400,7 +400,7 @@ export function stepTownRaid(step, state, view, dt = 0) {
     if (use && next.embers >= TOWN_RAID.wallToll && canUseFrom(fighter, step.hearth, 4, view.walkingGrid)) {
       next.embersPaid = TOWN_RAID.wallToll;
       next.embers -= next.embersPaid;
-      events.push({type: 'wallTollPaid', id: 'paid-over-wall', position: at(step.wall), cue: 'night.lamp.sack'});
+      events.push({type: 'wallTollPaid', id: 'paid-over-wall', position: at(step.wall), cue: 'story.toll.paid'});
       startClosing(step, next, 'paid', events);
     } else if (use && (next.embers < TOWN_RAID.wallToll || canUseFrom(fighter, step.decline, 4, view.walkingGrid))) {
       startNight(step, next, events, requests);

@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {SOUND_BANK, DUCKING} from '../src/sound-bank.js';
 import {SoundMixer} from '../src/sound-mixer.js';
 import {EngineAudio} from '../src/audio.js';
-import {createStorySound, litFires, furnaceRollSamples, FURNACE_CUES, FURNACE_ID, FIRE_RANGE, STORY_SWITCH} from '../src/story-sound.js';
+import {createStorySound, litFires, furnaceRollSamples, FURNACE_CUES, FURNACE_ID, FIRE_RANGE, STORY_SWITCH, STORY_VOICES} from '../src/story-sound.js';
 import {bankCues} from './audio/cue-report.mjs';
 import {createOfflineAudio, measure} from './audio/offline-web-audio.mjs';
 
@@ -26,7 +26,7 @@ for (const [id, cue] of seated) {
   check(SEAT[cue.seat] != null, id + ' names a seat the sheet has');
   same(cue.duck, ['alarm', 'turn'].includes(cue.seat) ? cue.seat : null, id + ': alarms and turns lower the air and the music, nothing else does');
 }
-const measured = await bankCues(['story.night.', 'story.day.', 'story.midnight', 'story.ending.', 'story.furnace.']);
+const measured = await bankCues(['story.']);
 const codeMade = seated.filter(([, cue]) => cue.layers);
 for (const [id, cue] of codeMade) {
   const row = measured.find(item => item.cue === id);
@@ -101,7 +101,14 @@ const fakeContext = () => ({currentTime: 0, createGain: () => ({gain: {value: 1,
   check(mixer.admit('story.furnace.stoke'), 'and again once the gap has passed');
   check(mixer.admit('town.gate.bell') && mixer.admit('town.gate.bell'), 'a cue with no gap is always let in, as before');
   const gapped = Object.entries(SOUND_BANK).filter(([, cue]) => cue.gap);
-  check(gapped.every(([id]) => id.startsWith('story.furnace.')), 'only the furnace\'s new cues carry a gap so far');
+  check(gapped.every(([id]) => id.startsWith('story.')), 'only the story\'s own cues carry a gap');
+}
+
+// ---- The story's own copy of a shared sound -----------------------------------------------------------------------
+for (const [shared, own] of Object.entries(STORY_VOICES)) {
+  check(SOUND_BANK[shared] && SOUND_BANK[own], `${shared} and its story copy ${own} are both in the bank`);
+  check(SOUND_BANK[own].flag === STORY_SWITCH && SOUND_BANK[own].seat && !SOUND_BANK[own].loop, own + ' is the story\'s, seated, and ends on its own');
+  check(!SOUND_BANK[shared].written && !SOUND_BANK[shared].seat || shared.startsWith('story.'), shared + ' is left as it was');
 }
 
 // ---- What the story's state plays ---------------------------------------------------------------------------------
@@ -344,5 +351,35 @@ for (const flag of [false, true]) {
     : [...Object.keys(FURNACE_CUES), 'story.furnace.doors'],
   flag ? 'with the switch on, the game plays the story\'s own sounds' : 'with the switch off, the game plays exactly what the scene asked for');
 }
+
+// The copies and the ledger's bell, from the state a job shows.
+{
+  const run = rig();
+  same(run.story.voiceFor('world.brand.catch'), 'world.brand.catch', 'with no story job up, a shared cue is itself');
+  const state = jobState('story-night-2');
+  run.story.update(state, {listener: here});
+  same(run.story.voiceFor('world.brand.catch'), 'story.brand.catch', 'in a story job, the story\'s copy plays');
+  same(run.story.voiceFor('rider.won'), 'rider.won', 'a cue with no copy is itself');
+  state.arena.worldJob.chapter.answer = 'watch';
+  run.story.update(state, {listener: here});
+  run.story.update(state, {listener: here});
+  same(run.played.filter(id => id === 'story.ledger.bell'), ['story.ledger.bell'], 'the decision rings the ledger\'s bell once');
+  const restored = rig();
+  restored.story.update(jobState('story-day-4', {chapter: {rule: 'bank'}}), {listener: here});
+  check(!restored.played.includes('story.ledger.bell'), 'a job that opens already decided does not ring');
+  const open = rig();
+  open.story.update(jobState('open-errand'), {listener: here});
+  same(open.story.voiceFor('world.brand.catch'), 'world.brand.catch', 'a job that is not the story\'s keeps the shared cue');
+  const off = rig({flag: false});
+  off.story.update(jobState('story-night-2'), {listener: here});
+  same(off.story.voiceFor('world.brand.catch'), 'world.brand.catch', 'with the switch off, nothing is swapped');
+}
+
+// Every story cue a job's rules name is in the bank: an unknown name would stop the game where it is played.
+for (const file of ['src/world/jobs/night-1-rule.js', 'src/world/jobs/night-1.js', 'src/world/jobs/night-2.js',
+  'src/world/jobs/night-5.js', 'src/world/jobs/night-5-last.js', 'src/world/jobs/town-raid-rule.js', 'src/world/jobs/day-4.js',
+  'src/world/jobs/day-4-outing.js', 'src/arena/modes/world-job.js'])
+  for (const [, id] of source(file).matchAll(/(?:cue:\s*|Cue\(duel, |cue\()'(story\.[a-z0-9.-]+)'/g))
+    check(SOUND_BANK[id]?.flag === STORY_SWITCH, `${file} names ${id}, which the bank has behind the story's switch`);
 
 console.log(`Story sound: ${checks} checks passed.`);

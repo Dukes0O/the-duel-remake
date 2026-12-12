@@ -251,7 +251,7 @@ function advanceNight5(worldJob, previous, job) {
   }
   if (before.id === 'light-hearth') {
     state = warmNight5Hearth(state);
-    queueCue(job, 'long-cold-hearth', state.hearth.low ? 'world.brand.out' : 'world.ember.spark', hearth);
+    queueCue(job, 'long-cold-hearth', state.hearth.low ? 'world.brand.out' : 'world.brand.catch', hearth);
     if (!state.emberDelivered) redirect(job, 'midnight');
   }
   if (choice) state = seeLastNightChoices(state, [choice.id, ...choice.asked]);

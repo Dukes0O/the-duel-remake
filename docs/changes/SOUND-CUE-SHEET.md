@@ -154,3 +154,29 @@ taken against a copy of integration that was behind, so they counted other lines
 
 Parts 2 to 7 of the sheet's section 5, each when the Director says its place is free. Nobody has listened to the kit:
 that is Kyle's standing choice, and no game plays a seated cue until part 2.
+
+## Five Cold Nights: the levels and the missing sounds (12 December 2026, fourth hand-over)
+
+**What a player hears.** In a story job, sounds now have the loudness their job calls for: a warning is the loudest, a
+reward sits under it, the player's own actions under that. A lump taken, a lump baked, the pot cooling, a toll paid,
+the raid's bell, a raider dropping inside the wall, the scout stopped, the gate latching behind the car and the Ash Men
+seeing you each have a sound of their own. One soft bell follows the main decision of Night 2, Day 3, Day 4 and Night 5.
+The west gate and the latch, which were weak or mute, are heard. All of it is behind `story-choices`.
+
+**How.** Shared sounds are not touched: the bank holds story copies, and `src/story-sound.js` plays them while a story
+job is up. The job rules that change name a new cue where one sound had two meanings (`night-1-rule.js`, `night-1.js`,
+`night-2.js`, `night-5.js`, `night-5-last.js`, `town-raid-rule.js`, `world-job.js`). No scene file changed.
+
+**Checks.** `test-story-sound` 607 checks (every story copy measured within 1.5 dB of its seat, peaks under -3 dB, and
+every cue a rule names is in the bank), `test-audio`, `test-p4-audio` (every released sound as recorded),
+`test-sound-bank`, `test-arsenal-wave1-audio`, `test-night-1`, `test-night-2`, `test-night-5`, `test-night-5-last`,
+`test-day-3`, `test-day-4`, `test-town-raid` and `test-repo-hygiene` passed.
+
+The lane tier ran on 12 December (10:05 to 10:25): 184 of 185 suites passed. `test-river-crossings-walking` failed
+(the Girder Bridge walk), and it fails the same way with integration's own `src/` in place of this branch's, so it is
+not this change's. The strict comparison with the switches off (`audio-baseline`) passed. The long suites the lane
+leaves to the night were not run here, apart from `test-night-2`.
+
+**Not done here, on purpose.** Nobody has heard these and no night was played with them. `story.danger`, the recorded
+sounds, the events that have no sound yet, the brand's swish, the borer and a cue with no place are listed in the cue
+sheet, section 3.2.

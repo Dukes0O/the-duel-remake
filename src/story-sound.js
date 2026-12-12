@@ -10,6 +10,26 @@ export const FURNACE_CUES = Object.freeze({
   'arena.tell': 'story.furnace.stoke', 'gate.latch': 'story.furnace.door-open', 'vehicle.landing': 'story.furnace.door-slam',
   'combat.hit-confirm': 'story.furnace.hit', 'weapon.flame.start': 'story.furnace.cinders',
 });
+// Sounds a story job shares with the rest of the game play as the story's own copy while the job is up, so that each
+// takes the level of its seat (cue sheet, section 3.4) and the shared cue stays as it was.
+export const STORY_VOICES = Object.freeze({
+  'night.one.grey': 'story.ember.lost', 'world.ember.spark': 'story.ember.jolt', 'world.ember.scoop': 'story.ember.scoop',
+  'world.brand.catch': 'story.brand.catch', 'world.brand.out': 'story.brand.out', 'night.lamp.gutter': 'story.lamp.gutter',
+  'night.one.lamp': 'story.lamp.arrive', 'night.ash-man.down': 'story.ash-man.down', 'world.ash.throw': 'story.ash.throw',
+  'luck.kind': 'story.luck.kind', 'luck.unkind': 'story.luck.unkind', 'story.ledger.open': 'story.ledger.page',
+  'story.ledger.choose': 'story.ledger.mark', 'story.journal.note': 'story.journal.kept',
+  'story.store.robbed': 'story.store.emptied', 'story.tower.raised': 'story.tower.up',
+  'story.rule.shouted': 'story.rule.called', 'story.lights.far': 'story.lights.coming',
+  'world.town.wake': 'story.town.wake', 'world.forge.catch': 'story.forge.catch',
+  'world.bellows.load': 'story.bellows.load', 'world.bess.leak': 'story.bess.leak', 'world.bess.plug': 'story.bess.plug',
+  'world.gas.flash': 'story.gas.flash', 'world.bridge.ash': 'story.bridge.ash',
+  'world.ashmen.horn': 'story.riders.horn', 'world.furnace.horn': 'story.bess.horn',
+  'world.tintown.gate': 'story.gate.west',
+});
+// What the story's state shows once a day's or a night's main decision is made: the bell of the ledger rings once.
+const DECIDED = Object.freeze({'story-night-2': 'answer', 'story-day-3': 'route', 'story-day-4': 'rule',
+  'story-night-5': 'gateAnswer'});
+
 // The bell tolls once for each night. Day 3 and Day 4 open on the forge's iron instead.
 const NIGHTS = Object.freeze({'story-night-1': 1, 'story-night-2': 2, 'story-night-5': 5});
 const DAYS = Object.freeze(['story-day-3', 'story-day-4']);
@@ -62,7 +82,7 @@ export function furnaceRollSamples(rate) {
 }
 
 export function createStorySound(audio) {
-  let seen = null, stepId = null, resultHeard = false, hearthOut = false, furnaceDead = null, furnaceAt = null, rollUntil = 0;
+  let seen = null, stepId = null, resultHeard = false, hearthOut = false, furnaceDead = null, furnaceAt = null, rollUntil = 0, decided = false;
   let rollBuffer = null, roll = null;
   const fires = new Map();
   const on = () => audio.flags.enabled(STORY_SWITCH);
@@ -140,6 +160,10 @@ export function createStorySound(audio) {
     cueFor(tell) {
       return on() && tell?.id === FURNACE_ID ? FURNACE_CUES[tell.cue ?? 'arena.tell'] ?? null : null;
     },
+    // The cue a story job plays in place of a shared one.
+    voiceFor(id) {
+      return on() && isStory(seen) ? STORY_VOICES[id] ?? id : id;
+    },
     // The race music stops for the length of a story job and its result.
     holdsMusic(state) {
       return on() && isStory(worldJobOf(state));
@@ -168,6 +192,12 @@ export function createStorySound(audio) {
         const id = worldJob?.definition?.id;
         if (NIGHTS[id]) audio._playCue('story.night.begins.' + NIGHTS[id]);
         else if (DAYS.includes(id)) audio._playCue('story.day.begins');
+        // A job restored after its decision does not ring for it again.
+        decided = Boolean(worldJob?.chapter?.[DECIDED[id]]);
+      }
+      if (story && !decided && worldJob.chapter?.[DECIDED[worldJob.definition.id]]) {
+        decided = true;
+        audio._playCue('story.ledger.bell');
       }
       const step = story ? currentStep(worldJob)?.id ?? null : null;
       if (step !== stepId) {
@@ -187,6 +217,7 @@ export function createStorySound(audio) {
     clear() {
       stopLoops();
       seen = null; stepId = null; resultHeard = false; hearthOut = false; furnaceDead = null; furnaceAt = null; rollUntil = 0;
+      decided = false;
     },
   };
 }
