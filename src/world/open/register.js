@@ -41,6 +41,7 @@ export const NAMES = Object.freeze([
   person('mrs-vane', 'water-men'), person('miss-pell', 'water-men'),
   people('traders', {group: true}),
   person('nan-tallow', 'traders'), person('tally', 'traders'),
+  person('old-tam', 'traders'),
   people('seaview', {leader: 'mr-penny', thing: 'his keys'}),
   person('mr-penny', 'seaview'),
   people('travellers', {group: true}),

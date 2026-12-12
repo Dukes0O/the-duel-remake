@@ -7,6 +7,7 @@
 // Nothing here changes a job: the maps read the car, the job's step and what the picture holds. A job's own line from point to point
 // is not drawn; a way is the player's choice.
 import {townRaidMapMarks} from './jobs/town-raid.js';
+import {drawTradeGood} from './open/looks/trade-board-look.js';
 import {GROUND_COLUMNS, GROUND_ROWS, GROUND_SQUARE} from './open/open-record.js';
 import {SCABLANDS_SOLIDS} from './scablands-scene.js';
 import {beaconTrialLit} from './open/content/the-beacon-places.js';
@@ -597,6 +598,10 @@ export function drawBigMap(ctx, frame, {width, height}) {
   const boxes = [];
   for (const [index, place] of marks.places.entries()) {
     drawPlace(ctx, view, place, {minimum: 4, foundSite: index >= picture.marks.places.length});
+    if (place.tradeGoods?.length) {
+      const at = toScreen(view, place.x, place.z);
+      place.tradeGoods.forEach((good, i) => drawTradeGood(ctx, good, at.x + 25 + i * 24, at.y, 13));
+    }
     if (place.beaconLit) {
       const at = toScreen(view, place.x, place.z);
       ctx.beginPath(); ctx.arc(at.x, at.y, 8, 0, Math.PI * 2);

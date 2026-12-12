@@ -104,6 +104,23 @@ export const HOME_RAID_WAVES = Object.freeze({
   // A later wave's rider turns for home when his health falls to this share (in place of the hold-out's own).
   retreat: Object.freeze({easy: 0, medium: 0, hard: 0}),
 });
+// RADIO-RAID-MATCHES-DEFENCE: a raid's war party is sized from the defence standing when the raid starts (the card's Design).
+// `worth` is what each standing defence is worth in points: a keeper at his post (Hetty's mast is a call and not a defence), the
+// timber on the fence (a whole fence is worth `bracedFence`, a share of it that share) and each tower braced with timber.
+// `tiers` are cumulative: once the points reach a tier's `at`, its `first` riders join wave 1 and its `later` riders join every
+// later wave. Only a real raid with the radio's word above Watching reads this; the raid as built is the raid with no points.
+export const HOME_RAID_DEFENCE = Object.freeze({
+  worth: Object.freeze({
+    posts: Object.freeze({finch: 1, rook: 1, wren: 1, slack: 1, 'mr-penny': 1, growers: 1, dace: 1, lug: 1, hetty: 0}),
+    bracedFence: 2, bracedTower: 1,
+  }),
+  tiers: Object.freeze([
+    Object.freeze({at: 2, first: Object.freeze([]), later: Object.freeze(['bike'])}),
+    Object.freeze({at: 4, first: Object.freeze(['bike']), later: Object.freeze(['bike', 'wrecker'])}),
+    Object.freeze({at: 6, first: Object.freeze([]), later: Object.freeze(['bike', 'wrecker', 'wrecker'])}),
+    Object.freeze({at: 8, first: Object.freeze(['bike']), later: Object.freeze(['ram-truck'])}),
+  ]),
+});
 // RADIO-HOME-KEEPERS: what the keepers say, in plain words and one full sentence each. {side} is north, east, south or west.
 export const HOME_KEEPER_WORDS = Object.freeze({
   winded: "I'm all right, just winded.",
@@ -122,6 +139,8 @@ export const HOME_KEEPER_WORDS = Object.freeze({
   carried: "We didn't need you this time. Next time, bring sandwiches.",
   board: "Written at the gate: the night your people held the ground without you and carried you round the coop for it.",
   mast: "Hetty says, 'Riders are coming, driver, at the {side} fence. You have a minute before dusk.'",
+  // RADIO-RAID-MATCHES-DEFENCE: added to her call when the standing defence has made the war party bigger.
+  mastBigger: "They've seen our towers. They're bringing more.",
 });
 // Said once at Home Ground when the Road Rats' word first reaches each of these, and at each later wave's horn.
 export const HOME_RAID_WAVE_WORDS = Object.freeze({
