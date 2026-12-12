@@ -527,6 +527,51 @@ export async function namedScenarios({includeManual = false} = {}) {
     .sort();
 }
 
+// BROWSER-HARNESS-START-HANG (booking 62, 11 December 2026): a harness child that stalled before its scenario began wrote no report and the suite
+// waited on it for ever. The harness prints "Harness stage: <name>" for each step of its start; if "scenario" has not been announced within
+// START_LIMIT_MS the child is stopped with one line saying which step it was waiting for. HARNESS_START_LIMIT_MS overrides the limit.
+export const START_LIMIT_MS = Number(process.env.HARNESS_START_LIMIT_MS) || 180_000;
+export const startStallLine = (output, limitMs) => {
+  const stages = [...String(output).matchAll(/^Harness stage: (\S+)/gm)].map(match => match[1]);
+  return `Harness start stalled: it did not reach its scenario within ${Math.round(limitMs / 1000)} s; the last step it announced was ${stages.at(-1) ?? 'none (it printed nothing)'}.`;
+};
+// Returns {stop(), stalled}: after limitMs with no "scenario" stage in output(), onStall(line) runs once.
+export function watchStart(output, limitMs, onStall) {
+  const state = {stalled: false};
+  const timer = setTimeout(() => {
+    if (/^Harness stage: scenario\b/m.test(output())) return;
+    state.stalled = true; onStall(startStallLine(output(), limitMs));
+  }, limitMs);
+  timer.unref?.();
+  state.stop = () => clearTimeout(timer);
+  return state;
+}
+
+// A scene that has reached its scenario but prints nothing for SILENT_LIMIT_MS is stopped with one line naming the step it last waited on.
+export const SILENT_LIMIT_MS = Number(process.env.HARNESS_SILENT_LIMIT_MS) || 420_000;   // above the longest scene wait (300 s)
+export const silentStallLine = (output, limitMs) => {
+  const waits = [...String(output).matchAll(/^Harness wait: (.+)$/gm)].map(match => match[1]);
+  const lastLine = String(output).split(/\r?\n/).filter(Boolean).at(-1) ?? 'nothing';
+  return `Harness scene silent: it printed nothing for ${Math.round(limitMs / 1000)} s after reaching its scenario; the last step it waited on was ${waits.at(-1) ?? `none named (its last line was: ${lastLine.slice(0, 120)})`}.`;
+};
+// Returns {stop(), stalled}. onChunk() is called on each piece of output; onStall(line) runs once after limitMs with no output.
+export function watchSilence(output, limitMs, onStall) {
+  const state = {stalled: false};
+  let timer = null;
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (state.stalled || !/^Harness stage: scenario\b/m.test(output())) return arm();
+      state.stalled = true; onStall(silentStallLine(output(), limitMs));
+    }, limitMs);
+    timer.unref?.();
+  };
+  arm();
+  state.touch = arm;
+  state.stop = () => clearTimeout(timer);
+  return state;
+}
+
 async function runScenario(name, outputDir, qaBundle, options) {
   const child = spawn(process.execPath, [harness, 'scenario', name, '--output-dir', outputDir,
     '--qa-bundle', qaBundle, ...(options.headed ? ['--headed'] : [])], {
@@ -535,13 +580,27 @@ async function runScenario(name, outputDir, qaBundle, options) {
       DUEL_TREMBLANT_QA_MODE: options.timingOnly ? 'timing' : 'views' },
   });
   let output = '';
+  const stopChild = line => {
+    output += '\n' + line + '\n';
+    if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {windowsHide: true, stdio: 'ignore'});
+    else child.kill('SIGKILL');
+  };
+  // The output is trimmed to its last 32 KB, so the scenario stage is remembered here: both watchers read it through seen().
+  let reached = false;
+  const seen = () => (reached ? 'Harness stage: scenario\n' : '') + output;
+  const silence = watchSilence(seen, SILENT_LIMIT_MS, stopChild);
   for (const stream of [child.stdout, child.stderr])
-    stream.on('data', chunk => { output = (output + chunk.toString()).slice(-32_000); });
+    stream.on('data', chunk => {
+      output += chunk.toString();
+      if (/^Harness stage: scenario\b/m.test(output)) reached = true;
+      output = output.slice(-32_000); silence.touch();
+    });
+  const watch = watchStart(seen, START_LIMIT_MS, stopChild);
   const exitCode = await new Promise((done, reject) => {
     child.once('error', reject);
     // close includes final report output and the harness's private cleanup.
     child.once('close', (code, signal) => done(code ?? signal ?? 1));
-  });
+  }).finally(() => { watch.stop(); silence.stop(); });
   const reportPath = [...output.matchAll(/^Report: (.+)$/gm)].at(-1)?.[1]?.trim();
   return {exitCode, output, reportPath};
 }
@@ -596,7 +655,7 @@ export async function main(args = process.argv.slice(2), {
       let run, report = null, evidenceDir = null, error = null;
       try {
         run = await scenario(name, outputDir, bundle, {timingOnly: !!options.timingOnly, headed: !!options.headed});
-        if (!run.reportPath) throw Error('The browser harness did not write a report path.');
+        if (!run.reportPath) throw Error(run.output.match(/^Harness (?:start stalled|scene silent): .+$/m)?.[0] ?? 'The browser harness did not write a report path.');
         report = JSON.parse(await read(run.reportPath, 'utf8'));
         evidenceDir = outputDir;
       } catch (cause) {error = cause.message;}

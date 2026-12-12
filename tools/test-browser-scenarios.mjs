@@ -601,3 +601,53 @@ test('QA-NIGHT-IMPACT: picture-only scenarios are left out of --all and run only
   assert.equal(await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], named.operations), 0);
   assert.deepEqual(named.summary.rows.map(row => row.name), ['look-dace'], 'naming one still runs it');
 });
+
+// BROWSER-HARNESS-START-HANG: a harness child that stalls before its scenario is stopped with one line naming the step it waited on.
+test('a harness start that stalls is named and stopped', async () => {
+  const {spawn} = await import('node:child_process');
+  assert.match(suite.startStallLine('Harness stage: port\nHarness stage: preview (+1.2 s)\n', 180000), /within 180 s; the last step it announced was preview\./);
+  assert.match(suite.startStallLine('', 5000), /announced was none \(it printed nothing\)/);
+  assert.ok(suite.START_LIMIT_MS >= 60_000, 'the real limit is generous: a slow, busy start is not stopped');
+  const run = (script, limitMs) => new Promise(done => {
+    const child = spawn(process.execPath, ['-e', script], {stdio: ['ignore', 'pipe', 'pipe']});
+    let output = ''; child.stdout.on('data', chunk => { output += chunk; });
+    const lines = [], watch = suite.watchStart(() => output, limitMs, line => { lines.push(line); child.kill(); });
+    child.once('close', () => { watch.stop(); done({lines, stalled: watch.stalled}); });
+  });
+  const hung = await run("console.log('Harness stage: port'); console.log('Harness stage: chrome'); setInterval(() => {}, 1000)", 600);
+  assert.equal(hung.stalled, true); assert.equal(hung.lines.length, 1);
+  assert.match(hung.lines[0], /the last step it announced was chrome\./);
+  const fine = await run("console.log('Harness stage: scenario'); setTimeout(() => {}, 1500)", 600);
+  assert.equal(fine.stalled, false); assert.equal(fine.lines.length, 0, 'a child that reached its scenario is left to run as long as the scene needs');
+});
+
+// BROWSER-HARNESS-START-HANG: a scene that reached its scenario and then prints nothing is stopped with one line naming what it waited on.
+test('a harness scene that goes silent is named and stopped', async () => {
+  const {spawn} = await import('node:child_process');
+  assert.match(suite.silentStallLine('Harness wait: the town\nHarness wait: The Dig button\n', 300000), /for 300 s.*waited on was The Dig button\./);
+  assert.match(suite.silentStallLine('only line\n', 5000), /none named \(its last line was: only line\)/);
+  assert.ok(suite.SILENT_LIMIT_MS > 300_000, 'longer than the longest scene wait (300 s)');
+  assert.ok(suite.SILENT_LIMIT_MS >= 120_000, 'the real limit is generous: a slow scene is not stopped');
+  const run = (script, limitMs) => new Promise(done => {
+    const child = spawn(process.execPath, ['-e', script], {stdio: ['ignore', 'pipe', 'pipe']});
+    let output = '';
+    const lines = [], watch = suite.watchSilence(() => output, limitMs, line => { lines.push(line); child.kill(); });
+    child.stdout.on('data', chunk => { output += chunk; watch.touch(); });
+    child.once('close', () => { watch.stop(); done({lines, stalled: watch.stalled}); });
+  });
+  const hung = await run("console.log('Harness stage: scenario'); console.log('Harness wait: the Dig button'); setInterval(() => {}, 1000)", 600);
+  assert.equal(hung.stalled, true); assert.equal(hung.lines.length, 1);
+  assert.match(hung.lines[0], /waited on was the Dig button\./);
+  const talking = await run("console.log('Harness stage: scenario'); const t = setInterval(() => console.log('tick'), 200); setTimeout(() => clearInterval(t), 1500)", 600);
+  assert.equal(talking.stalled, false, 'a scene that keeps printing is left alone');
+  const early = await run("console.log('Harness stage: chrome'); setTimeout(() => {}, 1500)", 600);
+  assert.equal(early.stalled, false, 'a start that has not reached its scenario is the start limit\'s to judge');
+});
+
+// BROWSER-HARNESS-START-HANG: the stall line is what the report shows when the stopped child wrote no report.
+test('a stopped scene shows its stall line as the failure', async () => {
+  const line = 'Harness scene silent: it printed nothing for 420 s after reaching its scenario; the last step it waited on was the Dig button.';
+  const stopped = fixture(['look-dace'], {scenario: async () => ({exitCode: 1, output: 'Harness stage: scenario\n' + line + '\n', reportPath: undefined})});
+  await suite.main(['--scenarios', 'look-dace', '--jobs', '1', '--output-dir', archive], stopped.operations);
+  assert.equal(stopped.summary.rows[0].error, line);
+});
