@@ -29,11 +29,11 @@ export const NIGHT_5_BELL = scene(auntie('No, not tonight. Whoever that is, the 
 function answerWho(ledger) {
   if (ledger.marks.some(id => id.startsWith('school-fire-')))
     return {answer: "Miss Quill did. She said you gave her fire even though she couldn't pay.",
-      asked: "I told you already that Miss Quill did, and that she said you gave her fire even though she couldn't pay."};
+      asked: "Miss Quill told me, and she said you gave her fire even though she couldn't pay."};
   if (night5FireRule(ledger) === 'anyone')
-    return {answer: "Everybody did. It's all over the road.", asked: "I told you already that everybody did, because it's all over the road."};
+    return {answer: "Everybody did. It's all over the road.", asked: "Everybody told me, because it's all over the road."};
   return {answer: "Nobody did. Everyone said you wouldn't, but I came anyway.",
-    asked: "I told you already that nobody did, and that everyone said you wouldn't, but I came anyway."};
+    asked: "Nobody told me, and everyone said you wouldn't, but I came anyway."};
 }
 
 export function night5Gate(state) {
@@ -58,11 +58,11 @@ export function night5Gate(state) {
     ],
     questions: [
       {id: 'smoke-knows', words: "Does Old Smoke know you're here?",
-        asked: 'I told you already that he knows everything, and that he told me to go and see what you would do.',
+        asked: 'He knows everything, remember, and he told me to go and see what you would do.',
         lines: [boy('No.'), boy('Yes, he does. He knows everything. He told me to go and see what you would do.')]},
-      question('believe-the-boy', 'Why should I believe you?', "I told you already that you shouldn't, because my dad says you should never believe anybody who turns up at a gate.", "You shouldn't. My dad says you should never believe anybody who turns up at a gate."),
+      question('believe-the-boy', 'Why should I believe you?', "I'll say it again: you shouldn't, because my dad says you should never believe anybody who turns up at a gate.", "You shouldn't. My dad says you should never believe anybody who turns up at a gate."),
       question('what-would-clinker-do', 'What would Clinker do, if it were me out there?',
-        "I told you already that he'd make you watch it go out, and that I think it's so he doesn't have to feel bad by himself.",
+        "Like I said, he'd make you watch it go out, and I think it's so he doesn't have to feel bad by himself.",
         "He'd make you watch it go out. He always does that. I think it's so he doesn't have to feel bad by himself."),
       question('who-told-you', 'Who told you we would give you fire?', who.asked, who.answer),
     ],

@@ -51,6 +51,9 @@ asked for every repeatable question to carry its own sentence, in the speaker's 
   - Storylines: Burned Camp (including the rescue helpers' questions in `burned-camp-home.js`), Dace Goes Looking, the
     Dry Pump, Lights on the Whites, Mall Road Toll, Market Day (the seven guest questions, one sentence for every role),
     Radio Hill Voice, the Runaway, Somebody Else's Flag and the Stranded Hauler.
+- The Director then asked for varied wording: no speaker opens two repeats the same way within a scene, and each opening
+  sounds like that person (Moss short and dry, Cinder wary, Auntie Solder sharp, Imre formal, Penny dry, and so on). All
+  176 sentences were reworded once for this; each still restates the answer already given.
 - The places where a storyline's questions are rebuilt for the talk screen now carry `asked` through
   (`parts/threads.js` three places, `parts/dry-pump.js`, `dace-goes-looking-rule.js`, `mall-road-toll-places.js`,
   `market-day-rule.js`, and `scenes/burned-camp.js`).
@@ -60,9 +63,25 @@ asked for every repeatable question to carry its own sentence, in the speaker's 
 The thread pages in `docs/story/threads/` list each question with its answer and are not changed; the new sentences live
 in the content files next to the questions they belong to.
 
+## The radio's trade talk (RADIO-WANTS, merged in batch 64)
+
+The trade talk was written after the standard and was already almost all whole sentences. What was left were the price
+board's reasons (short labels such as "For the pies" and "Well's stopped"), the keeper's quoted price ("Dot: 36, as I
+promised."), the refusal "Sold out till tomorrow", the errand's refusal "Not today." and the radio price news, which put
+a stray full stop after the reason. All now read as sentences in the keeper's voice:
+
+- Board reasons (`content/trade-places.js`, `trade-rule.js`, `docs/story/radio-trade-lines.md`): for example "Dot bakes
+  pies with them.", "The well has stopped.", "We are in a dry spell, with no rain.", "We have plenty of eggs this week.",
+  "We pay less to people we are wary of.". The longest is 37 characters, which still fits beside its price.
+- `content/talk-trade.js`: "Dot: That is 36 scrap, as I promised." (and the board and partial-crate versions, with
+  "and here is a pie for the road."), "No, I can't do that today." and the price news "At the Glasshouse, eggs are dear on
+  the board. {reason}", where the reason brings its own full stop.
+- `looks/trade-board-look.js` and `trade-rule.js`: "I'm sold out till tomorrow."
+- `docs/story/the-radio.md` is the design page and still quotes the old short reasons; it was left as written.
+
 ## Changed assertions and fixtures (rule 18)
 
-Six edits to tests, all because a question now needs its own sentence. None weakens a check.
+Eleven edits to tests. Six are because a question now needs its own sentence and five are the trade talk's new sentence forms. None weakens a check.
 
 - `tools/test-open-somebody-elses-flag.mjs`: held "You have already asked this." for the first signing question; now holds
   that question's own `asked` sentence (Miss Pell's "whose water" reply), read from the content.
@@ -73,6 +92,10 @@ Six edits to tests, all because a question now needs its own sentence. None weak
 - `tools/test-day-3-screens.mjs`: three sample questions gained `asked` sentences.
 - `tools/test-open-shared.mjs`: the sample storyline that checks the new beat shape gained an `asked` on its question.
 - `tools/scenarios/story-talk.mjs`: its sample question gained an `asked` sentence.
+- `tools/test-radio-trade.mjs`: five pins, same meaning, now the sentence forms above: the refusal "Sold out till
+  tomorrow" is "I'm sold out till tomorrow."; the board reasons "Well's stopped" and "Dry spell, no rain" are "The well has
+  stopped." and "We are in a dry spell, with no rain."; the two quoted prices gained "That is" and "scrap" ("Dot: That is
+  15 scrap for the 6 whole eggs." and "Dot: That is 36 scrap, as I promised.").
 
 ## Checks
 
@@ -89,6 +112,10 @@ screen-places, mission-board, arcade, world-job or feature: 71 passed, 0 failed,
 `npm run build` passed. The first run failed seven suites, which were the six fixtures above and the radio scene
 (`scenes/burned-camp.js`) dropping `asked`; both were mended and the run repeated. No browser scene was played, so the
 page itself has not been looked at.
+
+After the varied wording and the radio trade set (with integration at `8aa6c990a` merged in): the same 71 suites, 70 passed
+on the first run and `test-day-4` failed because its own new test pinned Cinder's old wording; that pin was updated and the
+suite passed on its own (38 tests), and `npm run build` passed. The merge of batch 64 added no questions, so none needed a sentence.
 
 ## Not reached: files not yet on integration
 

@@ -21,16 +21,16 @@ const morning = [
 const questions = [
   question('rough-ground', 'moss', 'How does Bess handle rough ground?',
     'Badly. Every bump shakes a cupful of gas out of the tank, and the ford is nothing but bumps.',
-    'I told you already that she handles it badly, because every bump shakes a cupful of gas out of the tank.'),
+    'Badly, as I said: every bump shakes a cupful of gas out of the tank.'),
   question('bridge-price', 'cinder', 'What will they want at the bridge?',
     "Clinker holds the bridge, and he'll want a toll. He won't want scrap, though. He'll want one of our embers, so that he can watch it go out.",
-    "I said it before: Clinker will want a toll at the bridge, and it will be one of our embers, so that he can watch it go out."),
+    "Careful with this, because I have said it already: Clinker will want a toll at the bridge, and it will be one of our embers, so that he can watch it go out."),
   question('ford-question', 'rell', 'Can Bess cross your ford?',
     "Bess can cross it, but only at night and only slowly. You drive exactly where Dace's lantern shows you, and nowhere else.",
-    "I told you already that Bess can cross it, but only at night and only slowly, driving exactly where Dace's lantern shows you."),
+    "Our answer has not changed: Bess can cross it, but only at night and only slowly, driving exactly where Dace's lantern shows you."),
   question('under-them', 'odessa', 'Could we go under them?',
     "There's a boring machine called Mabel rusting at the Dig, and it still runs, most of the time. Starting the cut takes a whole day with no gas run, but after that the tunnel is your road for good, and never theirs.",
-    "I said it before: Mabel still runs, most of the time, and once we have made the cut, the tunnel is your road for good."),
+    "I have already told you, and I am rather proud of it: Mabel still runs, most of the time, and once we have made the cut, the tunnel is your road for good."),
 ];
 
 export function day3Forge(embers, roads) {

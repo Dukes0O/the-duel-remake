@@ -102,7 +102,7 @@ test('an asked woodpile question says so in the speaker’s own full sentence', 
   run = actOnTalk(scene, run, {type: 'select', index: side}).state;
   while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
   const again = talkScreen(scene, run).options.find(option => option.words === 'Which side do they come from?');
-  assert.equal(again.disabled, 'I already told you that they come from the bridge side, unless somebody has shown them another way in.');
+  assert.equal(again.disabled, 'I have told you already, and I will say it carefully: they come from the bridge side, unless somebody has shown them another way in.');
   assert.equal(talkScreen(scene, run).options.find(option => option.words === 'Who would keep it?').disabled, undefined);
 });
 

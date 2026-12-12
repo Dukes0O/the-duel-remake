@@ -87,17 +87,17 @@ export default {
         "Sump has three buggies by the fire and one more up on the hill, and there's only one of me.",
       ],
       questions: [
-        {effects: [mark('price-heard', 'Sump told you his price and what he does to people who will not pay it.')], id: 'who-will-not-pay', to: 'sump', words: "What happens to people who don't pay?", asked: "I told you already: if they don't pay, they don't go through, and my lads take the wheels of anybody who tries.",
+        {effects: [mark('price-heard', 'Sump told you his price and what he does to people who will not pay it.')], id: 'who-will-not-pay', to: 'sump', words: "What happens to people who don't pay?", asked: "My lads do not change their minds: if they don't pay, they don't go through, and my lads take the wheels of anybody who tries.",
           lines: [say('sump', "Then they don't go through. If they try to go through anyway, my lads take their wheels and leave them the scrap. Four wheels are worth a lot more than eight scrap, so you can see which choice is the clever one.")]},
-        {id: 'why-this-road', to: 'sump', words: 'Why did you pick this road?', asked: "I said it before: the road has a pass in it, and a pass is a door, and I've wanted a door of my own for years.",
+        {id: 'why-this-road', to: 'sump', words: 'Why did you pick this road?', asked: "I told you at the start: the road has a pass in it, and a pass is a door, and I've wanted a door of my own for years.",
           lines: [say('sump', "Because it has a pass in it. People can drive round most places on a road, but a pass is a door, and I've wanted a door of my own for years.")]},
-        {id: 'who-else-pays', to: 'sump', words: 'Who else is paying you?', asked: "I told you who pays me already: the candle woman and the pie van, and I'm having the pie woman's name for me painted on the gate.",
+        {id: 'who-else-pays', to: 'sump', words: 'Who else is paying you?', asked: "You've had that answer: the candle woman pays me, and so does the pie van, and I'm having the pie woman's name for me painted on the gate.",
           lines: [say('sump', "The candle woman pays, and so does the pie van. The pie woman called me a name that I'd never heard before, and I'm having it painted on the gate.")]},
-        {id: 'another-way', to: 'sump', words: 'Is there another way through?', asked: 'I said it before: there are the Breaks if you enjoy climbing, and I lost a buggy up there in the spring.',
+        {id: 'another-way', to: 'sump', words: 'Is there another way through?', asked: 'Ask me twice and you get the same: there are the Breaks if you enjoy climbing, and I lost a buggy up there in the spring.',
           lines: [say('sump', "There are the Breaks, if you enjoy climbing. I lost a buggy up there in the spring, and I still don't know which hill it's lying on.")]},
-        {id: 'nan-hello', to: 'nan-tallow', words: 'Walk up to the candle van', asked: "You have already walked up to my van, dear, and I have already told you that I'm Nan Tallow and that I sell candles.",
+        {id: 'nan-hello', to: 'nan-tallow', words: 'Walk up to the candle van', asked: "You have already walked up to my van, dear, and I'm still Nan Tallow, and I still sell candles.",
           lines: [say('nan-tallow', "I'm Nan Tallow, and I sell candles. I've paid a toll on every road I ever drove, to one lot of robbers or another, and I've hated every one of them.")]},
-        {effects: [mark('nan-asked', 'Nan Tallow said she would stop paying if she were not the only one.')], id: 'why-pay', to: 'nan-tallow', when: {asked: 'nan-hello'}, words: 'Why do you pay him?', asked: 'I told you already that I pay because I have one van and he has nine buggies.',
+        {effects: [mark('nan-asked', 'Nan Tallow said she would stop paying if she were not the only one.')], id: 'why-pay', to: 'nan-tallow', when: {asked: 'nan-hello'}, words: 'Why do you pay him?', asked: "I'll tell you the same again: I pay because I have one van and he has nine buggies.",
           lines: [say('nan-tallow', "I pay because I have one van, and he has nine buggies. I'd stop paying him tomorrow if I thought I wouldn't be the only one who stopped.")]},
       ],
       choices: [
@@ -253,7 +253,7 @@ export default {
         say('auntie-solder', "That's enough of us to try it. I can send word tonight, and everybody will be at the pass at first light. Once I've sent it, we can't call them back. Shall I send it?", {when: TWO_OTHERS}),
       ],
       questions: [
-        {effects: [{...mark('stands-dot', "Dot will stand at Sump's Gate."), when: friendly('dot')}], id: 'ask-dot', to: 'dot', words: 'Will you stand with us at the gate, Dot?', asked: "You've asked me that already, and my answer hasn't changed: I'll bring the van and a tray of pies, once you tell me the morning.", lines: [
+        {effects: [{...mark('stands-dot', "Dot will stand at Sump's Gate."), when: friendly('dot')}], id: 'ask-dot', to: 'dot', words: 'Will you stand with us at the gate, Dot?', asked: "You asked me that, love, and the answer hasn't changed: I'll bring the van and a tray of pies, once you tell me the morning.", lines: [
           say('dot', "I'll bring the van, and I'll bring a tray of pies as well, because people stand a great deal longer with something hot in their hands. Tell me the morning and I'll be there.", {when: friendly('dot')}),
           say('dot', "I'd like to, and I'm frightened to. That van is my whole living, and it has four wheels he could take. I'll come if you promise me your car stays beside my van from start to finish.", {when: strangers('dot')}),
           say('dot', "No. I don't park my van in front of the Road Rats for people I can't rely on. I'd sooner pay Sump his eight scrap, because at least I know what I'm getting for it.", {when: wary('dot')}),
@@ -263,16 +263,16 @@ export default {
             {...mark('camp-two-carts'), when: word(CAMP, 'Sworn')},
             {...mark('sump-warned', 'Sump was warned about the stand.'), when: {all: [wary(CAMP), {fact: 'draw', name: 'sold', chance: .5}]}},
           ],
-         id: 'ask-camp', to: '{camp.leader}', when: {cast: 'camp'}, words: 'Will your people stand with us at the gate?', asked: "You have asked me that already, and we'll come and bring both carts, with no promise needed.", lines: [
+         id: 'ask-camp', to: '{camp.leader}', when: {cast: 'camp'}, words: 'Will your people stand with us at the gate?', asked: "We have said it already: we'll come and bring both carts, with no promise needed.", lines: [
           say('{camp.leader}', "We'll come, and we'll bring both carts. You don't need to promise us anything. You've kept every promise you ever made here, and that's why we're coming.", {when: word(CAMP, 'Sworn')}),
           say('{camp.leader}', "We've only the one cart, and it's the water cart. If he takes its wheels, everybody at home goes thirsty. I'll bring it if you give me your word that your car stays right beside it.", {when: {all: [friendly(CAMP), {not: word(CAMP, 'Sworn')}]}}),
           say('{camp.leader}', "We don't know you well enough for that. You're asking us to put our cart in front of the Road Rats on your say alone. Come back when we know you better.", {when: strangers(CAMP)}),
           say('{camp.leader}', "No. I'd also think hard about who else you ask, because not everybody on this road wishes Tin Town well.", {when: wary(CAMP)}),
         ]},
-        {effects: [mark('stands-walkers', "The Walkers will stand at Sump's Gate.")], id: 'ask-walkers', to: 'rell', when: friendly('walkers'), words: 'Will the Walkers stand with us at the gate?', asked: "You've asked me that already, and we'll stand with you, even though our three carts hold nothing worth two scrap.", lines: [
+        {effects: [mark('stands-walkers', "The Walkers will stand at Sump's Gate.")], id: 'ask-walkers', to: 'rell', when: friendly('walkers'), words: 'Will the Walkers stand with us at the gate?', asked: "That question has been answered: we'll stand with you, even though our three carts hold nothing worth two scrap.", lines: [
           say('rell', "We walk, so he charges us by the cart, and we have three carts and nothing in them worth two scrap. We'll stand with you. My people are very good at standing about in the cold."),
         ]},
-        {effects: [{...mark('stands-nan', "Nan Tallow will stand at Sump's Gate."), when: ANOTHER}], id: 'ask-nan', to: 'nan-tallow', words: 'Will you stand with us at the gate?', asked: "I have already told you that I'm the third to stand with you, and that I said I'd stop paying the day I wasn't the only one.", lines: [
+        {effects: [{...mark('stands-nan', "Nan Tallow will stand at Sump's Gate."), when: ANOTHER}], id: 'ask-nan', to: 'nan-tallow', words: 'Will you stand with us at the gate?', asked: "I did say yes: I'm the third to stand with you, and I told you I'd stop paying the day I wasn't the only one.", lines: [
           say('nan-tallow', "Are there really two of you already? Then I'm the third, and I shan't be the last. I told you I'd stop paying the day I wasn't the only one.", {when: ANOTHER}),
           say('nan-tallow', "Ask me again when you have somebody else. One van and one car don't make a refusal. They're only two people who are about to lose their wheels.", {when: {not: ANOTHER}}),
         ]},

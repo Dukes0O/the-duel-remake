@@ -681,7 +681,7 @@ for (let i = 0; i < 2; i++) {
   equal(withReturnedTradeScrap(refunded, {on: true, loads: cargo, serial, returnId: `trade/return/${w.ledger.night}/${serial}`}), refunded, 'refund retry cannot pay twice');
   w = refunded; cargo = [];
 }
-equal(tradeDeal(w, 'tin-town', [], 'car', serial, {weather: calm}).reason, 'Sold out till tomorrow', 'third purchase refused');
+equal(tradeDeal(w, 'tin-town', [], 'car', serial, {weather: calm}).reason, "I'm sold out till tomorrow.", 'third purchase refused');
 // An actual trading loop runs out of stock before it can mint unbounded scrap.
 w = allFound(); let previousProfit = Infinity;
 for (let i = 0; i < 3; i++) {
@@ -870,11 +870,11 @@ equal(knownTradeGoods(openTrade.world, 'diner'), ['eggs'], 'the first radio sent
 openTrade.world = change(openTrade.world, [{type: 'word', person: 'tin-town', set: 'Cold'}]);
 stepTrade({}, 6);
 equal(knownTradeGoods(openTrade.world, 'diner'), [], 'a board that closes while prices are queued cannot crash or reveal unseen rows');
-equal(tradeBoard(valveWorld, 'glasshouse', {weather: {...calm, dry: [8]}}).buys[0].reason, "Well's stopped", 'a newer valve failure explains the price instead of an older dry spell');
+equal(tradeBoard(valveWorld, 'glasshouse', {weather: {...calm, dry: [8]}}).buys[0].reason, 'The well has stopped.', 'a newer valve failure explains the price instead of an older dry spell');
 let oldWary = allFound(19, 7);
 oldWary = change(oldWary, [{type: 'word', person: 'glasshouse', set: 'Wary'}]);
 oldWary.ledger.night = 10;
-equal(tradeBoard(oldWary, 'glasshouse', {weather: {...calm, dry: [9]}}).buys[0].reason, 'Dry spell, no rain', 'an old Wary price cannot hide a newer dry spell');
+equal(tradeBoard(oldWary, 'glasshouse', {weather: {...calm, dry: [9]}}).buys[0].reason, 'We are in a dry spell, with no rain.', 'an old Wary price cannot hide a newer dry spell');
 let repeatedOuting = allFound();
 for (let trip = 0; trip < 2; trip++) {
   openTrade = beginOpenLand({id: 'repeat-outing', steps: [{kind: 'roam'}], open: {world: repeatedOuting}});
@@ -908,8 +908,8 @@ for (const choice of replayedReturn.choices) returnedWorld = applyEffects(return
 equal(returnedWorld.open.home.scrap, 10, 'replaying an outing leave cannot return a box twice');
 const brokenCrate = tradeDeal(allFound(), 'diner', [{...whole[0], eggs: 6}], 'car', 1, {weather: calm});
 equal(brokenCrate.price, 15, 'a half crate pays half of this board\'s thirty');
-equal(dealLine(TRADE_PLACES[0], brokenCrate), 'Dot: 15 for the 6 whole eggs.', 'the partial-crate line explains the amount actually paid');
-equal(dealLine(TRADE_PLACES[0], delivered), 'Dot: 36, as I promised.', 'a kept errand quotes the promise instead of a board that has changed');
+equal(dealLine(TRADE_PLACES[0], brokenCrate), 'Dot: That is 15 scrap for the 6 whole eggs.', 'the partial-crate line explains the amount actually paid');
+equal(dealLine(TRADE_PLACES[0], delivered), 'Dot: That is 36 scrap, as I promised.', 'a kept errand quotes the promise instead of a board that has changed');
 // No existing assertion changed: new checks extend the original RADIO-GOODS suite.
 }
 console.log(`radio trade: ${checks} checks passed`);

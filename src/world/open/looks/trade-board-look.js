@@ -37,7 +37,7 @@ export function paintTradeBoard(ctx, board, carried, {large = false, prompt = ''
     ctx.fillStyle = value.step > 0 ? '#f2a552' : '#77bbdd';
     ctx.fillText((value.step > 0 ? '↑' : '↓').repeat(Math.abs(value.step)), 372, y);
     ctx.fillStyle = '#ddd3b9'; ctx.font = '21px sans-serif';
-    ctx.fillText(value.soldOut ? 'Sold out till tomorrow' : value.reason, 465, y);
+    ctx.fillText(value.soldOut ? "I'm sold out till tomorrow." : value.reason, 465, y);
     y += 74;
   };
   heading('WE BUY'); board.buys.forEach(row); y += 10; heading('WE SELL'); row(board.sells);
