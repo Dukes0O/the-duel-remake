@@ -1190,7 +1190,7 @@ tasks:
     lane: "QA"
     size: "M"
     status: "building"
-    claimed_by: "Claude (laptop session), since 12 December 2026, line First-cut play, the survey only (every stand with a distant viewer, and the verdicts taken on them); the fix and its check may go to another line"
+    claimed_by: "Claude (laptop session), since 12 December 2026: the survey is done and pushed on lane/LOOK-STANDS-DRAW-NEAR-BODY (0983cadda), line Play-tester has the fix and its check"
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-STANDS-DRAW-NEAR-BODY.md"
