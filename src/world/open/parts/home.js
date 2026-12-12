@@ -63,7 +63,7 @@ import {homeLampPoints, homeLampsLit, homeSneakDoors, nearestSneakSack, recoverS
 import {buildHomeLamp, fitGreenhouseLatch, homeLampRefusal, lampInLand} from '../home-rule.js';
 import {HOME_SNEAK, HOME_RAID_WAVE_WORDS, HOME_KEEPER_WORDS} from '../content/home-ground.js';
 import {keeperFigures, afterRaidLine, carryAt, carryOver, keeperPosts, KEEPER_CUES} from '../home-keepers-rule.js';
-import {openHomeSitting, homeRaidDue, startHomeRaid, stepHomeRaid, raidInterval, raidSideName, towerAtLadder, stepHomeTower,
+import {openHomeSitting, homeRaidDue, startHomeRaid, raidBiggerBy, stepHomeRaid, raidInterval, raidSideName, towerAtLadder, stepHomeTower,
   ramHomePanels, useHomeFightPowers, feedTownRaider} from '../home-raid-rule.js';
 import {scablandsSurfaceHeightAt} from '../../scablands-ground.js';
 import {makeRng} from '../../../rng.js';
@@ -710,7 +710,8 @@ export const homePart = {
       where && outsideBy(where.x, where.z, record) <= HOME_RAID.near;
     if (early) {
       next.mastNight = world.ledger.night;
-      requests.push(say('mast-call', view.homeRadio ? HOME_KEEPER_WORDS.mast.replace('{side}', raidSideName(record, context.seed)) :
+      requests.push(say('mast-call', view.homeRadio ? HOME_KEEPER_WORDS.mast.replace('{side}', raidSideName(record, context.seed)) +
+        (raidBiggerBy(record, view.difficulty, ratsWord) ? ' ' + HOME_KEEPER_WORDS.mastBigger : '') :
         "Hetty says, 'Riders are coming, driver. You have a minute before dusk.'"));
       events.push(cue(HOME_CUES.mastCall));
     }

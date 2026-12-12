@@ -4,7 +4,7 @@
 // with `scablands-radio` on. A raid's keepers stand in `raid.keepers` and what the rule saw in `raid.saw`; both are outing
 // state and are never saved. The only thing saved is one ledger mark, written by the part when the carry plays.
 import {HOME_KEEPERS as K, HOME_CROSSBOW, hasHomeFolk} from './content/home-folk.js';
-import {HOME_BRACING, HOME_SNEAK, HOME_TANK, HOME_CUES, HOME_KEEPER_WORDS as WORDS, homeTowerHeight} from './content/home-ground.js';
+import {HOME_BRACING, HOME_SNEAK, HOME_TANK, HOME_CUES, HOME_KEEPER_WORDS as WORDS, HOME_RAID_DEFENCE as DEFENCE, homeTowerHeight} from './content/home-ground.js';
 import {buildInLand, buildingDoor, groundCentre, groundPoint, gateOf, pieceInLand, standPanel} from './home-rule.js';
 import {homeLampPoints} from './home-sneak-rule.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
@@ -44,6 +44,22 @@ export function keeperPosts(home) {
   if (has('hetty')) posts.push({id: 'hetty', kind: 'mast', at: null});
   if (has('lug')) posts.push({id: 'lug', kind: 'buggy', at: null});
   return posts;
+}
+
+// RADIO-RAID-MATCHES-DEFENCE: the points of defence standing at a ground, read when a raid starts (content/home-ground.js,
+// HOME_RAID_DEFENCE). A keeper counts when his post has something to hold; the fence counts by the share of its panels braced.
+export function homeDefencePoints(home) {
+  const W = DEFENCE.worth;
+  let points = keeperPosts(home).reduce((sum, post) => sum + (post.empty ? 0 : W.posts[post.id] ?? 0), 0);
+  const panels = home.pieces.filter(piece => piece.kind === 'panel' && !piece.down);
+  if (panels.length) points += W.bracedFence * panels.filter(piece => piece.level === 2).length / panels.length;
+  return points + W.bracedTower * home.builds.filter(row => row.kind === 'tower' && row.stage === 4 && row.level === 2).length;
+}
+
+// The riders those points add: `first` to wave 1 and `later` to each wave after it, as lists of kinds.
+export function defenceRiders(points) {
+  const tiers = DEFENCE.tiers.filter(tier => points >= tier.at);
+  return {first: tiers.flatMap(tier => tier.first), later: tiers.flatMap(tier => tier.later)};
 }
 
 export const newKeepers = () => ({winded: {}, gotUp: {}, blind: {}, nextCannon: 0, nextThrower: 0, nextMend: 0, basket: K.thrower.basket,
