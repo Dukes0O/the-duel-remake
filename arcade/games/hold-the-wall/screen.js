@@ -93,7 +93,7 @@ export function drawGo(ctx, go, look = {}) {
     drawText(ctx, 'WAVE ' + go.nextWave, middle, 120, COLOURS.flame, 6, 'center');
     drawText(ctx, 'HOLD THE WALL!', middle, 176, COLOURS.bone, 2, 'center');
     if (go.nextWave === 1) {
-      drawText(ctx, 'ONE SHOT AT A TIME', middle, 204, COLOURS.steel, 2, 'center');
+      drawText(ctx, 'YOU GET ONE SHOT AT A TIME', middle, 204, COLOURS.steel, 2, 'center');
       drawText(ctx, 'HIDE BEHIND THE BUNKERS', middle, 224, COLOURS.steel, 2, 'center');
     }
   }

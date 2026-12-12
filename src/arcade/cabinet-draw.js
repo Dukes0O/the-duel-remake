@@ -40,9 +40,9 @@ export function drawStart(ctx, {game, letters, at, seconds = 0, label = 'YOUR IN
       ctx.fillRect(x - 10, 204, 20, 2);
     }
   });
-  drawText(ctx, 'TYPE THEM, OR UP AND DOWN', 112, 218, COLOURS.steel, 1, 'center');
+  drawText(ctx, 'TYPE THEM OR PRESS UP AND DOWN', 112, 218, COLOURS.steel, 1, 'center');
   if (Math.floor(seconds * 2) % 2 === 0) drawText(ctx, go, 112, 240, COLOURS.flame, 1, 'center');
-  drawText(ctx, 'ESC: BACK TO TIN TOWN', 112, 262, COLOURS.steel, 1, 'center');
+  drawText(ctx, 'PRESS ESC TO GO BACK TO TIN TOWN', 112, 262, COLOURS.steel, 1, 'center');
 }
 
 // A game's board. The new row flashes between yellow and white, and never goes out; two players' rows flash together

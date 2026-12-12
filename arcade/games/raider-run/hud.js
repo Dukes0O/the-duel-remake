@@ -144,8 +144,8 @@ export function createHud(doc) {
       text(rows[cursor].equipped ? 'EQUIPPED' : 'NOT EQUIPPED', x + w / 2, foot, 23, COLOURS.mint);
       text(rows[cursor].effect, x + w / 2, foot + 32 * unit, 21, COLOURS.bone);
     }
-    text(index === 0 ? 'UP DOWN CHOOSE   LEFT RIGHT BROWSE' : 'STICK: CHOOSE / BROWSE', x + w / 2, top + 796 * unit, 22, COLOURS.steel);
-    text(index === 0 ? 'SPACE: BUY / EQUIP / LEVEL UP / RIDE' : 'FIRE: BUY / EQUIP / LEVEL UP', x + w / 2, top + 832 * unit, 22, COLOURS.steel);
+    text(index === 0 ? 'UP AND DOWN CHOOSE, LEFT AND RIGHT BROWSE' : 'THE STICK CHOOSES AND BROWSES', x + w / 2, top + 796 * unit, 22, COLOURS.steel);
+    text(index === 0 ? 'SPACE BUYS, EQUIPS, LEVELS UP OR RIDES OUT' : 'FIRE BUYS, EQUIPS OR LEVELS UP', x + w / 2, top + 832 * unit, 22, COLOURS.steel);
     if (index === 1) return;
     // The time left, large on its own dark plate, so it reads over the pale salt behind the garage.
     panel(32 * unit, height - 104 * unit, 400 * unit, 80 * unit);
@@ -175,7 +175,7 @@ export function createHud(doc) {
       text(figures[i], x + w - 40 * unit, ry, 26, won ? COLOURS.mint : COLOURS.dim, 'right');
     });
     const all = medalsOf(go.progress, go.stage, go.difficulty);
-    if ((all & 15) === 15 && !go.difficulty) text('ALL FOUR MEDALS: HARD IS OPEN', width / 2, y + h - 40 * unit, 26, COLOURS.mint);
+    if ((all & 15) === 15 && !go.difficulty) text('YOU HOLD ALL FOUR MEDALS, SO HARD IS OPEN', width / 2, y + h - 40 * unit, 26, COLOURS.mint);
   }
 
   function draw(go, look, clock) {
@@ -190,19 +190,19 @@ export function createHud(doc) {
       text('ONE PLAYER', width / 2, height * .23 + 160 * unit, 42, look.menu.players === 1 ? COLOURS.mint : COLOURS.dim);
       text('TWO PLAYERS', width / 2, height * .23 + 230 * unit, 42, look.menu.players === 2 ? COLOURS.mint : COLOURS.dim);
       text('1: KEYBOARD   2: JOYSTICK', width / 2, height * .23 + 300 * unit, 30, COLOURS.bone);
-      text('ARROWS: CHOOSE   SPACE: START   STICK FIRE: TWO', width / 2, height * .23 + 355 * unit, 24, COLOURS.steel);
+      text('ARROWS CHOOSE, SPACE STARTS, STICK FIRE PICKS TWO', width / 2, height * .23 + 355 * unit, 24, COLOURS.steel);
       text(`STARTS IN ${Math.ceil(look.menu.seconds)}`, width / 2, height * .23 + 410 * unit, 26, COLOURS.gold);
       return;
     }
     if (go.phase === 'garage') {
       garage(go, clock);
       if (go.joined) garage(go, clock, 1);
-      else text('PLAYER 2: STICK FIRE TO CHOOSE GEAR', 40 * unit, 70 * unit, 24, COLOURS.sky, 'left');
+      else text('PLAYER 2, PRESS STICK FIRE TO CHOOSE GEAR', 40 * unit, 70 * unit, 24, COLOURS.sky, 'left');
       return;
     }
     corner(go, 0, look);
     if (go.joined) corner(go, 1, look);
-    else if (Math.floor(clock * 1.5) % 2 === 0) text('PLAYER 2: STICK FIRE TO JOIN', width - 40 * unit, 60 * unit, 26, COLOURS.sky, 'right');
+    else if (Math.floor(clock * 1.5) % 2 === 0) text('PLAYER 2, PRESS STICK FIRE TO JOIN', width - 40 * unit, 60 * unit, 26, COLOURS.sky, 'right');
     // The high score small at the top, out of the way of the raiders coming in; the stars under the first car's corner.
     text(`HI ${pad(Math.max(look.high ?? 0, go.score))}`, width / 2, 30 * unit, 24, COLOURS.steel);
 

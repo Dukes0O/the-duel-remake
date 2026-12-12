@@ -33,13 +33,13 @@ export const ARCADE_GAMES = Object.freeze([
   // ARCADE-RAIDER-RUN: the three cabinets share the shed's east strip, the only floor left (docs/board/questions/
   // ARCADE-RAIDER-RUN.md): Hold the Wall 15 cm further south along the east wall, Junk Giant at the strip's north end.
   line({id: 'junk-giant', title: 'Junk Giant', price: 15, best: 20000,
-    how: ['ARROWS MOVE AND CLIMB', 'SPACE PUNCHES F JUMPS', 'EAT PEOPLE AND FOOD', 'PLAYER 2 IJKL U O'],
+    how: ['ARROWS MOVE AND CLIMB', 'SPACE PUNCHES AND F JUMPS', 'EAT PEOPLE AND FOOD', 'PLAYER 2 USES IJKL, U AND O'],
     cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [2.05, -0.25], facing: 'north', reach: 'preview'}),
   // ARCADE-RAIDER-RUN: the arcade's third game, a car over the Scablands shooting raiders, with Sky Force Reloaded's
   // mechanics. Ten scrap a go; it stands between the other two with its screen to the east, and its player stands
   // between it and the east wall.
   line({id: 'raider-run', title: 'Raider Run', price: 10, best: 25000,
-    how: ['ARROWS STEER GUNS FIRE', 'SPACE IS THE BIG ONE', 'STOP OVER PEOPLE TO SAVE', 'PLAYER 2 USES JOYSTICK'],
+    how: ['ARROWS STEER AND GUNS FIRE', 'SPACE IS THE BIG ONE', 'STOP OVER PEOPLE TO SAVE THEM', 'PLAYER 2 USES THE JOYSTICK'],
     cabinet: 'upright', owner: 'Odessa', house: 'forge-shed', at: [1.45, 0.55], facing: 'east', reach: 'preview'}),
 ]);
 
