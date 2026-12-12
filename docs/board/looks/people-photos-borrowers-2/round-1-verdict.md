@@ -1,6 +1,6 @@
 # Look judge's verdict: PEOPLE-PHOTOS-REST, borrowers-2 (Old Tam, Lug, Mrs Vane, Nan Tallow)
 
-Look judge, 10 December 2026. Sheet: `borrowers-2.jpg` on `codex/PEOPLE-PHOTOS-REST` at b53bd2099: four people, each
+Look judge, 10 December 2026. Sheet: `round-1.jpg` (then `people-photos/borrowers-2.jpg`) on `codex/PEOPLE-PHOTOS-REST` at b53bd2099: four people, each
 photographed from the front, the left, the back, and the head from the front and the left.
 
 **Merge. Nothing is wanted in a round 2.** Each person is the same person in all five pictures, the limbs stand
