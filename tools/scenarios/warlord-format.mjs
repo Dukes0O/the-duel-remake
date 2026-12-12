@@ -53,7 +53,7 @@ async function runQuality(context, quality) {
     return{clock:s.arena.clockSec,name:document.querySelector('#modal-layer').textContent,
       car:s.opponents[0].car,actors:s.arena.participants.length};})()`);
   if (intro.clock !== 0 || intro.actors !== 2 || intro.car !== 'banshee_muscle' ||
-      !/SAWTOOTH SAL/.test(intro.name) || !/BANSHEE MUSCLE/.test(intro.name))
+      !/SAWTOOTH SAL/.test(intro.name) || !/'69 BOSS 429/.test(intro.name))
     throw Error(`${quality} intro wrong: ${JSON.stringify(intro)}`);
   await context.screenshot(`intro-${quality}`);
   await click(context, '[data-action="warlord-begin"]');

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { originalVehicleParts } from './unlock-vehicles.js';
 import { prepareVehicleDamage } from './vehicles.js';
-import { loftSkin, region, roadWheel, pocket, inside, edgeDistance, SIDE_START } from './car-body.js';
+import { loftSkin, region, roadWheel, pocket, inside, edgeDistance, archHeight, SIDE_START } from './car-body.js';
 
 // Original geometry from the McLaren F1 road car's public photographs, viewed only. No maker mesh, texture, badge or
 // logo. Metres; +Z forward, +Y up, +X the car's left.
@@ -17,6 +17,17 @@ const { materials, batch, panel, cylinder, cockpit, exhaust } = originalVehicleP
 const FRONT = Object.freeze({ z: 1.15, track: .784, tyre: [.235, .45, 17] });
 const REAR = Object.freeze({ z: -1.568, track: .736, tyre: [.315, .45, 17] });
 const AXLES = Object.freeze([FRONT.z, REAR.z]);
+// The arches stand 3.4 cm over the front tyres and 4.25 cm over the rear ones, as in the side photograph.
+const WHEELS = [{ z: FRONT.z, arch: .355, archY: .3215 }, { z: REAR.z, arch: .40, archY: .3575 }];
+// The hard lines the skin passes through, read off the photographs: the sill's lower edge all along the car; the
+// waist, which runs from the tail along the haunch and the door and fades out over the front wing; and the shoulder
+// (the belt), the line under the side windows that runs from the door back over each haunch and round its top into
+// the tail (round 4: the haunches read swollen at the chase camera with no shoulder line).
+const CREASES = {
+  sill: () => 1,
+  waist: z => 1 - THREE.MathUtils.smoothstep(z, .45, 1.05),
+  belt: z => .8 * (1 - THREE.MathUtils.smoothstep(z, .25, .70)),
+};
 const TAIL = -2.14;
 // The flat tail panel stands 2.5 cm inside the car's length; its lamps, grille and tips fill the rest.
 const TAIL_SKIN = TAIL + .025;
@@ -24,13 +35,16 @@ const TAIL_SKIN = TAIL + .025;
 // Stations [z, base, wS, yS, wM, yM, wB, yB, wT, yT, yC], tail to nose. The top line, the underside, the window line
 // and the roof follow the traced side photograph; the widths follow the front and rear photographs. The widest point
 // runs at .60 to .74 m from nose to tail: the flat flank and its waist crease.
+// Round 4: the haunches are slimmer over their widest point, their shoulder nearer it, and the tail's corners squarer:
+// over the tail the deck's edge stands out near the shoulder, so seen from behind the top corners are tight, not a
+// 16 cm chamfer.
 const STATIONS = [
-  [TAIL_SKIN, .30, .76, .34, .82, .52, .80, .70, .66, .80, .82],
-  [-2.075, .28, .82, .31, .87, .57, .85, .75, .69, .845, .87],
-  [-1.98, .25, .845, .28, .89, .63, .855, .80, .69, .89, .92],
-  [-1.80, .22, .86, .27, .90, .70, .865, .85, .71, .925, .96],
-  [-1.568, .17, .87, .23, .91, .74, .87, .875, .72, .945, .99],
-  [-1.30, .145, .87, .21, .905, .70, .86, .88, .70, .955, 1.01],
+  [TAIL_SKIN, .30, .82, .33, .865, .52, .85, .72, .77, .79, .82],
+  [-2.075, .28, .845, .31, .885, .57, .87, .76, .78, .835, .87],
+  [-1.98, .25, .85, .28, .893, .63, .872, .80, .765, .885, .92],
+  [-1.80, .22, .86, .27, .897, .70, .876, .85, .74, .925, .96],
+  [-1.568, .17, .87, .23, .90, .74, .878, .875, .725, .945, .99],
+  [-1.30, .145, .87, .21, .897, .70, .868, .88, .70, .955, 1.01],
   [-1.00, .135, .865, .20, .895, .65, .82, .89, .64, .985, 1.04],
   [-.75, .133, .86, .20, .89, .62, .79, .86, .58, 1.02, 1.07],
   [-.40, .133, .86, .20, .885, .60, .78, .82, .535, 1.06, 1.10],
@@ -72,28 +86,60 @@ const DOOR_GLASS = [[-.445, 1.045], [0, 1.066], [.416, 1.008], [.763, .894], [.6
 const SCREEN = [[1.31, 0], [1.29, .48], [1.25, .69], [.36, .53], [.31, .30], [.30, 0], [.31, -.30], [.36, -.53], [1.25, -.69], [1.29, -.48]];
 const REAR_GLASS = [[-.46, .38], [-.60, .40], [-1.22, .30], [-1.26, 0], [-1.22, -.30], [-.60, -.40], [-.46, -.38]];
 // The headlamp pods sunk into the fronts of the wings, seen from ahead as [x, y] on the car's left: rounded
-// teardrops, their round ends outboard; the two lamps in each, as [x, y].
-const LAMP_POD = [[.30, .46], [.46, .44], [.60, .45], [.71, .49], [.755, .555], [.72, .625], [.60, .635], [.44, .575]];
-const HEADLAMPS = [[.50, .52], [.64, .55]];
+// teardrops, their round ends outboard and high, pointing in toward the bonnet; the two lamps in each, as [x, y]. The
+// side photograph puts the pod's glass at .50 to .65 m high, from 1.62 to 1.85 m ahead of the middle.
+// Round 4: 17% wider than round 3, toward the bonnet, as the front photograph shows them.
+const POD_OUTER = .763, POD_WIDER = 1.17;
+const LAMP_POD = [[.33, .50], [.46, .49], [.60, .495], [.69, .51], [.745, .545], [.763, .585], [.748, .625], [.70, .652],
+  [.62, .658], [.49, .615], [.40, .56]].map(([x, y]) => [POD_OUTER - (POD_OUTER - x) * POD_WIDER, y]);
+const HEADLAMPS = [[.50, .552], [.645, .578]];
 // The bonnet's raised lid between the pods, in plan as [z, x], with the vent slot at its foot.
 const LID = [[1.37, .27], [1.37, -.27], [1.84, -.22], [1.93, -.12], [1.95, 0], [1.93, .12], [1.84, .22]];
 // The rounded oval mouth low in the nose, a round lamp in each end, as [x, y].
 const MOUTH = sweep(0, .235, .47, .076, 32, 2.8);
 const MOUTH_LAMPS = [.405, .235, .042];
-// The scoop along the door, as [z, y], read off the side and rear three-quarter photographs: a sharp crease runs from
-// high at the door's rear edge down to the front of the door, and under it the door is scooped in, deeper toward the
-// front, where it opens into a deep intake just behind the front wheel that one blade crosses. Its top edge (the
-// crease) and its foot, as heights along z, from its rear tip at z -.38 to the intake's front at z .655.
-const scoopTop = z => z < -.30 ? .60 + (z + .38) / .08 * .055 : .655 - .1646 * (z + .30);
-const scoopFoot = z => z < -.30 ? .60 - (z + .38) / .08 * .09 : .51 - .21875 * (z + .30);
-const SCOOP_TIP = -.38, SCOOP_FRONT = .30;
-const SCOOP = [[SCOOP_TIP, .60], [-.30, scoopTop(-.30)], [SCOOP_FRONT, scoopTop(SCOOP_FRONT)], [SCOOP_FRONT, scoopFoot(SCOOP_FRONT)], [-.30, scoopFoot(-.30)]];
-const INTAKE = [[SCOOP_FRONT, scoopTop(SCOOP_FRONT)], [.655, scoopTop(.655)], [.655, .28], [SCOOP_FRONT, scoopFoot(SCOOP_FRONT)]];
-const BLADE = [[SCOOP_FRONT, .462], [SCOOP_FRONT, .487], [.665, .395], [.665, .37]];
+// The scoop along the door, as [z, y], measured on the side photograph (wheel centres to scale) and checked on the
+// menu-camera photograph. Its top edge is a crease that rises from the rear arch, then runs forward and down along the
+// door to a point just behind the front wheel. Its foot is a second crease shaped like a V: from the rear arch down to
+// the bottom of the door's rear shut line, then up to the same point. The scoop is shallow ahead of the rear wheel and
+// deepens forward; its narrow front, under the top crease, is the darkest part in both photographs (20 to 30% of the
+// wheelbase behind the front wheel), and there it opens into a deep intake. One blade runs along it, from inside the
+// scoop at the door's rear edge forward and down through its foot.
+const line = points => z => {
+  const i = THREE.MathUtils.clamp(points.findIndex(([pz]) => pz >= z), 1, points.length - 1);
+  const [z0, y0] = points[i - 1], [z1, y1] = points[i];
+  return y0 + (y1 - y0) * (z - z0) / (z1 - z0);
+};
+const SCOOP_TIP = -1.27, SCOOP_MID = -.30, SCOOP_FRONT = .30, SCOOP_POINT = .655;
+const scoopTop = line([[SCOOP_TIP, .66], [-1.05, .74], [-.54, .696], [SCOOP_POINT, .497]]);
+const scoopFoot = line([[-1.14, .50], [.06, .23], [SCOOP_POINT, .497]]);
+// The hole, in convex pieces: behind the door's middle (its rear edge follows the arch's curve, 2.5 cm clear of it),
+// the door's front half, and the intake in the point.
+const SCOOP = [
+  [[-1.14, .50], [SCOOP_TIP, scoopTop(SCOOP_TIP)], [-1.05, scoopTop(-1.05)], [-.54, scoopTop(-.54)], [SCOOP_MID, scoopTop(SCOOP_MID)], [SCOOP_MID, scoopFoot(SCOOP_MID)]],
+  [[SCOOP_MID, scoopTop(SCOOP_MID)], [SCOOP_FRONT, scoopTop(SCOOP_FRONT)], [SCOOP_FRONT, scoopFoot(SCOOP_FRONT)], [.06, scoopFoot(.06)], [SCOOP_MID, scoopFoot(SCOOP_MID)]],
+];
+const INTAKE = [[SCOOP_FRONT, scoopTop(SCOOP_FRONT)], [SCOOP_POINT, scoopTop(SCOOP_POINT)], [SCOOP_FRONT, scoopFoot(SCOOP_FRONT)]];
+const BLADE = [[-.34, .494], [-.34, .516], [.37, .383], [.37, .361]];
+// Two blades across the intake, as the rear and rear three-quarter photographs show, leaning with the scoop.
+const INTAKE_BLADES = [[[.30, .474], [.30, .486], [.56, .506], [.56, .494]], [[.30, .404], [.30, .416], [.52, .468], [.52, .456]]];
 // How far the scoop's floor lies under the skin: v runs from 0 at the foot to 1 at the crease. The floor is deepest,
 // and nearly parallel to the door, under the crease, where a step down from the skin gives the crease its shadow;
-// it curves out to meet the skin at the foot.
-const scoopDepth = (z, v) => (.012 + .05 * THREE.MathUtils.smoothstep(z, SCOOP_TIP, SCOOP_FRONT)) * (1 - (1 - v) ** 2);
+// it curves out to meet the skin at the foot. Along the car it is a few millimetres deep behind the door's middle
+// (where the rear shut line crosses it in one clean line, as in the photographs) and deepens over the door's front half.
+// Round 4: toward the intake the floor's upper part turns further in under the crease, so it faces away from the light
+// and darkens going in, as the channel does in the photograph (it was lit as one flat plane).
+const scoopDepth = (z, v) => (.005 + .057 * THREE.MathUtils.smoothstep(z, -.75, SCOOP_FRONT) ** 2) * (1 - (1 - v) ** 2)
+  + .07 * THREE.MathUtils.smoothstep(z, -.25, SCOOP_FRONT) * v ** 3;
+// The floor's own top and foot: the hole's crease lines with their corners rounded (a fold in the floor's rows showed
+// as a hard facet), kept just above the top edge and just below the foot, so the hole's rim always lies over floor.
+const ROUND = .03;
+const smoothMin = (a, b) => { const h = Math.max(ROUND - Math.abs(a - b), 0) / ROUND; return Math.min(a, b) - h * h * ROUND / 4; };
+const through = ([z0, y0], [z1, y1]) => z => y0 + (y1 - y0) * (z - z0) / (z1 - z0);
+const TOP_LINES = [through([SCOOP_TIP, .66], [-1.05, .74]), through([-1.05, .74], [-.54, .696]), through([-.54, .696], [SCOOP_POINT, .497])];
+const FOOT_LINES = [through([-1.14, .50], [.06, .23]), through([.06, .23], [SCOOP_POINT, .497])];
+const floorTop = z => TOP_LINES.map(f => f(z)).reduce(smoothMin) + ROUND / 4;
+const floorFoot = z => -FOOT_LINES.map(f => -f(z)).reduce(smoothMin) - ROUND / 4;
 // The tail's black band, recessed under the deck's shelf, and the slots of the valance under it, as [x, y].
 const BAND = [[-.745, .505], [.745, .505], [.745, .725], [-.745, .725]];
 const SLOTS = [...SIDES_OF([.455, .41, .365].map(y => [[.35, y], [.64, y], [.64, y + .026], [.35, y + .026]])),
@@ -104,9 +150,10 @@ const REGIONS = [
     region({ name: 'glass', outline: QUARTER_GLASS, project: zy, applies: onSide(s), frame: .016 }),
     region({ name: 'glass', outline: DOOR_GLASS, project: zy, applies: onSide(s), frame: .016 }),
     region({ name: 'paint', outline: BLADE, project: zy, applies: onSide(s) }),
+    ...INTAKE_BLADES.map(outline => region({ name: 'paint', outline, project: zy, applies: onSide(s) })),
     // The scoop and the intake are holes in the skin: the scoop's floor and the intake's pocket give them depth.
     region({ name: null, outline: INTAKE, project: zy, applies: onSide(s) }),
-    region({ name: null, outline: SCOOP, project: zy, applies: onSide(s) }),
+    ...SCOOP.map(outline => region({ name: null, outline, project: zy, applies: onSide(s) })),
   ]),
   region({ name: 'glass', outline: SCREEN, project: zx, applies: onTop, frame: .035 }),
   region({ name: 'glass', outline: REAR_GLASS, project: zx, applies: onTop, frame: .028 }),
@@ -151,10 +198,8 @@ export function createMclarenF1Vehicle({ key = 'mclaren_f1', color = 0xb8bdc2, a
     damageSpace: { scale: [.9, .72, .93], offset: [0, 0, 0], frontGlassZ: .80, rearGlassZ: -.75 },
   });
 
-  // The arches stand 3.4 cm over the front tyres and 4.25 cm over the rear ones, as in the side photograph.
-  const wheels = [{ z: FRONT.z, arch: .355, archY: .3215 }, { z: REAR.z, arch: .40, archY: .3575 }];
   const { groups, sample } = loftSkin({
-    stations: STATIONS, wheels, wellInner: .52, step: .025, regions: REGIONS,
+    stations: STATIONS, wheels: WHEELS, wellInner: .52, step: .025, regions: REGIONS, creases: CREASES,
     classify: face => skinMaterial(face),
     press: (p, n, column) => pressIn(p, column),
   });
@@ -194,7 +239,7 @@ export function createMclarenF1Vehicle({ key = 'mclaren_f1', color = 0xb8bdc2, a
     cylinder(b, m.alloy, .038, .18, [x, .235, tip], [Math.PI / 2, 0, 0]);
     cylinder(b, m.exhaust, .03, .015, [x, .235, tip - .096], [Math.PI / 2, 0, 0]);
   }
-  roofScoop(b, m);
+  roofScoop(b, m, sample);
   for (const [axle, front] of [[FRONT, true], [REAR, false]]) for (const side of [1, -1]) {
     const { spin, caliper, radius } = roadWheel(m, { tyre: axle.tyre, side, spokes: 10 });
     const pivot = new THREE.Group();
@@ -222,7 +267,8 @@ function skinMaterial({ y, column, maxColumn, cap }) {
 function pressIn(p, column) {
   if (column < SIDE_START) return 0;
   const ax = Math.abs(p.x);
-  if (p.z > 1.6 && inside(ax, p.y, LAMP_POD)) return .012 * THREE.MathUtils.clamp(edgeDistance(ax, p.y, LAMP_POD) / .03, 0, 1);
+  // Sunk 2.6 cm under a steep lip of the wing (round 4: a shallow ramp showed as a pale rim round each pod).
+  if (p.z > 1.55 && inside(ax, p.y, LAMP_POD)) return .026 * THREE.MathUtils.clamp(edgeDistance(ax, p.y, LAMP_POD) / .012, 0, 1);
   return 0;
 }
 
@@ -242,10 +288,12 @@ function scoopFloor(s, sample) {
     const t2 = t * t, t3 = t2 * t;
     return (2 * t3 - 3 * t2 + 1) * x1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * x2 + (t3 - t2) * m2;
   };
-  const NZ = 48, NV = 12, tuck = .005, under = .0015, positions = [], indices = [];
+  const NZ = 64, NV = 12, tuck = .005, under = .0015, positions = [], indices = [];
   const zAt = i => THREE.MathUtils.lerp(SCOOP_TIP - tuck, SCOOP_FRONT, i / NZ);
   for (let i = 0; i <= NZ; i++) {
-    const z = zAt(i), foot = scoopFoot(Math.max(z, SCOOP_TIP)) - tuck, top = scoopTop(Math.max(z, SCOOP_TIP));
+    // Near the rear arch the floor stops 1.5 cm over the arch, under the skin, so the wheel well never shows it.
+    const z = zAt(i), top = floorTop(Math.max(z, SCOOP_TIP));
+    const foot = Math.min(Math.max(floorFoot(z), archHeight(WHEELS, z) + .015), top - .01) - tuck;
     for (let j = 0; j <= NV; j++) {
       const v = j / NV, y = THREE.MathUtils.lerp(foot, top, v);
       const depth = Math.max(scoopDepth(z, THREE.MathUtils.clamp((y - foot - tuck) / ((top - foot - tuck) || 1), 0, 1)), under);
@@ -303,20 +351,58 @@ function tail(b, m, indicator) {
   b.box(m.carbon, [1.0, .16, .22], [0, .225, z + .15], [0, 0, 0], .015);
 }
 
-// The snorkel on the roof's centre: a wide dark mouth open to the front right at the top of the windscreen, a third
-// of its width, as in the front and side photographs, and a hood faired into the roof running back to the engine cover.
-function roofScoop(b, m) {
-  const shape = [[.29, .165, 1.142], [.05, .16, 1.142], [-.25, .135, 1.137], [-.48, .08, 1.11]];
-  for (let i = 0; i < shape.length - 1; i++) {
-    const [z0, h0, t0] = shape[i], [z1, h1, t1] = shape[i + 1];
-    panel(b, m.paint, [[-h0, t0, z0], [h0, t0, z0], [h1, t1, z1], [-h1, t1, z1]]);
-    // Its sides lean out and run down under the roof's skin, so the hood rises out of the roof.
-    for (const s of [-1, 1]) panel(b, m.paint, s > 0
-      ? [[h0, t0, z0], [h0 + .05, 1.075, z0], [h1 + .05, 1.075, z1], [h1, t1, z1]]
-      : [[-h1, t1, z1], [-h1 - .05, 1.075, z1], [-h0 - .05, 1.075, z0], [-h0, t0, z0]]);
+// The snorkel on the roof's centre, as in the front and side photographs: a rounded hump that rises out of the roof
+// right at the top of the windscreen and fades back into it toward the engine cover, with a rounded dark mouth open to
+// the front, a third of the screen's width. Its sides meet the roof at a tangent, so it reads as part of the roof.
+function roofScoop(b, m, sample) {
+  // The roof's height at x, from the section's top edge to its centre.
+  const roofAt = (x, z) => {
+    const top = sample(z).slice(C(4)), ax = Math.abs(x);
+    for (let i = 1; i < top.length; i++) {
+      const [x0, y0] = top[i - 1], [x1, y1] = top[i];
+      if (ax <= x0 && ax >= x1) return y0 + (y1 - y0) * (x0 - ax) / ((x0 - x1) || 1);
+    }
+    return top.at(-1)[1];
+  };
+  const MOUTH_Z = .29, END_Z = -.55, THROAT = .09, MOUTH_HALF = .15;
+  const rise = z => .045 * THREE.MathUtils.smoothstep(z, END_Z, -.25);
+  const halfWidth = z => .13 + .11 * THREE.MathUtils.smoothstep(z, END_Z, .05);
+  const bell = u => Math.sqrt(Math.max(0, (1 + Math.cos(Math.PI * THREE.MathUtils.clamp(u, -1, 1))) / 2));
+  const outer = (u, z) => { const x = u * halfWidth(z); return [x, roofAt(x, z) + rise(z) * bell(u) - .002, z]; };
+  // The mouth: flat along its foot, 6 mm over the roof, with a rounded top 8 mm inside the hump's skin.
+  const mouth = (u, z) => {
+    const x = u * MOUTH_HALF, round = Math.pow(Math.max(0, 1 - Math.abs(u) ** 2.5), .4);
+    return [x, roofAt(x, MOUTH_Z) + .006 + (rise(MOUTH_Z) - .016) * round, z];
+  };
+  const U = Array.from({ length: 17 }, (_, i) => -1 + i / 8);
+  const Z = Array.from({ length: 13 }, (_, i) => THREE.MathUtils.lerp(MOUTH_Z, END_Z, i / 12));
+  const away = (point, from) => new THREE.Vector3(...point).sub(from);
+  b.add(sheet(Z.map(z => U.map(u => outer(u, z))), point => away(point, new THREE.Vector3(0, 1.0, point[2]))), m.paint);
+  // The rim round the mouth, facing forward, and the dark throat behind it: its roof, its floor and its back wall.
+  b.add(sheet([U.map(u => outer(u, MOUTH_Z)), U.map(u => mouth(u, MOUTH_Z))], () => new THREE.Vector3(0, 0, 1)), m.paint);
+  const back = MOUTH_Z - THROAT, centre = new THREE.Vector3(0, roofAt(0, MOUTH_Z) + .02, 0);
+  b.add(sheet([U.map(u => mouth(u, MOUTH_Z + .002)), U.map(u => mouth(u, back))], point => centre.clone().setZ(point[2]).sub(new THREE.Vector3(...point))), m.carbon);
+  b.add(sheet([[-1, 1].map(u => mouth(u, MOUTH_Z + .002)), [-1, 1].map(u => mouth(u, back))], () => new THREE.Vector3(0, 1, 0)), m.carbon);
+  b.add(sheet([U.map(u => mouth(u, back)), U.map(u => [u * MOUTH_HALF, roofAt(0, MOUTH_Z) + .006, back])], () => new THREE.Vector3(0, 0, 1)), m.carbon);
+}
+
+// A grid of points (rows of columns) as one smooth mesh, its faces turned toward `out(point)`, a direction away from
+// the solid it bounds (judged once, on the middle face: the grid's faces all wind the same way).
+function sheet(rows, out) {
+  const columns = rows[0].length, positions = rows.flat().flat(), indices = [];
+  for (let r = 0; r < rows.length - 1; r++) for (let c = 0; c < columns - 1; c++) {
+    const a = r * columns + c, d = a + columns;
+    indices.push(a, a + 1, d + 1, a, d + 1, d);
   }
-  b.box(m.carbon, [.30, .062, .10], [0, 1.104, .24], [0, 0, 0], .008);
-  b.box(m.paint, [.35, .012, .03], [0, 1.139, .275], [0, 0, 0], .005);
+  const point = i => new THREE.Vector3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+  const middle = Math.floor(indices.length / 6) * 3, [i, j, k] = indices.slice(middle, middle + 3);
+  const normal = point(j).sub(point(i)).cross(point(k).sub(point(i)));
+  const centroid = point(i).add(point(j)).add(point(k)).multiplyScalar(1 / 3);
+  if (normal.dot(out(centroid.toArray())) < 0) for (let f = 0; f < indices.length; f += 3) [indices[f + 1], indices[f + 2]] = [indices[f + 2], indices[f + 1]];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices); geometry.computeVertexNormals();
+  return geometry;
 }
 
 // Details fitted to the skin as drawn: the lamps in the pods and the mouth, and the shut lines.

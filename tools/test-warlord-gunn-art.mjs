@@ -21,12 +21,14 @@ import * as reviewScenario from './scenarios/gunn.mjs';
 
 // These pins are the approved nine kits, before the isolated Gunn recipe.
 const OLD_KITS = {
-  falcone_f42: '4af3739c82062697012e4708bacbc2d6409c2c17873f9e645c4554a94404705e',
+  // CAR-RECIPE rebuilt the F42's kit to its new F40 body on 8 December 2026, and again to its round-2 body on 11 December.
+  falcone_f42: 'd997bcb13c8f6035faf7345b91f6eccf9dc28eeac1966877d806f4cb04453002',
   stuttgart_959s: 'e224c1dda1f720cdf022ce9ee50f636eeaef49af26a43e88b821da45dca3ddcf',
   falcone_heritage: '32b7f792d85ab2cbcd1d21d3a5b058ddfef13eeb37d8bb1a6b8a3b71739cdbde',
   aurora_gt: '886106e2bd67489db8fb6f490e38c9a2c38a2336adadfe3c9696181567895a8d',
   dusthawk_rally: '42fe917574a3fdcd902dd5f509fe929ac8da0c5542420608dccd98c2a601f151',
-  banshee_muscle: '327fc9b841ca99387a3dbf2d6a66ffcebc6e47da80066ca918bc90f11fc129d3',
+  // CAR-RECIPE rebuilt the Banshee's kit to its new Boss 429 body on 11 December 2026, and again to its round-2 body.
+  banshee_muscle: '5aee7a9312d0e318337c577107b422b53cfdddba7973492ffaa9ce313d263245',
   viper_proto: '4c500d2d11902933cbf98b2f5bdfb6195ff8a3c546a8c7e7e9705390652eef18',
   titan_monster: '5257273ed5929853f379bdf1da2ff385cbc5d7af03ab36bf5048dc63eda21433',
   koenigsegg_jesko: '9562bcf5b44e82be3c82ef07845ad12fe49666adc3d591abe3d2f3e184ff3ff7',

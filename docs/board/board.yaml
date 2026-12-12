@@ -935,7 +935,8 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK"
+    waiting_on: "claude"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK; built and waiting on the merge of 52fc5658e"
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
@@ -1200,16 +1201,16 @@ tasks:
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-EIGHT-FRAMES.md"
 
-  - id: LOOK-PICTURES-COMMITTED
-    title: "A look sheet's pictures belong in the repository: the evidence check fails on an untracked one"
+  - id: BRIDGE-WALK-BLOCKED
+    title: "test-river-crossings-walking fails on integration: Night 5's bridgeside walk is blocked between two free poses"
     owner: "codex"
     model: "sol"
-    lane: "QA"
+    lane: "WORLD"
     size: "S"
     status: "ready"
     needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-PICTURES-COMMITTED.md"
+    locks: ["river-crossings"]
+    details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
 
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
