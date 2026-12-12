@@ -1255,6 +1255,18 @@ tasks:
     locks: ["arcade-raider-run"]
     details: "docs/board/cards/ARCADE-SOUNDS-RAIDER-RUN.md"
 
+  - id: SCENE-WAITS-WITHOUT-A-CLOCK
+    title: "A browser scene's wait ends when the thing is ready or nothing is moving, never on a clock, so a busy laptop cannot fail a check"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/SCENE-WAITS-WITHOUT-A-CLOCK.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
