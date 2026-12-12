@@ -914,20 +914,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
-  - id: LOOK-GIRDER-MEN-SACK
-    title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "QA"
-    size: "S"
-    status: "building"
-    waiting_on: "claude"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK; built and waiting on the merge of 52fc5658e"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
-
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
     owner: "claude"
@@ -940,19 +926,6 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
-
-  - id: ARCADE-GAMES-LOOK-2
-    title: "The arcade look's last items: lit windows, walkers' shadows, moving flame, the Giant's far boot, dusk smoke"
-    owner: "claude"
-    model: "fable"
-    cloud: "no"
-    lane: "ART"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Arcade looks, on branch lane/ARCADE-GAMES-LOOK-2"
-    needs: []
-    locks: []
-    details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
   - id: WEST-STREET-MARKET-SIGN
     title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
@@ -1009,7 +982,7 @@ tasks:
     lane: "TOOLS"
     size: "S"
     status: "backlog"
-    needs: [LOOK-GIRDER-MEN-SACK]
+    needs: []
     locks: []
     details: "docs/board/cards/LOOK-SCENES-CAMERA-SETTLE.md"
 
@@ -1186,18 +1159,6 @@ tasks:
     locks: []
     flag: "titan-bowl"
     details: "docs/board/cards/BOWL-EIGHT-FRAMES.md"
-
-  - id: BRIDGE-WALK-BLOCKED
-    title: "test-river-crossings-walking fails on integration: Night 5's bridgeside walk is blocked between two free poses"
-    owner: "codex"
-    model: "sol"
-    lane: "WORLD"
-    size: "S"
-    status: "building"
-    claimed_by: "Codex (laptop lane), since 12 December 2026, line BRIDGE-WALK-BLOCKED, on branch codex/BRIDGE-WALK-BLOCKED"
-    needs: []
-    locks: ["river-crossings"]
-    details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
 
   - id: BONEYARD-GIRDER-PILE
     title: "The Boneyard's ring is empty: draw the four girders the flatbed comes for, and let the pile lose them as they load"
