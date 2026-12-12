@@ -117,6 +117,35 @@ for (const won of [true, false]) {
 }
 assert.deepEqual(old, oldCopy, 'settling a story-less bout leaves the input unchanged');
 
+// Repeated menu wins survive save loading without farming purses or beginning the story.
+let menuProfile = createProfile();
+const menuScrap = menuProfile.wasteland.scrap;
+for (let go = 0; go < 5; go++) {
+  const paid = settleChallengeBout(menuProfile, result('cinder', {bankedNight: 0}));
+  assert.ok(paid.ok);
+  assert.equal(paid.purse, go === 0 ? 50 : 0, `story-less win ${go + 1} pays only once`);
+  assert.equal(paid.alreadyPaid, go > 0);
+  menuProfile = normalizeProfile(JSON.parse(JSON.stringify(paid.profile)));
+  assert.equal(savedLedger(menuProfile), null);
+}
+assert.equal(menuProfile.wasteland.scrap, menuScrap + 50);
+assert.deepEqual(menuProfile.bowl.challengesPaid, ['cinder/night-0']);
+assert.equal(challengeFor(menuProfile, 'cinder', 'medium').practice, 1);
+assert.equal(challengeFor(menuProfile, 'cinder', 'easy').practice, 0);
+assert.equal(settleChallengeBout(menuProfile, result('lug', {bankedNight: 0})).purse, 50);
+for (const [night, settle] of [[1, settleNight1], [2, settleNight2]]) {
+  const opening = {seed: 73, night, embers: 0, gas: 8};
+  const delivery = {id: `night-${night}/delivery`, effects: [{type: 'stock', stock: 'embers', by: 5}]};
+  const played = applyChoice(createLedger(opening), delivery).ledger;
+  const chapter = {opening, journal: [delivery], ledger: bankHearth(played).ledger,
+    completed: true, route: 'wash', pie: false, pot: {lumps: 5}};
+  const kept = settle(menuProfile, chapter);
+  assert.ok(kept.ok && kept.changed, `Night ${night} writes its first telling after five menu wins`);
+  assert.equal(kept.replay, undefined);
+  assert.deepEqual(savedLedger(kept.profile), {version: 1, ...chapter.ledger});
+  assert.deepEqual(kept.profile.bowl.challengesPaid, menuProfile.bowl.challengesPaid);
+}
+
 for (const id of Object.keys(BOWL_CHALLENGERS)) for (const level of ['easy', 'medium', 'hard']) {
   let previous;
   for (let wins = 0; wins <= 5; wins++) {

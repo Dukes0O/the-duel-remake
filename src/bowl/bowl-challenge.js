@@ -23,6 +23,8 @@ export function settleChallengeBout(profile, result) {
       profile.story.ledger != null && !savedLedger(profile) || profile.story.open != null && !savedOpenRecord(profile)) ||
       profile?.wasteland != null && profile.wasteland.version !== 1)
     return none('This saved career cannot be changed by this version of the game.');
+  if (profile?.bowl?.challengesPaid != null && !Array.isArray(profile.bowl.challengesPaid))
+    return none('This saved career cannot be changed by this version of the game.');
   const recorded = recordBowlScore(profile, SAVE_EVENT_IDS[row.event], result.score);
   if (!recorded.ok) return none(recorded.reason);
   let next = recorded.profile;
@@ -34,7 +36,9 @@ export function settleChallengeBout(profile, result) {
   }
   const ledger = savedLedger(next), suffix = result.won ? 'won' : 'lost';
   const mark = `challenge/${row.id}/night-${result.bankedNight}/${suffix}`;
-  const alreadyMarked = ledger?.marks.includes(mark) ?? false;
+  const paidKey = `${row.id}/night-${result.bankedNight}`;
+  const alreadyMarked = ledger ? ledger.marks.includes(mark)
+    : result.won && (next.bowl?.challengesPaid ?? []).includes(paidKey);
   let purse = 0;
   if (!alreadyMarked) {
     // Menu bouts can precede the story. Only the story may begin its ledger.
@@ -50,6 +54,9 @@ export function settleChallengeBout(profile, result) {
         ? Math.min(1_000_000_000, next.wasteland.scrap) : 0;
       purse = Math.min(due, 1_000_000_000 - before);
       next = {...next, wasteland: {...next.wasteland, version: 1, scrap: before + purse}};
+      // Keep the payment guard and wallet in the same candidate profile, even at the wallet cap.
+      if (!ledger) next = {...next, bowl: {...next.bowl,
+        challengesPaid: [...(next.bowl?.challengesPaid ?? []), paidKey]}};
     }
   }
   return {ok: true, profile: next, changed: next !== profile, purse, mark,

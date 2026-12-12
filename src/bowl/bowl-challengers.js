@@ -3,6 +3,7 @@ import {SHOW_NIGHTS} from './bowl-show.js';
 import {BOWL_RIVALS, bowlRivalLapTarget} from './bowl-rivals.js';
 import {challengeBoutLines} from './bowl-lines.js';
 import {RIVAL_ROUNDS} from './bowl-jump-events.js';
+import {savedLedger} from '../story/ledger-save.js';
 
 export const CHALLENGE_PURSE = Object.freeze({first: 50, later: 15});
 const levels = ['easy', 'medium', 'hard'];
@@ -38,6 +39,11 @@ export const BOWL_CHALLENGERS = Object.freeze({
 });
 
 export function challengeWins(profile, id) {
+  if (!savedLedger(profile)) {
+    const paid = profile?.bowl?.challengesPaid;
+    return new Set((Array.isArray(paid) ? paid : []).filter(key => typeof key === 'string' &&
+      key.startsWith(`${id}/night-`) && /^[a-z-]+\/night-\d+$/.test(key))).size;
+  }
   const marks = profile?.story?.ledger?.marks ?? [];
   return new Set(marks.filter(mark => typeof mark === 'string' &&
     mark.startsWith(`challenge/${id}/night-`) && /^challenge\/[a-z-]+\/night-\d+\/won$/.test(mark))).size;
