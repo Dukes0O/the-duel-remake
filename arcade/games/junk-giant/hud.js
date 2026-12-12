@@ -75,7 +75,9 @@ export function createHud(doc) {
     const giant = go.monsters.find(monster => monster.state === 'walk');
     if (!giant) return null;
     if (go.stats.holds === 0) return ['CLIMB A BUILDING AT ITS EDGE', 'WALK UP BESIDE ITS LEFT OR RIGHT SIDE AND PRESS UP (\u2191 or W)'];
-    if (go.stats.holes === 0) return ['PUNCH THE WINDOWS IN', 'PRESS SPACE: GLASS TAKES TWO PUNCHES, STEEL THREE'];
+    // ARCADE-JUNK-GIANT-ROOF-BLOW: with player 2 in, the punch hint names both players' punch keys.
+    const both = go.monsters.length > 1 && go.monsters[1].state !== 'unjoined';
+    if (go.stats.holes === 0) return ['PUNCH THE WINDOWS IN', `PRESS ${both ? 'SPACE OR U' : 'SPACE'}: GLASS TAKES TWO PUNCHES, STEEL THREE`];
     const tower = giant.on === null ? null : go.towers[giant.on];
     if (go.stats.roofs === 0 && tower && !giant.roof && giant.h >= reachHeight(tower) - .5)
       return ['AT THE TOP, PRESS UP AGAIN', 'TO STAND ON THE ROOF, WALK ACROSS IT AND PUNCH DOWN'];

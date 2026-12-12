@@ -60,6 +60,9 @@ test('no other car changes: numbers and prices are the roster of the commit befo
   // The one change since: the McLaren F1 is earned at 12 medals, not 15 (Claude, 28 October 2026, EARN-FINISH).
   const earlier = structuredClone(old.CARS);
   earlier.mclaren_f1.unlockRequirement.medals = 12;
+  // And the Banshee Muscle is shown as the '69 Boss 429 (Kyle, 8 December 2026, CAR-RECIPE): only its name and homage changed.
+  earlier.banshee_muscle.name = "'69 Boss 429";
+  earlier.banshee_muscle.homage = 'Big-block fastback';
   for (const id of OTHER_CARS) assert.deepEqual(CARS[id], earlier[id], `${id} is unchanged`);
   assert.equal(Object.keys(CARS).filter(id => !CARS[id].workshop && id !== 'mcmurtry_speirling' && id !== 'nissan_skyline_gtr_r34').at(-1), SIRENA_CAR);
   assert.deepEqual(Object.keys(CAR_PRICES), Object.keys(CAR_PRICES).filter(id => !CARS[id].workshop && id !== SIRENA_CAR && id !== 'mcmurtry_speirling'));

@@ -456,6 +456,22 @@ Ready to merge. All on `1eb2ae075` (round 5 at `332a73da2` with `integration/was
 - **Cost, as above:** 316,904 triangles for the 392 domes in 88 draws, against about 88,000 to 171,000 for the same
   trees as kit beeches in round 4; Ardennes Forest's far firs alone are about 428,000.
 
+## Play-test answers (10 December 2026)
+
+The play-tester's hand drive on the laptop (`docs/changes/PLAY-TEST-OWED.md` on `lane/PLAY-TEST-OWED`) found the course
+clean and handsome and sent two questions here. Both are answered on the card under "Claude answers, 10 December 2026".
+No code, road or sheet changed, so the checks of round 5 stand and the status above does not move.
+
+- **The Brow lifts a casual Falcone 0.15 to 0.28 m** (27 to 32 m, 0.42 to 0.47 s, at 230 to 244 km/h on every lap). The
+  game does what it was built to do; the card's word "hop" promised more height than a 1.2 m crest gives at those
+  speeds, and the card's sentence is corrected. A 1.4 m crest would give 0.40 to 0.59 m and keep a child's pace on the
+  ground; it is one line and a round of checks, left for Kyle to ask for after his own drive.
+- **The stop 100 m after The Brow** (170 to 3 km/h in about a second, once) is not reproduced and not explained: nothing
+  solid is within 19.5 m of the point, 78 seeded eight-car races with the car held at 5.5 m left, the centre and 5.5 m
+  right at 170 km/h showed no sudden loss, crash, scrape or reset, and the speed fits either a crash and recovery (0.9 s)
+  or a full brake read across a log gap (2.2 s). The card names the fields the next hand drive should record. It does
+  not hold the merge.
+
 ## Left for later cards
 
 - A hedge kit with a ragged outline, so a hedge seen close reads as grown, not clipped. The Hedgerows' hedges use

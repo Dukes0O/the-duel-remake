@@ -212,8 +212,10 @@ function stepFriends(config, context, record, previous, decision, observed, dt) 
     event => event.type === 'talkChoice' && event.id === sceneId + '/' + row.id));
   if (accepted) {
     say('choice/' + accepted.id, accepted.lines);
+    // RAID-AND-RACE-SIGNALS: a choice that starts a mission is followed at once by the mission's own words (a race's
+    // count), so its thought gives way to the storyline's next line instead of standing over them.
     if (accepted.thought) out.requests.push({type: 'say', lineId: id + '/choice/' + accepted.id + '/thought',
-      text: rule.line(accepted.thought)});
+      text: rule.line(accepted.thought), ...(story.beats[accepted.next]?.mission ? {givesWay: true} : {})});
     cue('choice/' + accepted.id, accepted.cue, pointOf(view));
     put('choice/' + accepted.id, accepted, [once('chose', accepted.id)]);
     if (staging.identifyDestinations) out.requests.push({type:'missionDestinations', id:sceneId, places:[]});

@@ -546,7 +546,7 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
     document: {documentElement: {style: style()}, body: {style: style(), append() {}},
       createElement: () => ({style: style(), getContext: () => ({})})}};
   pageWin.parent = pageWin;
-  startGamePage({win: pageWin, width: 224, height: 288, begin: () => ({}), draw() {},
+  const alone = startGamePage({win: pageWin, width: 224, height: 288, begin: () => ({}), draw() {},
     step: (state, keys) => { steps.push([[...keys.held], [...keys.pressed]]); return state; }});
   const keyEvent = (type, code, repeat) => ({type, code, repeat, preventDefault() {}});
   on.keydown(keyEvent('keydown', 'ArrowLeft', true));
@@ -559,6 +559,14 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   on.blur();
   drawn(3000 / 60 + 3);
   equal(steps.at(-1), [[], []], 'and a key let go, or the window lost, lets go');
+  // PLAY-TEST-OWED: alone in a tab the high score read 0 on a fresh go after goes of 1200 and 900. A finished go
+  // raises it, so the next go shows the best one played in the tab, a second player's score included.
+  const highs = [alone.address.high];
+  alone.link.over(1200); alone.link.over(5000); highs.push(alone.address.high);
+  check(alone.link.again(), 'alone in a tab a page plays another go');
+  alone.link.over(900); highs.push(alone.address.high);
+  alone.link.again(); alone.link.over(300, 1500.7); highs.push(alone.address.high);
+  equal(highs, [0, 1200, 1200, 1500], 'alone in a tab the high score is the best go played there');
 }
 
 // 15. ARCADE-CABINET-MENDS through the game itself, with memory-only saves: the pause menu's quit and a save point give
@@ -970,6 +978,26 @@ const equal = (actual, expected, message) => { assert.deepEqual(actual, expected
   check(!sent().includes('keyup ArrowRight'), 'nor does the keyboard letting go of an arrow the pad holds');
   hold('right', false);
   check(sent().includes('keyup ArrowRight'), 'until the pad lets go too');
+  // Raider Run gives the joystick its own car, retaining physical-button waits across the launcher.
+  launcher.stop();
+  launcher.start({game: 'raider-run', go: 8, seed: 7, price: 10, initials: 'KYL'});
+  tick(); hold('use'); hold('fire'); tick();
+  say({arcade: 'ready'}); tick(3);
+  check(!sent().some(line => line.includes('Gamepad')), 'held launcher buttons never become second-player presses');
+  hold('use', false); hold('fire', false); sent();
+  launcher.key(press('ArrowLeft')); hold('left');
+  equal(sent(), ['keydown ArrowLeft', 'keydown GamepadLeft'], 'keyboard and joystick have distinct forwarded controls');
+  hold('left', false);
+  equal(sent(), ['keyup GamepadLeft'], 'joystick release is delivered even while keyboard holds the same direction');
+  hold('left'); sent(); launcher.key(press('ArrowLeft', 'keyup'));
+  equal(sent(), ['keyup ArrowLeft'], 'keyboard release is delivered while joystick holds the same direction');
+  hold('fire');
+  check(sent().includes('keydown GamepadFire'), 'joystick fire reaches player two');
+  launcher.hide();
+  const released = sent();
+  check(released.includes('keyup GamepadLeft') && released.includes('keyup GamepadFire'), 'pause releases both joystick controls in the frame');
+  launcher.show(); tick(); sent();
+  hold('left', false); hold('fire', false); sent();
   launcher.dispose();
 
   // Through the game itself, with memory-only saves: the app reads the arcade's controls only during a go, and the

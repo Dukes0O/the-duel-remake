@@ -539,6 +539,38 @@ function walkHabit(person) {
     pause: between(HABIT.pause, personNumber(id, 6)), wave: between(HABIT.wave, personNumber(id, 7)),
     phase: 2 * Math.PI * personNumber(id, 8)};
 }
+// PEOPLE-REST-ARMS-AND-SKIRT: arms at ease. A person standing carries each forearm bent at the elbow (`elbow`, from the
+// person's id), the upper arm a little forward (`forward`) and in to the side (`in`; the bodies are built with the arms
+// about 15 degrees out), so the hands hang over the front of the thighs, and the forearm turned (`turn`, about the
+// upright, mirrored for the left arm or one elbow bends more than the other) and the hand turned at the wrist (`wrist`,
+// round 2: the bodies' hands are built palm forward, as photographed, and a turned forearm alone swung the hands in
+// front of the body) so the palms face the thighs, not forward;
+// the ease comes in at `rate` a second as the walk stops and goes as it starts. Walking, the elbow bends up to
+// `swingElbow` more on the forward swing. The arm swing is a pendulum (`swing` radians a second, damped by `damp`) that
+// follows the stride while the person walks and is let go as the walk ends, so the arms come to rest over about half a
+// second instead of on the frame the feet do.
+const EASE = Object.freeze({elbow: [.24, .38], forward: [0, .05], turn: -.25, wrist: -.9, in: .12, rate: 4, swingElbow: .2, swing: 6, damp: .45});
+// A body whose coat stands out from the hips holds its arms out at rest by this much more (radians), so the hands hang
+// beside the thighs, not on the coat's front (round 3: the bedroll Walker's flared tunic).
+const EASE_WIDE = Object.freeze({'walker-2': .35});
+// A body with an open hand shape (the walker bodies, PEOPLE-REST-ARMS-AND-SKIRT rounds 4 and 5) waves and shows its
+// hands with the open palm toward the person it faces: [pitch, yaw, roll] of the right arm, mirrored for the left. The
+// wave (round 5) stands the elbow out a little below the shoulder with the hand just above it, fingers up and out, the
+// palm forward, the hand rocking side to side at the wrist (`turn`, in the hand's pitch, which moves the fingers in
+// the palm's plane): on all four bodies the palm lies within 12 degrees of forward (18 as the hand rocks), the elbow
+// bends 73 to 75 degrees and the wrist 12 to 16. Shown hands (round 4) are raised in front of the chest, the elbows low
+// and the wrists bent back, the palms forward and a little up and the fingers up and out: a shown palm faces forward,
+// 12 to 21 degrees up and up to 18 degrees in. Round 5's wider shown hands read as a shrug and were taken back. Found
+// by posing each walker body's arm as poseBone does and reading where the palm faces. The sleeve at a bent elbow and
+// the cuff at a bent wrist are left to PEOPLE-WAVE-AND-SHOWN-HANDS. Other bodies keep the older poses: their hands are
+// built differently.
+const OPEN_ARMS = Object.freeze({
+  wave: {upper: [-1.06, .71, .15], forearm: [-1.25, 0, .1], hand: [-.2, -.17, .15], turn: .15},
+  show: {upper: [-.55, .06, .01], forearm: [-1.72, .3, .3], hand: [-.42, -.49, .3]},
+});
+function easeHabit(id) {
+  return {elbow: between(EASE.elbow, personNumber(id, 9)), forward: between(EASE.forward, personNumber(id, 10))};
+}
 // The person's share of the stride with its wander, `walked` metres on.
 const strideShare = (habit, walked) => habit.stride * (1 + HABIT.wander * Math.sin(2 * Math.PI * walked / habit.wave + habit.phase));
 // PEOPLE-WALK-NATURAL round 2: over the last `strides` strides of a walk, a walker lengthens or shortens the stride
@@ -975,12 +1007,21 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   else figure.gait = null;
   const gait = figure.gait;
   const motion = gait ? gait.motion : 0, running = gait ? gait.run : 0;
-  // Positive while the right foot is ahead, for the arms, hips and chest.
+  // Positive while the right foot is ahead, for the arms, hips and chest. A walk counts it against the person's usual
+  // step, never less (PEOPLE-REST-ARMS-AND-SKIRT): counted against the step of the moment, which falls to almost nothing
+  // as a walk ends, feet 5 cm apart at the stop read as a full stride the other way and threw the arms across. A foot in
+  // the air counts where it is drawn in its swing (as fitLegs places it): counted where it left the ground until it
+  // landed, the arms jumped from one end of their swing to the other on the frame each foot came down.
   let stride = 0;
   if (gait) {
     const s = Math.sin(facing.yaw), c = Math.cos(facing.yaw);
-    const along = side => { const f = gait.feet[side]; return (f.x - root.position.x + gait.ground.x) * s + (f.z - root.position.z + gait.ground.z) * c; };
-    stride = Math.max(-1, Math.min(1, (along('R') - along('L')) / (2 * gait.ahead))) * motion;
+    const along = side => {
+      const foot = gait.feet[side], f = foot.swing ? swingPlace(foot, foot.swing.timed ? foot.swing.rise ?? STEP.lift * figure.rig.length : gait.rise,
+        foot.swing.timed ? .8 : gait.early) : foot;
+      return (f.x - root.position.x + gait.ground.x) * s + (f.z - root.position.z + gait.ground.z) * c;
+    };
+    const ahead = gait.running ? gait.ahead : Math.max(gait.ahead, walkStride(figure.rig.length, profile.height, gait.habit.stride) * WALK_STANCE / 2);
+    stride = Math.max(-1, Math.min(1, (along('R') - along('L')) / (2 * ahead))) * motion;
   }
   const breath = Math.sin(clock * 1.87 + profile.index * 1.5);
   const settle = Math.sin(clock * .63 + profile.index * 2.1);
@@ -1006,8 +1047,22 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     drop = gait.drop + (gait.running ? RUN.bob * leg * Math.cos(4 * Math.PI * (p - mid)) * running : 0);
     drop = fitLegs(figure, root.position, facing.yaw, turn, hips, drop);
   }
+  // The arms' own swing and their ease (EASE): the swing follows the stride while the person walks and swings on as a
+  // pendulum once the walk lets it go (held by the cube of the gait's motion, so it is let go as the stop begins); the
+  // ease comes in as the walk stops. A frame without time (a pose fitted to a cart, a check) moves neither.
+  const arms = figure.ease ??= {swing: stride, speed: 0, ease: 1 - motion, habit: easeHabit(person.id)};
+  if (dt > 0) {
+    const step = Math.min(dt, .1), w = EASE.swing, held = motion ** 3, before = arms.swing;
+    arms.speed += (w * w * (stride - arms.swing) - 2 * EASE.damp * w * arms.speed) * step;
+    arms.swing += arms.speed * step;
+    arms.swing += (stride - arms.swing) * held;
+    arms.speed += ((arms.swing - before) / step - arms.speed) * held;
+    arms.ease += (1 - motion - arms.ease) * (1 - Math.exp(-EASE.rate * dt));
+  }
+  const ease = arms.ease * (1 - push) * (1 - sit) * (1 - sleep) * (1 - running);
+  const walking = motion * (1 - push) * (1 - running);
   for (const [side, sign] of SIDES) {
-    const swing = sign * stride;
+    const swing = sign * arms.swing;
     if (!gait) {
       const longLeg = sign < 0 ? campSleep : 0;
       poseBone(joints['thigh' + side], -1.43 * sit - .71 * campSleep + .55 * longLeg, 0, sign * .23 * sit, hips);
@@ -1016,24 +1071,40 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
     }
     const gestureSide = sign > 0 ? gesture : .15 * gesture;
     poseBone(joints['upper_arm' + side], swing * (.31 * (gait?.habit.arms ?? 1) + .19 * running) * (1 - push) -
-      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep, 0,
-      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep));
+      .68 * push - .43 * sit - .23 * gestureSide + STOOL_SLEEP.arm * stoolSleep - arms.habit.forward * ease, 0,
+      -sign * (.055 + .10 * gestureSide + (sign < 0 ? .49 : .39) * lyingSleep + STOOL_SLEEP.armIn * stoolSleep +
+      (EASE.in - (EASE_WIDE[figure.look?.body] ?? 0)) * ease));
     const slight = slightness(profile.width);
     poseBone(joints['forearm' + side], -.09 - .14 * push - .66 * sit - .29 * lyingSleep +
-      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide, 0,
+      (STOOL_SLEEP.forearm + STOOL_SLEEP.slightForearm * slight) * stoolSleep - .69 * running - .5 * gestureSide -
+      (arms.habit.elbow - .09) * ease - EASE.swingElbow * Math.max(0, -swing) * walking, sign * EASE.turn * ease,
       -sign * ((sign < 0 ? .34 : .25) * lyingSleep + (STOOL_SLEEP.forearmIn + STOOL_SLEEP.slightForearmIn * slight) * stoolSleep));
   }
   if (Object.hasOwn(FAMILY_POSES, person.id) && person.action !== 'sit' && person.action !== 'sleep') {
     poseFamily(figure, person.id, person.watch);
     placeFamilyPole(figure);
   }
-  if (wave || person.action === 'wave') {
+  const shapes = figure.body.morphTargetDictionary;
+  const openHands = !!shapes && 'openR' in shapes;
+  const waving = wave || person.action === 'wave', showing = person.action === 'show-hands';
+  if (waving && openHands) {
+    const {upper, forearm} = OPEN_ARMS.wave;
+    poseBone(joints.upper_armR, ...upper);
+    poseBone(joints.forearmR, ...forearm);
+  } else if (waving) {
     poseBone(joints.upper_armR, -.65, 0, -.95);
     poseBone(joints.forearmR, -1.45, .25 * Math.sin(clock * 8), 0);
   }
   if (tinCast.has(person.id) || person.action === 'cook' || person.action === 'bank-kiln' || carrying.has(person.action))
     poseTinTask(figure, person, clock);
   if (figure.work || person.action === 'show-hands') poseWork(figure, person, clock, stride);
+  if (showing && openHands) {
+    const {upper, forearm} = OPEN_ARMS.show;
+    for (const [side, sign] of SIDES) {
+      poseBone(joints['upper_arm' + side], upper[0], sign * upper[1], sign * upper[2]);
+      poseBone(joints['forearm' + side], forearm[0], sign * forearm[1], sign * forearm[2]);
+    }
+  }
   // Home builders use the same rig-space posing as every other person. Their work clock belongs to the rule.
   if (person.action === 'home-carry-sheet' && person.carrying) {
     for (const [side,sign] of SIDES) {
@@ -1075,6 +1146,28 @@ function poseFigure(figure, person, target, speaking, clock, dt, shift, openJob 
   }
   // After bending the legs, put the weight back on the lower boot. The head
   // anchor, seated posture and moving cart handle all follow the same pose.
+  // The wrist turns only on an arm at ease: never on an arm a wave, a carry, work or a seat poses, and never on a hand
+  // that holds something (a held thing hangs from the hand's bone and would turn with it). It is posed every frame,
+  // straight but for the ease, so a hand once turned does not keep the turn.
+  const posedArms = waving || tinCast.has(person.id) || carrying.has(person.action) || figure.work ||
+    ['cook', 'bank-kiln', 'show-hands', 'home-carry-sheet', 'home-hammer'].includes(person.action) || person.homeSneak ||
+    sideRest > .0001 || girderSit > .0001;
+  // An open hand that waves or is shown bends at the wrist as OPEN_ARMS sets.
+  for (const [side, sign] of SIDES) {
+    const hand = joints['hand' + side];
+    if (!hand) continue;
+    const {wave: {hand: waveHand, turn}} = OPEN_ARMS;
+    const open = !openHands || hand.bone.children.length ? null : showing ? OPEN_ARMS.show.hand :
+      waving && side === 'R' ? [waveHand[0] + turn * Math.sin(clock * 8), waveHand[1], waveHand[2]] : null;
+    if (open) poseBone(hand, open[0], sign * open[1], sign * open[2]);
+    else poseBone(hand, 0, posedArms || hand.bone.children.length ? 0 : sign * EASE.wrist * ease, 0);
+  }
+  // A walker body carries an open shape of each hand beside its relaxed one (round 3): a wave opens the waving hand,
+  // and showing the hands opens both.
+  if (openHands) {
+    figure.body.morphTargetInfluences[shapes.openR] = waving || showing ? 1 : 0;
+    figure.body.morphTargetInfluences[shapes.openL] = showing ? 1 : 0;
+  }
   if (sideRest > .0001) poseSideRest(figure, sideRest, profile.height);
   else if (girder) poseGirderSit(figure, girderSit);
   else if (flatSleep || seatedSleep) {

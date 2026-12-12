@@ -640,6 +640,16 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
         for column_index, value, below in slit[2]:
             index = np.arange(len(rings)) * around + column_index
             left[index[z[index] < below]] = value
+        # `slit_part` (PEOPLE-REST-ARMS-AND-SKIRT): the share of the gap between the legs by which a slit opens. At 1
+        # each edge goes wholly with its own leg, and in a stride the two halves part by the whole distance between the
+        # legs. Below it, each edge goes partly with the other leg, and the cloth beside the slit eases from that to its
+        # usual weights over twice the vent's width, so the slit opens only as far as a leg pushes it. A front slit only.
+        part = spec.get('slit_part', 1.)
+        if part < 1 and 'front' in spec.get('slits', {}):
+            vent = spec.get('vent', .03)
+            ease = part + (1 - part) * smooth(0., 2 * vent, np.abs(x))
+            front = (z < person.z(spec['slits']['front'])) & (verts[:, 1] < rings[:, :, 1].mean())
+            left[front] = .5 + (left[front] - .5) * ease[front]
         # A leg pushes the cloth in front of it all the way; the cloth behind it hangs and follows part of the way.
         ahead, behind = spec.get('follow', (1., 1.))
         y = verts[:, 1] - rings[:, :, 1].mean()
@@ -722,14 +732,17 @@ class Base:
         for obj in new:
             bpy.data.objects.remove(obj)
 
-    def piece(self, keep, verts, weights, name, ratio_to):
-        """Cut the kept vertices out as their own mesh and thin it to about `ratio_to` triangles."""
+    def piece(self, keep, verts, weights, name, ratio_to, extra=None):
+        """Cut the kept vertices out as their own mesh and thin it to about `ratio_to` triangles. `extra` names more
+        values a point (three to a point), carried through the thinning as the mesh's own point attributes."""
         index = -np.ones(len(keep), int)
         index[keep] = np.arange(keep.sum())
         faces = [tuple(index[list(face)]) for face in self.faces if keep[list(face)].all()]
         total = sum(weights.values())[keep]
         obj = make_object(name, verts[keep], faces, {bone: values[keep] / np.maximum(total, 1e-9) for bone, values in weights.items()},
                           np.zeros((sum(len(f) for f in faces), 2)))
+        for key, values in (extra or {}).items():
+            obj.data.attributes.new(key, 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.asarray(values)[keep].ravel())
         count = sum(len(f) - 2 for f in faces)
         if count > ratio_to:
             modifier = obj.modifiers.new('thin', 'DECIMATE')
@@ -789,23 +802,82 @@ def add_hands(person, base):
         hand = np.eye(4)
         hand[:3, :3] = turn * hands['scale']
         hand[:3, 3] = joints['wrist' + side] - hand[:3, :3] @ wrist
-        moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
-        for finger, angles in CURL.items():
-            parent = hand
-            curl = hands['curl'] * hands.get('finger_curl', {}).get(finger, 1.0)
-            for i, angle in enumerate(angles, 1):
-                name = f'{finger}_0{i}_{suffix}'
-                bone = unit(base.tail[name] - base.head[name])
-                axis = unit(np.cross(bone, (0, 0, -1)))
-                bend = np.array(Matrix.Rotation(math.radians(angle) * curl, 3, Vector(axis)))
-                parent = moves[name] = parent @ about(base.head[name], bend)
-            moves[f'{finger}_04_leaf_{suffix}'] = parent
+        middle = unit(base.tail[f'middle_01_{suffix}'] - base.head[f'middle_01_{suffix}'])
+
+        index = unit(base.tail[f'index_01_{suffix}'] - base.head[f'index_01_{suffix}'])
+
+        def pose(table, curl_by, gather, thumb_in=0.):
+            # `gather` (PEOPLE-REST-ARMS-AND-SKIRT round 2): the share by which each finger turns at its first knuckle,
+            # across the palm, toward the middle finger, so a resting hand's fingers lie together instead of spread as
+            # the base hand's are (0, every body until then). The thumb is left as it is.
+            # `thumb_in` (round 4): the share by which the thumb turns at its first joint toward the first finger's line,
+            # so a resting thumb lies along the first finger instead of standing off it in a hook.
+            moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
+            for finger, angles in table.items():
+                parent = hand
+                curl = curl_by * hands.get('finger_curl', {}).get(finger, 1.0)
+                for i, angle in enumerate(angles, 1):
+                    name = f'{finger}_0{i}_{suffix}'
+                    bone = unit(base.tail[name] - base.head[name])
+                    axis = unit(np.cross(bone, (0, 0, -1)))
+                    bend = np.array(Matrix.Rotation(math.radians(angle) * curl, 3, Vector(axis)))
+                    if i == 1 and gather and finger not in ('middle', 'thumb'):
+                        # Across the palm: about the palm's normal (the base hand's palm faces down, -Z, square to the
+                        # bend's axis), from this finger's line toward the middle finger's, both seen square to it.
+                        normal = unit(np.cross(axis, bone))
+                        flat = lambda v: unit(v - normal * (v @ normal))
+                        a, b = flat(bone), flat(middle)
+                        turn_by = math.atan2(np.cross(a, b) @ normal, a @ b) * gather
+                        bend = np.array(Matrix.Rotation(turn_by, 3, Vector(normal))) @ bend
+                    if i == 1 and thumb_in and finger == 'thumb':
+                        # Straight toward the first finger's line (the base thumb stands off the palm as well as
+                        # across it, so a turn within the palm's plane closed little of the gap).
+                        line = bend @ bone
+                        apart = math.acos(max(-1., min(1., float(line @ index))))
+                        print(f'thumb {suffix}: {math.degrees(apart):.0f} degrees from the first finger, turned in {math.degrees(apart * thumb_in):.0f}')
+                        bend = np.array(Matrix.Rotation(apart * thumb_in, 3, Vector(unit(np.cross(line, index))))) @ bend
+                    parent = moves[name] = parent @ about(base.head[name], bend)
+                moves[f'{finger}_04_leaf_{suffix}'] = parent
+            return moves
+
+        # `thick` and `blunt` (round 3): the base hand's fingers are thin and end in points, read at 1 m as claws. Each
+        # finger's flesh is pushed out from its bones' line by `thick`, and the last joint's more toward the tip, by up
+        # to `blunt` again; past the tip it is drawn back, so the finger ends round.
+        verts = base.verts.copy()
+        if hands.get('thick', 1.) != 1. or hands.get('blunt', 0.):
+            for finger in CURL:
+                for i in (1, 2, 3):
+                    name = f'{finger}_0{i}_{suffix}'
+                    head, tail = base.head[name], base.tail[name]
+                    length = float(np.linalg.norm(tail - head))
+                    along_bone = (tail - head) / length
+                    weight = base.weights[name]
+                    near = weight > .01
+                    at = verts[near]
+                    t = (at - head) @ along_bone
+                    foot = head + t[:, None] * along_bone
+                    grow = 1 + (hands.get('thick', 1.) - 1) * weight[near]
+                    if i == 3:
+                        grow *= 1 + hands.get('blunt', 0.) * smooth(.4, 1., t / length) * weight[near]
+                        past = np.maximum(t - length, 0)
+                        foot -= (past * .4 * weight[near])[:, None] * along_bone
+                    verts[near] = foot + (at - head - t[:, None] * along_bone) * grow[:, None]
+        points = np.c_[verts, np.ones(len(verts))]
+
+        def place(moves):
+            total = sum(base.weights[name] for name in moves)
+            return sum((points @ move.T)[:, :3] * base.weights[name][:, None] for name, move in moves.items()) / np.maximum(total, 1e-9)[:, None]
+        moves = pose(CURL, hands['curl'], hands.get('gather', 0.), hands.get('thumb_in', 0.))
+        moved = place(moves)
+        # `open` (round 3): a second shape of the same hand, open for a wave or for showing the hands, carried as each
+        # point's move from the first shape (the point attribute `open`); a walker body is written with it as a shape key.
+        extra = None
+        if hands.get('open'):
+            extra = {'open': place(pose(hands['open']['angles'], 1.0, hands['open'].get('gather', 0.))) - moved}
         grip = sum(base.weights[name] for name in chain)
         keep = grip >= .05
-        total = sum(base.weights[name] for name in moves)
-        points = np.c_[base.verts, np.ones(len(base.verts))]
-        moved = sum((points @ move.T)[:, :3] * base.weights[name][:, None] for name, move in moves.items()) / np.maximum(total, 1e-9)[:, None]
-        obj = base.piece(keep, moved, {'hand.' + side: grip, 'forearm.' + side: base.weights['lowerarm_' + suffix]}, 'hand' + side, 520)
+        obj = base.piece(keep, moved, {'hand.' + side: grip, 'forearm.' + side: base.weights['lowerarm_' + suffix]}, 'hand' + side, 520,
+                         extra)
         if hands.get('glove'):
             # A glove is thicker than the hand in it.
             for vertex in obj.data.vertices:

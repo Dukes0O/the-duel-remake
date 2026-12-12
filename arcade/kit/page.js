@@ -18,13 +18,20 @@
 // `clock` is the seconds the go has been running, and stands still while the cabinet pauses the game, so a picture
 // that is drawn from it holds still too.
 import {createBeeps} from './beeps.js';
-import {createCabinetLink, readAddress} from './cabinet-link.js';
+import {cleanScore, createCabinetLink, readAddress} from './cabinet-link.js';
 
 export function startGamePage({win = globalThis.window, fill = false, prepare = null, width, height, stepSeconds = 1 / 60,
   sounds = {}, begin, step, draw}) {
   const doc = win.document;
   const address = readAddress(win.location.search);
   const link = createCabinetLink(win);
+  // A go's final score raises the page's high score, so a page that plays another go (alone in a tab, where the
+  // address gives a high of 0) shows the best go played there; in the cabinet the board's top already counts it.
+  const tellOver = link.over;
+  link.over = (score, second) => {
+    if (!link.ended) address.high = Math.max(address.high, cleanScore(score), second == null ? 0 : cleanScore(second));
+    tellOver(score, second);
+  };
   doc.documentElement.style.cssText = 'height:100%;background:#000';
   doc.body.style.cssText = 'margin:0;height:100%;display:flex;align-items:center;justify-content:center;' +
     'background:#000;overflow:hidden';

@@ -669,19 +669,6 @@ tasks:
 
 
 
-  - id: ARCADE-JUNK-GIANT-ROOF-BLOW
-    title: "Junk Giant: the punch down from the roof shows a fist coming down into the roof's edge"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/ARCADE-JUNK-GIANT-ROOF-BLOW"
-    needs: []
-    locks: [arcade-junk-giant]
-    details: "docs/board/cards/ARCADE-JUNK-GIANT-ROOF-BLOW.md"
-
   - id: RAIDER-RUN-POWER-UPS
     title: "Raider Run: weapon upgrades drop during a go, fire rate, spread and more, a level at a time"
     owner: "codex"
@@ -914,19 +901,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-TWO-PLAYER-CARDS.md"
 
-  - id: SCABLANDS-LAND-REST
-    title: "The Scablands as a place, what is left: a second look sheet, Tin Town at a town's size, the gate, the frame check"
-    owner: "claude-cloud"
-    model: "fable"
-    cloud: "yes"
-    lane: "ART"
-    size: "L"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/SCABLANDS-LAND-REST"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SCABLANDS-LAND-REST.md"
-
   - id: RAIDER-RUN-PICKUPS-MISSED
     title: "Raider Run: a power-up the car touches is not picked up (Kyle, 10 December)"
     owner: "codex"
@@ -948,36 +922,11 @@ tasks:
     lane: "QA"
     size: "S"
     status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK"
+    waiting_on: "claude"
+    claimed_by: "Claude (laptop session), since 10 December 2026, line Clear-out, on branch lane/LOOK-GIRDER-MEN-SACK; built and waiting on the merge of 52fc5658e"
     needs: []
     locks: []
     details: "docs/board/cards/LOOK-GIRDER-MEN-SACK.md"
-
-  # Found by SCABLANDS-LAND-REST (11 December 2026): holds that card's merge.
-  - id: SHOVE-STALE-SWEEP
-    title: "A car under an arena shove sweeps its contacts from a stale pose, tens of metres long"
-    owner: "codex"
-    model: "astra"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Codex (Astra), since 10 December 2026, laptop lane, on branch codex/SHOVE-STALE-SWEEP"
-    needs: []
-    locks: []
-    details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
-
-  - id: RAID-AND-RACE-SIGNALS
-    title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
 
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
@@ -1005,19 +954,6 @@ tasks:
     locks: []
     details: "docs/board/cards/ARCADE-GAMES-LOOK-2.md"
 
-  - id: WEST-STREET-STANDING
-    title: "West Street reads as open flats: posts, lines, carts and stalls along it, clear of the story's ground"
-    owner: "claude-cloud"
-    model: "opus"
-    cloud: "yes"
-    lane: "ART"
-    size: "M"
-    status: "building"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Scablands, on branch cloud/WEST-STREET-STANDING"
-    needs: [SCABLANDS-LAND-REST]
-    locks: []
-    details: "docs/board/cards/WEST-STREET-STANDING.md"
-
   - id: WEST-STREET-MARKET-SIGN
     title: "From West Street's west gap the market reads as a low band: give it one tall mark the player sees from 100 m"
     owner: "claude-cloud"
@@ -1026,7 +962,7 @@ tasks:
     lane: "ART"
     size: "S"
     status: "backlog"
-    needs: [WEST-STREET-STANDING]
+    needs: []
     locks: []
     details: "docs/board/cards/WEST-STREET-MARKET-SIGN.md"
 
@@ -1041,8 +977,8 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
 
-  - id: PEOPLE-REST-ARMS-AND-SKIRT
-    title: "A walker who stops lets the arms hang dead straight, and a long skirt shows the far leg through its front split in mid-stride"
+  - id: PEOPLE-WAVE-AND-SHOWN-HANDS
+    title: "People who wave or show their hands: open palms that read at the nearest camera, and sleeves that hold at the elbow and cuff"
     owner: "claude"
     model: "opus"
     cloud: "no"
@@ -1051,7 +987,7 @@ tasks:
     status: "ready"
     needs: []
     locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"
+    details: "docs/board/cards/PEOPLE-WAVE-AND-SHOWN-HANDS.md"
 
   - id: FLATBED-SPEED-AND-GEARS
     title: "The flatbed is slow: a top speed that keeps hauls lively, gear upgrades to 8 or 9, and a load that can come loose"
@@ -1064,31 +1000,6 @@ tasks:
     needs: [WASTE-CARS-IN-CHASES]
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
-
-  - id: RAID-START-PROMPT
-    title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 11 December 2026, line Arcade, on branch cloud/RAID-START-PROMPT"
-    needs: [RAID-AND-RACE-SIGNALS]
-    locks: []
-    details: "docs/board/cards/RAID-START-PROMPT.md"
-
-  - id: LOOK-WASH-SAND-SCENE
-    title: "look-wash-sand waits for the retired Story Wall: reach the Wash's sand by a path the game still has"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LOOK-WASH-SAND-SCENE.md"
 
   - id: LOOK-SCENES-CAMERA-SETTLE
     title: "Look scenes measure while the chase camera is still easing into place: let it settle first, in every scene"
@@ -1210,8 +1121,7 @@ tasks:
     cloud: "no"
     lane: "ART"
     size: "L"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 8 December 2026, line CAR-RECIPE, on branch c/car-recipe-60817d"
+    status: "ready"
     needs: []
     locks: []
     details: "docs/board/cards/CAR-RECIPE.md"
@@ -1264,6 +1174,64 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/THE-DIG-SCENE-BUTTON.md"
+
+  - id: BOWL-EIGHT-FRAMES
+    title: "Frame check: Last Truck Rolling with eight trucks, a towed wreck, a missile in flight and the dressed crowd ramp"
+    owner: "claude"
+    model: "sonnet"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    flag: "titan-bowl"
+    details: "docs/board/cards/BOWL-EIGHT-FRAMES.md"
+
+  - id: BRIDGE-WALK-BLOCKED
+    title: "test-river-crossings-walking fails on integration: Night 5's bridgeside walk is blocked between two free poses"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "building"
+    claimed_by: "Codex (laptop lane), since 12 December 2026, line BRIDGE-WALK-BLOCKED, on branch codex/BRIDGE-WALK-BLOCKED"
+    needs: []
+    locks: ["river-crossings"]
+    details: "docs/board/cards/BRIDGE-WALK-BLOCKED.md"
+
+  - id: BONEYARD-GIRDER-PILE
+    title: "The Boneyard's ring is empty: draw the four girders the flatbed comes for, and let the pile lose them as they load"
+    owner: "codex"
+    model: "astra"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BONEYARD-GIRDER-PILE.md"
+
+  - id: NIGHT-SCENES-NO-OWNER
+    title: "Four browser scenarios fail every night with nobody on them: two harm scenes missing a resident, two looks timing out"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/NIGHT-SCENES-NO-OWNER.md"
+
+  - id: ARENA-SHOVE-SCENE-BASE
+    title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
+    owner: "codex"
+    model: "sol"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/ARENA-SHOVE-SCENE-BASE.md"
 
   - id: BACK-ROOM-LOOK
     title: "The arcade back room's look: a sheet that does not wash out under the lamp, and a shut door that reads as a door"

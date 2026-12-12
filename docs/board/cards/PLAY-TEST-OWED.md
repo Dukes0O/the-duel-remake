@@ -30,3 +30,10 @@ None of its own: it changes no code. A fault found becomes a card from the Direc
 - **Day 3's box-in.** After SOLID-BY-DEFAULT merged (batch 43), the Integrator noted that near DAY-3-BRIDGE-FIGHT the
   parked cars can box the car in while its gas drains. Drive it on Medium: can a player be boxed in with no way out, and
   does anything tell him what to do? Report it plainly, with a picture.
+
+## Added by the Director (12 December 2026)
+
+- **Show Night round 3 (the Bowl).** The insane-mode line built and merged all seven of its cards, and `BOWL-SHOW-3`
+  stays open only for its "Done when": play Last Truck Rolling by hand on Easy and on Hard, tow a knocked-out truck up
+  the crowd ramp and take the bonus once, and watch a replay of a hit taken through the missile sight. Report whether
+  each reads as the card describes, with a picture of the delivery and one of the replay. Kyle tries it after that.

@@ -3,12 +3,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createDriver } from './driver.js';
 import { prepareVehicleDamage } from './vehicles.js';
+import { createBansheeMuscleVehicle, BANSHEE_MUSCLE_DIMENSIONS } from './banshee-muscle-vehicle.js';
 
 // Original reward vehicles. One builder supplies both the game and editable GLBs.
 // Metres, +Y up, +Z forward, +X driver-left. No external model dependencies.
 export const UNLOCK_VEHICLE_DIMENSIONS = Object.freeze({
   dusthawk_rally: { width: 2.10, length: 4.20, height: 1.68, wheelRadius: .41 },
-  banshee_muscle: { width: 2.26, length: 5.10, height: 1.47, wheelRadius: .43 },
+  // CAR-RECIPE: the Banshee is drawn after the 1969 Mustang Boss 429 at its published sizes (src/banshee-muscle-vehicle.js).
+  banshee_muscle: BANSHEE_MUSCLE_DIMENSIONS,
   viper_proto: { width: 2.20, length: 4.90, height: 1.10, wheelRadius: .39 },
   titan_monster: { width: 2.80, length: 5.20, height: 3.60, wheelRadius: .98 },
 });
@@ -19,13 +21,13 @@ const defaults = {
 
 export function createUnlockedVehicle({ key, color, accent } = {}) {
   if (!Object.hasOwn(UNLOCK_VEHICLE_DIMENSIONS, key)) return null;
+  if (key === 'banshee_muscle') return createBansheeMuscleVehicle({ key, color: color ?? defaults[key][0], accent: accent ?? defaults[key][1] });
   const vehicle = new THREE.Group(); vehicle.name = key;
   const m = materials(color ?? defaults[key][0], accent ?? defaults[key][1]);
   const data = vehicle.userData;
   Object.assign(data, { paint: m.paint, originalColor: m.paint.color.clone(), wheels: [], wheelPivots: [], brakeLights: [], boostFlames: [], damageMeshes: [], size: { ...UNLOCK_VEHICLE_DIMENSIONS[key] }, unlockKey: key });
   const b = batch(vehicle);
   if (key === 'dusthawk_rally') rally(vehicle, b, m);
-  if (key === 'banshee_muscle') muscle(vehicle, b, m);
   if (key === 'viper_proto') prototype(vehicle, b, m);
   if (key === 'titan_monster') monster(vehicle, b, m);
   b.finish(data);
@@ -276,9 +278,6 @@ function addFittedLivery(vehicle, m, key) {
       patch([[.62,-1.84],[.75,-1.84],[1.075,-.48],[1.04,.24],[.72,-.77]],'side',side);
       patch([[.58,-.46],[.69,-.43],[1.02,1.75],[.83,1.90]],'side',side);
       patch([[side*.30,.93],[side*.49,.93],[side*.73,1.83],[side*.54,1.87]],'top');
-    } else if(key === 'banshee_muscle') {
-      patch([[side*.15,.57],[side*.57,.57],[side*.57,2.33],[side*.15,2.33]],'top',1,m.carbon);
-      patch([[.49,-2.27],[.525,-2.27],[.56,2.17],[.525,2.17]],'side',side,m.carbon);
     } else if(key === 'viper_proto') {
       patch([[side*.05,.67],[side*.22,.64],[side*.22,2.20],[side*.05,2.29]],'top');
       patch([[.26,-1.20],[.40,-.88],[.59,.03],[.49,.30],[.29,-.57]],'side',side);
@@ -343,13 +342,10 @@ function addPanelSeams(vehicle, m, key) {
     flush();
   };
   if (key !== 'viper_proto') {
-    const door = key === 'titan_monster' ? [[2.25,.69],[1.96,.69],[1.96,-.73],[2.25,-.73]] : key === 'banshee_muscle' ? [[.905,.52],[.46,.52],[.46,-.91],[.93,-.91]] : [[.965,.60],[.56,.60],[.56,-.80],[1.00,-.80]];
+    const door = key === 'titan_monster' ? [[2.25,.69],[1.96,.69],[1.96,-.73],[2.25,-.73]] : [[.965,.60],[.56,.60],[.56,-.80],[1.00,-.80]];
     for (const side of [-1, 1]) line(door, 'side', side);
   }
-  if (key === 'banshee_muscle') {
-    for (const side of [-1, 1]) line([[side * .66,.55],[side * .73,2.28]], 'top');
-    line([[-.67,-1.88],[-.67,-2.32],[.67,-2.32],[.67,-1.88]], 'top');
-  } else if (key === 'dusthawk_rally') {
+  if (key === 'dusthawk_rally') {
     for (const side of [-1, 1]) line([[side * .61,.97],[side * .69,1.79]], 'top');
   } else if (key === 'viper_proto') {
     line([[-.27,.64],[-.27,1.81],[.27,1.81],[.27,.64]], 'top');
@@ -402,51 +398,6 @@ function rally(vehicle, b, m) {
   wheels(vehicle,m,{radius:.41,width:.28,track:.91,axles:[1.27,-1.30],gravel:true});
   exhaust(vehicle,b,m,[[.59,.34,-1.998]]);
   vehicle.userData.damageSpace = { scale:[.90,1.08,.88], offset:[0,.12,0], rearGlassZ:-1.59 };
-}
-
-function muscle(vehicle, b, m) {
-  sculpt(b,m.paint,[[-2.49,.97,.35,.92,1.03,.83],[-1.9,1.095,.33,1.00,1.10,.87],[-1.5,1.10,.31,.99,1.08,.86],[-.65,1.02,.31,.93,1.00,.82],[.6,1.01,.31,.92,.99,.85],[1.61,1.10,.32,.94,1.00,.88],[2.3,1.07,.36,.90,.98,.90],[2.49,1.00,.39,.87,.94,.87]],[1.64,-1.61],.43,undefined,{width:.69,y:.78,back:-1.42,front:.31});
-  b.box(m.carbon,[1.38,.075,1.78],[0,.49,-.53],[0,0,0],.022);
-  cabin(b,m,{front:.48,back:-1.81,frontTop:-.13,backTop:-1.03,baseY:.98,topY:1.40,width:.83,roofWidth:.71});
-  for(const side of[-1,1]) {
-    b.box(m.carbon,[.11,.12,2.25],[side*1.032,.32,-.04],[0,0,0],.014);
-    b.box(m.alloy,[1.02,.065,.09],[side*.52,.59,2.505],[0,0,0],.025);
-    b.box(m.carbon,[.94,.27,.048],[side*.535,.78,2.518],[0,0,0],.018);
-    for(const x of[.72,.93]) {cylinder(b,m.alloy,.104,.026,[side*x,.805,2.535],[Math.PI/2,0,0]);cylinder(b,m.headlight,.088,.016,[side*x,.805,2.542],[Math.PI/2,0,0]);}
-    b.box(m.brake,[.67,.12,.020],[side*.62,.82,-2.537],[0,0,0],.02);
-    for (const dx of [-.2, 0, .2]) b.box(m.carbon,[.013,.123,.012],[side*.62+dx,.82,-2.547],[0,0,0],.002);
-    b.box(m.carbon,[.16,.045,.12],[side*1.028,.91,-.65],[0,0,0],.012);
-    for(let i=0;i<5;i++)b.box(m.carbon,[.018,.036,.20],[side*.86,1.108-i*.012,-1.51-i*.10],[.11,0,0],.002);
-    // Small side markers, quarter vents and chrome beltline retain the long,
-    // low fastback profile and are visible from the standard chase camera.
-    b.box(m.headlight,[.009,.033,.13],[side*1.077,.74,1.98],[0,0,0],.005);
-    b.box(m.brake,[.009,.033,.12],[side*1.084,.75,-1.93],[0,0,0],.005);
-    for(let i=0;i<3;i++)b.box(m.carbon,[.012,.11,.035],[side*1.053,.76,-.95-i*.09],[.25,0,0],.004);
-    b.tube(m.alloy,[[side*.848,1.004,.44],[side*.738,1.418,-.13],[side*.738,1.418,-1.025],[side*.846,1.004,-1.78]],.009,20);
-  }
-  b.box(m.carbon,[1.92,.09,.13],[0,.41,2.49],[0,0,0],.018);
-  for(let i=-7;i<=7;i++)b.box(m.darkAlloy,[.025,.19,.008],[i*.075,.78,2.546],[0,0,0],0);
-  b.box(m.carbon,[1.91,.26,.048],[0,.80,-2.510],[0,0,0],.018);
-  b.box(m.alloy,[1.94,.07,.07],[0,.565,-2.515],[0,0,0],.02);
-  b.box(m.carbon,[1.94,.12,.09],[0,.505,-2.505],[0,0,0],.025);
-  b.box(m.carbon,[1.52,.018,.025],[0,.978,-2.497],[0,0,0],.003);
-  rearPlate(b,m,.694,-2.538,.40,.13);
-  // Exposed roots-type blower, intake butterflies, drive belt and fuel rails.
-  b.box(m.darkAlloy,[.58,.20,.63],[0,1.135,1.37],[0,0,0],.04);
-  for(let i=0;i<9;i++)b.box(m.alloy,[.62,.025,.024],[0,1.23,1.09+i*.068],[0,0,0],.004);
-  b.box(m.alloy,[.62,.22,.45],[0,1.347,1.48],[0,0,0],.045);
-  for(const x of[-.19,0,.19])cylinder(b,m.carbon,.075,.024,[x,1.348,1.713],[Math.PI/2,0,0]);
-  for(const x of[-.19,0,.19]) {
-    const ring=new THREE.TorusGeometry(.075,.007,6,20);b.add(ring,m.alloy,[x,1.348,1.727]);ring.dispose();
-    b.box(m.darkAlloy,[.125,.017,.009],[x,1.348,1.729],[0,0,.28],.003);
-  }
-  for(const x of[-.32,.32])b.tube(m.alloy,[[x,1.14,1.1],[x,1.24,1.4],[x,1.12,1.65]],.021,10);
-  b.box(m.carbon,[.08,.29,.05],[0,1.12,1.785],[0,0,0],.014);
-  b.box(m.carbon,[1.80,.055,.23],[0,1.06,-2.29],[-.045,0,0],.02);
-  cockpit(vehicle,b,m,[.39,.005,-.62]);
-  wheels(vehicle,m,{radius:.43,width:.34,track:.96,axles:[1.64,-1.61],spokes:5});
-  exhaust(vehicle,b,m,[[-.71,.32,-2.440],[.71,.32,-2.440]],.08);
-  vehicle.userData.damageSpace={scale:[.97,1,1.075],offset:[0,0,0],frontGlassZ:.10,rearGlassZ:-1.26};
 }
 
 function prototype(vehicle,b,m) {

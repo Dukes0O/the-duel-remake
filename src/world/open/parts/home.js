@@ -122,7 +122,7 @@ function begin() {
     namingHen: null, namingKey: '', namingChain: false, offerOpen: false, given: false, opened: null, ripenedAt: 0,
     building: false, idle: 0, tool: null, strike: null, armed: false, onGround: false, flock: [], flockSeed: 1,
     board: null, boardShown: false, crateTalk: false, crewTalk: false, crewLesson: null, crewWalk: 0, crewKey: '', crewPeople: [],
-    loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
+    loadHeld: null, raid: null, raidMarked: false, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
     lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null,
     keepers: {}, graduation: null, carry: null};
 }
@@ -245,6 +245,18 @@ function stepFlock(flock, seedIn, record, dt, events, since, partOfDay, evacuati
     return {x, z, yaw, mode, left, tx, tz};
   });
   return {flock: out, seed};
+}
+
+// RAID-START-PROMPT: the prompts that serve a live raid, and the player's own building, view from above or naming. Build
+// mode stays on for BUILD_IDLE_SECONDS after the last build key, so its words count as his own only while he hammers,
+// holds the belt, or touched a build key in the last RAID_OWN_SECONDS.
+const SACK_PROMPT = () => `Press ${controlKey('play', 'interact')} to return the sack of food to the store.`;
+export const RAID_OWN_SECONDS = 2;
+export function raidPromptKept(prompt, state, keys = {}) {
+  if (state.above || state.naming || state.tower) return true;
+  if (state.building && (keys.belt || state.hammer || (state.idle ?? Infinity) < RAID_OWN_SECONDS)) return true;
+  return [HOME_WORDS.towerUp, HOME_WORDS.towerClimbing, HOME_WORDS.towerDown, HOME_WORDS.spinachUse, HOME_WORDS.fenceCarry,
+    SACK_PROMPT()].includes(prompt);
 }
 
 export const homePart = {
@@ -738,10 +750,15 @@ export const homePart = {
       if (due === 'real') record = {...record, raids: {...record.raids,
         nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost, ratsWord)}};
       const towerHere = record.builds.some(row => row.kind === 'tower' && row.stage === 4);
-      if (next.mastNight !== world.ledger.night) {
-        requests.push(say('raid-call', towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall));
-        events.push(cue(HOME_CUES.raidCall));
-      }
+      // RAID-AND-RACE-SIGNALS: every raid is called in words, naming its side, also after Hetty's call a minute early
+      // (whose sound stands for this one); the open land's marker stands where the riders come in until the raid ends.
+      const side = HOME_SIDES[next.raid.side];
+      requests.push({...say('raid-call', (towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall).replaceAll('{side}', side)),
+        urgent: true});
+      if (next.mastNight !== world.ledger.night) events.push(cue(HOME_CUES.raidCall));
+      const entry = next.raid.entry;
+      requests.push({type: 'marker', place: {x: entry.x, z: entry.z, y: scablandsSurfaceHeightAt(entry.x, entry.z), radius: 6}});
+      next.raidMarked = true;
       events.push(cue(HOME_CUES.raidBike));
     }
     if (takeSack && oldSack === takeSack) {
@@ -807,6 +824,8 @@ export const homePart = {
             !world.ledger.marks.includes(HOME_KEEPERS.marks.graduated) ? {id: stepped.raid.id} : null;
         }
         next.raid = null;
+        // RAID-AND-RACE-SIGNALS: the riders' marker goes with the raid.
+        if (next.raidMarked) { requests.push({type: 'marker', place: null}); next.raidMarked = false; }
       }
     }
     // RADIO-HOME-KEEPERS: where each keeper's figure stands for the raid; and, once a raid in waves has been won without the
@@ -1530,7 +1549,12 @@ export const homePart = {
     }
     const usableSack = !next.above && !next.naming && !view.homeTalking &&
       nearestSneakSack([...(next.raid?.sacks ?? []), ...(next.sneakSacks ?? [])], fighter, walkingGrid);
-    if (usableSack) next.prompt = `Press ${controlKey('play', 'interact')} to return the sack of food to the store.`;
+    if (usableSack) next.prompt = SACK_PROMPT();
+    // RAID-START-PROMPT: while a raid is live (begun, no outcome yet) its call wins the screen. The prompt line keeps only
+    // the raid's own prompts (the tower, a sack to carry back, the power that throws bikes) and the answer to what the
+    // player is doing himself at that moment (building, the view from above, naming); every other prompt steps aside and
+    // is worked out again, as before, on the first step after the raid.
+    if (next.raid && !next.raid.outcome && next.prompt && !raidPromptKept(next.prompt, next, keys)) next.prompt = '';
     next.sneakDoors = homeSneakDoors(record, next.raid, fighter?.position, keys.forward && !fighter?.knockedDown && !next.above);
     const {text: prompt, controlText: controlPrompt} = captionControlText(next.prompt);
     next.prompt = prompt;

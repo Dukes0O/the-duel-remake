@@ -55,8 +55,9 @@ export const PAD_PHASES = Object.freeze({start: Object.freeze(['up', 'down', 'le
   loading: PLAYING, play: PLAYING, board: Object.freeze(['fire', 'back']), broken: Object.freeze(['back'])});
 
 // The keys a pad holds in a phase.
-export function padKeys(controls, phase) {
-  return new Set((PAD_PHASES[phase] ?? []).filter(name => controls?.[name] === true).map(name => PAD_KEYS[name]));
+export function padKeys(controls, phase, gameId = null) {
+  return new Set((PAD_PHASES[phase] ?? []).filter(name => controls?.[name] === true)
+    .map(name => gameId === 'raider-run' && (phase === 'play' || phase === 'loading') ? 'Gamepad' + name[0].toUpperCase() + name.slice(1) : PAD_KEYS[name]));
 }
 const browserStorage = win => { try { return win?.localStorage ?? null; } catch { return null; } };
 const base = () => import.meta.env?.BASE_URL ?? '/';
@@ -370,7 +371,7 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage, padC
     // A key the keyboard still holds stays held in the game when the pad lets go of it.
     for (const code of [...padHeld]) if (!holding.has(code)) {
       padHeld.delete(code);
-      if (!heldKeys.has(code)) key(padEvent('keyup', code));
+      if (run.game.id === 'raider-run' || !heldKeys.has(code)) key(padEvent('keyup', code));
     }
     for (const code of holding) if (!padHeld.has(code) && run && shown) { padHeld.add(code); key(padEvent('keydown', code)); }
   }
@@ -444,10 +445,12 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage, padC
         return true;
       }
       // A key the pad still holds stays held in the game when the keyboard lets go of it.
-      if (!down && !event.pad && padHeld.has(event.code)) return true;
-      if (down) passed.add(event.code);
-      else passed.delete(event.code);
-      pass(event);
+      if (run.game.id !== 'raider-run' && !down && !event.pad && padHeld.has(event.code)) return true;
+      const name = event.pad && run.game.id === 'raider-run' ? Object.keys(PAD_KEYS).find(name => PAD_KEYS[name] === event.code) : null;
+      const code = name ? 'Gamepad' + name[0].toUpperCase() + name.slice(1) : event.code;
+      if (down) passed.add(code);
+      else passed.delete(code);
+      pass({...event, type: event.type, code, key: event.key, repeat: event.repeat});
       return true;
     }
     swallow(event);

@@ -116,6 +116,23 @@ const punchNow = s => s.run(press({punch: true}), .06);
 // The strip holds the camera on the building, so the giant moves through it from picture to picture.
 const STRIP = {distance: 470, turn: 0, dy: 30, at: 'tower'};
 const CLIMB_SEED = 11;
+// ARCADE-JUNK-GIANT-ROOF-BLOW (LOOK_SET=roof-blow): the blow down from the roof, close, at moments through it. Two blows
+// first break the window under him, so the first day's hint has gone and the picture is the blow alone.
+const ROOF_VIEW = {distance: 230, turn: 0, dy: -6};
+const onRoofReady = (s, facing) => {
+  toRoof(s).run(press({move: 1}), facing < 0 ? .6 : .25);
+  if (facing < 0) s.run(press({move: -1}), .04);
+  // A broken window may hold someone he then eats: the meal is over before the blow, so his free arm is his own.
+  punchNow(s).run(none, .3).run(press({punch: true}), .06).run(none, .3);
+  return s.until(none, () => !(s.giant.heldFor > 0) && !(s.giant.eat > 0)).run(none, .1);
+};
+const blowAt = (facing, seconds) => () => staged(CLIMB_SEED, s => { onRoofReady(s, facing).run(press({punch: true}), seconds);
+  if (!s.giant.roof || s.giant.facing !== facing || s.giant.heldFor > 0) throw new Error('the blow is not staged as meant');
+  s.note('of the ' + Math.round(R.MONSTER.punchSeconds * 1000) + ' ms blow'); });
+const ROOF_BLOW_SHOTS = [
+  ...[.02, .05, .07, .09, .11, .14].map(seconds => ['Facing right, ' + Math.round(seconds * 1000) + ' ms', blowAt(1, seconds), ROOF_VIEW]),
+  ...[.05, .09, .11].map(seconds => ['Facing left, ' + Math.round(seconds * 1000) + ' ms', blowAt(-1, seconds), ROOF_VIEW]),
+];
 // ARCADE-JUNK-GIANT-FACE-WALL (LOOK_SET=face-wall): the giant on each edge of a building, facing the wall, from the play
 // camera at the size a player sees: mid-punch, as in the facing example Kyle chose from, and climbing.
 const upEdge = (side, row) => s => { if (side > 0) s.giant.x = s.right.x + 30;
@@ -126,6 +143,14 @@ const FACE_WALL_SHOTS = [
   ['Right edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({punch: true}), .05))],
   ['Left edge, climbing', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({climb: 1}), .2))],
   ['Right edge, climbing', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({climb: 1}), .2))],
+];
+// ARCADE-JUNK-GIANT-ROOF-BLOW, the climb mend (LOOK_SET=climb-holds): from behind at the play camera, both hands and both
+// feet on the building as he climbs each edge, at three moments a tenth of a second apart, and mid-punch.
+const CLIMB_HOLD_SHOTS = [
+  ...[-1, 1].flatMap(side => [.1, .2, .3].map(seconds => [(side < 0 ? 'Left' : 'Right') + ' edge, climbing, ' + seconds.toFixed(1) + ' s',
+    () => staged(CLIMB_SEED, s => upEdge(side, 6)(s).run(press({climb: 1}), seconds))])),
+  ['Left edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(-1, 8)(s).run(press({punch: true}), .05))],
+  ['Right edge, mid-punch', () => staged(CLIMB_SEED, s => upEdge(1, 8)(s).run(press({punch: true}), .05))],
 ];
 const CLIMB_SHOTS = [
   ['The first day opens: the keys', () => staged(CLIMB_SEED, s => s.run(none, 1.5), {banner: true})],
@@ -160,7 +185,7 @@ const SET = ${JSON.stringify(process.env.LOOK_SET ?? '')};
 // Three across at 0.4 of full size keeps twelve pictures sharp within 500 KB; each is also written at full size.
 // LOOK_ONLY=12 or LOOK_ONLY=9,12 draws only those pictures, to check one moment quickly.
 const ONLY = ${JSON.stringify(process.env.LOOK_ONLY ?? '')}.split(',').filter(Boolean).map(Number);
-const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'face-wall' ? FACE_WALL_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
+const SHOTS = (SET === 'climb' ? CLIMB_SHOTS : SET === 'roof-blow' ? ROOF_BLOW_SHOTS : SET === 'face-wall' ? FACE_WALL_SHOTS : SET === 'climb-holds' ? CLIMB_HOLD_SHOTS : ALL_SHOTS).filter((_, i) => !ONLY.length || ONLY.includes(i + 1));
 const COLS = ${JSON.stringify(process.env.SHEET_COLS ?? '3')} * 1, SCALE = ${JSON.stringify(process.env.SHEET_SCALE ?? '0.4')} * 1, w = ${WIDTH} * SCALE, h = ${HEIGHT} * SCALE, bar = 40 * SCALE + 14, gap = 10;
 const sheet = document.createElement('canvas');
 sheet.width = COLS * (w + gap) + gap;
