@@ -7,7 +7,9 @@ import {mountCabinetScreen} from '../arcade/cabinet-screen.js';
 // The scene rule hands this view a public page and accepts input for that exact page.
 // Camera and projection are supplied by the existing world renderer.
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-const speakerName = id => id === 'clinkers-boy' ? STORY_PEOPLE[id] : id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+// A name with an apostrophe (Clinker's boy, Sump's rider) cannot be spelled by its id, so it comes from the people list.
+export const speakerName = id => STORY_PEOPLE[id]?.includes("'") ? STORY_PEOPLE[id]
+  : id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
 // A retired figure still owns its skeleton. Follow the anchor only while its
 // entire parent chain is visible and connected to this scene.
@@ -495,7 +497,8 @@ export function mountTalkView(stage, send, controlOptions = () => ({}), padContr
       }
       if (option.disabled) {
         button.disabled = true;
-        button.append(create('small', 'story-option-detail', option.disabled));
+        // The reason sits on its own line on screen; the space keeps the question and the reason apart where the page is read as text.
+        button.append(doc.createTextNode(' '), create('small', 'story-option-detail', option.disabled));
       }
       button.addEventListener('click', () => boardNoteAt(index) ? openNote(index) : choose(index));
       for (const name of ['pointerenter', 'focus']) button.addEventListener(name, () => { if (held < 0) preview(index); });

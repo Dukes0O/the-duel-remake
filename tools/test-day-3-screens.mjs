@@ -53,11 +53,11 @@ test('the question list names the one person who answers, or no one', () => {
   const forge = day3Forge(2, ['bridge', 'ships', 'ford', 'mesa']);
   assert.equal(talkScreen(forge, atChoices(forge)).askOf, null, 'Moss, Cinder, Rell and Odessa answer at the forge');
   const one = {lines: [{speaker: 'moss', words: 'Ask me.'}],
-    questions: [{id: 'a', words: 'One?', lines: [{speaker: 'cinder', words: 'One.'}]},
-      {id: 'b', words: 'Two?', lines: [{speaker: 'cinder', words: 'Two.'}]}],
+    questions: [{id: 'a', words: 'One?', asked: 'I told you already: one.', lines: [{speaker: 'cinder', words: 'One.'}]},
+      {id: 'b', words: 'Two?', asked: 'I told you already: two.', lines: [{speaker: 'cinder', words: 'Two.'}]}],
     choices: [{id: 'go', words: 'Go.'}]};
   assert.equal(talkScreen(one, atChoices(one)).askOf, 'cinder', 'the one who answers, not the last who spoke');
-  const unwritten = {...one, questions: [{id: 'a', words: 'One?'}]};
+  const unwritten = {...one, questions: [{id: 'a', words: 'One?', asked: 'I told you already: one.'}]};
   assert.equal('askOf' in talkScreen(unwritten, atChoices(unwritten)), false, 'with no answer written the view keeps its old header');
   const view = readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8');
   assert.match(view, /page\.askOf !== undefined \? page\.askOf/);

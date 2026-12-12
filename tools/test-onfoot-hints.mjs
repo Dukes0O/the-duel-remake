@@ -195,6 +195,11 @@ check('the race HUD provides a hint element and uses the public hint text', () =
   assert.equal(hud.ui['onfoot-hint'].hidden, false);
   assert.equal(hud.texts['onfoot-hint'], hint(duel));
 });
+check('mouse capture guidance stands above the on-foot action and equipment boxes', () => {
+  const hud = readFileSync(new URL('../src/combat-hud.js', import.meta.url), 'utf8');
+  assert.match(hud, /<div class="combat-foot-kit">\s*<small class="combat-foot-mouse"><\/small>\s*<div class="combat-foot-action">/);
+  assert.doesNotMatch(hud.match(/<div class="combat-foot-gear"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? '', /combat-foot-mouse/);
+});
 check('the controls never show by themselves: the help is hidden until the H key asks for it', () => {
   const duel = race(), hud = mockHud(duel);
   hud.app.helpVisible = false;

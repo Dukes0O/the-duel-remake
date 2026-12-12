@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, utimesSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
+import {stopTree, removeStaleTemporaries, renameWithRetry, adoptTurn, decideStart, describe, director, gate, laneFolder, parseTime, readState, release, renew, request, status, sweep, takeTurn as take, withLock, writeState,
   BOOKING_GRACE_MIN, TURN_GRACE_MIN} from './laptop-turn.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'laptop-turn-test-'));
@@ -319,7 +319,142 @@ try {
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).next, 31, 'a later one is written');
   rmSync(home, {recursive: true, force: true});
 }
-console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal');
+// LAPTOP-QUEUE: first come first served, the Integrator first, and a job running when a closed window starts is stopped by its own process id.
+{
+  const waitingRow = (who, minutes, since, extra = {}) => ({who, pid: null, since, seen: now, minutes, browser: false, alone: false, why: 'x', ...extra});
+  const base = () => ({standing: 90, closed: [], turns: [], waiting: [], requests: [], next: 1});
+  now = at(10);
+  // Three places held, one waiting job that has waited longest: a newcomer is not granted ahead of it even though a place is free.
+  let state = base();
+  state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
+  state.waiting = [waitingRow('early', 10, now - 5 * MIN)];
+  let verdict = decideStart(state, {who: 'late', minutes: 10, now, since: now});
+  assert.equal(verdict.ok, false, 'a free place goes to the job that waited longer');
+  assert.match(verdict.why, /early is next in line/);
+  assert.equal(decideStart(state, {who: 'early', minutes: 10, now, since: now - 5 * MIN}).ok, true, 'the longer waiter takes it');
+  // Two free places and one earlier waiter: both fit, so the later one is not held back.
+  state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}];
+  assert.equal(decideStart(state, {who: 'late', minutes: 10, now, since: now}).ok, true, 'a later job goes too when both fit');
+  // The Integrator goes ahead of a job that waited longer.
+  state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
+  state.waiting = [waitingRow('long-wait', 10, now - 30 * MIN), waitingRow('integrator', 10, now - MIN)];
+  assert.equal(decideStart(state, {who: 'long-wait', minutes: 10, now, since: now - 30 * MIN}).ok, false, 'the Integrator is ahead of a longer waiter');
+  assert.equal(decideStart(state, {who: 'integrator', minutes: 10, now, since: now - MIN}).ok, true, 'and takes the place ');
+  // The Integrator that waited later still goes first among those that fit, but a waiter who does not fit (a browser job, no browser place) is skipped.
+  state.turns = [{who: 'b1', pid: 1, since: now, minutes: 30, browser: true}, {who: 'b2', pid: 2, since: now, minutes: 30, browser: true}];
+  state.waiting = [waitingRow('browser-wait', 10, now - 30 * MIN, {browser: true})];
+  assert.equal(decideStart(state, {who: 'plain', minutes: 10, now, since: now}).ok, true, 'a job that fits is not held for one that cannot');
+  // A waiting row that has not been refreshed for two minutes is not in the line (its tool stopped polling); a booking holder ignores the line.
+  state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
+  state.waiting = [waitingRow('gone', 10, now - 30 * MIN, {seen: now - 3 * MIN})];
+  assert.equal(decideStart(state, {who: 'late', minutes: 10, now, since: now}).ok, true, 'a row nobody is polling for does not block');
+  // End to end through the file: a waiter that started first is granted first when a place frees.
+  reset(); [1, 2, 3, 4, 5].forEach(pid => live.add(pid));
+  await director('standing', ['90'], {...world(), flags: ['--director'], cwd: dir, branch: () => 'integration/wasteland'});
+  for (const [index, who] of ['a', 'b', 'c'].entries()) await takeTurn(who, {pid: index + 1, minutes: 20});
+  const order = [];
+  const early = takeTurn('first-in', {pid: 4, minutes: 10, maxWaitMs: 1e12, sleepFn: () => new Promise(done => setTimeout(done, 5))}).then(result => order.push('first-in' + (result.turn ? '' : '!')));
+  now += MIN;
+  const late = takeTurn('second-in', {pid: 5, minutes: 10, maxWaitMs: 1e12, sleepFn: () => new Promise(done => setTimeout(done, 5))}).then(result => order.push('second-in' + (result.turn ? '' : '!')));
+  await new Promise(done => setTimeout(done, 50));
+  await release('a', world());
+  await Promise.race([early, new Promise(done => setTimeout(done, 3000))]);
+  assert.equal(order[0], 'first-in', 'the job that waited first took the freed place');
+  await release('b', world()); await Promise.race([late, new Promise(done => setTimeout(done, 3000))]);
+  assert.deepEqual(order, ['first-in', 'second-in']);
+
+  // A closed window that starts while a job runs: the job is stopped by its own process id, its turn is given back and listed.
+  reset(); live.add(41); live.add(42); live.add(43);
+  state = base();
+  state.turns = [{who: 'runner', pid: 41, since: now, minutes: 20}, {who: 'booked', pid: 42, since: now, minutes: 20, booking: 9}, {who: 'hand', pid: 43, since: now, minutes: 20, exempt: true},
+    {who: 'cli', pid: null, since: now, minutes: 20}];
+  state.closed = [{id: 5, from: now + 10 * MIN, to: now + 70 * MIN, reason: 'a call'}];
+  const stopped = [];
+  const stop = pid => { stopped.push(pid); live.delete(pid); return true; };
+  assert.deepEqual(sweep(state, {now: now + 5 * MIN, alive: world().alive, stop}), [], 'nothing is stopped before the window starts');
+  const notes = sweep(state, {now: now + 11 * MIN, alive: world().alive, stop});
+  assert.deepEqual(stopped, [41], 'only the job with its own process id and no booking is stopped');
+  assert.equal(state.turns.some(turn => turn.who === 'runner'), false, 'its turn is given back');
+  assert.deepEqual(state.turns.map(turn => turn.who).sort(), ['booked', 'cli', 'hand'], 'a booked, an exempt and a processless turn stay');
+  assert.match(notes.join('\n'), /stopped runner's job \(process 41\)/);
+  assert.equal(state.stopped.length, 1);
+  assert.match(describe({...state, notes: [], now: now + 11 * MIN, waiting: []}), /stopped by a closed window: runner, process 41/);
+  // A stop that fails leaves the turn and says so; without a stop function nothing is touched.
+  state = base(); live.add(44);
+  state.turns = [{who: 'stuck', pid: 44, since: now, minutes: 20}];
+  state.closed = [{id: 6, from: now, to: now + 60 * MIN, reason: 'a call'}];
+  assert.match(sweep(state, {now: now + MIN, alive: world().alive, stop: () => false}).join('\n'), /could not stop stuck's job/);
+  assert.equal(state.turns.length, 1);
+  sweep(state, {now: now + MIN, alive: world().alive}); assert.equal(state.turns.length, 1, 'with no stop function a process is never touched');
+  // A turn older than its minutes plus the grace is freed, never stopped (its process id may belong to something else by now).
+  state = base(); live.add(45); const killed = [];
+  state.turns = [{who: 'old', pid: 45, since: now - 120 * MIN, minutes: 20}];
+  state.closed = [{id: 7, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}];
+  sweep(state, {now, alive: world().alive, stop: pid => { killed.push(pid); return true; }});
+  assert.deepEqual(killed, []); assert.equal(state.turns.length, 0, 'freed for age, not stopped');
+  // A failed stop is said once and tried again only after five minutes.
+  state = base(); live.add(46); let tries = 0;
+  state.turns = [{who: 'stuck', pid: 46, since: now, minutes: 60}];
+  state.closed = [{id: 8, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}];
+  const fail = () => { tries++; return false; };
+  assert.equal(sweep(state, {now, alive: world().alive, stop: fail}).length, 1);
+  assert.equal(sweep(state, {now: now + MIN, alive: world().alive, stop: fail}).length, 0, 'not said twice');
+  assert.equal(tries, 1, 'not tried again within five minutes');
+  sweep(state, {now: now + 6 * MIN, alive: world().alive, stop: fail}); assert.equal(tries, 2);
+  // The real stop never ends the caller, its parent, or the job that started the caller.
+  process.env.LAPTOP_TURN_HELD = '999999'; assert.equal(stopTree(999999), false, 'the job that started this tool is not stopped'); delete process.env.LAPTOP_TURN_HELD;
+  assert.equal(stopTree(process.pid), false); assert.equal(stopTree(process.ppid), false);
+  // A waiting row an older tool wrote (no `seen`) goes stale by its start time.
+  state = base(); state.turns = [{who: 'h1', pid: 1, since: now, minutes: 30}, {who: 'h2', pid: 2, since: now, minutes: 30}];
+  state.waiting = [{who: 'old-row', pid: null, since: now - 30 * MIN, minutes: 10, browser: false, alone: false, why: 'x'}];
+  assert.equal(decideStart(state, {who: 'late', minutes: 10, now, since: now}).ok, true, 'a row with no seen time and an old start is not in the line');
+  // `status` takes a stop function (the doorbell's pass uses it): a job running into a window is stopped through the file and listed.
+  reset(); live.add(60);
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'runner', pid: 60, since: now, minutes: 60}], closed: [{id: 9, from: now - MIN, to: now + 60 * MIN, reason: 'a call'}]}));
+  const sweptStops = [];
+  const swept = await status({...world(), stop: pid => { sweptStops.push(pid); live.delete(pid); return true; }});
+  assert.deepEqual(sweptStops, [60]); assert.equal(swept.stopped.length, 1); assert.equal(readState(file).turns.length, 0, 'saved with the turn given back');
+  // HARNESS-HELD-TURN: a tool started inside a turn its seat holds uses it; one with no such turn queues as before.
+  reset(); live.add(73); delete process.env.LAPTOP_TURN_HELD; delete process.env.LAPTOP_TURN_AS;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: true}], next: 2}));
+  const inside = await gate('browser-harness-1', ['scenario', 'x', '--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.equal(inside.turn.inherited, true, 'the held turn is used, not a second one'); assert.deepEqual(inside.args, ['scenario', 'x']);
+  assert.equal(readState(file).turns.length, 1, 'no second turn is taken'); await inside.done();
+  assert.equal(readState(file).turns.length, 1, 'finishing does not give the seat\'s turn back');
+  assert.equal(process.env.LAPTOP_TURN_HELD, '73', 'what the tool starts inherits the mark'); delete process.env.LAPTOP_TURN_HELD;
+  process.env.LAPTOP_TURN_AS = 'seat';
+  assert.equal((await gate('browser-harness-2', ['scenario', 'y'], {...quiet(), browser: true, pid: 73})).turn.inherited, true, 'LAPTOP_TURN_AS names the seat too');
+  delete process.env.LAPTOP_TURN_AS; delete process.env.LAPTOP_TURN_HELD;
+  const other = await gate('browser-harness-3', ['--as', 'nobody'], {...quiet(), browser: true, pid: 73});
+  assert.ok(other.turn.turn && !other.turn.inherited, 'a seat with no turn takes one as before'); await other.done(); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now - 120 * MIN, minutes: 35}], next: 2}));
+  const old = await gate('browser-harness-4', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(old.turn.turn && !old.turn.inherited, 'a turn past its minutes plus the grace is not used'); await old.done(); delete process.env.LAPTOP_TURN_HELD;
+  // The seat's turn must have the shape the tool needs, a live process, and no closed window over it; a new turn is named for the tool.
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: false}], next: 2}));
+  const noBrowser = await gate('browser-harness-5', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(noBrowser.turn.turn && !noBrowser.turn.inherited, 'a turn with no browser place is not used by a browser tool');
+  assert.equal(noBrowser.who, 'browser-harness-5', 'a new turn is named for the tool, not the seat');
+  assert.deepEqual(readState(file).turns.map(row => row.who).sort(), ['browser-harness-5', 'seat'], 'both rows are held: the seat\'s and the tool\'s own'); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: null, since: now, minutes: 35, browser: true, alone: false}], next: 2}));
+  await assert.rejects(gate('run-5', ['--as', 'seat'], {...quiet(), browser: true, alone: true, pid: 73, maxWaitMs: 1000}), /alone is a request/,
+    'a turn that is not alone is not used by a tool that must be alone: it is sent to a request'); delete process.env.LAPTOP_TURN_HELD;
+  writeFileSync(file, JSON.stringify({...base(), turns: [{who: 'seat', pid: 999, since: now, minutes: 35, browser: true}], next: 2}));
+  const dead = await gate('browser-harness-6', ['--as', 'seat'], {...quiet(), browser: true, pid: 73});
+  assert.ok(!dead.turn.inherited, 'a turn whose process is gone is not used'); delete process.env.LAPTOP_TURN_HELD;
+  // --no-turn marks the caller as the holder, so what it starts does not queue.
+  reset(); delete process.env.LAPTOP_TURN_HELD;
+  await gate('runner', ['--no-turn'], {...quiet(), pid: 74});
+  assert.equal(process.env.LAPTOP_TURN_HELD, '74', '--no-turn leaves the mark for children'); delete process.env.LAPTOP_TURN_HELD;
+  // A booking taken marks its turn.
+  reset(); live.add(50);
+  await request('claude-tools', 'job', 10, world());
+  await boss('approve', 1, '10:00');
+  await takeTurn('claude-tools', {pid: 50, booking: 1});
+  assert.equal(readState(file).turns[0].booking, 1, 'the saved turn names its booking');
+  now = at(10);
+}
+console.log('laptop turn ok: turns, limits, browser limit, closed windows, requests, bookings, alone, standing length, stale owners, exempt, lane refusal, queue order, Integrator first, stop in a closed window');
 } finally {
   rmSync(dir, {recursive: true, force: true});
 }

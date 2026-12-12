@@ -348,7 +348,7 @@ const withNewShape = {
     sign: {...thread.beats.sign, next: ['clues', 'scout']},
     clues: {...thread.beats.clues,
       when: {all: [{reach: 'dace'}, {reach: '@guide'}, {reach: '@allies'}, {reach: 'sign'}, {part: 'dawn'}]},
-      questions: [{id: 'ask', effects: [{type: 'mark', id: 'burned-camp/asked'}], cue: 'open.ask'}]},
+      questions: [{id: 'ask', asked: 'I told you already.', effects: [{type: 'mark', id: 'burned-camp/asked'}], cue: 'open.ask'}]},
     return: {when: {after: 'freed'}, next: 'freed'},
   },
   ignored: [{when: {not: {ended: 'freed'}}, afterChoice: {id: 'burned-camp/follow', times: 2}, next: 'left'}, thread.ignored],

@@ -8,6 +8,7 @@
 //   open    the record below
 //   scrap   the scrap the player carries
 //   town    what the town's sim lets the land read, or null: {has: ['well', ...]}
+import {SET_PRICES, TRADE_PLACE_IDS} from './content/trade-goods.js';
 import {createLedger} from '../../story/ledger.js';
 import {FEUD_GROUPS, FEUD_WORDS, OLD_FEUD_GROUP, siteRow} from './register.js';
 import {SCABLANDS_LAYOUT} from '../scablands.js';
@@ -41,6 +42,7 @@ export function newOpenRecord({seed = 0} = {}) {
     // home                 the player's own ground (src/world/open/home-rule.js), written only once he is given it
     // peopleHarm           optional injuries, killings and the warning
     // wallTown             optional Ratchet memory v1, made only at the first visit (wall-town-notice-rule.js)
+    // trade                optional delivered, bought, mended and seen night stamps; never prices
   };
 }
 
@@ -91,4 +93,33 @@ export function readableRoutine(record, learnerIds) {
     count(tally?.runs) && count(tally?.gas) && count(tally?.embers) &&
     (delivery === null || (stamp(delivery?.night) && delivery.night !== null &&
       load(delivery.gas) && count(delivery.embers) && load(delivery.byHand) && count(delivery.handEmbers)));
+}
+
+export const emptyTrade = () => ({delivered: {}, bought: {}, mended: {}, seen: {}});
+export function readableTrade(record) {
+  const object = v => v && typeof v === 'object' && !Array.isArray(v);
+  const night = v => Number.isSafeInteger(v) && v >= 1;
+  const places = v => object(v) && Object.keys(v).every(id => TRADE_PLACE_IDS.includes(id));
+  return object(record) && ['delivered', 'bought', 'mended', 'seen'].every(key => places(record[key])) &&
+    Object.values(record.delivered).every(goods => object(goods) && Object.entries(goods).every(([good, nights]) =>
+      Object.hasOwn(SET_PRICES, good) && Array.isArray(nights) && nights.every(night))) &&
+    Object.values(record.bought).every(row => object(row) && night(row.night) && Number.isSafeInteger(row.count) && row.count >= 0 && row.count <= 2) &&
+    Object.values(record.mended).every(night) && Object.values(record.seen).every(night);
+}
+export function tradeRecordAfter(record, {action, place, good, night}) {
+  if (!TRADE_PLACE_IDS.includes(place) || !Number.isSafeInteger(night) || night < 1) throw new TypeError('Unknown trade place or night.');
+  const next = structuredClone(record ?? emptyTrade());
+  if (!readableTrade(next)) throw new TypeError('Unreadable trade record.');
+  if (action === 'delivered') {
+    if (!Object.hasOwn(SET_PRICES, good)) throw new TypeError('Unknown trade good.');
+    const goods = next.delivered[place] ?? {};
+    // Only the two newest deliveries can affect a price. Keep the ledger as the audit.
+    next.delivered[place] = {...goods, [good]: [...(goods[good] ?? []).filter(n => night - n < 2), night].slice(-2)};
+  } else if (action === 'bought') {
+    const count = next.bought[place]?.night === night ? next.bought[place].count : 0;
+    if (count >= 2) throw new RangeError('Sold out till tomorrow');
+    next.bought[place] = {night, count: count + 1};
+  } else if (action === 'mended' || action === 'seen') next[action][place] = night;
+  else throw new TypeError('Unknown trade action.');
+  return next;
 }

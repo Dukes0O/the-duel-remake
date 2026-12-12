@@ -333,7 +333,9 @@ test('the scene draws each outpost on the drawn ground, people step aside, and a
     const diner = view.group.userData.sites.find(site => site.outpost.id === 'dot-diner'), dot = diner.cast[0], plan = diner.outpost.people[0];
     let seconds = 0;
     const run = (viewer, time) => { for (let t = 0; t < time; t += 1 / 30) view.update(viewer, seconds += 1 / 30, null); };
-    run({x: plan.home.x + 3, z: plan.home.z}, 6);
+    // 7 s: her 7.2 m walk takes about 6.6 s, now that a walker sets off on her own beat and slows into the stop
+    // (PEOPLE-WALK-NATURAL); it took just under 6 s before.
+    run({x: plan.home.x + 3, z: plan.home.z}, 7);
     assert.ok(Math.hypot(dot.position.x - plan.aside.x, dot.position.z - plan.aside.z) < .2, 'Dot has stepped aside from the car');
     run({x: plan.home.x + OUTPOST_STEP_ASIDE.clear + 40, z: plan.home.z}, 12);
     assert.ok(Math.hypot(dot.position.x - plan.home.x, dot.position.z - plan.home.z) < .2, 'Dot is back where she stood');

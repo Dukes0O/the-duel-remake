@@ -276,3 +276,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else { printBulletin(bulletin, reached, full); print(split, full); if (!full) console.log('\n(one short line a card; node tools/board.mjs --full for every title and note)'); }
   }
 }
+
+// CLOUD-REGISTER: the lines of docs/board/cloud.md ("- <CARD> | <branch> | session: <id> | started: <date> | by: <who>"), as plain rows.
+export function readCloudRegister(text) {
+  const rows = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = line.match(/^- ([A-Za-z0-9][A-Za-z0-9._-]*) \| (cloud\/[A-Za-z0-9][A-Za-z0-9._-]*) \| session: ([^|]+?) \| started: (\d{4}-\d{2}-\d{2}) \| by: (.+?)\s*$/);
+    if (m) rows.push({card: m[1], branch: m[2], session: m[3], started: m[4], by: m[5]});
+  }
+  return rows;
+}

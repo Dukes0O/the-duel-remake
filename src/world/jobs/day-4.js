@@ -1,7 +1,7 @@
 import {applyChoice, hearthHeatNeeded, ledgerPageData} from '../../story/ledger.js';
 import {day4Dot, day4DotReply, day4FriendScene, day4Gate, day4Kiln, day4Odessa, day4OutingScene, day4Pie,
   day4PlateLine, day4RaidIntro, day4Rule, day4RuleReply, day4School, day4SchoolRefusal, day4Ships,
-  day4ShipsBroken, day4ShipsSurround, day4ShipsThanks, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
+  day4PotReturn, day4ShipsBroken, day4ShipsSurround, day4ShipsThanks, day4TowerKeeper, day4TowerSite, day4Woodpile} from '../../story/scenes/day-4.js';
 import {advanceFordGuide, day3Job, day3Riders, shipsCamera} from './day-3.js';
 import {day3HasWatch, day3RaidCount} from './day-3-rule.js';
 import {pathLength, sliceLine} from '../scablands-ways.js';
@@ -231,6 +231,7 @@ function prepareStep(worldJob, chapter, upcoming, next, difficulty) {
   const {id} = upcoming;
   if (id === 'ships-drive' || id === 'ships-breakout') return {...upcoming, ...day4ShipsPot(difficulty)};
   if (Object.hasOwn(asks, id)) return {...upcoming, scene: asks[id](chapter)};
+  if (id === 'ships-pot-return') return {...upcoming, scene: day4PotReturn(chapter.potLoss)};
   if (id === 'ships-surround') return {...upcoming, scene: day4ShipsSurround(chapter.roadFriend)};
   if (id === 'tower-site') return {...upcoming, scene: day4TowerSite(chapter.ledger)};
   if (id === 'tower-keeper') return {...upcoming, scene: day4TowerKeeper(chapter.ledger)};
@@ -313,10 +314,12 @@ function advanceDay4(worldJob, previous, next, {difficulty = 'medium'} = {}) {
     const resumed = next.steps[next.stepIndex];
     replaceStep(next, resumed.id, {chapterStage: null});
   } else chapter = routeChoice(chapter, step, selected, next);
+  if (step.id === 'ships-pot-return' && next.stepIndex !== previous) chapter = {...chapter, potLossSaid: true};
   if (selected && step.id === 'rule') next.events.push({type: 'day4Cue', cue: 'story.rule.shouted'});
   const boxed = next.events.find(event => event.type === 'day4Boxed');
   if (boxed) chapter = {...chapter, surrounded: boxed.state, roadFriend: boxed.helper};
   for (const event of next.events) {
+    if (event.type === 'day4PotLost') chapter = {...chapter, potLoss: event.text};
     if (event.type === 'day4Ships') chapter = settleDay4Ships(chapter, event);
     if (event.type === 'day4GirdersLost') chapter = {...settleDay4Tower(chapter, false), wrecked: event.wrecked};
     if (event.type === 'day4TowerRaised') chapter = settleDay4Tower(chapter, true);
@@ -335,6 +338,10 @@ function advanceDay4(worldJob, previous, next, {difficulty = 'medium'} = {}) {
   }
   if (next.stepIndex !== previous && !next.done) {
     let upcoming = next.steps[next.stepIndex];
+    if (upcoming.id === 'kiln-count' && chapter.potLoss && !chapter.potLossSaid) {
+      go(next, 'ships-pot-return');
+      upcoming = next.steps[next.stepIndex];
+    }
     const returningFromMesa = step.id === 'mesa-interrupt';
     if (upcoming.id === 'kiln-count') chapter = prepareDay4Evening(chapter, {holds: worldJob.open?.holds});
     if (!returningFromMesa) upcoming = prepareStep(worldJob, chapter, upcoming, next, difficulty);
@@ -415,6 +422,9 @@ export function day4Job(seed, {world, snapshot = null, mesaEnabled = true}) {
       action('odessa', 'woodpile'), action('woodpile', day4Promise(ledger, IMRE_PROMISE) ? 'ships-radio' : 'outing'),
       talk('ships-radio', day4Ships, 'outing'), action('outing', 'kiln-count'),
       action('tower-site', 'tower-keeper'), action('tower-keeper', 'haul-girders'), action('friend', 'kiln-count'),
+      action('ships-pot-return', 'kiln-count', {
+        chapterStage: {...atGate, light: 'day', carStart: NIGHT_2_SITES.car, positions: [person('auntie-solder', gate, -2.1, -2)]},
+        sceneCamera: queueCamera}),
       ships, talk('ships-thanks', day4ShipsThanks, 'kiln-count', {sceneCamera: shipsThanksCamera(ships)}),
       action('ships-surround', 'kiln-count', {potOnCar: true}),
       {...ships, id: 'ships-breakout', breakingOut: true, chapterStage: null},

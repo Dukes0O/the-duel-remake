@@ -20,6 +20,19 @@ const figures = {
 export const FRIEND_STORIES = definitions.map(row => row.story);
 const byId = new Map(definitions.map(row => [row.story.id, row]));
 export const friendStory = id => byId.get(id);
+// While the player is near a storyline's fight (the ash wagon's camp at dark, the long haul's stop at the axle), a radio
+// call from another storyline waits until the player has gone, so its words do not run over the fight's opening
+// (OPEN-T-ROAD-SECOND-DRIVE). A scene asks for this with `quiet: true`, and the call waits within QUIET_METRES of its place.
+export const QUIET_METRES = 300;
+export function friendsQuiet(world, view = {}, except) {
+  const here = view.carPosition ?? view.player?.position ?? view.player;
+  return !!here && definitions.some(row => {
+    const record = row.story.id !== except && world.open.threads[row.story.id];
+    const scene = record && !record.end && row.scenes?.[record.beat];
+    const at = scene?.quiet && row.place(scene.at, world);
+    return !!at && distanceBetween(here, at) <= QUIET_METRES;
+  });
+}
 export function friendsPlace(place, world) {
   if (!Array.isArray(place)) return null;
   for (const row of definitions) {

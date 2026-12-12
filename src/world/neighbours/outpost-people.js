@@ -57,10 +57,17 @@ export function advanceOutpostCast(cast, post, grid, viewer, dt) {
     } else if (next !== actor.position) {
       // Advance the same body at its normal pace without completing the outing
       // when it reaches an intermediate turn around a building.
-      const leg = {...actor,path:[next],nextPoint:0};
+      // The leg carries the walk's time and what is left of it past the turn, so the person sets off and slows once.
+      let beyond = 0, from = next;
+      for (let k = actor.nextPoint; k < actor.path.length; k++) {
+        beyond += Math.hypot(actor.path[k].x - from.x, actor.path[k].z - from.z);
+        from = actor.path[k];
+      }
+      const leg = {...actor,path:[next],nextPoint:0,beyond};
       advanceStoryPeople([leg],dt,groundAt);
       actor.yaw = leg.yaw;
       actor.distance = leg.distance;
+      actor.going = leg.going;
     }
   }
 }

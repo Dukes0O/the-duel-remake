@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {BUILDINGS} from './content/buildings.js';
-import {buildingWalls, pointInBuilding} from './building-rule.js';
+import {backRoomOf, buildingWalls, pointInBuilding} from './building-rule.js';
 import {stripOfSheet} from '../tin-town-shacks.js';
 import {scablandsSurfaceHeightAt} from '../scablands-ground.js';
 import {scrapBuilder} from '../scablands-yard-look.js';
@@ -169,13 +169,15 @@ function furniture(id, forge, material) {
 
 export function roomCamera(row, floor) {
   const p = pointInBuilding(row);
-  return {position: {x: p.x + .65, y: floor + 4, z: p.z + row.size[1]/2 + 2.6},
-    target: {x: p.x, y: floor + .65, z: p.z}, side: 'south'};
+  const side = row.cameraSide ?? 'south', direction = side === 'north' ? -1 : 1;
+  return {position: {x: p.x + .65, y: floor + 4, z: p.z + direction * (row.size[1]/2 + (row.cameraSetback ?? 2.6))},
+    target: {x: p.x, y: floor + .65, z: p.z}, side};
 }
 
 // The outing supplies Ratchet's translated rooms only while under-the-wall is on.
 export function roomCameraFor(id, floor, town) {
-  const row = BUILDINGS.find(row => row.id === id) ?? town?.rooms.find(row => row.id === id);
+  const row = BUILDINGS.find(row => row.id === id) ?? BUILDINGS.map(backRoomOf).find(row => row?.id === id) ??
+    town?.rooms.find(row => row.id === id);
   return roomCamera(row, floor);
 }
 
@@ -199,6 +201,7 @@ export function createBuildingView() {
   }
   materials.furniture = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .77, metalness: .24, side: THREE.DoubleSide});
   materials.coals = createCoalMaterial();
+  materials.cloth = new THREE.MeshStandardMaterial({color: 0xaaa28b, roughness: 1, side: THREE.DoubleSide});
   const sparkOrigin = {x: 0, y: 0, z: 0}, sparkDirection = {x: 1, z: 0};
   const rooms = BUILDINGS.map(row => {
     const root = new THREE.Group(), p = pointInBuilding(row), [w,d,h] = row.size;
@@ -206,7 +209,9 @@ export function createBuildingView() {
     root.userData.walkState = row.id;
     root.position.set(p.x, scablandsSurfaceHeightAt(p.x,p.z), p.z);
     group.add(root);
-    const walls = buildingWalls(row).map(wall => {
+    const walls = buildingWalls(row).flatMap(wall => {
+      // The shut door keeps the original north wall's solid. The gift card owns opening it.
+      if (row.backRoom && wall.side === 'north') return [];
       const side = wall.side === 'west' || wall.side === 'east', span = side ? wall.halfZ*2 : wall.halfX*2;
       const panel = new THREE.Group();
       panel.userData.doorPanel = wall.side === row.door.side;
@@ -218,12 +223,66 @@ export function createBuildingView() {
       const postOffset = span / 2 - (panel.userData.doorPanel ? .045 : 0);
       for (const x of [-postOffset, postOffset]) box(panel,[x,h/2,0],[.09,h,.09],'iron');
       box(panel,[0,.35,0],[span,.08,.12],'wood');
-      return {side: wall.side, panel, sheet};
+      return [{side: wall.side, panel, sheet}];
     });
     box(root,[0,.02,0],[w,.07,d],'floor');
     const roof = mesh(root,stripOfSheet(w+.5,d+.5),[0,h+.1,d/2+.25],'roof');
     roof.name = row.id + '/roof';
     roof.rotation.x = -Math.PI/2+.07;
+    let backRoof, backLight;
+    if (row.backRoom) {
+      const [bw, bd, bh] = row.backRoom.size, shared = -d / 2, rear = shared - bd;
+      const doorWidth = row.backRoom.doorWidth;
+      function panel(name, x, z, span, height, bottom = 0, turn = 0) {
+        const frame = new THREE.Group();
+        frame.name = name;
+        frame.position.set(x, bottom, z);
+        frame.rotation.y = turn;
+        root.add(frame);
+        const sheet = mesh(frame, stripOfSheet(span, height), [0,0,0], 'sheet');
+        for (const edge of [-1,1]) box(frame,[edge*(span/2-.045),height/2,0],[.09,height,.09],'iron');
+        box(frame,[0,.35,0],[span,.08,.12],'wood');
+        walls.push({side: name === 'Back room shared wall' ? 'back-room-shared' : 'back-room', panel: frame, sheet});
+        return frame;
+      }
+      for (const sign of [-1,1]) {
+        panel('Back room shared wall', sign*(w+doorWidth)/4, shared, (w-doorWidth)/2, h);
+        panel('Back room side', sign*bw/2, shared-bd/2, bd, bh, 0, halfPi);
+        // Fill the triangular gap between the level side panel and the falling roof.
+        const wedge = new THREE.BufferGeometry();
+        wedge.setAttribute('position', new THREE.Float32BufferAttribute([
+          sign*bw/2,bh,rear, sign*bw/2,bh,shared, sign*bw/2,h,shared],3));
+        wedge.computeVertexNormals();
+        mesh(root,wedge,[0,0,0],'sheet');
+      }
+      panel('Back room lintel',0,shared,doorWidth,h-2.3,2.3);
+      const closedDoor = panel('Back room shut door',0,shared,doorWidth,2.3);
+      box(closedDoor,[.47,1.05,.08],[.16,.055,.08],'brass');
+      box(closedDoor,[0,1.65,.06],[doorWidth-.12,.09,.06],'iron');
+      panel('Back room rear',0,rear,bw,bh);
+      box(root,[0,.02,shared-bd/2],[bw,.07,bd],'floor');
+      const slope = Math.atan2(h-bh,bd), roofDepth = (bd+.3)/Math.cos(slope);
+      backRoof = mesh(root,stripOfSheet(bw+.3,roofDepth),[0,bh+.08,rear-.15],'roof');
+      backRoof.name = 'Back room roof';
+      backRoof.rotation.x = halfPi-slope;
+      backLight = new THREE.PointLight(0xffe4bd,7,3.2);
+      backLight.position.set(0,2.2,shared-bd/2);
+      root.add(backLight);
+      const [cx,cz] = row.backRoom.cabinet;
+      // A continuous cloth skin drapes over an upright's sloping top and control shelf.
+      const cover = new THREE.Group();
+      cover.name = 'Sheet-covered cabinet';
+      cover.position.set(cx,0,cz);
+      root.add(cover);
+      const profile = [[-.36,.04],[-.34,1.87],[.12,1.9],[.22,1.22],[.36,1.03],[.36,.04]];
+      const shape = new THREE.Shape();
+      shape.moveTo(...profile[0]);
+      for (const point of profile.slice(1)) shape.lineTo(...point);
+      shape.closePath();
+      const cloth = new THREE.ExtrudeGeometry(shape,{depth:.78,bevelEnabled:false});
+      cloth.rotateY(-halfPi).translate(.39,0,0);
+      mesh(cover,cloth,[0,0,0],'cloth');
+    }
     const interior = new THREE.Group();
     interior.name = row.id + '/interior';
     root.add(interior);
@@ -231,6 +290,7 @@ export function createBuildingView() {
       const id = thing.id ?? thing, [x,z] = typeof thing === 'string' ? row.room.spots[id] : thing.at;
       const prop = furniture(id, row.id === 'forge-shed', materials.furniture);
       prop.position.set(x,0,z);
+      prop.rotation.y = thing.turn ?? 0;
       interior.add(prop);
     }
     const doorway = new THREE.PointLight(0xffe4bd, 7, 3.2);
@@ -262,16 +322,19 @@ export function createBuildingView() {
         box(root,[x,y,z+sign*half],[3.4,.055,.12],'brass');
       }
     }
-    return {row, root, walls, roof, interior, doorway, sparks, fire};
+    return {row, root, walls, roof, backRoof, backLight, interior, doorway, sparks, fire};
   });
   return {group, update(worldJob, here, seconds = 0) {
     group.visible = !!worldJob.serviceSheds;
     if (!group.visible) return;
-    for (const {row,root,walls,roof,interior,doorway,sparks,fire} of rooms) {
-      const inside = worldJob.open.parts.buildings?.inside === row.id;
+    for (const {row,root,walls,roof,backRoof,backLight,interior,doorway,sparks,fire} of rooms) {
+      const activeRoom = worldJob.open.parts.buildings?.inside;
+      const insideBack = !!row.backRoom && activeRoom === row.id + '/back-room';
+      const inside = activeRoom === row.id || insideBack;
       root.visible = inside || !here || Math.hypot(root.position.x-here.x,root.position.z-here.z) < 550;
       roof.visible = !inside;
-      const side = inside && roomCamera(row, root.position.y).side;
+      if (backRoof) backRoof.visible = !inside;
+      const side = insideBack ? 'back-room-shared' : inside && roomCamera(row, root.position.y).side;
       for (const wall of walls) {
         wall.panel.visible = wall.side !== side;
         wall.sheet.material = inside ? materials.soot : materials.sheet;
@@ -284,6 +347,11 @@ export function createBuildingView() {
       const dark = worldJob.definition?.open?.partOfDay === 'dark';
       doorway.color.setHex(dark ? 0xb7d5ff : 0xffe4bd);
       doorway.intensity = dark ? 2.8 : 7;
+      if (backLight) {
+        backLight.visible = inside;
+        backLight.color.copy(doorway.color);
+        backLight.intensity = doorway.intensity;
+      }
       if (fire) {
         fire.intensity = 5 + .35 * Math.sin(seconds * 5);
         materials.coals.uniforms.uTime.value = seconds;

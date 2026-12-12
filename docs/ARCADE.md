@@ -28,6 +28,17 @@ games still to make.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
   launcher that opens a game (`src/arcade/cabinet-screen.js`) and the high-score boards (`src/arcade/cabinet-rule.js`).
+- **The forge's back room** is a 3.6 by 2.4 metre corrugated lean-to on its north wall, sharing the forge's floor and
+  light palette. Its only door is inside the forge and stays shut until RADIO-ARCADE-TREAT opens it. One upright waits
+  under a sheet, with walking floor around it; the forge's parts rack stands against its west wall. The existing shack
+  behind it, the wash shed and the three playable cabinets keep their places. It appears with the service sheds under
+  the existing `story-choices` development switch. The gift card owns the game, the door opening and the unveiling.
+  The room's interior id is `forge-shed/back-room`: `backRoomOf` supplies its floor and bounds, and `roomCameraFor`
+  supplies a south camera above the forge looking north, with both shared-wall panels and the roof cut away.
+  Its eye is 4 metres above the floor, 0.3 metres south of the shared wall, clearing the shut door and lintel.
+  The rear wall stays visible. The main forge keeps its south camera and visible
+  shut door. That door currently shares the forge's original closed north-wall collision; opening it involves changing
+  that collision together with the drawn door and the covered cabinet, rather than only hiding a mesh.
 - **Libraries**: only those already in the repository's `package.json` (today `three`). A game needs no library to draw
   on a canvas.
 

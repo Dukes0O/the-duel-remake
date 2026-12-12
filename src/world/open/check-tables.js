@@ -154,7 +154,7 @@ export const THREAD_SHAPE = Object.freeze({
   ransomAsked: ['roadWord', 'embers'],
   line: ['speaker', 'words', 'when', 'radio', 'low', 'shouted', 'as', 'cue', 'moment', 'slot'],
   thought: ['thought', 'when', 'moment', 'slot'],
-  question: ['id', 'to', 'words', 'lines', 'when', 'shows', 'effects', 'cue'],
+  question: ['id', 'to', 'words', 'asked', 'lines', 'when', 'shows', 'effects', 'cue'],
   thing: ['id', 'what', 'thought', 'tells', 'when', 'effects', 'cue'],
   mend: ['id', 'what', 'wrenchSeconds', 'scrap', 'lines', 'effects', 'cue', 'during', 'after'],
   choice: ['id', 'by', 'words', 'plain', 'thought', 'when', 'hidden', 'lines', 'effects', 'cast', 'again', 'next', 'cue'],
@@ -398,6 +398,8 @@ function checkShape(thread, say) {
   };
   const questions = (value, where) => list(value, where, (question, at) => {
     if (!keys(question, 'question', at, 'a question')) return;
+    if (typeof question.asked !== 'string' || !question.asked.trim() || question.asked.length > 260)
+      say(at + ' needs "asked", one sentence of 1 to 260 characters that its speaker says when the question is asked again.');
     when(question, at); lines(question.lines, at + '.lines');
     cue(question.cue, at + '.cue'); effects(question.effects, at + '.effects');
   });

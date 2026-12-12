@@ -27,6 +27,7 @@ import {day3Riders} from '../src/world/jobs/day-3.js';
 import {day3ChargeCost, day3LeaveAim, day3LeaveRoute, day3RiderCharges, day3RoadAlong, day3RoadPlace} from '../src/world/jobs/day-3-riders.js';
 import {worldJobPosition} from '../src/arena/modes/world-job.js';
 import {worldHudModel} from '../src/world/world-hud.js';
+import {worldPose} from '../src/arena/arena-floor.js';
 
 const night3 = () => newWorld({seed: 37, night: 3, embers: 2});
 const effect = (world, effects) => ({...world, ledger: applyChoice(world.ledger, {id: 'fixture/' + world.ledger.history.length, effects}).ledger});
@@ -488,6 +489,70 @@ test('the recover key puts a car in the river channel back on the road behind Be
     tick(1);
     assert(worldJobPosition(app.duel, state).y > -3, 'up on the deck or its approach');
     assert.equal(world().day3Lost, false);
+  });
+});
+
+test('a Day 3 rider wreck on the roof or boot is clear within two seconds', () => {
+  for (const boot of [false, true]) withDay3(world => world, context => {
+    const {app, world, tick} = context;
+    const {riders} = day3DeckFight(context, 'medium');
+    const state = app.duel.state, car = worldJobPosition(app.duel, state), rider = riders()[0];
+    const yaw = worldPose(app.duel, state).heading;
+    const along = boot ? -2 : 0;
+    Object.assign(rider, {health: 0, heading: yaw, speed: 0});
+    rider.position = {x: car.x + Math.sin(yaw) * along, y: car.y + (boot ? .5 : 1.5), z: car.z + Math.cos(yaw) * along};
+    for (let i = 0; i < 20; i++) tick(.1);
+    const now = worldJobPosition(app.duel, state), dx = rider.position.x - now.x, dz = rider.position.z - now.z;
+    assert(Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) > app.duel._vehicleSpec(state).halfWidth + .95,
+      boot ? 'the wreck is off the boot' : 'the wreck is off the roof');
+    assert.equal(rider.health, 0, 'clearing a wreck never repairs it');
+    assert(world().actors.includes(rider), 'the wreck remains in the world');
+  });
+});
+
+test('Day 3 warns before a later flame burst and explains plugging only once per road', () => {
+  const definition = day3Job(37, {world: night3()}), base = definition.steps.find(step => step.id === 'road-well');
+  const step = {...base, day3Scout: null, secondRider: null, gasRaids: [], gasRaiders: []};
+  const truck = {id: step.actorId, position: step.path[1].position, pathIndex: 1, health: 100, pathProgress: .1};
+  const view = {actors: [truck], player: {position: truck.position}, playerFlamerReady: true, difficulty: 'easy'};
+  const warned = stepDay3Road(step, {gas: 100, holes: 1}, view, .1);
+  assert(warned.requests.some(row => row.lineId === 'day-3-flame-warning'));
+  assert(!warned.events.some(row => row.type === 'gasFlash'), 'the warning does not require a damaging burst');
+  const burned = stepDay3Road(step, warned.state, {...view, playerFlaming: true}, .1);
+  assert(burned.events.some(row => row.type === 'gasFlash'), 'the visible risk still costs gas');
+  assert(!burned.requests.some(row => row.lineId === 'day-3-flame-warning'), 'the warning is said once');
+  const simultaneous = stepDay3Road(step, {gas: 100, holes: 1}, {...view, playerFlamerReady: false, playerFlaming: true}, .1);
+  assert(simultaneous.requests.some(row => row.lineId === 'day-3-flame-warning' && row.urgent));
+  assert(!simultaneous.events.some(row => row.type === 'gasFlash'), 'a simultaneous burst cannot hurt her before the warning');
+  const charging = stepDay3Road(step, {gas: 100, holes: 1}, {...view, playerFlamerReady: false}, .1);
+  assert(!charging.requests.some(row => row.lineId === 'day-3-flame-warning'));
+  assert(stepDay3Road(step, charging.state, view, .1).requests.some(row => row.lineId === 'day-3-flame-warning'),
+    'the warning comes as soon as a recharging flamer is ready');
+  const first = stepDay3Road(step, {...warned.state, holes: 2}, view, .1);
+  assert(first.requests.some(row => row.lineId === 'day-3-plug'));
+  const plugged = stepDay3Road(step, first.state, view, 6);
+  const again = stepDay3Road(step, {...plugged.state, holes: 2}, view, .1);
+  assert(!again.requests.some(row => row.lineId === 'day-3-plug'), 'another stop does not repeat the explanation');
+  assert.match(definition.captions['day-3-plug'], /plug the holes.*Keep the riders/);
+});
+
+test('Day 3 offers R after six seconds of creeping with throttle, and R keeps the armour', () => {
+  withDay3(world => world, context => {
+    const {app, world} = context, {step, bess} = day3DeckFight(context, 'medium');
+    const state = app.duel.state, armour = state.armor;
+    for (let i = 0; i < 396; i++) {
+      const at = day3RoadPlace(step, 460 + i / 60);
+      const near = app.duel.course.nearest(at.x, at.z);
+      placeActor(app.duel, state, {...near, headingError: at.heading - app.duel.course.at(near.s).heading}, 3 / 1.609344);
+      app.duel.setInput({throttle: 1, brake: 0, steer: 0, boost: false, interact: false});
+      app.duel.step(1 / 60);
+    }
+    assert(world().day3Lost, 'creeping more than two metres still offers recovery');
+    assert.match(worldHudModel({worldJob: world(), player: worldJobPosition(app.duel, state)}).line, /Press R/);
+    app._inputAction('deep-ping');
+    assert.equal(world().day3Lost, false);
+    assert.equal(state.armor, armour);
+    assert(Math.abs(day3RoadAlong(step, worldJobPosition(app.duel, state)) - day3RoadAlong(step, bess().position) + 20) < 1);
   });
 });
 

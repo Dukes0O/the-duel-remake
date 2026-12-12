@@ -108,7 +108,7 @@ export function daceStep(context, record, previous = {}, decision, dt) {
     })) ?? [];
     if (ack) choices.push({id: ack, words: 'I hear you.'});
     const questions = entry.questions?.filter(question => question.when?.asked || rule.ask(question.when)).map(question => ({
-      id: question.id, words: rule.line(question.words), lines: publicLines(question.lines),
+      id: question.id, words: rule.line(question.words), asked: question.asked && rule.line(question.asked), lines: publicLines(question.lines),
       needs: question.when?.asked && !rule.has('asked', question.when.asked) ? [question.when.asked] : [],
     }));
     const thoughts = entry.thoughts?.filter(row => rule.ask(row.when)).map(row => rule.line(row.thought ?? row));

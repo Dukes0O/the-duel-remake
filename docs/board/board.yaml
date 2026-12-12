@@ -104,42 +104,6 @@ tasks:
     needs: []
     details: "docs/board/cards/QA-FIRE-VIEW-FRAMES.md"
 
-  - id: LAPTOP-QUEUE
-    title: "The laptop as a queue: first come first served, the Integrator first, and a job running into a call is stopped"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/LAPTOP-QUEUE.md"
-
-  - id: CLOUD-REGISTER
-    title: "Cloud sessions go unwatched: a register of them, a doorbell ring when one goes still, and questions in the branch"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/CLOUD-REGISTER.md"
-
-  - id: BROWSER-HARNESS-START-HANG
-    title: "A browser scene started beside other harnesses hangs with no output before its page: give the start a limit and a reason"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "TOOLS"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/BROWSER-HARNESS-START-HANG.md"
-
   - id: QA-STANDING-BROWSER
     title: "The seven things that fail every night: cure each or say why it cannot pass"
     owner: "claude"
@@ -453,17 +417,6 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/FIGHT-HIT-PLAY.md"
 
-  - id: WALK-SOLIDS-HAND-WALKS
-    title: "Walk by hand every place a walker now meets a drawn shape"
-    owner: "claude"
-    lane: "SIM"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: []
-    locks: []
-    details: "docs/board/cards/WALK-SOLIDS-HAND-WALKS.md"
-
   - id: CLAUDE-HAND-DRIVES
     title: "Hand drives owed for the night of 5 December: Day 4's haul marker and the Ash drivers leaving the Dusthawk"
     owner: "claude"
@@ -553,20 +506,6 @@ tasks:
     needs: [CAST-LIST]
     locks: []
     details: "docs/board/cards/PEOPLE-FIRST-SHEET.md"
-
-  # Left by BOXES-ASIDE-ALL, 7 December 2026: four moved boxes have no scenario moment that shows them.
-  - id: BOXES-ASIDE-LOOK
-    title: "See in play the four moved boxes no scenario pictures: the car's reward line, the SEEN bar, the burst gauge and the Deep's ticked goal"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "UI"
-    size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: [BOXES-ASIDE-ALL]
-    locks: []
-    details: "docs/board/cards/BOXES-ASIDE-LOOK.md"
 
   # The borrowers, cut into batches by Claude on 7 December 2026 (PEOPLE-REBUILD-BORROWERS). Codex photographs every
   # person still to be rebuilt; Claude builds the bodies one batch at a time, after PEOPLE-REBUILD-LATER-NIGHTS.
@@ -939,18 +878,29 @@ tasks:
     flag: "story-choices"
     details: "docs/board/cards/SOUND-STORY-FURNACE.md"
 
-  - id: WALK-SOLIDS-REST
-    title: "Walk the solids the sweeps could not reach: Home Ground's kiosk and sawpit, Vane's depot, the lookout, the Dry Pump, Night 1's barricades"
+  - id: DRAWN-FEET-TIMING-UNDER-LOAD
+    title: "The drawn-feet timing check fails when the laptop is busy: steady its measurement, keep its limit"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "TOOLS"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/DRAWN-FEET-TIMING-UNDER-LOAD.md"
+
+  - id: WALK-SOLIDS-STANDS
+    title: "Stands for the walk checks no one could reach by hand: Night 1's bridge, Home Ground's builds, Vane's depot, the Scrapdome yard, Night 5's shut gate"
     owner: "claude"
     model: "sonnet"
     cloud: "no"
     lane: "QA"
     size: "S"
-    status: "building"
-    claimed_by: "Claude (laptop session), since 10 December 2026, line Play-tester, on branch lane/PLAY-TEST-OWED"
-    needs: []
+    status: "ready"
+    needs: [WALK-SOLIDS-REST]
     locks: []
-    details: "docs/board/cards/WALK-SOLIDS-REST.md"
+    details: "docs/board/cards/WALK-SOLIDS-STANDS.md"
 
   - id: RAIDER-RUN-TWO-PLAYER-CARDS
     title: "Raider Run: a second driver starts with his own cards, so held cards are not doubled when player 2 joins"
@@ -989,19 +939,6 @@ tasks:
     needs: []
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
-
-  - id: OPEN-T-ROAD-SECOND-DRIVE
-    title: "The road storylines after their second drive: warnings at the axle stop, Tally seen, the roadblock's wrecks and wait, fair Ash Men at the wagon"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Road storylines, on branch cloud/OPEN-T-ROAD-SECOND-DRIVE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
 
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
@@ -1049,8 +986,9 @@ tasks:
     cloud: "no"
     lane: "STORY"
     size: "M"
-    status: "ready"
-    needs: [OPEN-T-ROAD-SECOND-DRIVE]
+    status: "building"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3"
+    needs: []
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
 
@@ -1099,21 +1037,21 @@ tasks:
     lane: "SIM"
     size: "S"
     status: "ready"
-    needs: [RADIO-WANTS]
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-WANTS-SAVE-MENDS.md"
 
-  - id: PEOPLE-WALK-NATURAL
-    title: "People march in step and stop with a left-right stamp: each walks to their own rhythm and settles when they stop"
+  - id: PEOPLE-REST-ARMS-AND-SKIRT
+    title: "A walker who stops lets the arms hang dead straight, and a long skirt shows the far leg through its front split in mid-stride"
     owner: "claude"
     model: "opus"
     cloud: "no"
     lane: "ART"
-    size: "M"
+    size: "S"
     status: "ready"
     needs: []
     locks: ["story-people"]
-    details: "docs/board/cards/PEOPLE-WALK-NATURAL.md"
+    details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"
 
   - id: FLATBED-SPEED-AND-GEARS
     title: "The flatbed is slow: a top speed that keeps hauls lively, gear upgrades to 8 or 9, and a load that can come loose"
@@ -1175,19 +1113,6 @@ tasks:
     locks: []
     details: "docs/board/cards/F42-COLLISION-BOX.md"
 
-  - id: RADIO-RAID-MATCHES-DEFENCE
-    title: "The radio, home: a raid grows with the ground's standing defence, so a staffed ground still feels danger (Easy about six in ten)"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Radio fight, on branch cloud/RADIO-RAID-MATCHES-DEFENCE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-RAID-MATCHES-DEFENCE.md"
-
   - id: FAR-PEOPLE-FACES
     title: "The Far Side: Maud's and Wick's faces read as flat grey masks from the driver's seat"
     owner: "claude"
@@ -1239,18 +1164,6 @@ tasks:
     needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
-
-  - id: OPEN-ROAM-TIN-COOK
-    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put the cook back"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/OPEN-ROAM-TIN-COOK.md"
 
   - id: PEOPLE-REBUILD-TRAVELLERS
     title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
@@ -1340,6 +1253,28 @@ tasks:
     needs: []
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
+
+  - id: THE-DIG-SCENE-BUTTON
+    title: "The Dig's browser scene times out waiting for The Dig button: a lost button or an old step"
+    owner: "codex"
+    model: "sol"
+    lane: "QA"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/THE-DIG-SCENE-BUTTON.md"
+
+  - id: BACK-ROOM-LOOK
+    title: "The arcade back room's look: a sheet that does not wash out under the lamp, and a shut door that reads as a door"
+    owner: "codex"
+    model: "sol"
+    lane: "WORLD"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/BACK-ROOM-LOOK.md"
 
   - id: DAY-3-UNSEEN-BY-HAND
     title: "Day 3 by hand: the rider's car wrecked on Bess's deck, and a burnt ash bank walked past from the ground"
@@ -1474,18 +1409,6 @@ tasks:
     flag: "arcade-preview"
     details: "docs/board/cards/ARCADE-JUNK-GIANT.md"
 
-  - id: RADIO-WANTS
-    title: "The radio, trade 2: price lists at seven places, prices that move with dry spells, stopped wells, raids and gluts, and a spoken price only for a one-off job"
-    owner: "codex"
-    model: "sol"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Codex (laptop lane, started by the Director), since 10 December 2026, line Radio trade, on branch codex/RADIO-WANTS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RADIO-WANTS.md"
-
   - id: RADIO-CALLS
     title: "The radio, calls: a call about every 15 minutes from the first day, the first on the road home from Dot's, answered or not, and a hold-out at Dot's diner"
     owner: "codex"
@@ -1493,7 +1416,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-WANTS]
+    needs: []
     locks: []
     details: "docs/board/cards/RADIO-CALLS.md"
 
@@ -1530,17 +1453,6 @@ tasks:
     locks: []
     details: "docs/board/cards/RADIO-FORGE-UPGRADES.md"
 
-  - id: TIN-TOWN-ARCADE-BACK-ROOM
-    title: "A back room on Odessa's forge shed for the arcade's next cabinet, Junk Karts, shut until the keeper's gift"
-    owner: "codex"
-    model: "sol"
-    lane: "WORLD"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/TIN-TOWN-ARCADE-BACK-ROOM.md"
-
   - id: RADIO-ARCADE-TREAT
     title: "The radio, goodwill: the arcade's keeper treats the player to a second cabinet with a completely different game"
     owner: "codex"
@@ -1548,7 +1460,7 @@ tasks:
     lane: "SIM"
     size: "M"
     status: "ready"
-    needs: [RADIO-GOODWILL, TIN-TOWN-ARCADE-BACK-ROOM]
+    needs: [RADIO-GOODWILL]
     locks: []
     details: "docs/board/cards/RADIO-ARCADE-TREAT.md"
 

@@ -6,9 +6,15 @@
 // rule.path is the trucks' road from where they start to the gap, as points with the heading they drive at; rule.lanes
 // are their sideways places on it (metres to the right of that heading), one truck to a lane; rule.lags holds back a
 // truck by that many metres. The car counts as in the opening within `inGapMetres` of the gap and as still holding it
-// within `holdMetres`. Mission thoughts with `moment: 'wedged'` are heard when the trucks jam.
+// within `holdMetres`. Mission thoughts with `moment: 'wedged'` are heard when the trucks jam. With `brakeMetres` the
+// trucks slow over that last stretch before they stop, to BRAKE_SHARE of their speed at the wrecks
+// (OPEN-T-ROAD-SECOND-DRIVE).
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const shift = (p, side) => ({...p, x: p.x + Math.cos(p.heading) * side, z: p.z - Math.sin(p.heading) * side});
+const BRAKE_SHARE = .35;
+// How fast the trucks come with `left` metres to go before they stop.
+export const truckPace = (rule, left) => rule.brakeMetres > 0
+  ? rule.speed * Math.max(BRAKE_SHARE, Math.min(1, left / rule.brakeMetres)) : rule.speed;
 
 // The point `metres` along a path of points, with the heading of the stretch it is on.
 function along(path, metres) {
@@ -67,8 +73,9 @@ export function gapMission({atGround, marker, lookoutsRequest}) {
       if (view.combatWrecking) return finish('broke', state);
       const car = !view.onFoot && view.carPosition;
       const gap = state.route.gap;
+      const stop = state.route.length - rule.stopMetres;
       const next = {...state, elapsed: state.elapsed + dt,
-        travelled: Math.min(state.route.length - rule.stopMetres, state.travelled + rule.speed * dt)};
+        travelled: Math.min(stop, state.travelled + truckPace(rule, stop - state.travelled) * dt)};
       const requests = [];
       if (!state.wedged) {
         if (next.travelled + 1e-9 < state.route.length - rule.stopMetres) return finish(null, next, actors(mission, next, view));

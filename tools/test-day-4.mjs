@@ -4,7 +4,8 @@ import {App} from '../src/app.js';
 import {chapterById} from '../src/story/chapters.js';
 import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
 import {bankLedgerHearth, beginLedger, recordLedgerChoice, savedLedger} from '../src/story/ledger-save.js';
-import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
+import {day4Dot, day4Gate, day4PotReturn, day4School, day4ShipsSurround, day4Woodpile} from '../src/story/scenes/day-4.js';
+import {actOnTalk, startTalk, talkScreen} from '../src/story/talk.js';
 import {applyDay4Raid, finishDay4, keepDay4Replay, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
 import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
@@ -89,6 +90,20 @@ test('the asks keep the visible costs and write only the chosen answers', () => 
   assert.deepEqual(day4Answers(createDay4(world(37, 0)), 'odessa'), ['plate-no']);
   assert(!day4Outings(answerDay4(initial, 'woodpile', 'wood-kiln')).includes('tower'));
   assert(day4Outings(answerDay4(initial, 'woodpile', 'wood-tower')).includes('tower'));
+});
+
+test('an asked woodpile question says so in the speaker’s own full sentence', () => {
+  const scene = day4Woodpile(createDay4(world()));
+  let run = startTalk(scene);
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const side = talkScreen(scene, run).options.findIndex(option => option.words === 'Which side do they come from?');
+  assert(side >= 0);
+  assert.equal(talkScreen(scene, run).options[side].disabled, undefined);
+  run = actOnTalk(scene, run, {type: 'select', index: side}).state;
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const again = talkScreen(scene, run).options.find(option => option.words === 'Which side do they come from?');
+  assert.equal(again.disabled, 'I have told you already, and I will say it carefully: they come from the bridge side, unless somebody has shown them another way in.');
+  assert.equal(talkScreen(scene, run).options.find(option => option.words === 'Who would keep it?').disabled, undefined);
 });
 
 test('a friend may carry the ships’ pot once while the player uses a different outing', () => {
@@ -1026,4 +1041,60 @@ test('a caption is plated by the option its caller passes, not by its words', ()
   const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8'), job = readFileSync(new URL('../src/arena/modes/world-job.js', import.meta.url), 'utf8');
   assert.match(hud, /toggle\('rider-call'.*captions\.plated\(\)/);
   assert.match(job, /event\.type === 'day4Riders'\) \{\s+duel\._storyCallout\(event\.text, 6, true, false, \{plate: true\}\)/);
+});
+
+// DAY-4-POT-LOST-WORD: each real loss speaks in the cab; the return repeats it at the gate.
+test('a lost lump names its cause immediately, including the final frame of a failed ships drive', () => {
+  const step = day4ShipsStep(world().ledger);
+  for (const [extra, cause] of [
+    [{hitKmh: 60}, 'the bumps knocked the heat out of it'],
+    [{speedKmh: 220, safeKmh: 45, groundRegion: 'scab-plates'}, 'we drove too fast over rough ground'],
+    [{}, 'the cold took the last of its heat'],
+  ]) {
+    for (const lumps of [2, 1]) {
+      const pot = {...step.pot, lumps, ember: .001};
+      const view = {carPosition: step.path[2].position, speedKmh: 0, safeKmh: Infinity, actors: [], ...extra};
+      const result = stepDay4Ships(step, {pot}, view, .1);
+      const losses = result.events.filter(event => event.type === 'day4PotLost');
+      assert.equal(losses.length, 1);
+      assert.equal(losses[0].text, (lumps === 2 ? 'A lump in the pot has gone out because ' : 'The pot has gone out because ') + cause + '.');
+      assert.equal(losses[0].cue, 'night.one.grey');
+      assert.equal(day4PotReturn(losses[0].text).lines[0].words, losses[0].text.replace('we drove', 'you drove'));
+      if (lumps === 1) {
+        assert.equal(result.complete, true);
+        assert.equal(result.goto, 'kiln-count');
+        assert(result.events.some(event => event.type === 'day4Ships' && !event.delivered));
+      } else {
+        const quiet = stepDay4Ships(step, result.state, {...view, hitKmh: 0, speedKmh: 0}, .1);
+        assert(!quiet.events.some(event => event.type === 'day4PotLost'), 'no new loss is silent');
+      }
+    }
+  }
+});
+
+test('Moss reports the empty pot and Auntie repeats its cause at the gate before the unchanged kiln count', () => {
+  withApp(({app, job, step, tick, speak, choose}) => {
+    tick(); speak();
+    choose("I can't spare any embers"); choose("I'm sorry, Miss Quill"); speak();
+    choose('Bess will have to stay'); choose('Keep the wood'); choose('Take the embers to the ships');
+    tick();
+    assert.equal(step().id, 'ships-drive');
+    const calls = [], callout = app.duel._storyCallout.bind(app.duel);
+    app.duel._storyCallout = (text, ...rest) => { calls.push({text, rest}); return callout(text, ...rest); };
+    job().job.stepState.pot = {...step().pot, lumps: 1, ember: .001};
+    tick(.1);
+    const text = 'The pot has gone out because the cold took the last of its heat.';
+    assert(calls.some(row => row.text === 'Moss: ' + text && row.rest[1] === true && row.rest[3]?.plate === true));
+    assert.equal(step().id, 'ships-pot-return');
+    assert.equal(job().chapter.shipsDelivered, false);
+    assert(job().chapter.ledger.marks.includes('day-4/ships-pot-lost'));
+    assert.deepEqual(step().chapterStage.carStart, NIGHT_2_SITES.car);
+    tick();
+    assert.equal(job().job.stepState.screen.line.speaker, 'auntie-solder');
+    assert.equal(job().job.stepState.screen.line.words, text);
+    speak();
+    assert.equal(step().id, 'kiln-count');
+    tick(4);
+    assert.equal(step().id, 'kiln', 'the gate reminder is not repeated');
+  });
 });

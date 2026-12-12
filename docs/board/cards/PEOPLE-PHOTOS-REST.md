@@ -209,9 +209,11 @@ again when the views disagree, and say how many tries each person took.
   the files named `<id>-front.jpg`, `<id>-left.jpg`, `<id>-rear.jpg`, `<id>-head-front.jpg` and `<id>-head-left.jpg`
   with the ids in `src/world/cast.js`.
 - `tools/art/catalog.json` and the credits where the Night 1 and Night 2 sets are credited: added lines only.
-- One sheet a part in `docs/board/looks/people-photos/`: `later-nights.jpg`, then `borrowers-1.jpg` to
-  `borrowers-8.jpg`, then `marigold.jpg`, then `own-bodies.jpg`, each under 500 KB, added to the sheet paths `test-repo-hygiene` knows, as
-  Night 2's were.
+- One folder a part, each sheet named for its round with a review note beside it: part 1's
+  `docs/board/looks/people-photos/later-nights.jpg` (done), then `docs/board/looks/people-photos-borrowers-1/round-1.jpg`
+  and `round-1-review.md` to `people-photos-borrowers-8/`, then `people-photos-marigold/`, then
+  `people-photos-own-bodies/`; a second round is `round-2.jpg`. Each sheet under 500 KB. `test-repo-hygiene` and
+  `test-review-evidence` already accept this form: add no name to either.
 
 If the picture tool is out of allowance or refuses a person, stop, write that in the change note and return the card.
 Do not draw the people by hand and do not use a stock photograph of a real person.

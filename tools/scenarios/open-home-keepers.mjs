@@ -37,9 +37,13 @@ export async function run(context) {
     app.profile = {...app.profile, story: {...app.profile.story, version: 1, open}};
     app._saveProfile();
     if (!app.startOpenRoam()) throw Error('Home outing refused');
-    app.advance(4); app.audio.setMuted(true);
+    app.audio.setMuted(true);
   }, {...world.open, feuds: {...world.open.feuds, 'road-rats': 'War party'},
     home: {...home, raids: {...home.raids, nextDue: 0, sittings: 9}, eggs: 30, scrap: 30}}));
+  // OPEN-ROAM-TIN-COOK: the game does not step while the Scablands it has just started to draw is loading, so time is advanced only once it is drawn.
+  await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.definition?.id === 'open-roam' && " +
+    "window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus === 'ready'", 'the open land drawn', 90_000);
+  await context.evaluate('window.__qaApp.advance(4); true');
   await context.waitFor('window.__qaApp.visualReady && window.__qaApp.duel.state.arena?.worldJob?.open?.parts.home?.on',
     'loaded Home Ground', 90000);
 

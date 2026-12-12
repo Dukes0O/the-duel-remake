@@ -17,6 +17,11 @@ export function validateTalkScene(scene) {
     checkWords(option.words);
     if (option.thought != null) checkWords(option.thought);
   }
+  // A question that has been asked stays on the list, and its reason is what the speaker says about being asked again.
+  for (const question of scene.questions ?? []) {
+    if (typeof question.asked !== 'string') throw new TypeError('The talk question "' + question.id + '" needs the sentence its speaker says when asked again.');
+    checkWords(question.asked);
+  }
   for (const row of scene.amounts ?? []) {
     if (!Number.isSafeInteger(row.max) || row.max < 0) throw new TypeError('Invalid talk amount limit.');
   }
@@ -56,7 +61,7 @@ function options(scene, state, facts) {
   const available = option => (option.needs ?? []).every(key => known.has(key));
   const questions = (scene.questions ?? []).filter(q => available(q));
   const asks = questions.map(option => ({kind: 'ask', option: state.asked.includes(option.id)
-    ? {...option, disabled: 'You have already asked this.'} : option}));
+    ? {...option, disabled: option.asked} : option}));
   const says = (scene.choices ?? []).filter(available).map(option => ({kind: 'say', option}));
   // NIGHT-5-SCREENS: a scene that sets `actionsFirst` lists what the player can do before the questions they can ask (the view
   // groups them under "Choose what to do" and then "Ask"). Every other scene keeps its questions first.
