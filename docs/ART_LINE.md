@@ -1329,11 +1329,17 @@ Kyle watched Day 4's people march in step like soldiers and halt with a left-rig
   turned about the sleeve's surface, and his upper arm, which runs into his vest on that photograph, was drawn 1.4 to
   1.9 cm thick (the reach from the bone's line to the one edge found). Measure each arm across the front photograph
   (its two edges at points along shoulder, elbow and wrist) and set the joints on its middle line; where only one edge
-  shows, give the ring the width of the rings whose two edges were found (a `one_edge` option for `limb`, tried for
-  PEOPLE-WAVE-AND-SHOWN-HANDS). A sleeve's closing disc painted in the wrist's skin reads as the pink inside of an
-  empty sleeve as soon as the wrist bends: turn the cuff's cloth in toward the wrist and leave its middle dark. Gentle
-  angles still help (a forearm turned off the upper arm's line at the elbow squashes it; a wrist bent 31 degrees lifts
-  the hand out of its cuff), but a wider pose to spare the elbow read as a shrug.
+  shows, give the ring the width of the rings whose two edges were found (the `one_edge` option of `limb`, set on walker-3
+  in PEOPLE-WAVE-AND-SHOWN-HANDS round 1). A sleeve's closing disc painted in the wrist's skin reads as the pink inside of an
+  empty sleeve as soon as the wrist bends: turn the cuff's cloth in toward the wrist and leave its middle dark. A forearm
+  turned off the upper arm's line at the elbow still squashes it, but neither a wider pose nor a gentler wrist mends a
+  body: round 5's wider shown hands and round 1's gentler wrist (the fingers turned out to the side) both read as a
+  shrug, and once the cuff was turned in, round 4's wrist bent 32 to 35 degrees showed no gap.
+- **A person's place is also a walking position (Juno, 12 December 2026).** A seated or standing person's place is
+  checked against the walk grid cut from the drawn solids, at the 0.34 m body radius, so a few centimetres can put a
+  body inside a kerb, a drum or a post: moving Clinker's seat 6 cm toward the Girder Bridge's kerb (`f35b4c07a`) turned
+  `test-river-crossings-walking` red for a night. When a card moves where a person sits or stands, run that place's
+  walk suite as well as the look.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 
