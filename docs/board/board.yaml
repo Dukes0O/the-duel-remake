@@ -1023,7 +1023,8 @@ tasks:
     cloud: "no"
     lane: "STORY"
     size: "M"
-    status: "ready"
+    status: "building"
+    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3"
     needs: []
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"

@@ -99,8 +99,11 @@ export function day4Woodpile(state) {
     cinder("The kiln bakes embers out of that woodpile, so every plank you put into a tower is a plank that never becomes an ember. A tower takes about two embers' worth of wood and half a day's work."),
     auntie('But every night we go without a tower, the first we know of the raiders is when a lamp goes out.'),
   ], questions: [
-    question('raid-side', 'Which side do they come from?', cinder('They come from the bridge side, unless somebody has shown them another way in.')),
-    question('tower-keeper', 'Who would keep it?', auntie("It won't be me. " + keepers)),
+    // The question's own words once it has been asked: the speaker who answered says so, in a full sentence.
+    {...question('raid-side', 'Which side do they come from?', cinder('They come from the bridge side, unless somebody has shown them another way in.')),
+      asked: 'I already told you that they come from the bridge side, unless somebody has shown them another way in.'},
+    {...question('tower-keeper', 'Who would keep it?', auntie("It won't be me. " + keepers)),
+      asked: "I already told you it won't be me, so you will have to choose somebody else."},
   ], choices: rows(day4Answers(state, 'woodpile'), {'wood-tower': 'Set the wood aside for a tower.', 'wood-kiln': 'Keep the wood for the kiln.'})};
 }
 

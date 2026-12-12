@@ -4,7 +4,8 @@ import {App} from '../src/app.js';
 import {chapterById} from '../src/story/chapters.js';
 import {applyChoice, bankHearth, hearthHeatNeeded} from '../src/story/ledger.js';
 import {bankLedgerHearth, beginLedger, recordLedgerChoice, savedLedger} from '../src/story/ledger-save.js';
-import {day4Dot, day4Gate, day4School, day4ShipsSurround} from '../src/story/scenes/day-4.js';
+import {day4Dot, day4Gate, day4School, day4ShipsSurround, day4Woodpile} from '../src/story/scenes/day-4.js';
+import {actOnTalk, startTalk, talkScreen} from '../src/story/talk.js';
 import {applyDay4Raid, finishDay4, keepDay4Replay, prepareDay4Evening, settleDay4} from '../src/world/jobs/day-4-close.js';
 import {day4Job, day4FirstScene, day4Page} from '../src/world/jobs/day-4.js';
 import {answerDay4, createDay4, day4Answers, day4Friends, day4Keepers, day4Outings, day4PiePeople, day4Promise, day4Queue,
@@ -89,6 +90,20 @@ test('the asks keep the visible costs and write only the chosen answers', () => 
   assert.deepEqual(day4Answers(createDay4(world(37, 0)), 'odessa'), ['plate-no']);
   assert(!day4Outings(answerDay4(initial, 'woodpile', 'wood-kiln')).includes('tower'));
   assert(day4Outings(answerDay4(initial, 'woodpile', 'wood-tower')).includes('tower'));
+});
+
+test('an asked woodpile question says so in the speaker’s own full sentence', () => {
+  const scene = day4Woodpile(createDay4(world()));
+  let run = startTalk(scene);
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const side = talkScreen(scene, run).options.findIndex(option => option.words === 'Which side do they come from?');
+  assert(side >= 0);
+  assert.equal(talkScreen(scene, run).options[side].disabled, undefined);
+  run = actOnTalk(scene, run, {type: 'select', index: side}).state;
+  while (run.phase !== 'options') run = actOnTalk(scene, run, {type: 'advance'}).state;
+  const again = talkScreen(scene, run).options.find(option => option.words === 'Which side do they come from?');
+  assert.equal(again.disabled, 'I already told you that they come from the bridge side, unless somebody has shown them another way in.');
+  assert.equal(talkScreen(scene, run).options.find(option => option.words === 'Who would keep it?').disabled, undefined);
 });
 
 test('a friend may carry the ships’ pot once while the player uses a different outing', () => {

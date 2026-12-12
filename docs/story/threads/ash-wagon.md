@@ -56,7 +56,7 @@ Rell is with the carts. Wim runs a finger along the bare space beside the jars. 
 
 > **You:** *(when `runaway/drew-the-camp`)* I know where they unload. The boy drew me the Grey Camp in the ash by our hearth.
 
-> **Rell:** *(when `runaway/drew-the-camp`)* Then you can start from the unloading yard and find the wagon's quiet road back. Keep your lamps below the ridge.
+> **Rell:** *(when `runaway/drew-the-camp`)* Then you can start from the unloading yard and find the road the wagon takes back, where nobody watches. Keep your lamps below the ridge.
 
 | You do | Plain to see | Your thought | Kept out of sight |
 | --- | --- | --- | --- |
