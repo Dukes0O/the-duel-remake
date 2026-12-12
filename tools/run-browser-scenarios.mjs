@@ -160,6 +160,8 @@ export const SCENARIO_AREAS = [
   {prefixes:['open-map'], paths:['src/world/open/map-marks.js','src/world/open/parts/ground.js','src/world/scablands-map.js']},
   {prefixes:['open-find-camp'], paths:['src/world/open/parts/sites.js','src/world/open/site-rule.js','src/world/open/site-view.js','src/world/open/content/sites.js']},
   {prefixes:['open-forge-shed'], paths:['src/world/open/parts/buildings.js','src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
+  // TIN-TOWN-ARCADE-BACK-ROOM and BACK-ROOM-LOOK: the forge's back room, from its shut door and from inside.
+  {prefixes:['look-forge-back-room'], paths:['src/world/open/building-view.js','src/world/open/building-rule.js','src/world/open/content/buildings.js']},
   {prefixes:['open-burned-camp'], paths:['src/world/open/parts/threads.js','src/story/threads/','src/story/scenes/burned-camp.js','src/world/open/sign-view.js']},
   {prefixes:['open-burned-scout'], paths:['src/story/threads/content/burned-camp.js','src/world/open/parts/threads.js',
     'src/world/open/parts/missions.js','src/world/open/content/mission-kinds.js','src/arena/modes/world-job.js',

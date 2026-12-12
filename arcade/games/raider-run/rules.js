@@ -50,6 +50,8 @@ export const CARD_NAMES = Object.freeze({lucky: 'LUCKY CHARM', thick: 'THICK SKI
 export const CARD_PIECES = 3;
 export const CARD_CHANCE = 1 / 16;
 export const GARAGE_SECONDS = 30;
+// How long the garage shows a refused purchase, and why, beside the row (RAIDER-RUN-LOADOUT's look sheet: a refusal had only a sound).
+export const REFUSED_SECONDS = 1.6;
 export const BANNER_SECONDS = 2;
 export const CLEAR_SECONDS = 5;
 export const WAIT_SECONDS = .6;
@@ -81,7 +83,10 @@ export const SYSTEMS = Object.freeze({
 });
 export const SLOTS = Object.freeze(['main', 'special', 'defence']);
 export const EQUIPMENT = Object.freeze({main: ['standard', 'scatter'], special: ['standard', 'breaker'], defence: ['standard', 'plate', 'pull', 'block']});
-export const STANDARD_NAMES = Object.freeze({main: 'MAIN GUN', special: 'BIG ONE', defence: 'STANDARD'});
+// The free starting gear, named for what it is (the garage look sheet, round 1: STANDARD said nothing), and each slot's name.
+export const STANDARD_NAMES = Object.freeze({main: 'STRAIGHT GUN', special: 'BIG ONE', defence: 'BARE HULL'});
+export const STANDARD_EFFECTS = Object.freeze({main: 'ONE STRAIGHT STREAM OF SHOTS', special: 'A BLAST THAT HITS EVERY RAIDER AND CLEARS THEIR SHOTS', defence: 'NO EXTRA DEFENCE'});
+export const SLOT_NAMES = Object.freeze({main: 'GUN', special: 'SPECIAL', defence: 'DEFENCE'});
 export const systemCost = level => level === 0 ? 60 : upgradeCost(level);
 export const GARAGE_ROWS = 2 + UPGRADES.length + SLOTS.length;
 const newEquipment = () => Object.fromEntries(SLOTS.flatMap(slot => [0, 1].map(index => [slot + index, 0])));
@@ -341,7 +346,7 @@ export function startStage(go, stage, difficulty, events = []) {
 function openGarage(go, events, stage) {
   const target = stageOpen(go.progress, stage) ? stage : go.stage;
   go.phase = 'garage';
-  go.garage = {cursor: 0, cursors: [0, 0], browsing: [{}, {}], stage: target, difficulty: 0, seconds: GARAGE_SECONDS};
+  go.garage = {cursor: 0, cursors: [0, 0], browsing: [{}, {}], stage: target, difficulty: 0, seconds: GARAGE_SECONDS, refused: [0, 0], short: [0, 0]};
   events.push({type: 'garage'});
 }
 
@@ -368,6 +373,9 @@ function stepGarage(go, inputs, dt, events) {
   const rows = go.loadouts ? GARAGE_ROWS : 2 + UPGRADES.length;
   g.seconds -= dt;
   let touched = false;
+  for (const index of [0, 1]) g.refused[index] = Math.max(0, g.refused[index] - dt);
+  // A refusal is shown for a moment with the stars still needed (0 when the item is already full).
+  const refuse = (index, cost, stars) => { g.refused[index] = REFUSED_SECONDS; g.short[index] = cost > stars ? cost - stars : 0; };
   const open = []; for (let s = 1; s <= MOST_STAGE; s++) if (stageOpen(go.progress, s)) open.push(s);
   for (const index of [0, 1]) {
     const input = inputs[index], p = driverProgress(go, index);
@@ -389,7 +397,7 @@ function stepGarage(go, inputs, dt, events) {
         } else if (level < MOST_LEVEL && p.stars >= systemCost(level)) {
           const cost = systemCost(level); p.stars -= cost; p.systems[name] = level + 1; equipment[key] = choice;
           events.push({type: 'buy', name, cost, level: level + 1}); keep(go, events, true);
-        } else events.push({type: 'refused', name});
+        } else { events.push({type: 'refused', name}); refuse(index, level < MOST_LEVEL ? systemCost(level) : 0, p.stars); }
       }
     }
     if (index === 0 && (input.left || input.right) && g.cursor === 0) {
@@ -406,7 +414,7 @@ function stepGarage(go, inputs, dt, events) {
           p.stars -= cost; p.up[name] = level + 1;
           events.push({type: 'buy', name, level: level + 1, cost});
           keep(go, events, true);
-        } else events.push({type: 'refused', name});
+        } else { events.push({type: 'refused', name}); refuse(index, level < MOST_LEVEL ? cost : 0, p.stars); }
       }
     }
     if (index === 0 && input.ride) { events.push({type: 'ride'}); startStage(go, g.stage, g.difficulty, events); return; }

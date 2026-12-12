@@ -3,7 +3,7 @@
 // garage, the medal count at a stage's end and GAME OVER. Drawn on a 2D canvas at the window's own resolution, so the
 // letters are sharp at any size.
 import {CARD_NAMES, CARD_PIECES, MEDAL_BITS, MOST_LEVEL, POWER, POWER_COLOURS, POWER_KINDS, POWER_NAMES, STAGES, UPGRADES, UPGRADE_NAMES, SPECIAL, hardOpen, medalsOf,
-  driverProgress, stageOpen, upgradeCost, EQUIPMENT, SLOTS, SYSTEMS, STANDARD_NAMES, systemCost} from './rules.js';
+  driverProgress, stageOpen, upgradeCost, EQUIPMENT, SLOTS, SYSTEMS, STANDARD_NAMES, STANDARD_EFFECTS, SLOT_NAMES, systemCost} from './rules.js';
 
 const FONT = '"Arial Black", "Helvetica Neue", "DejaVu Sans", Arial, sans-serif';
 const COLOURS = Object.freeze({bone: '#f4ead2', ember: '#ff6a2a', flame: '#ffb02e', gold: '#ffd040', steel: '#a8b4bc',
@@ -44,8 +44,8 @@ export function createHud(doc) {
     ctx.fillStyle = colour;
     ctx.fillText(words, x, y);
   }
-  function panel(x, y, w, h) {
-    ctx.fillStyle = COLOURS.night;
+  function panel(x, y, w, h, shade = null) {
+    ctx.fillStyle = shade ?? COLOURS.night;
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 18 * unit);
     ctx.fill();
@@ -102,9 +102,10 @@ export function createHud(doc) {
 
   function garage(go, clock, index = 0) {
     const g = go.garage, p = driverProgress(go, index), equipment = go.progress.equipment;
-    const w = Math.min(width * .47, 1000 * unit), x = index === 0 ? width - w - 20 * unit : 20 * unit, top = 32 * unit, rowH = 43 * unit;
+    const w = Math.min(width * .47, 1000 * unit), x = index === 0 ? width - w - 20 * unit : 20 * unit, top = 32 * unit, rowH = 37 * unit;
     const cursor = index === 0 ? g.cursor : g.cursors[1];
-    panel(x, top, w, 870 * unit);
+    // Two garages cover the car between them, so their plates are near solid and the car does not show through the rows.
+    panel(x, top, w, 856 * unit, go.joined ? 'rgba(14,10,18,.97)' : null);
     text(`THE GARAGE  ${index + 1}UP`, x + w / 2, top + 42 * unit, 38, PLAYER[index]);
     star(x + w / 2 - 70 * unit, top + 116 * unit, 22 * unit);
     text(String(p.stars), x + w / 2 - 36 * unit, top + 118 * unit, 40, COLOURS.gold, 'left');
@@ -117,20 +118,38 @@ export function createHud(doc) {
       const level = p.up[name], full = level >= MOST_LEVEL, cost = full ? 0 : upgradeCost(level);
       rows.push({label: UPGRADE_NAMES[name], level, cost, full, afford: !full && p.stars >= cost});
     }
+    // The three choices of what the car carries: each row names its slot, then the item browsed to. The row says only what
+    // the driver has (ON, OWNED, or a price, dim when the stars do not cover it); the line under the rows says what fire does.
+    const fire = index === 0 ? 'SPACE' : 'FIRE';
     for (const slot of SLOTS) {
       const choice = g.browsing[index][slot] ?? equipment[slot + index], name = EQUIPMENT[slot][choice];
-      const level = p.systems[name] || 0, equipped = equipment[slot + index] === choice;
-      const action = choice === 0 || (level && !equipped) ? 'EQUIP FREE' : level === MOST_LEVEL ? 'FULL' : `${level ? 'LEVEL UP' : 'BUY'} ${systemCost(level)}`;
-      rows.push({label: `< ${SYSTEMS[name]?.name ?? STANDARD_NAMES[slot]} >`, value: `${level ? 'L' + level + ' ' : ''}${equipped ? 'ON ' : ''}${action}`,
-        colour: equipped ? COLOURS.mint : COLOURS.gold, effect: SYSTEMS[name]?.effect ?? 'OLD UPGRADES STAY ACTIVE', equipped});
+      const level = p.systems[name] || 0, equipped = equipment[slot + index] === choice, owned = choice === 0 || level > 0;
+      const price = choice !== 0 && level < MOST_LEVEL ? systemCost(level) : 0;
+      const value = equipped ? [level ? 'L' + level : '', 'ON'].filter(Boolean).join('  ') : owned ? [level ? 'L' + level : '', 'OWNED'].filter(Boolean).join('  ') : `${price}`;
+      const does = equipped ? (choice === 0 ? '' : level === MOST_LEVEL ? 'FULL' : `${fire}: LEVEL UP FOR ${price}`)
+        : owned ? `${fire}: PUT IT ON, FREE` : `${fire}: BUY FOR ${price}`;
+      rows.push({label: `${SLOT_NAMES[slot]}  < ${SYSTEMS[name]?.name ?? STANDARD_NAMES[slot]} >`, value, price: !owned,
+        colour: !owned ? (p.stars < price ? COLOURS.dim : COLOURS.gold) : equipped ? COLOURS.mint : COLOURS.bone,
+        effect: SYSTEMS[name]?.effect ?? STANDARD_EFFECTS[slot], equipped, does});
     }
+    // The upgrades and the carried gear each sit under a heading, so ARMOUR the upgrade and ARMOUR PLATE the gear are told apart.
+    const HEADINGS = {2: 'UPGRADES: LEVELS BOUGHT WITH STARS, ALWAYS ON', [2 + UPGRADES.length]: 'CARRY INTO THE GO: ONE OF EACH'};
+    let rowY = top + 162 * unit;
     rows.forEach((row, i) => {
-      const y = top + 170 * unit + i * rowH, chosen = cursor === i;
+      if (HEADINGS[i]) {
+        rowY += 4 * unit;
+        text(HEADINGS[i], x + 24 * unit, rowY, 17, COLOURS.sky, 'left');
+        ctx.fillStyle = 'rgba(58,208,255,.35)'; ctx.fillRect(x + 24 * unit, rowY + 13 * unit, w - 48 * unit, 2 * unit);
+        rowY += 30 * unit;
+      }
+      const y = rowY, chosen = cursor === i;
+      rowY += rowH;
       if (chosen) {
         ctx.fillStyle = `rgba(255,176,46,${.22 + .08 * Math.sin(clock * 6)})`;
         ctx.beginPath(); ctx.roundRect(x + 16 * unit, y - rowH / 2 + 4 * unit, w - 32 * unit, rowH - 8 * unit, 10 * unit); ctx.fill();
       }
       text(row.label, x + 24 * unit, y, 23, chosen ? COLOURS.flame : COLOURS.bone, 'left');
+      if (row.price) { text(row.value, x + w - 70 * unit, y, 26, row.colour, 'right'); star(x + w - 46 * unit, y, 13 * unit, row.colour); return; }
       if (row.value) { text(row.value, x + w - 24 * unit, y, 21, row.colour, 'right'); return; }
       for (let k = 0; k < MOST_LEVEL; k++) {
         ctx.fillStyle = k < row.level ? COLOURS.flame : 'rgba(255,255,255,.14)';
@@ -139,13 +158,13 @@ export function createHud(doc) {
       if (row.full) text('FULL', x + w - 40 * unit, y, 26, COLOURS.mint, 'right');
       else { text(String(row.cost), x + w - 70 * unit, y, 26, row.afford ? COLOURS.gold : COLOURS.dim, 'right'); star(x + w - 46 * unit, y, 13 * unit, row.afford ? COLOURS.gold : COLOURS.dim); }
     });
-    const foot = top + 180 * unit + GARAGE_ROWS * rowH;
-    if (rows[cursor]?.effect) {
-      text(rows[cursor].equipped ? 'EQUIPPED' : 'NOT EQUIPPED', x + w / 2, foot, 23, COLOURS.mint);
-      text(rows[cursor].effect, x + w / 2, foot + 32 * unit, 21, COLOURS.bone);
-    }
-    text(index === 0 ? 'UP DOWN CHOOSE   LEFT RIGHT BROWSE' : 'STICK: CHOOSE / BROWSE', x + w / 2, top + 796 * unit, 22, COLOURS.steel);
-    text(index === 0 ? 'SPACE: BUY / EQUIP / LEVEL UP / RIDE' : 'FIRE: BUY / EQUIP / LEVEL UP', x + w / 2, top + 832 * unit, 22, COLOURS.steel);
+    // Under the rows: what the chosen gear does, then what fire does to it (or, for a moment after a refused press, why not).
+    const foot = rowY + 6 * unit, row = rows[cursor];
+    if (row?.effect) text(row.effect, x + w / 2, foot, 22, COLOURS.bone);
+    if (g.refused?.[index] > 0) text(g.short[index] ? `NEED ${g.short[index]} MORE STARS` : 'ALREADY FULL', x + w / 2, foot + 34 * unit, 26, COLOURS.ember);
+    else if (row?.effect) text(row.does || 'ON THE CAR', x + w / 2, foot + 34 * unit, 23, row.does && !row.equipped ? COLOURS.gold : COLOURS.mint);
+    text(index === 0 ? 'UP DOWN CHOOSE   LEFT RIGHT BROWSE' : 'STICK: CHOOSE / BROWSE', x + w / 2, top + 804 * unit, 21, COLOURS.steel);
+    text(index === 0 ? 'SPACE: BUY / PUT ON / LEVEL UP / RIDE' : 'FIRE: BUY / PUT ON / LEVEL UP', x + w / 2, top + 834 * unit, 21, COLOURS.steel);
     if (index === 1) return;
     // The time left, large on its own dark plate, so it reads over the pale salt behind the garage.
     panel(32 * unit, height - 104 * unit, 400 * unit, 80 * unit);
