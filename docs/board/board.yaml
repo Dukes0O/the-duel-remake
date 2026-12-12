@@ -1234,6 +1234,30 @@ tasks:
     locks: []
     details: "docs/board/cards/GARAGE-CAR-SHOWS-GEAR.md"
 
+  - id: PEOPLE-OPEN-HANDS-REST
+    title: "The open hand on every other body that waves or shows its hands: Cinder, Odessa, Moss, Dot, clinkers-boy, and what to do about the stock rider"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ART"
+    size: "L"
+    status: "ready"
+    needs: [PEOPLE-WAVE-AND-SHOWN-HANDS]
+    locks: []
+    details: "docs/board/cards/PEOPLE-OPEN-HANDS-REST.md"
+
+  - id: LOOK-STANDS-DRAW-NEAR-BODY
+    title: "Every look stand draws the body a player at the camera would see, so no verdict is taken on a far body again"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "QA"
+    size: "M"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/LOOK-STANDS-DRAW-NEAR-BODY.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
