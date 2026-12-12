@@ -231,7 +231,9 @@ export function day4HaulLine(step, state) {
   if (state.dropped?.length) return state.backAtForge
     ? 'Go back for the missing girders, or use Interact here to leave them on the road.'
     : 'A girder fell off. Go back and stop beside it to load it again.';
-  return state.atPile ? 'Hold still while the four girders are loaded.' : step.what;
+  if (state.atPile) return 'Hold still while the four girders are loaded.';
+  // A truck that moved off with only some on board is told to come back to the ring, not to drive to the Boneyard.
+  return state.picked > 0 ? 'Stop in the ring at the Boneyard to load the rest of the girders.' : step.what;
 }
 
 // What the screen says when a girder comes off. Plain full sentences.
