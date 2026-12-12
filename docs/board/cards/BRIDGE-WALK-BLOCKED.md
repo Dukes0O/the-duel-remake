@@ -19,6 +19,15 @@ an authored position that should not sit where it does. The two commits that las
 (walk on the drawn river decks, below the spans and between the Steps markers) and `525fa3034` (legacy vehicle solids
 in river crossing walks); start there, and check whether a merge of 11 or 12 December moved the bridgeside solids.
 
+## What the night runs show (the Director, 12 December 2026)
+
+The night of 12 December ran the full tier, 837 suites, and **this was its only failure**: 836 passed, one failed.
+So nothing else in the project is red, and this suite has the whole board's attention on its own.
+
+The night of 11 December ran only the 9 suites that HEAD had touched, so it did not cover this one, and the integrator
+keeps no batch evidence after publishing. There is therefore no green run to date it against: treat it as unattributed
+rather than as a fault of a particular merge, and read the failure yourself by running the suite.
+
 Never weaken the check. A walk the player's own feet can make must pass it, and if the authored pose is the wrong one,
 move the pose.
 
