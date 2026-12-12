@@ -6,9 +6,11 @@
 //   ignores crates: steers for raiders and people only;
 //   takes about half: steers for about half the crates it sees, chosen once per crate;
 //   takes every crate: steers for every crate it sees;
-//   careless: plays like the first for 20 seconds, then lets go of the controls. Since RAIDER-RUN-PICKUPS-MISSED part 3
-//     (5390431f9) such a go ends 120 seconds after the last press; before it, the car went on firing by itself, took
-//     crates by standing still and cleared stage 1. Its numbers are printed and must stay below the first player's.
+//   careless: plays like the first for 20 seconds, then lets go of the controls. Since RAIDER-RUN-PICKUPS-MISSED a car
+//     takes a crate on first contact, even standing still (37946041b), and a go ends 120 seconds after the last press
+//     (5390431f9); before that, the still car went on firing by itself and cleared stage 1. On 12 December it took 16
+//     crates in 40 goes on Normal and 25 on Hard (never more than 2 in one go), and every one was wrecked, at about
+//     88 and 78 seconds, before the two-minute end came. Its numbers are printed and must stay below the first player's.
 // The bands, from the ruling: on Normal the player who ignores crates clears between 16 and 28 of 40 (measured 23 on
 // 12 December 2026), and Hard is below Normal for every kind of player. RAIDER-RUN-PICKUPS-MISSED moves these numbers:
 // a still car collecting crates changes what a careless player gets. It takes several minutes alone, so it is a night
@@ -44,19 +46,19 @@ const PLAYERS = {'ignores crates': s => reacting(bot, s), 'takes about half': so
 
 const results = {};
 for (const difficulty of [0, 1]) for (const [name, make] of Object.entries(PLAYERS)) {
-  let clears = 0, seconds = 0, held = 0, ended = 0;
+  let clears = 0, seconds = 0, held = 0, wrecked = 0, idle = 0, taken = 0;
   for (const seed of SEEDS) {
     const go = R.newGo(seed, null, {powerUps: true, loadouts: false}), play = make(seed);
     R.startStage(go, 1, difficulty);
-    for (let i = 0; i < 60 * 400 && !go.over && go.phase !== 'clear'; i++) R.stepGo(go, [play(go), {}]);
+    for (let i = 0; i < 60 * 400 && !go.over && go.phase !== 'clear'; i++) taken += R.stepGo(go, [play(go), {}]).filter(e => e.type === 'powerUp').length;
     if (go.phase === 'clear') clears++;
-    if (go.over) ended++;
+    if (go.over && !go.cars[0].alive) wrecked++; else if (go.over) idle++;
     seconds += go.stageTime;
     held += Object.values(go.cars[0].power).reduce((a, b) => a + b, 0);
   }
   results[`${difficulty}:${name}`] = clears;
   console.log(`${difficulty ? 'Hard  ' : 'Normal'} ${name.padEnd(18)} clears ${String(clears).padStart(2)} of 40, stage 1 ${(seconds / 40).toFixed(0)} s, ` +
-    `${(held / 40).toFixed(1)} levels held at the end, ${ended} goes over`);
+    `${taken} crates taken, ${(held / 40).toFixed(1)} levels held at the end, ${wrecked} wrecked, ${idle} ended by the two-minute rule`);
 }
 const normal = name => results['0:' + name], hard = name => results['1:' + name];
 check(normal('ignores crates') >= 16 && normal('ignores crates') <= 28, `Normal: a player who ignores crates clears stage 1 between 16 and 28 of 40 (${normal('ignores crates')})`);
