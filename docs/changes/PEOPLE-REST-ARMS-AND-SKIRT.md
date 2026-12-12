@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 1 waits for the look judge; the checks pass.
+Status: ready to merge, round 1 as a step (the Director, 12 December: every part is better than before). The look judge held round 1 for a round 2 (c/look-verdicts 7dfc5a0b9, round-1-verdict.md): the hands at rest and the skirt side on. The card stays open for round 2.
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
