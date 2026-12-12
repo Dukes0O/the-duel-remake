@@ -76,7 +76,7 @@ export const toughness = go => go.difficulty === 1 ? {raider: 1.35, boss: 1.3} :
 const newPower = () => Object.fromEntries(POWER_KINDS.map(kind => [kind, 0]));
 export const SYSTEMS = Object.freeze({
   scatter: {name: 'SCATTER GUN', effect: 'TWO EXTRA FAN SHOTS'},
-  breaker: {name: 'RIG BREAKER', effect: 'BOSS DAMAGE UP; RAIDER DAMAGE HALVED'},
+  breaker: {name: 'RIG BREAKER', effect: 'HITS BOSSES HARDER, RAIDERS HALF AS HARD'},
   plate: {name: 'ARMOUR PLATE', effect: '+20 HEALTH PER LEVEL'},
   pull: {name: 'STAR MAGNET', effect: '+14 STAR REACH PER LEVEL'},
   block: {name: 'HIT SHIELD', effect: 'BLOCK ONE HIT PER LEVEL'},

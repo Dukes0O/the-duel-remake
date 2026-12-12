@@ -312,7 +312,7 @@ export function mountCabinetScreen(stage, {done, begun, continued, storage, padC
     if (run.phase === 'broken') return drawNotice(ctx, ["THE CABINET WON'T START", 'YOUR SCRAP COMES BACK'], run.seconds);
     if (run.phase === 'board') drawBoard(ctx, run.board, {highlight: [run.highlight, run.highlightTwo], seconds: run.seconds, game: run.game,
       foot: [run.highlight === 0 ? 'A NEW HIGH SCORE!' : run.highlight > 0 ? 'YOU MADE THE BOARD!' :
-        'YOUR SCORE ' + pad(run.score), run.second != null ? 'PLAYER 2 ' + pad(run.second) : '', 'FIRE: BACK TO TIN TOWN']});
+        'YOUR SCORE ' + pad(run.score), run.second != null ? 'PLAYER 2 ' + pad(run.second) : '', 'PRESS FIRE TO GO BACK TO TIN TOWN']});
   }
 
   function step(now) {

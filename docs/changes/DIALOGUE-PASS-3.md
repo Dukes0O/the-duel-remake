@@ -118,13 +118,32 @@ After the varied wording and the radio trade set (with integration at `8aa6c990a
 on the first run and `test-day-4` failed because its own new test pinned Cinder's old wording; that pin was updated and the
 suite passed on its own (38 tests), and `npm run build` passed. The merge of batch 64 added no questions, so none needed a sentence.
 
+## The arcade cabinets' text (after the arcade batch, batch 72)
+
+The arcade screens are mostly titles, scores and counters, which are labels and were left as they were. The cabinet's
+own refusals and the Junk Giant banners were already sentences. The instruction lines that were fragments now read as
+sentences; no key, price or rule changed.
+
+- Cabinet screens (`src/arcade/cabinet-draw.js`, `cabinet-screen.js`): "TYPE THEM OR PRESS UP AND DOWN", "PRESS ESC TO
+  GO BACK TO TIN TOWN", "PRESS FIRE TO GO BACK TO TIN TOWN".
+- How-to-play lines (`arcade/registry.js`): "SPACE PUNCHES AND F JUMPS", "PLAYER 2 USES IJKL, U AND O", "ARROWS STEER AND
+  GUNS FIRE", "STOP OVER PEOPLE TO SAVE THEM", "PLAYER 2 USES THE JOYSTICK".
+- Raider Run (`arcade/games/raider-run/hud.js` and `rules.js`): "UP AND DOWN CHOOSE, LEFT AND RIGHT BROWSE", "THE STICK
+  CHOOSES AND BROWSES", "SPACE BUYS, EQUIPS, LEVELS UP OR RIDES OUT", "FIRE BUYS, EQUIPS OR LEVELS UP", "YOU HOLD ALL
+  FOUR MEDALS, SO HARD IS OPEN", "ARROWS CHOOSE, SPACE STARTS, STICK FIRE PICKS TWO", "PLAYER 2, PRESS STICK FIRE TO
+  CHOOSE GEAR", "PLAYER 2, PRESS STICK FIRE TO JOIN", and the rig breaker's effect, "HITS BOSSES HARDER, RAIDERS HALF AS
+  HARD". The longer lines were measured against their panels and fit.
+- Hold the Wall: "YOU GET ONE SHOT AT A TIME".
+- Left alone: the power-level pop-ups in Raider Run ("PLAYER 1: SPEED LEVEL LOST"), which are status labels in code that
+  RAIDER-RUN-PICKUPS-MISSED is still changing; the countdowns and score lines.
+- No assertion changed. Suites: every arcade suite and the four guards, 8 passed; `npm run build` passed. No browser
+  scene played, so no one has looked at these screens yet.
+
 ## Not reached: files not yet on integration
 
-Each waits for the card that holds its files to merge. Their cards are in review or building as of 11 December 2026.
+Each waits for the card that holds its files to merge. Their cards are in review or building as of 12 December 2026.
 
 - Show Night and the Bowl (`src/bowl/bowl-lines.js`): the SHOW-NIGHT-CHALLENGE cards are in review.
-- The arcade cabinets' text: the RAIDER-RUN, ARCADE-GAMES-LOOK and ARCADE-* cards are in review.
-- The radio's trade talk: RADIO-WANTS is in review.
 - The Far Side (`src/world/far-side/far-lines.js`) and the shared screen text in `src/world/world-hud.js`: FAR-REGION is
   still building, and DAY-4-SCREENS (merged) is not the only card in that file.
 
