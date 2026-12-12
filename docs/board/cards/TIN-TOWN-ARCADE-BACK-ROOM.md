@@ -17,7 +17,8 @@ suites), test-world-composition, a picture from the doorway and from inside, the
 
 ## Design (12 December 2026)
 
-- Add a 3.6 by 3.5 metre lean-to on the north (back) wall, centred on the forge. Its floor shares the forge's level;
+- Add a 3.6 by 2.4 metre lean-to on the north (back) wall, centred on the forge, clear of the existing shack behind it.
+  Its floor shares the forge's level;
   its corrugated roof falls from the shed towards the back. Use the shed's sheet, iron, wood and light palette.
 - A centred 1.4 metre door in the shared wall stays shut and solid. RADIO-ARCADE-TREAT owns opening it and the gift;
   this card adds no goodwill, payment, save or interaction rule. The room appears with the existing development-only
