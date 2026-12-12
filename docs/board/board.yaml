@@ -1040,6 +1040,18 @@ tasks:
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REST-ARMS-AND-SKIRT.md"
 
+  - id: PEOPLE-WAVE-AND-SHOWN-HANDS
+    title: "People who wave or show their hands: open palms that read at the nearest camera, and sleeves that hold at the elbow and cuff"
+    owner: "claude"
+    model: "opus"
+    cloud: "no"
+    lane: "ART"
+    size: "S"
+    status: "ready"
+    needs: [PEOPLE-REST-ARMS-AND-SKIRT]
+    locks: ["story-people"]
+    details: "docs/board/cards/PEOPLE-WAVE-AND-SHOWN-HANDS.md"
+
   - id: FLATBED-SPEED-AND-GEARS
     title: "The flatbed is slow: a top speed that keeps hauls lively, gear upgrades to 8 or 9, and a load that can come loose"
     owner: "claude-cloud"
