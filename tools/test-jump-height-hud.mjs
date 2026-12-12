@@ -22,7 +22,7 @@ check(/id="jump-height-label"[^>]*>HEIGHT ABOVE GROUND</.test(markup),'the initi
 check(/id="jump-height-value"[^>]*>0\.0<\/b>\s*<span>m<\/span>/.test(markup),'the numeric value has a separate, visible metres unit');
 check(/id="jump-height-peak"[^>]*>PEAK 0\.0 m</.test(markup),'the live peak includes its metres unit');
 check(/\[hidden\]\s*\{[^}]*display\s*:\s*none\s*!important/.test(css),'the hidden attribute cannot be overridden by panel layout');
-check(/\.jump-height\s*\{[^}]*position\s*:\s*absolute[^}]*bottom\s*:\s*calc\(100%/.test(css),'the panel sits above the speedometer instead of covering its digits');
+check(/\.jump-height\s*\{[^}]*position\s*:\s*absolute[^}]*right:calc\(100% \+ 18px\);top:0/.test(css),'the panel sits beside the speedometer, clear of the standings and bottom weapon strip');
 check(/\.jump-height-number>b\s*\{[^}]*font-variant-numeric\s*:\s*tabular-nums/.test(css),'changing decimal digits use stable-width numerals');
 check(/\.jump-height\[data-phase="landed"\]/.test(css),'landed phase has a distinct visual treatment');
 check(typeof presentJumpHeight==='function','production HUD exports the jump-height presenter');
