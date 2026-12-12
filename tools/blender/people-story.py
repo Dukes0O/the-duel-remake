@@ -696,8 +696,18 @@ def finish_shell(person, spec, side, rings, along, lengths, slit=(None, (), ()))
         weights = {'thigh.' + side: 1 - lower, 'shin.' + side: lower * (1 - foot), 'foot.' + side: lower * foot}
     else:
         s = np.repeat(np.array(along), around)
-        lower = smooth(-.045, .045, s - lengths[1])
+        # `elbow_blend` (PEOPLE-WAVE-AND-SHOWN-HANDS round 2): half the length of sleeve over which the elbow passes from
+        # the upper arm to the forearm. At 0.045 m a sleeve bent 75 degrees or more folded into its own inside, a dark
+        # slit or flap at the crook.
+        blend = spec.get('elbow_blend', .045)
+        lower = smooth(-blend, blend, s - lengths[1])
         weights = {'upper_arm.' + side: 1 - lower, 'forearm.' + side: lower}
+        if spec.get('cuff_follow'):
+            # `cuff_follow` (round 2): the cuff goes this share of the way with the hand, over the sleeve's last 5 cm,
+            # so a wrist bent back does not leave the cuff's mouth standing open above the hand.
+            follow = spec['cuff_follow'] * smooth(lengths[2] - .05, lengths[2], s)
+            weights['forearm.' + side] = lower - follow
+            weights['hand.' + side] = follow
     add_caps(person, rings, weights, spec.get('caps', {}))
     girth = float(np.linalg.norm(np.roll(rings, -1, axis=1) - rings, axis=2).sum(axis=1).max())
     obj = make_object(spec['name'] + side, verts, faces, weights, uvs)
@@ -821,12 +831,16 @@ def add_hands(person, base):
 
         index = unit(base.tail[f'index_01_{suffix}'] - base.head[f'index_01_{suffix}'])
 
-        def pose(table, curl_by, gather, thumb_in=0.):
+        def pose(table, curl_by, gather, thumb_in=0., thumb_flat=0., thumb_out=0.):
             # `gather` (PEOPLE-REST-ARMS-AND-SKIRT round 2): the share by which each finger turns at its first knuckle,
             # across the palm, toward the middle finger, so a resting hand's fingers lie together instead of spread as
             # the base hand's are (0, every body until then). The thumb is left as it is.
             # `thumb_in` (round 4): the share by which the thumb turns at its first joint toward the first finger's line,
             # so a resting thumb lies along the first finger instead of standing off it in a hook.
+            # `thumb_flat` and `thumb_out` (PEOPLE-WAVE-AND-SHOWN-HANDS round 2): the base thumb stands about 30 degrees
+            # out of the palm toward its front, and on an open hand seen palm-on it read with the first finger as a C.
+            # The thumb turns at its first joint this share of the way down into the palm's plane, then this many
+            # degrees further out in that plane, away from the first finger.
             moves = {'hand_' + suffix: hand, 'lowerarm_' + suffix: hand}
             for finger, angles in table.items():
                 parent = hand
@@ -851,6 +865,19 @@ def add_hands(person, base):
                         apart = math.acos(max(-1., min(1., float(line @ index))))
                         print(f'thumb {suffix}: {math.degrees(apart):.0f} degrees from the first finger, turned in {math.degrees(apart * thumb_in):.0f}')
                         bend = np.array(Matrix.Rotation(apart * thumb_in, 3, Vector(unit(np.cross(line, index))))) @ bend
+                    if i == 1 and finger == 'thumb' and (thumb_flat or thumb_out):
+                        palm = np.array((0., 0., -1.))
+                        line = bend @ bone
+                        shadow = unit(line - palm * (line @ palm))
+                        tilt = math.acos(max(-1., min(1., float(line @ shadow))))
+                        if tilt > 1e-6:
+                            bend = np.array(Matrix.Rotation(tilt * thumb_flat, 3, Vector(unit(np.cross(line, shadow))))) @ bend
+                        line = bend @ bone
+                        away = -1. if np.cross(index, line) @ palm < 0 else 1.
+                        bend = np.array(Matrix.Rotation(math.radians(thumb_out) * away, 3, Vector(palm))) @ bend
+                        line = bend @ bone
+                        print(f'open thumb {suffix}: {math.degrees(math.acos(max(-1., min(1., float(line @ index))))):.0f} degrees from the first finger, '
+                              f'{math.degrees(math.asin(max(-1., min(1., float(line @ palm))))):.0f} toward the palm')
                     parent = moves[name] = parent @ about(base.head[name], bend)
                 moves[f'{finger}_04_leaf_{suffix}'] = parent
             return moves
@@ -888,7 +915,9 @@ def add_hands(person, base):
         # point's move from the first shape (the point attribute `open`); a walker body is written with it as a shape key.
         extra = None
         if hands.get('open'):
-            extra = {'open': place(pose(hands['open']['angles'], 1.0, hands['open'].get('gather', 0.))) - moved}
+            opened = hands['open']
+            extra = {'open': place(pose(opened['angles'], 1.0, opened.get('gather', 0.), 0., opened.get('thumb_flat', 0.),
+                                        opened.get('thumb_out', 0.))) - moved}
         grip = sum(base.weights[name] for name in chain)
         keep = grip >= .05
         obj = base.piece(keep, moved, {'hand.' + side: grip, 'forearm.' + side: base.weights['lowerarm_' + suffix]}, 'hand' + side, 520,

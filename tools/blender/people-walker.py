@@ -53,9 +53,20 @@ RELAXED_THUMB_IN = .55
 # Round 4's open hand (0 to 5 degrees a joint) still held the fingers together, curled at the tips, on a wave (round 5):
 # the base hand's own curl is taken back a little at the outer joints (negative bends), and `OPEN_GATHER` below 0 turns
 # each finger away from the middle finger at its first knuckle, a quarter again of the base hand's spread.
-OPEN_HANDS = {s: {'index': (-2, -5, -6), 'middle': (-2, -5, -6), 'ring': (0, -4, -6), 'pinky': (0, -4, -6),
-                  'thumb': (0, 0, -4)} for s in 'LR'}
-OPEN_GATHER = -.25
+# PEOPLE-WAVE-AND-SHOWN-HANDS round 2: the look judge's open hand, the fingers straight from knuckle to tip and a little
+# apart, the palm flat and the thumb out to the side. The base thumb stands about 30 degrees out of the palm toward its
+# front and with the first finger makes a C. The thumb now lies in the palm's plane, 15 degrees further out than the
+# base hand's (42 degrees from the first finger, `OPEN_THUMB`: share turned into the plane, degrees out), and the
+# fingers bend back a little at the knuckle and less toward the tip, spread a third again of the base hand's spread.
+# (The "cupped claw" on the earlier sheets was the far body's relaxed hand; see docs/ART_LINE.md.)
+OPEN_HANDS = {s: {'index': (-6, -4, -3), 'middle': (-6, -4, -3), 'ring': (-5, -4, -3), 'pinky': (-5, -4, -3),
+                  'thumb': (0, -4, -4)} for s in 'LR'}
+OPEN_GATHER = -.35
+OPEN_THUMB = (1., 15)
+# The sleeve at the elbow and the cuff (PEOPLE-WAVE-AND-SHOWN-HANDS round 2): the elbow passes from upper arm to forearm
+# over 14 cm of sleeve (was 9), and the last 5 cm of the sleeve goes 45 percent of the way with the hand. They were made
+# for a slit at walker-3's crook and an open cuff, both since found on the far body; the near bodies show no difference.
+ELBOW_BLEND, CUFF_FOLLOW = .07, .45
 # The sleeve's cuff (round 6): the cloth turns in from the sleeve's end, 1.5 cm deep, to 60% of its width, about the
 # wrist's, and the middle beyond is dark (`light_caps`). The cap was a flat disc at 86%, 1 cm in, painted in the wrists'
 # skin: with the wrist bent the hand left it, and it read as the pink inside of an empty sleeve.
@@ -137,7 +148,8 @@ BODIES = {
              'outline_error': .005, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .5),
              'slits': {'front': 700}, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
-             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF}},
+             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF},
+             'elbow_blend': ELBOW_BLEND, 'cuff_follow': CUFF_FOLLOW},
             {'name': 'leg', 'kind': 'column', 'sides': True, 'rows': (760, 1458), 'guide': ('hip', 'knee', 'ankle'),
              'hold_above': 896, 'around': 10, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
              'outline_error': .007, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
@@ -218,7 +230,8 @@ BODIES = {
              'outline_error': .005, 'collar': (.03, .016, .014), 'weights': 'trunk', 'vent': .09, 'follow': (1., .5),
              'slits': {'front': 640}, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
-             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF}},
+             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF},
+             'elbow_blend': ELBOW_BLEND, 'cuff_follow': CUFF_FOLLOW},
             {'name': 'leg', 'kind': 'column', 'sides': True, 'rows': (765, 1458), 'guide': ('hip', 'knee', 'ankle'),
              'hold_above': 945, 'around': 10, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
              'outline_error': .007, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
@@ -354,7 +367,8 @@ BODIES = {
             # His upper arms run into the vest on the front photograph: `one_edge` (round 6) gives them the forearms'
             # width instead of the 1.4 to 1.9 cm reach to their outer edges, which drew them as rods.
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
-             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF}, 'one_edge': 1.},
+             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF},
+             'elbow_blend': ELBOW_BLEND, 'cuff_follow': CUFF_FOLLOW, 'one_edge': 1.},
             {'name': 'leg', 'kind': 'column', 'sides': True, 'rows': (790, 1458), 'guide': ('hip', 'knee', 'ankle'),
              'hold_above': 900, 'around': 10, 'power': 2.3, 'depth': .96, 'weights': 'leg', 'sole': True,
              'outline_error': .007, 'caps': {'top': (.9, 0), 'bottom': (.92, 0)}},
@@ -451,7 +465,8 @@ BODIES = {
              # each edge wholly on its own leg parted the front by the whole stride, and the far leg showed through.
              'slits': {'front': 880}, 'slit_part': .35, 'caps': {'top': (.7, .02)}, 'avoid': 'hands'},
             {'name': 'sleeve', 'kind': 'limb', 'sides': True, 'joints': ('shoulder', 'elbow', 'wrist'), 'extend': .006,
-             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF}},
+             'around': 10, 'depth': .95, 'weights': 'arm', 'caps': {'bottom': CUFF},
+             'elbow_blend': ELBOW_BLEND, 'cuff_follow': CUFF_FOLLOW},
             # Under the long smock each leg keeps the width it has just below the hem (row 1217), as Moss's and Rell's
             # legs do under their coats. Held at row 950, inside the smock, each leg took the smock's whole width, and
             # its dark top cap stood out through the smock's side at the hip beside her hand, a black slit.
@@ -793,7 +808,8 @@ def add_posed_hands(person, base):
             table_['CURL'] = angles
             spec['hands'] = {**hands, 'curl': 1.0, 'finger_curl': {}}
             if spec.get('open_pose'):
-                spec['hands']['open'] = {'angles': spec['open_pose'][side], 'gather': OPEN_GATHER}
+                spec['hands']['open'] = {'angles': spec['open_pose'][side], 'gather': OPEN_GATHER,
+                                         'thumb_flat': OPEN_THUMB[0], 'thumb_out': OPEN_THUMB[1]}
             before = len(person.parts)
             B['add_hands'](person, base)
             for part in person.parts[before:]:
@@ -1249,13 +1265,15 @@ def light_caps(person, caps, spec):
                 layer[index].uv = garment_uv[int(np.argmin(np.linalg.norm(garment_co - point, axis=1)))]
             continue
         for side in 'LR':
-            # The cuff's ring of turned-in cloth takes the sleeve's nearest point's colour; the middle (the triangles
-            # about the centre) keeps the dark patch the painting gave every cap.
+            # The cuff's ring of turned-in cloth takes the colour of the sleeve's point nearest each quad's middle; the
+            # middle (the triangles about the centre) keeps the dark patch the painting gave every cap. One place a quad
+            # (round 2): a quad whose corners took their own nearest points could span the sleeve's seam, from one end
+            # of its picture to the other, and showed a pale chip of whatever lay between.
             if np.linalg.norm(centre - joints['wrist' + side]) < .07 and polygon.loop_total == 4:
                 sleeve_co, sleeve_uv = uv_of('sleeve' + side)
-                for index, vertex in zip(polygon.loop_indices, polygon.vertices):
-                    point = np.array(mesh.vertices[vertex].co[:])
-                    layer[index].uv = sleeve_uv[int(np.argmin(np.linalg.norm(sleeve_co - point, axis=1)))]
+                uv = sleeve_uv[int(np.argmin(np.linalg.norm(sleeve_co - centre, axis=1)))]
+                for index in polygon.loop_indices:
+                    layer[index].uv = uv
 
 
 def turn_open_shape(person):

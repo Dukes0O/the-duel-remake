@@ -13,6 +13,7 @@ import {join} from 'node:path';
 import {night1Job, NIGHT_1_SITES} from '../../../src/world/jobs/night-1.js';
 import {createNight2} from '../../../src/world/jobs/night-2.js';
 import {createStoryPeople} from '../../../src/world/jobs/story-people.js';
+import {FAR_LEVEL_METRES} from '../../../src/world/story-people-view.js';
 import {scablandsSurfaceHeightAt} from '../../../src/world/scablands-ground.js';
 import {pageFunctions as yard} from '../../yard-page.mjs';
 import {familyPage as page} from './families.mjs';
@@ -94,6 +95,17 @@ function walkShot(spec) {
   // Beside the way they walk (+x), turned `angle` from straight side on.
   camera.position.set(centre.x + Math.sin(spec.angle) * spec.distance, centre.y + spec.rise, centre.z + Math.cos(spec.angle) * spec.distance);
   camera.lookAt(centre.x, centre.y, centre.z);
+  // The view picks a walker's near or far body by its distance from the viewer it is given, and the stand's viewer is
+  // not where the camera is (PEOPLE-WAVE-AND-SHOWN-HANDS: every work sheet up to round 2 showed the far bodies, which
+  // carry no open hands, even at 1.3 m). Each shot draws the body the game draws for a player standing at the camera.
+  const levels = [];
+  for (const root of roots) {
+    const far = camera.position.distanceTo(root.getWorldPosition(centre.clone())) > window.farLevelMetres;
+    const bodies = [];
+    root.traverse(n => { if (n.isSkinnedMesh) bodies.push(n); });
+    if (!bodies.some(n => n.name.endsWith('-far'))) continue;
+    for (const n of bodies) { levels.push([n, n.visible]); n.visible = n.name.endsWith('-far') === far; }
+  }
   const view = renderer.domElement, ratio = renderer.getPixelRatio(), wide = view.width / ratio, tall = view.height / ratio;
   const aspect = camera.aspect, fov = camera.fov, target = renderer.getRenderTarget();
   let metres = null;
@@ -108,6 +120,7 @@ function walkShot(spec) {
     metres = roots.map(root => +camera.position.distanceTo(root.getWorldPosition(centre.clone())).toFixed(1));
   } finally {
     for (const root of hidden) root.visible = true;
+    for (const [n, visible] of levels) n.visible = visible;
     renderer.setSize(wide, tall, false); renderer.setPixelRatio(ratio);
     camera.aspect = aspect; camera.fov = fov; camera.updateProjectionMatrix(); renderer.setRenderTarget(target);
   }
@@ -231,17 +244,32 @@ async function workSheet(context, call, row, getY, setY, report) {
     report.runs[action].shapes = await call(handShapes);
     y += H + 8;
   }
+  // PEOPLE-WAVE-AND-SHOWN-HANDS round 2 (Juno): PEOPLE-REST-ARMS-AND-SKIRT judged the hands at rest and the long skirt on
+  // the far bodies, so the near bodies' hands at rest and the skirt side on, at 1.3 m, standing still for 3 s.
+  const rest = {...close, height: .78, angle: 1.2};
+  const narrow = 4 * W / 5;
+  await next('At rest, 1.3 m: each walker body\'s hands, from ahead and a little to the side; then walker-4\'s long skirt side on');
+  const still = [...WORK.slice(0, 4).map(([id], i) => ({...rest, only: id, x: i * narrow, y, w: narrow, h: H, at: 2.9, label: id + '\'s hands at rest'})),
+    {...close, height: .45, angle: .1, only: 'walker-4', x: 4 * narrow, y, w: narrow, h: H, at: 2.9, label: 'walker-4\'s skirt, side on'}];
+  await call(setActions, WORK.slice(0, 4).map(([id]) => id), 'stand');
+  report.runs.stand = await call(run, 3, still);
+  report.runs.stand.shapes = await call(handShapes);
   report.sheet = 'work';
   await writeSheet(context, call, report);
 }
-// The open hand shapes each drawn walker body has turned to (round 3), read from the scene after the run.
+// The open hand shapes each drawn walker body has turned to (round 3), read from the scene after the run. A body the
+// view has hidden (the near body while the far one is drawn, or the other way round) is marked "hidden", since only the
+// drawn one is on the sheet.
 function handShapes() {
   const out = {};
   window.familyStand.api.scene.traverse(node => {
     if (!node.isSkinnedMesh || !node.name.includes('walker')) return;
+    let drawn = true;
+    for (let up = node; up; up = up.parent) drawn &&= up.visible;
     const names = node.morphTargetDictionary, shapes = node.morphTargetInfluences;
-    (out[node.name] ??= []).push(names && 'openR' in names ? [shapes[names.openL], shapes[names.openR]]
-      : 'no shapes: ' + Object.keys(node.geometry.morphAttributes).join(','));
+    const read = names && 'openR' in names ? [shapes[names.openL], shapes[names.openR]]
+      : 'no shapes: ' + Object.keys(node.geometry.morphAttributes).join(',');
+    (out[node.name] ??= []).push(drawn ? read : {hidden: read});
   });
   return out;
 }
@@ -267,10 +295,11 @@ export async function walkGroupStand(context) {
   await call(job => { if (!window.__qaApp._startArenaFight({venueId: 'scablands', mode: 'world-job', opponents: 0, job})) throw Error('World job did not start'); }, job);
   await context.waitFor("window.__qaApp.visualReady && window.__qaApp.duel.state.status==='racing' && window.__qaApp.duel.state.fighter && window.__render.scene.getObjectByName('The Scablands')?.userData.assetStatus==='ready'", 'Scablands world job', 120000);
   const mode = process.env.PEOPLE_WALK_SHEET, people = mode === 'work' ? WORK : GROUP;
-  const rows = mode === 'close' ? (process.env.PEOPLE_WALK_CLOSE === 'hands' ? 2 : 3) : 4;
+  const rows = mode === 'close' ? (process.env.PEOPLE_WALK_CLOSE === 'hands' ? 2 : 3) : mode === 'work' ? 5 : 4;
   const height = 50 + rows * (26 + H + 8) + 10;
   await call(page.prepare, at, null, createNight2({seed: 29}), '() => null', height);
-  await context.evaluate('window.familyLabel = ' + page.label.toString() + '; window.walkShot = ' + walkShot.toString());
+  await context.evaluate('window.familyLabel = ' + page.label.toString() + '; window.walkShot = ' + walkShot.toString() +
+    '; window.farLevelMetres = ' + FAR_LEVEL_METRES);
   const placed = people.map(([id, across, along]) => {
     const x = at.x + along, z = at.z - across;
     return {id, position: {x, y: scablandsSurfaceHeightAt(x, z), z}, yaw: Math.PI / 2, cart: false};
