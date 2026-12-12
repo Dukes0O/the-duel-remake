@@ -122,7 +122,7 @@ function begin() {
     namingHen: null, namingKey: '', namingChain: false, offerOpen: false, given: false, opened: null, ripenedAt: 0,
     building: false, idle: 0, tool: null, strike: null, armed: false, onGround: false, flock: [], flockSeed: 1,
     board: null, boardShown: false, crateTalk: false, crewTalk: false, crewLesson: null, crewWalk: 0, crewKey: '', crewPeople: [],
-    loadHeld: null, raid: null, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
+    loadHeld: null, raid: null, raidMarked: false, raidOut: null, raidPlan: null, raidAttempt: 0, timberRun: null, timberStarted: false,
     lastDay: null, tower: null, drillRig: null, drilling: false, drillSoundAt: 0, digger: null,
     keepers: {}, graduation: null, carry: null};
 }
@@ -738,10 +738,15 @@ export const homePart = {
       if (due === 'real') record = {...record, raids: {...record.raids,
         nextDue: record.raids.played + raidInterval(context.seed, record.raids.won + record.raids.lost, ratsWord)}};
       const towerHere = record.builds.some(row => row.kind === 'tower' && row.stage === 4);
-      if (next.mastNight !== world.ledger.night) {
-        requests.push(say('raid-call', towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall));
-        events.push(cue(HOME_CUES.raidCall));
-      }
+      // RAID-AND-RACE-SIGNALS: every raid is called in words, naming its side, also after Hetty's call a minute early
+      // (whose sound stands for this one); the open land's marker stands where the riders come in until the raid ends.
+      const side = HOME_SIDES[next.raid.side];
+      requests.push({...say('raid-call', (towerHere ? HOME_WORDS.raidWren : HOME_WORDS.raidCall).replaceAll('{side}', side)),
+        urgent: true});
+      if (next.mastNight !== world.ledger.night) events.push(cue(HOME_CUES.raidCall));
+      const entry = next.raid.entry;
+      requests.push({type: 'marker', place: {x: entry.x, z: entry.z, y: scablandsSurfaceHeightAt(entry.x, entry.z), radius: 6}});
+      next.raidMarked = true;
       events.push(cue(HOME_CUES.raidBike));
     }
     if (takeSack && oldSack === takeSack) {
@@ -807,6 +812,8 @@ export const homePart = {
             !world.ledger.marks.includes(HOME_KEEPERS.marks.graduated) ? {id: stepped.raid.id} : null;
         }
         next.raid = null;
+        // RAID-AND-RACE-SIGNALS: the riders' marker goes with the raid.
+        if (next.raidMarked) { requests.push({type: 'marker', place: null}); next.raidMarked = false; }
       }
     }
     // RADIO-HOME-KEEPERS: where each keeper's figure stands for the raid; and, once a raid in waves has been won without the

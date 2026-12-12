@@ -70,7 +70,10 @@ export const HOME_BRACING = Object.freeze({seconds: 8 * 3600, hammer: 6, panel: 
 export const homeTowerHeight = row => row?.level === 2 ? HOME_BRACING.platform : HOME_TOWER.platform;
 // HOME-GROUND-4: demands count supplied play seconds only. No value here is a wall-clock deadline.
 export const HOME_SNEAK = Object.freeze({
-  dropSeconds: 30, dropMetres: 80, climb: 3, latch: 25, giveUp: 40, lostMetres: 60,
+  // RAID-AND-RACE-SIGNALS: the sneak drops 8 s into the raid, 62 m beyond the far fence (it was 30 s and 80 m), so a
+  // raider is in sight while the call is fresh: the riders stand behind a tin fence where nobody in the yard sees them.
+  // He drops beyond `lostMetres`, so that a sneak walking back out is gone before he reaches the place he came from.
+  dropSeconds: 8, dropMetres: 62, climb: 3, latch: 25, giveUp: 40, lostMetres: 60,
   pots: 2, lampReach: 15, playerSight: 15, scareReach: 6, sackReach: 2.5, buildSeconds: 4,
   // HOME-SNEAKS-LAMP-AND-TOWER: a player who runs into a sneak (within catchReach while faster than catchSpeed) fells him.
   // A walk is 4.5 m/s and a sprint 7.5 m/s (FIGHTER_RULES), so only a run catches him.
@@ -417,8 +420,9 @@ export const HOME_CONTROL_WORDS = Object.freeze({
   towerDown: `Press ${controlKey('play', 'interact')} to climb down from your watchtower.`,
   towerClimbing: 'You are climbing the ladder.',
   fenceUp: `Tap ${HOME_BUILD_KEYS.build} with the hammer to stand this panel up.`,
-  raidCall: 'The Rats are coming. Meet them at the fence.',
-  raidWren: 'Rats on the road! Get up the tower!',
+  // RAID-AND-RACE-SIGNALS: the raid's call names the side the riders come from.
+  raidCall: 'The Rats are coming from the {side}, so meet them at the {side} fence.',
+  raidWren: 'Rats are on the road from the {side}, so get up the tower!',
   sneakSeen: 'One of them is on foot, going for the greenhouse!',
   raidWake: 'They have gone. You took a hard knock out there, so sit for a moment before you get up.',
   raidTest: 'One Rat tested your fence and rode away. Nothing was taken.',
