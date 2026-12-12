@@ -204,18 +204,6 @@ export function featherTexture() {
   });
 }
 
-// The sky of each place: a gradient from high to the haze at the horizon, with a low sun.
-export function skyTexture(top, middle, haze) {
-  return canvasTexture('sky-' + top + middle + haze, 8, 256, (ctx, w, h) => {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, top);
-    g.addColorStop(.55, middle);
-    g.addColorStop(1, haze);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  });
-}
-
 // Rust and dents for the Junk Giant's own plates, where The Duel's Town textures are not to hand.
 export function scrapTexture() {
   return canvasTexture('scrap', 256, 256, (ctx, w, h) => {

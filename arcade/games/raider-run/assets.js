@@ -22,17 +22,12 @@ export const FILES = Object.freeze({
   walker2: {path: 'models/wasteland/people/walker-2.glb', first: true},
   heli: {path: 'heli/kestrel-one.glb'},
 });
-// The pictures: each stage's own Scablands ground, colour only (the relief maps stay home: seen from this high the
-// colour carries it), and The Duel's blast and smoke flipbooks (8 by 8 frames each).
+// The pictures: the Scablands grounds that give each painted land its fine grain (ground.js), colour only. The blasts
+// and the smoke are drawn in code (look.js).
 export const GROUNDS = Object.freeze({
   pebbles: 'textures/scablands-river-pebbles-colour.jpg',
-  rock: 'textures/scablands-scab-rock-colour.jpg',
   salt: 'textures/scablands-salt-crust-colour.jpg',
   hardpan: 'textures/scablands-hardpan-colour.jpg',
-  road: 'textures/scablands-gravel-road-colour.jpg',
-  sand: 'textures/scablands-sand-ripples-colour.jpg',
-  blast: 'textures/explosion-flipbook.png',
-  smoke: 'textures/smoke-flipbook.png',
 });
 
 export function createAssets() {

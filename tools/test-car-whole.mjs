@@ -24,13 +24,16 @@ const REAL = {
   ferrari_enzo: { car: 'Ferrari Enzo', length: 4.702, width: 2.035, height: 1.147, wheelbase: 2.650,
     tracks: [1.660, 1.650], diameters: [tyre(.245, .35, 19), tyre(.345, .35, 19)] },
   bugatti_bolide: { car: 'Bugatti Bolide', length: 4.756, width: 1.990, height: .995, wheelbase: 2.750 },
+  // Kyle, 8 December 2026: the Banshee Muscle becomes a 1969 Mustang Boss 429 SportsRoof. Length, width, wheelbase and
+  // the 1969 Mustang's tracks as Ford published them; the height Codex's reference set was made to; F60-15 tyres.
+  banshee_muscle: { car: '1969 Mustang Boss 429', length: 4.760, width: 1.811, height: 1.290, wheelbase: 2.743,
+    tracks: [1.486, 1.486], diameters: [tyre(.245, .60, 15), tyre(.245, .60, 15)] },
   nissan_skyline_gtr_r34: { car: 'Nissan Skyline GT-R R34', length: 4.600, width: 1.785, height: 1.360, wheelbase: 2.665,
     tracks: [1.480, 1.490], diameters: [tyre(.245, .40, 18), tyre(.245, .40, 18)] },
 };
 const TOLERANCE = { length: .01, width: .015, height: .02, wheelbase: .01, track: .02, diameter: .03 };
 // Cars still drawn to an earlier model's sizes, each with the card that rebuilds it (listed worst first on the card).
 const WAITING = {
-  falcone_f42: 'CAR-RECIPE, a later round',
   stuttgart_959s: 'CAR-RECIPE, a later round',
   ferrari_enzo: 'CAR-RECIPE, a later round',
   bugatti_bolide: 'CAR-RECIPE, a later round',
