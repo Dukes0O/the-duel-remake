@@ -58,3 +58,14 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
   matte cloth in the same burlap tan, smooth shading. Arc, size (2.6 times), colour and trail unchanged.
 - Looked at zoomed in at the 25, 50 and 75% frames before sending (sheet `docs/board/looks/day-3-sack-mirror/round-5.jpg`, close-up `round-5-close.jpg`): a smooth rounded sack with a tied neck, no facet visible; below the mirror at all three.
 - `look-girder-men` passes once on it so far. Status: NOT ready to merge: waits for Kyle's judgement of this shape, and the lob limits in `tools/test-day-3-looks.mjs` wait for Kyle's word.
+
+## Round 6 (Argus round 5: facets gone, but a smooth gourd or balloon; the mirror clips the top at 50%)
+
+- The sack is now drawn as a filled burlap sack (`clothSackParts`, `sackWeaveTexture` and `sackNoise` in `src/world/girder-men-look.js`), compared with a photograph of filled burlap sacks (Wikimedia Commons, Julian Andres Carmona Serrato 2016, public domain) looked at in the browser pane only, not copied into the repo:
+  a lopsided body pushed out by six bulges where the load presses, a lower belly with a sloping shoulder, folds that run down from the gathered neck and fade out low, a pinched side seam up each side,
+  a crumpled open cuff above a rope tie with a knot and two loose ends, a coarse plain weave (a colour map and a bump map from a canvas drawing, left plain where no canvas exists, as in the Node tests),
+  and grime (darker low down, in the creases and round the tie, with mottling). Nothing random: the shape is the same every time.
+- Arc: the climb is 0.25 m over his hand (was 0.5 m), so no part of the sack meets the mirror: at 50% the gap under the panel is about 20 pixels. The start and landing points are unchanged.
+- Size (2.6 times), colour and trail are as in round 4.
+- Looked at before sending: round-6.jpg (25, 50, 75%, mirror boxed) and round-6-close.jpg (the 50% sack enlarged). `look-girder-men` passes on it (the last two runs, 160 s and 180 s).
+- Status: not ready to merge: waits for Argus's verdict, Kyle's look, and Kyle's word on the lob limits in `tools/test-day-3-looks.mjs` (still the 2 m arc's numbers: that test fails until they are re-pinned).
