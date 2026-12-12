@@ -18,3 +18,10 @@ Not held, and the line says so: whether the families look as bright as the four 
 on the real night screen. The old woman's tone makes her brighter than a Walker and the other three darker, and the line
 has not put them side by side at night. If a night picture of the fence with the Walkers who stood there before, beside the fence with the families, is cheap to take, it
 would settle it; it is not needed for this merge.
+
+## Later note (12 December 2026): rounds 1 and 2 were drawn on the far bodies
+
+The Director's survey of the camera stands found that the stand behind this card's sheets placed the game's viewer far
+enough away that the far bodies were drawn, not the near bodies a player beside these people sees. Rounds 1 and 2 were
+judged on the far bodies. They are not known to be wrong: a sleeping body or a family at a hearth may look the same on
+either body. When the stand is mended, the sheet will be filmed again on the near bodies and scored fresh.
