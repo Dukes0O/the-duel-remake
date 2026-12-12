@@ -1,6 +1,6 @@
 # PEOPLE-WALK-NATURAL
 
-Status: not ready: round 2 waits for the look judge (round 1 was held for the lunge at the stop).
+Status: ready to merge. The look judge passed round 2 (c/look-verdicts a6225b7e7, round-2-verdict.md): walking 4, setting off 4, the stop 4.
 
 Kyle, 10 December 2026, watching Day 4: the people march in step like soldiers, then halt with a left-right stamp.
 
