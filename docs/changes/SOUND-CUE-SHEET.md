@@ -170,8 +170,12 @@ job is up. The job rules that change name a new cue where one sound had two mean
 **Checks.** `test-story-sound` 607 checks (every story copy measured within 1.5 dB of its seat, peaks under -3 dB, and
 every cue a rule names is in the bank), `test-audio`, `test-p4-audio` (every released sound as recorded),
 `test-sound-bank`, `test-arsenal-wave1-audio`, `test-night-1`, `test-night-2`, `test-night-5`, `test-night-5-last`,
-`test-day-3`, `test-day-4`, `test-town-raid` and `test-repo-hygiene` passed. The lane tier and the strict comparison
-with the switches off are reported to the Integrator with this hand-over.
+`test-day-3`, `test-day-4`, `test-town-raid` and `test-repo-hygiene` passed.
+
+The lane tier ran on 12 December (10:05 to 10:25): 184 of 185 suites passed. `test-river-crossings-walking` failed
+(the Girder Bridge walk), and it fails the same way with integration's own `src/` in place of this branch's, so it is
+not this change's. The strict comparison with the switches off (`audio-baseline`) passed. The long suites the lane
+leaves to the night were not run here, apart from `test-night-2`.
 
 **Not done here, on purpose.** Nobody has heard these and no night was played with them. `story.danger`, the recorded
 sounds, the events that have no sound yet, the brand's swish, the borer and a cue with no place are listed in the cue
