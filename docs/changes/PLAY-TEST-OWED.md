@@ -338,3 +338,43 @@ Signed: Cyrus (K). Real W key, the sweep script (a copy that places the walker a
 - Home Ground's kiosk and sawpit (need a timber run built into the save), the trench, Vane's depot, tank and fence in a town drive, the mission lookout (no walking cells of its own), the Scrapdome yard (does not stand in open roam), river crossings beyond the Girder Bridge, the Pipe and the Steps, which were swept in section 7.
 - Whether any solid lies where its picture draws it. A walk cannot tell that.
 
+
+## 21. BOXES-ASIDE-LOOK, played again (11 December, booking 78, Medium, memory-only, built preview server)
+
+Signed Cyrus (K). The four boxes were driven again in the running game with the current integration merged. Window 1282 by
+716 (the page's own size; the picture files were 1.5 times that). The grey "Menu QA" panel and the "Performance samples" tab
+belong to the test page. No picture is kept in the repository (the captures stay in `.evidence`, which was deleted); the
+places below are in page pixels, measured from the pictures.
+
+1. **The car's reward line: stands clear in both places.**
+   - After a real wreck in the Scrapdome arena (a last-car-rolling fight against Gasket): I put Gasket 14 m ahead with 2
+     armor left and fired the crossbow through the game's own call, so the wreck was the game's, and "YOU WRECKED GASKET",
+     the score and "+150 NOTORIETY · FINISH TO KEEP" all came by themselves. The line is at x 1008 to 1247, y 437 to 465:
+     72 px under the standings table (which ends at y 365) and 22 px above the speed number. Nothing is covered.
+   - Above the ember bar, in Night 1 on the east road with the pot on the car (step 2 set by hand, as in section 6): the
+     line sits right on top of the EMBER box, its bottom at y 401 and the box's top at y 402. It touches and does not
+     overlap. If Kyle wants a gap there, that is a one-line card. (The wreck event was sent by the game's own `emit`
+     here, because no rival is near on that road.) The gas run shows no ember bar, as in section 6.
+2. **The SEEN bar in Everburn job 1: cannot appear any more, and the code for it is dead.** Job 1 no longer exists
+   (EVERBURN-REMOVE-LEFTOVERS, c936a1341, removed the Hot Delivery job and with it the lines in `src/arena/modes/world-job.js`
+   that wrote `worldJob.skylineSight` each frame). `src/world/world-hud.js` (the `seen` model, around line 520, and the
+   `.world-hud-seen` box around line 864) still reads that field, which nothing writes now, and still checks for an Everburn
+   job numbered 1, which nothing defines. **Fault line for a card:** delete the SEEN model, its box and its style, and
+   `stepGlassSeen` / `glassWarningDue` in `src/world/jobs/furnace-sightings.js` if nothing else calls them.
+3. **The burst gauge: stands clear.** Walking out of Tin Town's gate on foot with the `home-ground` switch on and holding X
+   (with W) shows BURST at x 37 to 235, y 594 to 615, between the small map (ends y 577) and the health strip (starts y
+   647); it fills as the burst is spent. Nothing overlaps it. A side note from the same picture: on foot the line "Click
+   the picture to capture the mouse." at the lower right is half hidden behind the weapon box (LONGHORN RPG, AMMO 3), so the
+   words read "Click the" and stop. That is a small fault line for a card.
+4. **The Deep's "Badge found": stands clear.** Pacific Canyon, the dive, the car parked on the glint: the box is at the right
+   edge, x 1104 to 1230, y 173 to 211, with Ana's list at the left, her caption at the bottom and the sonar ring far below
+   (starts y 481). It stays on screen for the whole 3.5 s I watched.
+
+**One overlap found while wrecking Gasket, for a card:** in the arena, when the car is in the air, the "HEIGHT ABOVE GROUND"
+box (right side, top at about y 328) lies over the bottom 37 px of the standings table (which ends at y 365), and Gasket's
+own "HUNTING YOU" tag, drawn over his car, can cover his row of the table. The height box is a fixed place, so this repeats
+every jump in an arena with the table up. It needs `tools/test-screen-places.mjs` to name the two boxes and one of them to
+move.
+
+BOXES-ASIDE-LOOK: three of four boxes stand clear and one (the SEEN bar) has nothing left to picture; the two fault lines
+above (the dead SEEN code, the height box over the standings) and the half-hidden mouse hint are the cards to write.
