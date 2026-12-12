@@ -979,19 +979,6 @@ tasks:
     locks: [arcade-raider-run]
     details: "docs/board/cards/RAIDER-RUN-PICKUPS-MISSED.md"
 
-  - id: OPEN-T-ROAD-SECOND-DRIVE
-    title: "The road storylines after their second drive: warnings at the axle stop, Tally seen, the roadblock's wrecks and wait, fair Ash Men at the wagon"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "M"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Road storylines, on branch cloud/OPEN-T-ROAD-SECOND-DRIVE"
-    needs: []
-    locks: []
-    details: "docs/board/cards/OPEN-T-ROAD-SECOND-DRIVE.md"
-
   - id: LOOK-GIRDER-MEN-SACK
     title: "look-girder-men fails on integration: Day 3's thrown sack no longer reaches the picture from the driver's seat"
     owner: "claude"
@@ -1039,7 +1026,7 @@ tasks:
     lane: "STORY"
     size: "M"
     status: "ready"
-    needs: [OPEN-T-ROAD-SECOND-DRIVE]
+    needs: []
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
 
@@ -1228,18 +1215,6 @@ tasks:
     needs: [PEOPLE-PHOTOS-REST]
     locks: ["story-people"]
     details: "docs/board/cards/PEOPLE-REBUILD-TIN-TOWN-FOLK.md"
-
-  - id: OPEN-ROAM-TIN-COOK
-    title: "The open-roam career no longer places Tin Town's cook, so two harm scenes fail: put the cook back"
-    owner: "claude"
-    model: "sonnet"
-    cloud: "no"
-    lane: "ART"
-    size: "S"
-    status: "ready"
-    needs: []
-    locks: []
-    details: "docs/board/cards/OPEN-ROAM-TIN-COOK.md"
 
   - id: PEOPLE-REBUILD-TRAVELLERS
     title: "Maud and Kit Bolt and Vera and Ned Spoke on bodies of their own"
