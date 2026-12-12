@@ -274,6 +274,29 @@ the cabinet fills the window: the main game's sound drops to a quarter (12 dB) w
 second when the player steps away. This is a change in the main game's files, not the arcade's, and is listed in
 section 5.
 
+### 2.6 What the games have gained since this sheet was written (12 December 2026, proposed)
+
+Sections 2.3 and 2.4 are not built yet: the three games still play their first beeps. Raider Run has since gained
+weapon crates with three levels, equipment in the garage and an end for a go left alone. Proposed, and waiting for the
+Director's word:
+
+| Cue | Game | Plays when | Tells the player | Today | Proposed |
+| --- | --- | --- | --- | --- | --- |
+| `arcade.power-drop` | Raider Run | A truck leaves a crate on the road (`powerDrop`). A crate drifts down; it has no landing of its own | A crate is there to drive over | Two ticks | Keep, Reward seat |
+| `arcade.power-up` | Raider Run | A crate raises a level (`powerUp`) | Which level you now have | The same four notes at every level | A step higher for level 2 and again for level 3 |
+| `arcade.power-full` | Raider Run | A crate is taken with every level full (`powerFull`) | Nothing more to gain | Four high notes | Keep, Reward seat |
+| `arcade.power-lost` | Raider Run | A hit takes a level away (`powerLost`) | You lost a level, not only armour | Two falling notes, in the same instant as the hit | Alarm seat less 6 dB, after the hit has spoken |
+| `arcade.equip` | Raider Run | Owned equipment is switched on (`equip`) | That one is on now | Two notes | Keep, Own seat |
+| `arcade.card-used` | Raider Run | A completed card set is used as a go starts (`cardUsed`) | Your set is working | none | One high note after the stage jingle, never on top of it |
+| `arcade.gun-back` | Hold the Wall | A new gun is put in place (`gunBack`) | You have the gun again, shielded for a moment | none | Two short rising notes, Own seat |
+
+**A go left alone** ends after two minutes and already plays the game-over notes. It gives no warning. A tick in the
+last ten seconds would help only with words on the screen to say why, and those words belong to the arcade's screen,
+so none is proposed until they exist.
+
+**Nothing new for Junk Giant.** Its silent events are the ones section 2.4 already marks **New**, apart from the grab of
+a wall (`hold`), which the hop's sound already covers.
+
 ## 3. Five Cold Nights
 
 The story's sounds are cues in the main game's sound bank (`src/sound-bank.js`), nearly all made in code from tones

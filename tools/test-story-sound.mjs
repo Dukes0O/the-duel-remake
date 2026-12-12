@@ -108,7 +108,8 @@ const fakeContext = () => ({currentTime: 0, createGain: () => ({gain: {value: 1,
 for (const [shared, own] of Object.entries(STORY_VOICES)) {
   check(SOUND_BANK[shared] && SOUND_BANK[own], `${shared} and its story copy ${own} are both in the bank`);
   check(SOUND_BANK[own].flag === STORY_SWITCH && SOUND_BANK[own].seat && !SOUND_BANK[own].loop, own + ' is the story\'s, seated, and ends on its own');
-  check(!SOUND_BANK[shared].written && !SOUND_BANK[shared].seat || shared.startsWith('story.'), shared + ' is left as it was');
+  // No exception for a story-to-story copy (story.ledger.open and the like): the copy takes the seat, never the source.
+  check(!SOUND_BANK[shared].written && !SOUND_BANK[shared].seat, shared + ' is left as it was');
 }
 
 // ---- What the story's state plays ---------------------------------------------------------------------------------
