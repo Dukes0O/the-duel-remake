@@ -1,6 +1,6 @@
 # PEOPLE-REST-ARMS-AND-SKIRT
 
-Status: not ready: round 2 waits for the look judge. Round 1 went to the integrator as a step (the Director, 12 December). Round 2 builds a relaxed hand into every walker body, turns the hand at the wrist at rest, and makes Walker 4's smock follow the back leg fully.
+Status: not ready: round 3 waits for the Director's decision on the hand shapes. The look judge passed the skirt in round 2 and held the hands (c/look-verdicts a4c0c5c57, round-2-verdict.md): a curl built into each body cups the waves and hooks the shown hands, the bedroll Walker's hands lie on the tunic, and at 1 m the fingers read as thin, pointed claws. Round 1 went to the integrator as a step (the Director, 12 December).
 
 Argus, the look judge, passing PEOPLE-WALK-NATURAL round 2 on 11 December 2026: once stopped, all three Walkers stand
 with their arms straight down at their sides, "like standing to attention"; and in mid-stride the far leg of the
