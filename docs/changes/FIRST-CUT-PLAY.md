@@ -639,3 +639,41 @@ down, the riders' call plate, Easy and Hard, and the other Night 5 endings were 
 ### Tools
 
 None changed.
+
+## Round 12: the turn that was owed, Day 3 and Day 4 by hand (11 December 2026)
+
+Booking 64, headed, sound on, 18:20 to 19:29 (the booking ran to 19:50; the time left went to writing this). Lane merged with integration at 7d6a4500e, so it holds batch 35 and the Day 4 pile card merged at 13:45. Easy and Medium, each read back from the page. The cars and the walker were driven with real keys by a page script in bursts, so the play is clumsier than a person's.
+
+### Day 3, the Girder Bridge fight
+
+| Run | What happened |
+|---|---|
+| Easy | I chased the scout and stopped him (Moss: "He flew farther than his bike did."). A second rider then attacked Bess's tank while I was away. At the bridge I burned the nearest rider with the flamethrower beside Bess while she leaked: Moss said "Don't use the flamer near the tank while she's leaking! You just burned off some of our gas." (23 to 7) after the burst, and Bess was towed in at dawn. Ending card: 8 embers, 0 gas, "You refused the toll and fought at the Girder Bridge." |
+| Medium | I stayed with Bess clear of the well (the game then moves the car to the bridge and Clinker's toll talk follows). In the fight a rider's car rode up onto the back of my car (picture d3-pinned.jpg) and held it at 1 to 4 km/h for over 20 seconds. Reversing freed it for a moment, then it was held again. Bess's gas ran 100 to 0 and she was towed in at dawn. No "Press R" line came on this step. |
+
+Seen working: the flamethrower tile counts down ("11s", d3-flame2.jpg) and the line "The flamethrower is recharging." shows (DAY-3-BURN-WAIT-SHOWN). Moss says "She needs a minute. Hold on." again and again while the gas drains, with nothing saying what she needs.
+
+Not seen: the rider's car left wrecked on Bess's deck, and a burnt ash bank from the ground (neither bank was reached in either run). DAY-3-UNSEEN-BY-HAND stays open.
+
+### Day 4 on Medium, played to its ending
+
+Ships road at 100 to 130 km/h with no surround. The pot was lost at the ships ("The pot did not reach the ships"), as on the earlier drive, but this time nothing had surrounded the car; I went at 180 km/h at one point and never slowed for the pot. The kiln count, the gate rule (Fire for work), the lamp choice (picture d4-lamp.jpg: "F to light the forge yard lamp.", then "F to put out the mast lamp.", and "F to finish at the hearth." after three of five), the raid and the card ("You have 2 embers and 0 gas in store. That is enough for 2 nights." with the pot, the rule and the two families at dawn). Standing still in the open yard cost the fighter 94 of 110 health in 25 seconds and the raid still ended at dawn.
+
+The pile prompts of DAY-4-PILE-AND-PROMPTS: not judged. I drove past the ships' pile and the step ended before I stood at it, so the turning bay is unseen. At the kiln count and after, with the foot layout up, no empty combat prompts showed (d4-kiln.jpg).
+
+### Not played
+
+Day 4 on Easy, Night 5 on Easy and on Medium (nothing of Night 5 this turn: rounds 10 and 11 stand), Day 3 on Easy past its first fight, sound (the page was on and the game was playing it; nobody listened, so nothing about sound is judged).
+
+### Faults for the lines that built them
+
+| Fault | To |
+|---|---|
+| A rider's car can ride up onto the player's car and hold it for 20 seconds, losing Bess's gas; no way out is offered on the bridge step. | Day 3 line, large |
+| The flame beside the leaking tank is punished (16 gas in one burst) and Moss warns after, not before. | Day 3 line |
+| "She needs a minute. Hold on." repeats with no reason while gas drains. | Day 3 line |
+| A drive straight to the ships loses the pot with no word at the gate that it was lost. | Day 4 line, to judge |
+
+### Tools
+
+None changed.
