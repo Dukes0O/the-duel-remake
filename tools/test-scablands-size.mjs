@@ -233,7 +233,11 @@ test('moving a place in a copy of the table moves everything that belongs to it,
     }
     const town = movedLand.at('tin-town'), fence = solids.filter(row => /^tin-town-fence-/.test(row.id));
     assert.ok(fence.length > 0, `${moved}: the ring fence exists`);
-    for (const solid of fence) assert.ok(Math.abs(Math.hypot(solid.x - town.x, solid.z - town.z) - 88) < 1, `${moved}: ${solid.id} follows the ring`);
+    // SCABLANDS-LAND-REST: the open west fence stands 91 m out (its last run turns in to the ring fence's last sheet, 88 m out).
+    for (const solid of fence) {
+      const out = Math.hypot(solid.x - town.x, solid.z - town.z);
+      assert.ok(/^tin-town-fence-west-/.test(solid.id) ? out > 88 && out < 92 : Math.abs(out - 88) < 1, `${moved}: ${solid.id} follows the ring`);
+    }
     const positions = positionsOf(after), bridge = movedLand.at('girder-bridge'), east = net.road('east-road');
     for (const [id, offset] of [['furnace-bridge-in', 150], ['furnace-bridge-out', -150]]) {
       const pos = positions.get(id); assert.ok(pos, `${moved}: ${id} exists`);
