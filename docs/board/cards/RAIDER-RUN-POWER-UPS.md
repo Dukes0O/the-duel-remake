@@ -64,3 +64,38 @@ over it, so the idle-car check keeps its limit; and the old balance checks run w
 cover the game with crates on (the Director's rule 18 review, given to the Integrator the same day). Codex's Easy runs
 reached ten levels in stage 1, which may be too generous; the look judge rules on how often crates come, and any change
 to that rate goes to RAIDER-RUN-LOADOUT's builder or its own card.
+
+## The crate rate, ruled (the Director, 12 December 2026, from the arcade lead's measurements)
+
+The arcade lead measured stage 1 over 40 seeds a case, with a scripted player the rules suite tunes to clear it about
+half the time with crates off, for three kinds of player: one who never steers for a crate, one who takes about half,
+one who takes every crate. As merged, Normal cleared 40 of 40 for all three and Hard went from 2 of 40 to nearly
+always: the upgrades had taken losing out of the game. The full tables are with the arcade lead.
+
+**Build these numbers.**
+
+- **Normal.** One crate every 6 kills on stages 1 and 2, every 4 on stages 3 and 4. A convoy's lead truck still always
+  carries one. SPEED and POWER keep the steps they merged with (0.8 of the firing interval, 25% more damage per level
+  is *not* wanted: 50% stands). The fan's outer streams do 0.7 of the centre stream's damage. Raiders and boss parts on
+  Normal take 1.45 times the hits. Measured: 23, 34 and 40 of 40, stage 1 lasting 179, 153 and 121 seconds, players
+  ending it with 1, 2 and 3 levels.
+- **Hard.** One crate every 8 kills on stages 1 and 2, every 5 on stages 3 and 4, with Hard's toughness unchanged at
+  1.35 and 1.3. Measured: 15, 21 and 21 of 40. Hard then sits clearly below Normal, at about a coin flip for a player
+  who goes for crates.
+
+**Why the levels keep their punch.** Kyle asked for upgrades "just like games themselves", and in the machines these
+games follow, the first upgrade feels like a jump. Balance was bought from the enemies, where it costs a player nothing
+he enjoys, and not by making the reward dull. The one exception is the fan's outer streams, because three to five
+streams at full damage is the single biggest jump in the game.
+
+**A known cost on Hard, which is not a fault to fix blindly.** At the reduced rate, a player who takes every crate on
+Hard does no better than one who takes half (21 and 21): the crates run out as a lever before skill does. The slope was
+kept on Normal instead, where most play happens. Toughness cannot buy it back: on Hard, toughness is a cliff, not a
+slope, because stage 1 is 62 seconds of raiders and then a boss that stays until it is downed, so 1.5 times the hits
+gives 22, 25 and 34 while 1.6 gives 4, 3 and 6. If we ever want mastery to pay on Hard, the place to look is the boss,
+not the rate.
+
+**A guard against this happening again.** Add a 40-seed check with generous bands, where the long suites live so no
+lane tier runs it: Normal's crate-ignorer between 16 and 28 of 40, and Hard below Normal for every kind of player. It
+exists to catch a change that quietly deletes losing. Name in it that `RAIDER-RUN-PICKUPS-MISSED` moves these numbers,
+since a still car collecting crates changes what a careless player gets.
