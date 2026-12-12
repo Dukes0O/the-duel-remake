@@ -397,7 +397,7 @@ export function tradeReturnEffects(world, loads) {
   let refund = returnTradeLoads(owned), changed = false;
   const parts = owned.filter(load => load.good === 'parts').length * 10;
   const record = world.open.home ? structuredClone(world.open.home) : null;
-  if (record && parts) { record.scrap += parts; changed = true; }
+  if (record && parts) { record.scrap = (record.scrap ?? 0) + parts; changed = true; }
   else refund += parts;
   for (const load of owned.filter(load => load.from === 'bought')) {
     if (load.good === 'eggs') {

@@ -802,6 +802,15 @@ const spareParts = {on: true, serial: 9, returnId: `trade/return/${w.ledger.nigh
 const returnedParts = withReturnedTradeScrap(w, spareParts);
 equal(returnedParts.open.home.scrap, w.open.home.scrap + 10, 'spare parts go into the home store as ten scrap');
 equal(withReturnedTradeScrap(returnedParts, spareParts), returnedParts, 'parts snapshot refund is idempotent too');
+const oldHome = {version: 1, name: 'Old trade home', pieces: [], marks: []};
+check(readableHome(oldHome), 'pre-v6 home fixture is readable without Home Ground upgrading it');
+const oldHomeWorld = {...w, open: {...w.open, home: oldHome}};
+const oldHomeReturn = withReturnedTradeScrap(oldHomeWorld, spareParts);
+equal(oldHomeReturn.open.home, {...oldHome, scrap: 10}, 'old home receives finite scrap without changing its version');
+equal(oldHomeWorld.open.home, oldHome, 'return leaves the live old home untouched');
+const oldHomeSaved = settleOpenWorld(profile, oldHomeReturn);
+check(oldHomeSaved.ok, 'old home with returned parts can save');
+equal(savedOpenRecord(JSON.parse(JSON.stringify(oldHomeSaved.profile))).home, {...oldHome, scrap: 10}, 'old home scrap survives JSON save and load');
 equal(tradeReturnEffects(w, [{id: 'uncollected', good: 'parts', from: 'wreck', riding: null, at: boardAt}]), [], 'uncollected wreck boxes stay at the wreck');
 const onceCarried = {...spareParts.loads[0], owned: true, riding: null, at: boardAt};
 check(tradeReturnEffects(w, [onceCarried]).some(e => e.type === 'home'), 'a collected box set down again returns home');
