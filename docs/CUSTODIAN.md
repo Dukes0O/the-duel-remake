@@ -71,7 +71,8 @@ The custodian stops only programs it started, by process id.
 
 ## The standing job
 
-`duel-custodian` runs every three hours and sweeps only what this page allows it to remove without asking. It writes
+`duel-custodian` runs once a day at 23:00, before the night check, and sweeps only what this page allows it to
+remove without asking (Kyle set the hour on 12 December 2026). It writes
 every removal, with its reason and the room it freed, to a log the Director reads, and it messages the Director instead
 of removing anything in the list above that needs a yes. It removes no lane while the night check is running.
 
