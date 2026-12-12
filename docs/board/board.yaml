@@ -1317,6 +1317,17 @@ tasks:
     locks: []
     details: "docs/board/cards/FIRST-CUT-PLAY.md"
 
+  - id: HUD-BOXES-OVERLAP-2
+    title: "Three screen boxes: the jump height over the arena standings, the mouse hint behind the weapon box, the dead SEEN bar"
+    owner: "codex"
+    model: "sol"
+    lane: "UI"
+    size: "S"
+    status: "ready"
+    needs: []
+    locks: []
+    details: "docs/board/cards/HUD-BOXES-OVERLAP-2.md"
+
   - id: DAY-3-UNFAIR-LOSSES
     title: "Day 3's two unfair losses: a rider's car parked on Bess, and the flamer by the leaking tank with the warning after"
     owner: "codex"
