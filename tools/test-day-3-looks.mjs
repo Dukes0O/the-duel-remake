@@ -101,7 +101,9 @@ test('the girder sack is lobbed over the truss onto her tank, and bursts there i
   const {frame: counted, tank} = girderSackAt(0);
   assert.equal(counted.thrower, 2, 'the man nearest ahead of her throws');
   const flight = counted.ashLands - GIRDER_MEN.release;
-  assert(flight >= 1.8 && flight <= 2.3, 'the lob lasts about 2 s, long enough to follow: ' + flight);
+  // LOOK-GIRDER-MEN-SACK: the three limits below were re-pinned with the lower arc (a 0.25 m climb, so the sack flies below the rear-view mirror
+  // from the driver's seat), with the old margins kept and Kyle's approval (docs/changes/LOOK-GIRDER-MEN-SACK.md). Measured: 1.18 s, 1.81 m over the chords, 0.84 s over the truss.
+  assert(flight >= .98 && flight <= 1.48, 'the lob lasts about 1.2 s, long enough to follow: ' + flight);
   // Its flight, a hundredth of a second at a time: it climbs `lob` metres over his hand and spends most of its flight
   // above the truss's top chords, against the open sky.
   let from = null, top = -Infinity, overTruss = 0, last = null;
@@ -114,8 +116,8 @@ test('the girder sack is lobbed over the truss onto her tank, and bursts there i
     last = frame.sack;
   }
   assert(Math.abs(top - from.y - GIRDER_MEN.lob) < .05, `it climbs ${GIRDER_MEN.lob} m over his hand: ${top - from.y}`);
-  assert(top > GIRDER_MEN.chordTop + 4, 'its top is well above the truss: ' + top);
-  assert(overTruss >= 1.5, 'it is above the truss for most of its flight: ' + overTruss);
+  assert(top > GIRDER_MEN.chordTop + 1.25, 'its top is above the truss: ' + top);
+  assert(overTruss >= .59, 'it is above the truss for most of its flight: ' + overTruss);
   assert.equal(lobSeconds(from.y, tank.y).toFixed(3), flight.toFixed(3));
   assert(Math.hypot(last.x - tank.x, last.y - tank.y, last.z - tank.z) < .3, 'it comes down on her tank: ' + JSON.stringify(last));
   // The burst on her tank: larger, paler and longer than the lamp fight's puff, which Night 1 keeps.

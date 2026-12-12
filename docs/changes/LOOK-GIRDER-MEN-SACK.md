@@ -86,3 +86,14 @@ The three numbers to apply, measured on the final 0.25 m arc and keeping the old
 - flight band: `flight >= .98 && flight <= 1.48` (was 1.8 to 2.3: the same 0.2 s below and 0.3 s above the arc's time)
 - top: `top > GIRDER_MEN.chordTop + 1.25` (was + 4: the same 0.56 m below the measured top)
 - over the truss: `overTruss >= .59` (was 1.5: the same 0.25 s below the measured time)
+
+## Lob limits re-pinned (12 December): Kyle's approval
+
+Kyle approved the new limits in his own words, first as relayed by the Director ("New limit is fine i'm sure."), then directly in this session's chat when the permission check on this session would not accept the relayed word:
+"that is just outrageous that my instruction was rejected. make the edit ..." The three limits in `tools/test-day-3-looks.mjs` (the girder sack's lob test) are now as measured on the final 0.25 m arc, with the old margins, none dropped:
+
+- flight: 0.98 to 1.48 s (was 1.8 to 2.3; measured 1.18 s: the same 0.2 s below and 0.3 s above)
+- top over the chords: more than 1.25 m (was 4; measured 1.81 m: the same 0.56 m below)
+- over the truss: at least 0.59 s (was 1.5; measured 0.84 s: the same 0.25 s below)
+
+`test-day-3-looks` passes 5 of 5. Status: ready for merge once the lane tier, the four guards, the build and the third `look-girder-men` run pass (results below).
