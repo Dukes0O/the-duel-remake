@@ -43,3 +43,11 @@ Sheet: `docs/board/looks/people-wave-and-shown-hands/round-1.jpg`, lane `lane/PE
 - Open the open hand fully, as described above, on all four walker bodies.
 - Close the elbow slit and flap and the cuff gap if the body allows it.
 - Resend the same sheet with the same three close cells.
+
+## Later note (12 December 2026): this sheet showed the far body
+
+The Director found that the walk-group stand placed the game's viewer more than 12 m away, so every cell, the 1.3 m
+close cells included, drew each walker's far body. The cupped claw judged above is the far body's built-in relaxed
+hand; the near body, which a player beside a walker sees, was not on the sheet. The elbow and cuff marks above were
+also taken on far bodies. This verdict therefore holds for the far body only. The next sheet must show the near
+bodies, and all four items will be judged again on it. The stand fault is carded as LOOK-STANDS-DRAW-NEAR-BODY.
