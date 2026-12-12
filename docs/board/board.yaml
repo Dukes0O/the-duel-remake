@@ -1222,6 +1222,18 @@ tasks:
     locks: []
     details: "docs/board/cards/NIGHT-SCENES-NO-OWNER.md"
 
+  - id: GARAGE-CAR-SHOWS-GEAR
+    title: "Raider Run's garage: the car on the stand shows what is equipped, so stars buy something a player can see"
+    owner: "claude"
+    model: "sonnet"
+    cloud: "no"
+    lane: "ARCADE"
+    size: "S"
+    status: "ready"
+    needs: [RAIDER-RUN-LOADOUT]
+    locks: []
+    details: "docs/board/cards/GARAGE-CAR-SHOWS-GEAR.md"
+
   - id: ARENA-SHOVE-SCENE-BASE
     title: "The arena-shove scene compares against a base commit, so it can run on a merge that changes the game's code"
     owner: "codex"
