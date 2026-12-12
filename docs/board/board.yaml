@@ -936,8 +936,8 @@ tasks:
     lane: "STORY"
     size: "M"
     status: "building"
-    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3"
-    needs: []
+    claimed_by: "Claude (laptop session), since 11 December 2026, line Lines, on branch lane/DIALOGUE-PASS-3; every merged set is done, waiting on the sets these cards hold"
+    needs: [FAR-REGION, SHOW-NIGHT-CHALLENGE-BOUT, SHOW-NIGHT-CHALLENGE-WAGON, SHOW-NIGHT-CHALLENGE-CANNON, SHOW-NIGHT-CHALLENGE-HOME, SHOW-NIGHT-CHALLENGE-RADIO]
     locks: []
     details: "docs/board/cards/DIALOGUE-PASS-3.md"
 
