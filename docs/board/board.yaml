@@ -966,19 +966,6 @@ tasks:
     locks: []
     details: "docs/board/cards/SHOVE-STALE-SWEEP.md"
 
-  - id: RAID-AND-RACE-SIGNALS
-    title: "Home Ground's sneaks start unseen; the Salt Mile has no GO, no finish line and a silent rematch"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "UI"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 10 December 2026, line Arcade, on branch cloud/RAID-AND-RACE-SIGNALS"
-    needs: []
-    locks: []
-    details: "docs/board/cards/RAID-AND-RACE-SIGNALS.md"
-
   - id: DIALOGUE-PASS-3
     title: "Third whole-sentence dialogue pass: each set once the card that holds its files has merged"
     owner: "claude"
@@ -1064,19 +1051,6 @@ tasks:
     needs: [WASTE-CARS-IN-CHASES]
     locks: []
     details: "docs/board/cards/FLATBED-SPEED-AND-GEARS.md"
-
-  - id: RAID-START-PROMPT
-    title: "A leftover teaching prompt stays on screen beside the raid's call: the raid's call wins when a raid begins"
-    owner: "claude-cloud"
-    model: "sonnet"
-    cloud: "yes"
-    lane: "SIM"
-    size: "S"
-    status: "review"
-    claimed_by: "Claude (cloud), since 11 December 2026, line Arcade, on branch cloud/RAID-START-PROMPT"
-    needs: [RAID-AND-RACE-SIGNALS]
-    locks: []
-    details: "docs/board/cards/RAID-START-PROMPT.md"
 
   - id: LOOK-WASH-SAND-SCENE
     title: "look-wash-sand waits for the retired Story Wall: reach the Wash's sand by a path the game still has"
