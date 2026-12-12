@@ -32,7 +32,7 @@ const turn = (point, heading, side, forward) => night2Point(
 const near = (point, x, z) => night2Point(point.x + x, point.z + z);
 const pose = (position, target) => ({...position, heading: facing(position, target)});
 const person = (id, position, yaw, extra = {}) => ({id, position, yaw, ...extra});
-const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {figure: 'clinker-folk', action});
+const oldSmoke = (position, yaw, action) => person('old-smoke', position, yaw, {action});
 const boy = (position, yaw, action) => person('clinkers-boy', position, yaw, {action});
 const stage = (positions, footStart = null, carStart = null, resetActors = true) => ({positions, footStart, carStart, resetActors});
 const talk = (id, scene, then, extra = {}) => ({id, kind: 'talk', scene, then, ...extra});
@@ -48,10 +48,20 @@ const cue = (job, id, key, position) => job.requests.push({type: 'chapterCue', i
 const cinder = () => person('cinder', near(hearth, -1, 2.4), Math.PI);
 const auntie = () => person('auntie-solder', near(hearth, 1.1, 1.8), Math.PI);
 const byHearth = () => pose(hearth, near(hearth, 1.1, 1.8));
+// The fence's six: Tin Town's cook and porter, and the line of families who queued on Day 4 (the man, the woman, the
+// child and the old woman), standing a watch with their pans and poles. The six places are as they were.
+const LINE = ['day-4-family-1', 'day-4-family-2', 'day-4-family-4', 'day-4-family-3'];
 const families = () => Array.from({length: 6}, (_, i) => {
-  const ids = ['tin-cook', 'tin-porter', 'walker-1', 'walker-2', 'walker-3', 'walker-4'];
-  return person(ids[i], near(town.westGap.position, 4 + i * 1.6, 2 + i % 2), Math.PI / 2);
+  const ids = ['tin-cook', 'tin-porter', ...LINE];
+  return person(ids[i], near(town.westGap.position, 4 + i * 1.6, 2 + i % 2), Math.PI / 2, i > 1 ? {watch: 'fence'} : {});
 });
+// The four behind the others at the hearth when the town is held. When the line stood the fence, the line comes in from
+// it as a group, the pole and pans still in hand: the man on the right, the child in front, the old woman behind the
+// child, where the ending's camera sees her over the child's head, and the woman on the left. When the line did not
+// stand the fence, Tin Town's cook and porter and two Walkers stand there.
+const HEARTH_LINE = ['day-4-family-1', 'day-4-family-4', 'day-4-family-3', 'day-4-family-2'];
+const hearthFour = stoodFence => (stoodFence ? HEARTH_LINE : ['tin-cook', 'tin-porter', 'walker-1', 'walker-2']).map((id, i) =>
+  person(id, near(hearth, 2.9 - i * 1.45, 3.8 + i % 2), Math.PI / 2, stoodFence ? {watch: 'ease'} : {}));
 
 function stillFurnace(position, heading) {
   return {id: FURNACE, path: [onRoad(position)], position, heading, speed: 0, health: 3};
@@ -268,8 +278,7 @@ function endingPicture(chapter) {
     : quiet ? [person('auntie-solder', near(point, 1.1, 1.8), .35)]
     : shared ? [auntie(), {...oldSmoke(near(point, -1.4, 1.45), .9, 'sleep'), seat: 'stool'}]
     : [auntie(), cinder(), person('rell', near(point, -1.8, 1.2), 2.1),
-      person('dace', near(point, 2.1, 2.4), Math.PI), ...families().slice(0, 4).map((row, i) =>
-        ({...row, position: near(point, 2.9 - i * 1.45, 3.8 + i % 2)}))];
+      person('dace', near(point, 2.1, 2.4), Math.PI), ...hearthFour(!!chapter.lastNight.aid?.families)];
   const next = shared ? 'shared-road' : coldTown ? 'cold-road' : 'done';
   const scene = coldTown ? night5ColdTown(coldRoadEmbers(chapter))
     : coldNight ? night5ColdNight(finishLastNight(chapter).page.nights) : scenes[ending];
@@ -357,16 +366,27 @@ function tunnelParty(side) {
     chapterStage: stage(cast)};
 }
 
-function beginFight(chapter, job, where) {
+function beginFight(chapter, job, where, from = null) {
   const row = where === 'road' ? night5RoadBattle(chapter) : night5TownBattle(chapter);
   put(job, row);
+  let first = row.id;
   if (where === 'road' && chapter.lastNight.aid.tunnel) {
     const passage = tunnelParty(chapter.lastNight.aid.tunnel);
     put(job, passage);
-    go(job, passage.id);
+    first = passage.id;
     const hostile = chapter.lastNight.aid.tunnel === 'ash-men';
     cue(job, 'last-tunnel-party', hostile ? 'world.ashmen.horn' : 'night.whistle', mesaExit);
-  } else go(job, row.id);
+  }
+  // NIGHT-5-FURNACE-WORDS: the second front begins with Moss saying where the player is now and why, over a cut to the place.
+  if (from === 'road' && where === 'town') {
+    put(job, talk('last-gate', scenes.toTown, row.id, {sceneLight: lamp(hearth), chapterStage: stage([cinder(), auntie()], byHearth())}));
+    first = 'last-gate';
+  } else if (from === 'town' && where === 'road') {
+    const bess = at(row.actor.start), eye = near(row.carStart, 0, 0);
+    put(job, talk('last-to-road', scenes.toRoad, first, {camera: cut(raise(eye, 2.4), raise(bess, 1.4), 55), chapterStage: stage([], null, row.carStart)}));
+    first = 'last-to-road';
+  }
+  go(job, first);
 }
 
 function showSurround(job, road, stopped) {
@@ -443,7 +463,7 @@ export function advanceLastNight(chapter, worldJob, before, job) {
       chapter = finishLastNightFight(chapter, where, result ?? {hearthSmothered: true});
     }
     const other = where === 'road' ? 'town' : 'road';
-    if (!chapter.lastNight.fights[other]) beginFight(chapter, job, other);
+    if (!chapter.lastNight.fights[other]) beginFight(chapter, job, other, where);
     else if (chapter.lastNight.fights.road.stopped) {
       put(job, talk('his-fire', scenes.fire, 'last-summary', hisFire(chapter.lastNight.fights.road)));
       go(job, 'his-fire');

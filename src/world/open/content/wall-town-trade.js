@@ -19,7 +19,7 @@ export const TOWN_TRADE_CUES = Object.freeze({pack: 'home.load.on', returned: 'h
   firecrackers: 'raider.fireworks', whistle: 'night.whistle', loft: 'open.routine.home', kite: 'home.load.off'});
 export const TOWN_ASK_LINES = Object.freeze({
   'ma-clutch': "Bring me a dozen of those every time you come, and you can use my yard door like family. I don't want to know where you keep your hens. I honestly don't, so please don't tell me.",
-  jinx: "You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't say. My kite is on the roof of the place with the sleepy man. Can you jump?",
+  jinx: "You aren't from here. I can tell, because you look at everything. Nobody here looks at anything. I won't tell anyone. My kite is on the roof of the place with the sleepy man. Can you jump?",
   chain: "It's you again, with the eggs. You've never once made me count twice, and I've noticed it. Some people need a second tag, for a cousin. A second tag is five scrap, and I don't ask about the cousin.",
 });
 export const TOWN_HEARD = Object.freeze([

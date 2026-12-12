@@ -30,6 +30,9 @@ import {enterNight1, createNight1, night1Job} from '../src/world/jobs/night-1.js
 import {night2Job} from '../src/world/jobs/night-2.js';
 import {NIGHT_2_SITES, night2Cast} from '../src/world/jobs/night-2-sites.js';
 import {createJob} from '../src/world/jobs/job-engine.js';
+import {night5Job} from '../src/world/jobs/night-5.js';
+import {newWorld} from '../src/world/open/open-record.js';
+import {SACK_BLANKET} from '../src/world/sack-blanket.js';
 
 {
   const cast = [{id: 'tin-cook'}, {id: 'tin-porter'}, {id: 'auntie-solder'}];
@@ -187,7 +190,7 @@ import {createJob} from '../src/world/jobs/job-engine.js';
 // Approved stand-ins are exact pairs. Delete one when its named body lands.
 const approvedBorrowers = {
   'auntie-solder-folk': 'agnes nan-sprocket',
-  'clinker-folk': 'old-smoke slack',
+  'clinker-folk': 'slack', // Old Smoke has his own body since PEOPLE-REBUILD-LATER-NIGHTS
   'dace-old': 'bram spanner',
   finch: 'tolly',
   'grower-1': 'tappet',
@@ -709,7 +712,8 @@ for (const person of openCast) {
   assert.ok(person.height > 1.2 && person.height < 2 && STORY_FIGURES[person.id].pace > .8 && STORY_FIGURES[person.id].pace < 2);
   setStoryPersonAction(person,'walk',toPath(person));
 }
-advanceStoryPeople(openCast,.32,flat);
+// PEOPLE-WALK-NATURAL: each waits a beat of up to 0.45 s before setting off, so the walk runs 0.8 s (it was 0.32 s).
+advanceStoryPeople(openCast,.8,flat);
 drawWork();
 assert.ok(openCast.every(p=>p.distance>0 && p.position.z>0));
 for (const person of openCast) setStoryPersonAction(person,'stand');
@@ -879,6 +883,88 @@ console.log('Story bodies: every profile draws once, joins its head to its neck,
   setStoryPersonAction(rell, 'sit');
   for (let frame = 0; frame < 40; frame++) view.update(job, eye, clock += 1 / 60);
   assert.equal(rake.visible, false, 'Rell puts her rake away while she sits');
+  view.dispose();
+}
+
+// Clinker sitting on the Girder Bridge on Night 5 (PEOPLE-REBUILD-LATER-NIGHTS): he sits on the deck with his knees up
+// and his head up, not lying; a blanket of sacks drawn on him lies over his knees and down onto the deck with an
+// uneven hem; his head and his right hand are outside it; and with it he stays within the 8,000 triangles a person may
+// have up close. Standing, he has no blanket.
+{
+  const step = night5Job(45, {world: newWorld({night: 5, seed: 45, embers: 2})}).steps.find(row => row.id === 'bridge-talk');
+  const [placed] = step.chapterStage.positions;
+  assert.deepEqual([placed.id, placed.action], ['clinker', 'sleep'], 'Night 5 places Clinker asleep at the bridge');
+  const view = createStoryPeopleView(loadRealAsset);
+  const [clinker] = createStoryPeople([{...placed, position: {x: 0, y: 0, z: 0}}]);
+  const job = {storyPeople: [clinker]}, eye = {x: 0, z: 4};
+  view.update(job, eye, 0);
+  await view.group.userData.ready;
+  assert.ifError(view.group.userData.loadError);
+  let clock = 0;
+  for (let frame = 0; frame < 20; frame++) view.update(job, eye, clock += 1 / 60);
+  const actor = view.group.getObjectByName('story-person-clinker');
+  actor.updateMatrixWorld(true);
+  const skin = actor.getObjectByName('skin-clinker-b'), p = new THREE.Vector3();
+  const joint = name => actor.worldToLocal(skin.skeleton.bones.find(bone => bone.name === name).getWorldPosition(new THREE.Vector3()));
+  let lowest = Infinity;
+  for (let i = 0; i < skin.geometry.attributes.position.count; i++)
+    lowest = Math.min(lowest, actor.worldToLocal(skin.getVertexPosition(i, p).applyMatrix4(skin.matrixWorld)).y);
+  const head = joint('head'), pelvis = joint('pelvis'), knee = joint('shinR'), wrist = joint('handR');
+  assert.ok(head.y > .6 && head.y < 1.1, 'Clinker sits with his head up: its joint is ' + head.y.toFixed(2) + ' m above the deck');
+  assert.ok(pelvis.y < .2 && Math.abs(lowest) < .03, 'he sits on the deck: his hips at ' + pelvis.y.toFixed(2) + ' m, his lowest point at ' + lowest.toFixed(3) + ' m');
+  assert.ok(knee.y > pelvis.y + .25, 'his knees are drawn up: ' + knee.y.toFixed(2) + ' m');
+  const sacks = actor.getObjectByName("Clinker's sack blanket");
+  assert.ok(sacks?.visible, 'his blanket of sacks is drawn on him while he sits');
+  const triangles = sacks.geometry.index.count / 3, box = new THREE.Box3().setFromBufferAttribute(sacks.geometry.attributes.position);
+  assert.ok(triangles >= 600 && triangles <= SACK_BLANKET.most, 'the blanket has ' + triangles + ' triangles');
+  assert.ok(box.min.y < .06 && box.max.y > knee.y, 'the blanket lies from over his knees down onto the deck: ' + box.min.y.toFixed(2) + ' to ' + box.max.y.toFixed(2) + ' m');
+  assert.ok(head.y > box.max.y, 'his head is above the blanket');
+  const cloth = new THREE.Raycaster(actor.localToWorld(wrist.clone().setY(wrist.y + 1)), new THREE.Vector3(0, -1, 0)).intersectObject(sacks, false)[0];
+  const over = cloth && wrist.y - actor.worldToLocal(cloth.point).y;
+  assert.ok(over > 0 && over < .12, 'his right hand lies on top of the blanket: its wrist ' + over?.toFixed(3) + ' m above the cloth');
+  // The hem: the outline's points that lie on the deck are not all one distance out, so the edge is not a straight cut.
+  const index = sacks.geometry.index.array, edges = new Map(), points = sacks.geometry.attributes.position;
+  for (let i = 0; i < index.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+    const key = Math.min(index[i + a], index[i + b]) + ':' + Math.max(index[i + a], index[i + b]);
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  const hem = [...new Set([...edges].filter(([, count]) => count === 1).flatMap(([key]) => key.split(':').map(Number)))]
+    .filter(i => points.getY(i) < .06 && points.getZ(i) > .2).map(i => points.getZ(i));
+  assert.ok(hem.length >= 12 && Math.max(...hem) - Math.min(...hem) > .1, 'the hem in front of him is uneven: ' + hem.length + ' points over ' + (Math.max(...hem) - Math.min(...hem)).toFixed(2) + ' m');
+  let shown = 0;
+  actor.traverseVisible(mesh => { if (mesh.isMesh) shown += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3; });
+  assert.ok(shown <= 8000, 'Clinker under his blanket stays within 8,000 triangles: ' + shown);
+  setStoryPersonAction(clinker, 'stand');
+  for (let frame = 0; frame < 240; frame++) view.update(job, eye, clock += 1 / 60);
+  assert.equal(sacks.visible, false, 'standing, he has no blanket');
+  assert.ok(joint('head').y > 1.4, 'and he stands upright');
+  view.dispose();
+  console.log('Story people: Clinker sits on the bridge deck under ' + triangles + ' triangles of sacks, his head and right hand outside them.');
+}
+
+// OPEN-T-ROAD-SECOND-DRIVE: somebody drawn with another figure is found by his or her own name, so the talk frames
+// Tally (drawn with Walker 7's old drawing) and Sump's rider (Walker 2's) as themselves.
+{
+  const view = createStoryPeopleView(loadRealAsset);
+  const people = createStoryPeople([
+    {id: 'tally', figure: 'walker-7', position: {x: 0, y: 0, z: 0}},
+    {id: 'sumps-rider', figure: 'walker-2', position: {x: 3, y: 0, z: 0}},
+  ]);
+  const job = {storyPeople: people};
+  view.update(job, {x: 1.5, z: 5}, 0);
+  await view.group.userData.ready;
+  assert.ifError(view.group.userData.loadError);
+  view.update(job, {x: 1.5, z: 5}, 1 / 60);
+  view.group.updateMatrixWorld(true);
+  for (const person of people) {
+    const head = view.group.getObjectByName('story-bubble-' + person.id);
+    assert.ok(head, person.id + ' has a speech anchor under his or her own name');
+    const at = head.getWorldPosition(new THREE.Vector3());
+    assert.ok(Math.hypot(at.x - person.position.x, at.z - person.position.z) <= person.radius && at.y > 1.2,
+      person.id + "'s speech anchor is at his or her own head");
+  }
+  assert.equal(view.group.getObjectByName('story-bubble-walker-7'), undefined, "Tally's anchor is not named for Walker 7");
+  assert.equal(view.group.getObjectByName('story-bubble-walker-2'), undefined, "the rider's anchor is not named for Walker 2");
   view.dispose();
 }
 

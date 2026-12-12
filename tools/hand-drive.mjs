@@ -4,6 +4,10 @@
 // player pauses to think. Saves are memory-only: use the QA page, never port 5174.
 //   1. Serve the game on a private port from a lane or Claude's worktree, for example
 //        node node_modules/vite/bin/vite.js --host localhost --port 5191 --strictPort
+//      A drive that meets Falcone Heritage (the Salt Mile's cars, the Home raid riders' fallback) needs public/assets/models/car-concept.glb served.
+//      The QA config's dev server (vite --config tools/vite-qa.config.js) does not serve the public folder: the model is a 404, the page sits on
+//      PREPARING THE ROAD with the clock stopped (10 December 2026). Use the plain dev server above, or npm run qa:build then vite preview
+//      --config tools/vite-qa.config.js --port <yours>.
 //   2. node tools/hand-drive.mjs start "http://localhost:5191/tools/menu-check.html?flags=hidden-road,story-choices"
 //   3. node tools/hand-drive.mjs do <step> <step> ...   steps run in order:
 //        hold:ArrowUp+ArrowLeft:3000        keys held for that many milliseconds of real time

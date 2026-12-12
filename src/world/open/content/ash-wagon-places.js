@@ -114,9 +114,10 @@ export const ashWagon = {
     intercept: {at: ash('crossing'), by: 'car', within: 40, wait: collection},
     // Back at the camp at dusk, Rell says the Ash Men come once it is dark, and a talk offers to wait with her. The answer
     // is heard within the same 4 m (ASH-WAGON-FIXES).
-    answer: {...atRell, within: 4, wait: view => view.partOfDay === 'dusk' && DARK_START,
+    // Near the camp from the answer to the end of the fight, a radio call waits (OPEN-T-ROAD-SECOND-DRIVE).
+    answer: {...atRell, within: 4, quiet: true, wait: view => view.partOfDay === 'dusk' && DARK_START,
       waitTalk: {within: 4, words: "I'll wait here with you until dark."}},
-    defend: {at: ash('ruts'), by: 'foot', within: 40},
+    defend: {at: ash('ruts'), by: 'foot', within: 40, quiet: true},
     follow: {at: ash('crossing'), by: 'car', within: 40, wait: collection},
     'back-road': {at: ash('yard-back'), by: 'car', within: 40},
     store: {at: ['tin-town', 'store'], by: 'foot', within: 2.5, speaker: 'auntie-solder'},

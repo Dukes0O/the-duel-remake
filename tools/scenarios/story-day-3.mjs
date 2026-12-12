@@ -98,7 +98,7 @@ export async function run(context) {
   await context.screenshot('day-3-clinker');
   await advance('meet-bridge', 3);
   await waitStep('meet-bridge', 'options');
-  await choose('Pay. Cinder');
+  await choose('Pay the toll.');
   await advance('toll-grey', 1);
   await waitRoad('road-bridge');
   await endRoad();

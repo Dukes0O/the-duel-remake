@@ -4090,6 +4090,246 @@
           "sha256": "b59e2bb4a661946200f68e96e56538ff09f46f7bfa921e14de21815ebf0bd2ac"
         }
       ]
+    },
+    {
+      "id": "captain-imre-borrowers",
+      "character": "Captain Imre",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-front.jpg",
+          "sha256": "f98ef62379cf0c310e49b6151768f0e34c465663bb7c0c931eda32b4e9257a9b"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-left.jpg",
+          "sha256": "82dde7510a3a6502326481eff5f8acd3b2571e6dd5e37a7fb3b95d056b38b57b"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-rear.jpg",
+          "sha256": "37e233ce906c538c1e82efacc1152b585dbc6a60730cee0998bae26d249d8a84"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-head-front.jpg",
+          "sha256": "0ed828caa6189c6d32d30c1d4a31980cc2b01fe920c1348926e328924b262702"
+        },
+        {
+          "path": "tools/blender/references/borrowers/captain-imre-head-left.jpg",
+          "sha256": "6a740ef0a511b5fc5e87b985fd88a4bfe8bfd28d2c134fb9231c255ced8a675a"
+        }
+      ]
+    },
+    {
+      "id": "mr-penny-borrowers",
+      "character": "Mr Penny",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-front.jpg",
+          "sha256": "89ae96adf77be7f1c3b22d5a1f1acfefd01adcaa9cece84837266b04a00ec4ed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-left.jpg",
+          "sha256": "f25bb8a4c4ae8a4f9ef284c0bbdabd11189169039e098b97e09a1f11ec80b683"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-rear.jpg",
+          "sha256": "bea94a78fd5d093130f68094d6078b638372f945a3ef7841b10b6a983bff91df"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-head-front.jpg",
+          "sha256": "607ef6fed1f2bcb358926bd30e543a11f4b3b4d40ba10df4f0e1cdf188cd2d5a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mr-penny-head-left.jpg",
+          "sha256": "6438f2d8b47c457f6d8fd5a748ed3007a367d367bb69d12d3e4b5073f793edab"
+        }
+      ]
+    },
+    {
+      "id": "gasket-borrowers",
+      "character": "Gasket",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/gasket-front.jpg",
+          "sha256": "e68782f94a190ee031a78dd5e1a9c3834454ba4bca6d255632ab9137ea99e5e4"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-left.jpg",
+          "sha256": "a36c58e2614832cec1fd3f0b433b699165693ab171dd4fde3cc1b83372aa3fed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-rear.jpg",
+          "sha256": "bf2672fc0db9c2568cf7ba046e718b2cc3a0d658bd6666b88eaf8f0c7727b97a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-head-front.jpg",
+          "sha256": "927b67e8c466bddf375455d47ebff7cc44f4115f440f38f49e22e915384426b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/gasket-head-left.jpg",
+          "sha256": "f2ed0e0aa9415fc04e83c32da6f06d96b3b4c1de15923bab4dd19ca7229ecdfc"
+        }
+      ]
+    },
+    {
+      "id": "pim-borrowers",
+      "character": "Pim",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/pim-front.jpg",
+          "sha256": "d1823637af14370b294d90eca643c9bab8b756e4b94d9f276990133a9348d3ed"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-left.jpg",
+          "sha256": "5aa8e61c668277d2f3e0b4c2e897b370b2938aaa5fd47d6f90a5d17a711cf0f3"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-rear.jpg",
+          "sha256": "9426c06aeb0f44e441a424219d88f2e928c9a0d6c1d199b4ac6a98d15ad6dfd5"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-head-front.jpg",
+          "sha256": "e1a6462a10ce879894dcce5fc04aa2d5e50bd28a283ef960f056b4cced1d4662"
+        },
+        {
+          "path": "tools/blender/references/borrowers/pim-head-left.jpg",
+          "sha256": "1962f54367a751a94799dcef201cdc268e82c3be1824f5ee819b7db966138af1"
+        }
+      ]
+    },
+    {
+      "id": "old-tam-borrowers",
+      "character": "Old Tam",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/old-tam-front.jpg",
+          "sha256": "a948a20d5acdc1987e4d9b330bb440d12a1461a5501ea78fefecf8eaa566f6cd"
+        },
+        {
+          "path": "tools/blender/references/borrowers/old-tam-left.jpg",
+          "sha256": "d225f01e3c5a44d213259e05a8f0869515ad0a0706bb5e4d94040590ad69762b"
+        },
+        {
+          "path": "tools/blender/references/borrowers/old-tam-rear.jpg",
+          "sha256": "8808bb06b04bfd2ae58763ab37dab3b80f36ef266cc2cdcd03314f866c36d2ad"
+        },
+        {
+          "path": "tools/blender/references/borrowers/old-tam-head-front.jpg",
+          "sha256": "d9af9e382ddf501294bd21ffb9cec0fc6f18e60ff1500cd3221943aeb2d3be7a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/old-tam-head-left.jpg",
+          "sha256": "20b03880e2bc96fe84e4cdf6b30d6bb0bd67980e036ad9d0d135a78ca619c139"
+        }
+      ]
+    },
+    {
+      "id": "lug-borrowers",
+      "character": "Lug",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/lug-front.jpg",
+          "sha256": "868fbe1da842d59ccc639334d6e1c90934f1d48dda9156f1c24554ad7e9b514a"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-left.jpg",
+          "sha256": "aafe101766ff61e3379c38ff783f33d4c29959791a0b39eee53bd37cc1eac8b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-rear.jpg",
+          "sha256": "b364effdfe2b83e4028b28c5df78318a446996d785e6bc7ff4d024d2d3c1e55d"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-head-front.jpg",
+          "sha256": "530c181e1ff904f388869ab7a6fd298e2c59a444be0c3a04bcf863c02f9c355e"
+        },
+        {
+          "path": "tools/blender/references/borrowers/lug-head-left.jpg",
+          "sha256": "bf05044b7a668d95825980eef3af587ddfca550ca376a0fe6791b80a42bc5228"
+        }
+      ]
+    },
+    {
+      "id": "mrs-vane-borrowers",
+      "character": "Mrs Vane",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-front.jpg",
+          "sha256": "e1c65ad27ed80121c49b9fcc3a1d19d9d3363b5cdb531a673d4453ab9aa95298"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-left.jpg",
+          "sha256": "80bb6ad786b20c03b11f76808125ad0fb6693157527fff2c14f83250cb0f41da"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-rear.jpg",
+          "sha256": "e5c2b799fdf661d237e1b137f14c47916cbb271874ed92574993a9e4a70ad030"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-head-front.jpg",
+          "sha256": "5f6d95621c526f4c5bfc996cf4cc95b1d728f84ea510703ec1362d3c1e8a505f"
+        },
+        {
+          "path": "tools/blender/references/borrowers/mrs-vane-head-left.jpg",
+          "sha256": "f672d3f4bec5f2d12000c77a771cad1add10f5d83af4218e762d69d78ecffad2"
+        }
+      ]
+    },
+    {
+      "id": "nan-tallow-borrowers",
+      "character": "Nan Tallow",
+      "card": "PEOPLE-PHOTOS-REST",
+      "source": "Codex built-in image generation",
+      "checked": "2026-12-10",
+      "recipe": "tools/blender/references/borrowers/people-photos.md",
+      "files": [
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-front.jpg",
+          "sha256": "fd910fd472d28c8500bbe61584bc871689ce9d8a72e0560c49193f6a4602bee5"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-left.jpg",
+          "sha256": "3919f6421035c724c5e17ba57539c63eee054dde26a2cc7c216727a717d4f6b7"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-rear.jpg",
+          "sha256": "cf6839fa1a2c5174f4dec76dfc289854ac7ea8e4d1b1e6865969793654e6bab2"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-head-front.jpg",
+          "sha256": "1e5319f13c8c07bac38e852794dc6090350f2e02c3f70131196a2684d6eb06dd"
+        },
+        {
+          "path": "tools/blender/references/borrowers/nan-tallow-head-left.jpg",
+          "sha256": "6d69372f5275e32908849ecc67dab54083a1123e6a42e2d66a40b49003dd61a7"
+        }
+      ]
     }
   ]
 }

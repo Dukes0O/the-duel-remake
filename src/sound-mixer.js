@@ -41,6 +41,7 @@ export class SoundMixer {
     this.voiceEnabled = voiceEnabled;
     this.voices = new Map();
     this.ducks = [];
+    this.started = new Map();
     this.dryVehicle = context.createGain();
     this.dryEngine = context.createGain();
     this.buses = Object.fromEntries(
@@ -160,6 +161,16 @@ export class SoundMixer {
     if (!cue) throw Error('Unknown audio cue: ' + id);
     if (cue.dry) return cue.bus === 'engine' ? this.dryEngine : this.dryVehicle;
     return this.buses[cue.bus];
+  }
+  // A cue with a shortest gap is not started again inside it (docs/audio/cue-sheet.md, section 3.2). A cue with none is
+  // always let in, as before.
+  admit(id) {
+    const gap = SOUND_BANK[id]?.gap;
+    if (!gap) return true;
+    const now = this.context.currentTime, last = this.started.get(id);
+    if (last != null && now - last < gap) return false;
+    this.started.set(id, now);
+    return true;
   }
   duck(kind, duration) {
     if (

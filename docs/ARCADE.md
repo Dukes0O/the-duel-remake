@@ -28,6 +28,17 @@ games still to make.
 - **The cabinet** is the part of the game in `src/`: the open land's part that takes the scrap
   (`src/world/open/parts/arcade.js`), the cabinet's model in its building (`src/world/open/arcade-view.js`), the
   launcher that opens a game (`src/arcade/cabinet-screen.js`) and the high-score boards (`src/arcade/cabinet-rule.js`).
+- **The forge's back room** is a 3.6 by 2.4 metre corrugated lean-to on its north wall, sharing the forge's floor and
+  light palette. Its only door is inside the forge and stays shut until RADIO-ARCADE-TREAT opens it. One upright waits
+  under a sheet, with walking floor around it; the forge's parts rack stands against its west wall. The existing shack
+  behind it, the wash shed and the three playable cabinets keep their places. It appears with the service sheds under
+  the existing `story-choices` development switch. The gift card owns the game, the door opening and the unveiling.
+  The room's interior id is `forge-shed/back-room`: `backRoomOf` supplies its floor and bounds, and `roomCameraFor`
+  supplies a south camera above the forge looking north, with both shared-wall panels and the roof cut away.
+  Its eye is 4 metres above the floor, 0.3 metres south of the shared wall, clearing the shut door and lintel.
+  The rear wall stays visible. The main forge keeps its south camera and visible
+  shut door. That door currently shares the forge's original closed north-wall collision; opening it involves changing
+  that collision together with the drawn door and the covered cabinet, rather than only hiding a mesh.
 - **Libraries**: only those already in the repository's `package.json` (today `three`). A game needs no library to draw
   on a canvas.
 
@@ -123,6 +134,12 @@ the assets change: the name, the characters, the pictures, the sounds, the music
 Duel and the Scablands. Kyle never asked a game to differ from the game it follows, and a builder never changes a
 central mechanic to make one differ.
 
+**Close to the action (Kyle, 11 December 2026).** "Sometimes the excitement comes from being close to the action. The
+farther away you are, the less it feels like you're actually in the action." A game's camera puts the player close
+enough to feel in the play: speed, hits and near misses fill the screen, not a far view of the whole field. Junk Karts
+races from low and close behind the kart. The three games already in the arcade are judged by this in play, and a
+camera that is too far gets a card with a before-and-after picture from the player's window.
+
 **When the outing ends first.** A go has started once its game has sent `ready` and the player has seen it playing;
 the cabinet tells the outing so. A go that never started gives its scrap back on every way out: the pause menu's "Home
 to the yard" saves the outing with that go's price given back, a save point never keeps it spent, and "Restart from
@@ -155,6 +172,10 @@ arcade's own switch, `tin-town-arcade`, still decides whether there is an arcade
 2. Make the folder `arcade/games/<game-id>/`: `index.html` that loads one module from the folder, the rules in a pure
    file (no DOM, no Three.js) so a headless suite can test them, and a page file that draws, plays sounds and talks to
    the cabinet. Hold the Wall (`arcade/games/hold-the-wall/`) is the pattern: `rules.js`, `screen.js` and `main.js`.
+   Every sound has one job, and the job gives it a seat in the mix (`docs/audio/cue-sheet.md` section 1): write a cue
+   with the kit's `sound(seat, parts, {gap})`, and the kit sets its level, what gives way to it and how often it may
+   repeat. The page plays it with `page.play(cue, {pitch, db})`, keeps a repeating one going with `page.hold(cue, on)`
+   and sets the tune with `page.music(tune)` (`arcade/kit/beeps.js` explains each).
 3. Add its line to `arcade/registry.js`, with `reach: 'preview'`. Nothing else changes: the builds, the cabinet, its
    model, its board and the checks all read the registry.
 4. Write the game's own headless suite for its rules (`tools/test-arcade-<game-id>.mjs`).
@@ -195,6 +216,9 @@ player back in the shed.
 Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows, with its mechanics kept; the
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
+
+**Kyle, 11 December 2026: no new games beyond The Derrick and Junk Karts for now.** The arcade lead improves the
+existing games instead: their feel, mechanics and graphics where they need it. The rest of this list waits.
 
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
   those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).

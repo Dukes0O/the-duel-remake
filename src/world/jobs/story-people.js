@@ -53,6 +53,42 @@ export function walkerGroupAt(origin, yaw, heightAt = () => origin.y) {
   });
 }
 
+// PEOPLE-WALK-NATURAL: a number from 0 to 1 that is always the same for one person (`id`) and one use (`use`), so each
+// person keeps a way of walking of the person's own. `walkOffset` is where in the step the person sets off against
+// others told to walk at the same moment: spread over the cast by the golden ratio (so people near each other in the
+// cast, who are often in one group, are far apart in the step), with a little of the person's own. Its first half
+// leads with the right foot and its second with the left; within each half it sets how long the person waits.
+export function personNumber(id, use = 0) {
+  let h = 2166136261 ^ Math.imul(use + 1, 2654435761);
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+// PEOPLE-WALK-NATURAL: a person told to walk from standing waits a beat of the person's own (up to `wait` seconds) and
+// gathers pace over `gather` seconds, and slows over the last `slow` metres of a path that ends, to `least` of the pace
+// at its end. Only a walk on the person's own pace: a run, a pace shared with another (two carrying one windscreen),
+// a cart, a tied line and a path that loops keep their timing.
+export const WALK_EASE = Object.freeze({wait: .45, gather: .5, slow: .7, least: .35});
+export function walkOffset(person) {
+  const k = STORY_FIGURES[person.figure ?? person.id]?.index ?? 0, v = k * .618034 + .15 * personNumber(person.id, 4);
+  return v - Math.floor(v);
+}
+const EASED = new Set(['walk', 'carry-lamp']);
+function walkEase(person, dt) {
+  if (!EASED.has(person.action) || person.pace != null || person.loop || person.action === 'push-cart') return 1;
+  person.going = (person.going ?? 0) + Math.max(0, dt);
+  const since = person.going - WALK_EASE.wait * (2 * walkOffset(person) % 1);
+  let factor = since <= 0 ? 0 : Math.min(1, .3 + .7 * since / WALK_EASE.gather);
+  // `beyond`: metres the person still has to walk past this path's end, for a walk moved one leg at a time.
+  let left = person.beyond ?? 0, from = person.position;
+  for (let k = person.nextPoint; k < person.path.length; k++) {
+    left += Math.hypot(person.path[k].x - from.x, person.path[k].z - from.z);
+    from = person.path[k];
+  }
+  return factor * (WALK_EASE.least + (1 - WALK_EASE.least) * Math.min(1, left / WALK_EASE.slow));
+}
+
 const PACE_FACTOR = {walk:1, run:3.15, 'push-cart':.72, 'walk-tied':.74, 'carry-lamp':1};
 const MOVING = new Set([...Object.keys(PACE_FACTOR), 'carry-frame']);
 const RESTING = new Set(['stand', 'sit', 'sleep', 'hoe', 'hands-on-hips', 'lookout', 'hold-ledger', 'point', 'show-hands', 'wave']);
@@ -65,7 +101,7 @@ const TASK_CAST = {
 
 export function createStoryPeople(placements) {
   const cast = [], ids = new Set();
-  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap, lookAt} of placements) {
+  for (const {id, figure = id, position, yaw = 0, action = 'stand', path, cart, seat, pace, framePartner, loop, wrap, lookAt, watch} of placements) {
     if (!Object.hasOwn(STORY_FIGURES, figure) || ids.has(id))
       throw new Error('Unknown or repeated story figure: ' + id);
     if (![position?.x, position?.y, position?.z, yaw].every(Number.isFinite))
@@ -77,6 +113,9 @@ export function createStoryPeople(placements) {
     if (framePartner) person.framePartner = framePartner;
     // A blanket over the shoulders (src/world/story-wrap.js names the colours), for someone who stands still and listens.
     if (typeof wrap === 'string') person.wrap = wrap;
+    // Standing a watch (the line of families on Night 5): the view gives a pole or a pan in place of bedding, held
+    // ready on the fence ('fence') or lowered afterwards ('ease').
+    if (watch === 'fence' || watch === 'ease') person.watch = watch;
     // A place this person keeps looking at whoever speaks: the head turns to it and the body stays as placed (Bo looks
     // at the player's car and not at the person speaking, PEOPLE-REBUILD-LATER-NIGHTS).
     if (Number.isFinite(lookAt?.x) && Number.isFinite(lookAt?.z)) person.lookAt = {x: lookAt.x, z: lookAt.z};
@@ -108,11 +147,12 @@ export function setStoryPersonAction(person, action, path = [], loop = false) {
 export function advanceStoryPeople(cast, dt, heightAt, stunnedId) {
   let moved = false;
   for (const person of cast) {
+    if (!MOVING.has(person.action)) delete person.going;
     if (person.id === stunnedId || person.care || !MOVING.has(person.action)) continue;
     // Both ends of a windscreen travel at one pace.
     const usual = STORY_FIGURES[person.figure ?? person.id].pace;
     const speed = person.pace ?? (person.action === 'carry-frame' ? .92 : usual * PACE_FACTOR[person.action]);
-    let remaining = Math.max(0, dt) * speed;
+    let remaining = Math.max(0, dt) * speed * walkEase(person, dt);
     while (remaining > 0 && person.nextPoint < person.path.length) {
       const at = person.position, goal = person.path[person.nextPoint];
       const dx = goal.x - at.x, dz = goal.z - at.z, length = Math.hypot(dx, dz);

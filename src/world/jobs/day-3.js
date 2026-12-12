@@ -139,6 +139,7 @@ function gasRoad(id, key, then, base, extra = {}) {
   const light = key === 'ford' ? 'dark' : 'day';
   return {...base, kind: 'day-3-road', id, then, actor, path, speed, destination: {...path.at(-1), name: ROAD_ENDS[key]},
     gasLoad: true, lentWeapon: 'flamethrower', dryEndsRun: true, ambushes: [],
+    restLineId: 'day-3-plug',
     arrival: null, startLineId: null, gasRaids: [], gasRaiders: [], chapterStage: stage([], light, car),
     what: key === 'ford' ? "Stay on Dace's lantern line. Drive slowly enough for Moss to follow."
       : 'Keep the Ash Men off Big Bess and bring her gas to Tin Town.',
@@ -387,7 +388,7 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
     startLineId: 'day-3-loaded', what: "A scout is counting Bess's gas. Stop him, or stay with her."});
   const scout = day3Scout(well.path.map(row => row.position), 36, bridgeAt);
   const wellRoad = {...well, day3Scout: scout, ...day3SecondRider(scout)};
-  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the plate to Tin Town's gate."});
+  const plate = gasRoad('road-plate', 'plate', 'kiln-count', base, {what: "Lead Bess over the open ground to Tin Town's gate."});
   const plateRoad = {...plate, plate: {bumps: plateBumpMetres(pathLength(plate.path.map(row => row.position)))}};
   // The road home: the longer one, with riders at the bend, when the scout got home; the clear one when he was stopped.
   const homeRoad = {...gasRoad('road-home', 'home', 'kiln-count', base, {what: 'Keep the riders off Bess and bring her to Tin Town.'}),
@@ -403,7 +404,9 @@ export function day3Job(seed, {world, snapshot = null} = {}) {
       'ford-wheel': "Moss: She's dropped a wheel. Show me the lantern line again and I'll pull her out.",
       'ford-free': "Moss: She's free. Keep to the lantern this time.",
       'day-3-rider-turns': 'Moss: You hit one of them, and now he is coming for your car.',
-      'day-3-recovered': 'Moss: Back on the road behind Bess.',
+      'day-3-recovered': "Moss: You're back on the road, just behind Bess.",
+      'day-3-flame-warning': "Moss: The tank is leaking, so keep the flamer away from Bess. Ram the riders instead, or draw them away before you burn them.",
+      'day-3-plug': "Moss: I need to stop for a minute to plug the holes in her tank. Keep the riders off us while I work.",
     },
     steps: [
       talk('forge', forgeScene, started.spent ? 'kiln-count' : 'road-well',

@@ -18,6 +18,8 @@
 .combat-foot-ways>.combat-lamp-progress{order:-1}
 .combat-foot-ways>.combat-foot-car:not(.combat-foot-town):not(.combat-foot-fuel){order:1}
 .combat-upgraded-hud.on-foot .combat-foot-kit{position:absolute;right:35px;bottom:31px;min-width:200px;max-width:min(320px,30vw);display:flex;flex-direction:column;gap:4px}
+.combat-foot-mouse{padding:6px 10px;background:#142126e8;border:1px solid #ffc283a8;font-size:11px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.combat-foot-mouse:empty{display:none}
 .world-map-open .combat-upgraded-hud.on-foot .combat-foot-ways,.world-map-open .combat-upgraded-hud.on-foot .combat-foot-kit{display:none}
 .combat-lamp-progress{padding:4px 8px 6px;border:1px solid #8cb9a780;background:#142126d9;color:#d8ffe5;font-size:10px;font-weight:800;letter-spacing:.7px;white-space:nowrap;box-shadow:0 3px 12px #000a}
 .combat-lamp-progress b{display:block;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis}

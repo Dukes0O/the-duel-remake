@@ -625,7 +625,13 @@ const given = () => {
     raids: {...home.raids, sittings: 4, testDone: true, nextDue: 0}};
   out = stepOpenLand(openLand({...world, open: {...world.open, home: due}}), viewOf(groundPoint(10, 10), {}, {partOfDay: 'day'}), 0, parts);
   out = stepOpenLand(out.open, viewOf(groundPoint(10, 10), {}, {partOfDay: 'dusk'}), .1, parts);
-  check(out.requests.some(row => row.text === 'The Rats are coming. Meet them at the fence.'), 'a coop without a tower calls him to the fence');
+  // RAID-AND-RACE-SIGNALS: the call names the side the riders come from, and the marker stands where they come in.
+  const calledSide = HOME_SIDES[out.open.parts.home.raid.side];
+  check(out.requests.some(row => row.text === `The Rats are coming from the ${calledSide}, so meet them at the ${calledSide} fence.` &&
+    row.urgent === true), 'a coop without a tower calls him to the fence on the riders\' side');
+  const raidMarker = out.requests.find(row => row.type === 'marker' && row.place);
+  check(raidMarker && Math.hypot(raidMarker.place.x - out.open.parts.home.raid.entry.x, raidMarker.place.z - out.open.parts.home.raid.entry.z) < 1e-9,
+    'the marker stands where the riders come in');
 }
 
 
@@ -4049,7 +4055,7 @@ const memory = values => {
   };
   const fresh = rescue(sided, false), known = rescue(told, true);
   check(fresh.home.mule.freed && known.home.mule.freed, 'both ways free the wagon, including a reload during rescue');
-  check(fresh.lines.some(l => l.words.startsWith("Name's Jax")) && known.lines.some(l => l.words.startsWith('Driver?')), 'both Jax versions are spoken');
+  check(fresh.lines.some(l => l.words.startsWith("My name's Jax")) && known.lines.some(l => l.words.startsWith('Driver?')), 'both Jax versions are spoken');
   let desk = step(fresh.home, {}, car(buildingDoor(spare)), 0, {tap: true}).home;
   check(desk.mule.pell === 'home' && hasHomeFolk(desk, 'mr-pell'), 'a spare hut makes Pell a resident');
   check(!sitting(desk, night + 6).mule.books, 'one sitting is not enough for the books');
@@ -4191,7 +4197,7 @@ const memory = values => {
   r = step(r.home, {job: drive, kind: 'drive', destination: 6}, foot(MULE_HALT.position));
   h = r.home;
   check(h.mule.owned === 5 && muleTwoMarks(h).includes('iron/mule-owned'), 'returning home owns the Mule');
-  check(r.lines.some(l => l.words.startsWith('Two fifteen.')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
+  check(r.lines.some(l => l.words.startsWith('It is two fifteen')) && r.lines.every(l => !/\byears?\b|\u2014/i.test(l.words)), 'Pim gives two fifteen without a racing timer or game years');
   const visit = openMuleTwoSitting({...h, raids: {...h.raids, sittings: h.raids.sittings + 1}});
   const visitLines = muleTwoVisitLines(h, visit);
   check(['odessa', 'bo', 'mrs-vane'].every(speaker => visitLines.some(l => l.speaker === speaker)) && visitLines.every(l => l.words && !/\byears?\b|\u2014/i.test(l.words)), 'the first later sitting brings the freight, driving and invoice voices');
@@ -4368,8 +4374,9 @@ const memory = values => {
     try { test(); } catch (err) { failures.push(new Error(name + ': ' + err.message)); }
   };
   sneakCase('arrival', () => {
-    const pre = advance(raidCase(home), 29.75);
-    equal(pre.raid.sneaks?.length, 0, 'waits for the thirtieth second');
+    // RAID-AND-RACE-SIGNALS: the sneak drops in the eighth second (it was the thirtieth).
+    const pre = advance(raidCase(home), 7.75);
+    equal(pre.raid.sneaks?.length, 0, 'waits for the eighth second');
     const due = advance(pre, .25);
     equal(due.raid.sneaks?.length, 1, 'a real raid drops one foot Rat');
     const late = {...home, raids: {...home.raids, lost: 2, won: 3}};

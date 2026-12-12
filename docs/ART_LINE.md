@@ -123,7 +123,10 @@ MULE-SCENE, 29 November: apply a building's raised pad after nearby rail or road
 
 Six rounds per card is a guide, not a stop (Kyle, 16 November 2026), counted per building or
 vehicle on a card that holds several. A piece gets another round for as long as each one makes
-it better. If two rounds in a row show no improvement, stop adjusting and change the method.
+it better. If two rounds in a row show no improvement, stop adjusting and change the method. A round that moves the
+score by a few points counts as no improvement (the '69 Boss 429 went 70, 72, 74% on the builder's gauge while Kyle
+scored it about 35%, 11 December 2026). For a real car or anything that curves every way, use the method the table
+below names (`carve_object`) unless a card says otherwise and why.
 
 1. **Start from what already passed.** Read the recipe nearest your subject, and
    copy its structure.
@@ -162,9 +165,11 @@ it better. If two rounds in a row show no improvement, stop adjusting and change
    In Blender, give cameras a valid local up axis. For a camera tracking local
    `-Z`, use local `Y` as up; using `Z` for both track and up creates an arbitrary
    roll and can make a correct Y-up model look tipped.
-9. **Look at it yourself before you submit.** Then commit, including a poor
-   result with honest scores. Never delete work because it falls short: Claude
-   judges. Commit after every piece.
+9. **Finish it before you submit (Kyle, 11 December 2026).** Look at it yourself at the player's camera, beside the
+   reference. A fault you can see there means the round is not done: fix it, or change the method, before the sheet
+   goes to the look judge. Never pass a known fault forward for review to find. Commit after every piece, a poor
+   result included, with honest scores, and never delete work because it falls short; but a commit is not a
+   submission.
 
 ## Route test: who builds, and how (Old Smoke's furnace, 10 and 11 November 2026)
 
@@ -1206,6 +1211,40 @@ people view (`src/world/story-people-view.js`) and the stand-in (`src/onfoot-fig
   the planted foot 126 cm; the gait now changes only while the person moves. A running foot that settled at 85% of its
   swing landed far ahead with the hips sinking; it settles at 96%. A foot pitched differently in two passes of the
   leg fit landed twice in one step; each pass places the ankle for the pitch the last pass chose.
+
+### A group that walks, stops and sets off like people (PEOPLE-WALK-NATURAL, 11 December 2026)
+
+Kyle watched Day 4's people march in step like soldiers and halt with a left-right stamp. The walk in
+`src/world/story-people-view.js` and `src/world/jobs/story-people.js` now:
+
+- **Each person walks a little differently, the same way every time.** A number drawn from the person's id
+  (`personNumber`) sets a stride of the person's own that wanders by 5 per cent over 3 to 5 m, an arm swing of the
+  person's own, and where in the step the person sets off (`walkOffset`, spread over the cast by the golden ratio, so
+  people near each other in the cast, often one group, are far apart in the step). A fixed difference of 5 per cent
+  was not enough over a 7 m walk: two of three still walked in step.
+- **A walk gathers pace and slows** (`WALK_EASE`): a beat of the person's own before setting off, half a second to
+  gather pace, and the last 0.7 m slower.
+- **Arrive with the feet together, not in mid-stride.** Over the last three strides the walker lengthens (by no more
+  than 12 per cent, and to no more than 0.82 of the height) or shortens the stride, within its limits, so the body
+  arrives as one foot swings past the other (`ARRIVE`), planned against the person's own stride without its wander.
+  Planning over five strides reached back into the middle of the walk and brought one pair nearer to walking in
+  step (0.71, where round 1 had 0.5). Round 1 let the body arrive wherever the step happened to be: one walker stopped with both feet planted a
+  full stride apart and the hips 8 cm down, and the stop then held that stance for half a second, which the look judge
+  read as a fencer's lunge at 7.5 m. A step that lasts a tenth of a second in a walk is a pose once the body stops.
+  Shortening the last step instead put the last stride below `GAIT.walkStride`, and lengthening strides freely put a
+  hip past 30 degrees behind; planning the arrival keeps every stride inside both.
+- **Measure hips above the feet, not above the person's place.** The stand's ground is not level: after the 7 m walk
+  the feet stood 5 cm lower against the person's place than before it, which read as hips 5 cm down at rest. Above the
+  lower foot, the hips stood within half a centimetre of where they started.
+- **The browser stand redraws between game steps.** A look stand that steps the game itself also draws frames of the
+  game's own in between, with no movement; a walker the view takes for stopped (no movement for 0.07 s) starts the
+  step again. A plan found in node can fail in the browser, so film the stop before believing it.
+- **At ease, slowly.** A foot a few centimetres out of place stays there; one that must step waits a pause of the
+  person's own and steps slowly and low, so the stop is not a stamp.
+- **Measure the stop for every person on the stand, not only the one in the picture:** the widest the feet stand
+  apart and the lowest the hips sit, from a second before each person's stop to a second after, against the same
+  person walking steadily. The camera stand (`tools/scenarios/people-stand/walk-group.mjs`) records feet and hips for
+  every frame.
 
 ### A person on a jointed base body (the chosen way, Kyle, 4 December 2026)
 

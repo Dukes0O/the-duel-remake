@@ -53,11 +53,11 @@ test('the question list names the one person who answers, or no one', () => {
   const forge = day3Forge(2, ['bridge', 'ships', 'ford', 'mesa']);
   assert.equal(talkScreen(forge, atChoices(forge)).askOf, null, 'Moss, Cinder, Rell and Odessa answer at the forge');
   const one = {lines: [{speaker: 'moss', words: 'Ask me.'}],
-    questions: [{id: 'a', words: 'One?', lines: [{speaker: 'cinder', words: 'One.'}]},
-      {id: 'b', words: 'Two?', lines: [{speaker: 'cinder', words: 'Two.'}]}],
+    questions: [{id: 'a', words: 'One?', asked: 'I told you already: one.', lines: [{speaker: 'cinder', words: 'One.'}]},
+      {id: 'b', words: 'Two?', asked: 'I told you already: two.', lines: [{speaker: 'cinder', words: 'Two.'}]}],
     choices: [{id: 'go', words: 'Go.'}]};
   assert.equal(talkScreen(one, atChoices(one)).askOf, 'cinder', 'the one who answers, not the last who spoke');
-  const unwritten = {...one, questions: [{id: 'a', words: 'One?'}]};
+  const unwritten = {...one, questions: [{id: 'a', words: 'One?', asked: 'I told you already: one.'}]};
   assert.equal('askOf' in talkScreen(unwritten, atChoices(unwritten)), false, 'with no answer written the view keeps its old header');
   const view = readFileSync(new URL('../src/story/talk-view.js', import.meta.url), 'utf8');
   assert.match(view, /page\.askOf !== undefined \? page\.askOf/);
@@ -264,4 +264,27 @@ test('no story heading shows a step number, at any step of Day 3 or Day 4', () =
   }
   const hud = readFileSync(new URL('../src/screen-hud.js', import.meta.url), 'utf8');
   assert.doesNotMatch(hud, /STEP\s*\$\{|STEP '\s*\+/, 'the HUD builds no heading from a step count');
+});
+
+// DAY-3-BURN-WAIT-SHOWN: while the flamethrower recharges beside a standing block or a charging rider, the line says the wait is the
+// recharge, how many seconds are left and which key to press again; it goes back to the old line the moment the flame is ready.
+test('the flamethrower recharge is named on the screen while the car waits at a block or a rider', () => {
+  const block = {id: 'block-0', position: {x: 0, z: 10}};
+  const stepState = {gasLoaded: true, burntBarricades: []};
+  const worldJob = {job: {steps: [{kind: 'day-3-road', gasLoad: true, barriers: [block], gasRaiders: []}], stepIndex: 0, stepState},
+    actors: [], definition: {}};
+  const at = (flameWait, extra = {}) => worldHudModel({worldJob, player: {x: 0, z: 0}, flameWait, controlNames: {flame: '4'}, ...extra}).line;
+  assert.equal(at(0), 'Burn the block: get within 9 m and hold 4.');
+  assert.equal(at(7.2), 'The flamethrower is recharging: 8 s. Press 4 again when it is ready.');
+  assert.equal(at(.4), 'The flamethrower is recharging: 1 s. Press 4 again when it is ready.');
+  assert.equal(worldHudModel({worldJob, player: {x: 0, z: 0}, flameWait: 5, controlNames: {flame: ''}}).line, 'The flamethrower is recharging: 5 s.');
+  stepState.burntBarricades.push('block-0');
+  assert.doesNotMatch(at(5), /recharging/, 'with no block standing the old line rules');
+  stepState.burntBarricades.length = 0;
+  const rider = {id: 'rider-1', turnsOnCar: true};
+  worldJob.job.steps[0].gasRaiders = [rider];
+  worldJob.actors = [{id: 'rider-1', turnedOnCar: true, leaving: false, health: 50}];
+  stepState.burntBarricades.push('block-0');
+  assert.equal(at(0), 'An Ash rider is coming for your car. Burn him with 4 to send him off.');
+  assert.equal(at(3), 'An Ash rider is coming for your car. The flamethrower is recharging: 3 s. Press 4 again when it is ready.');
 });

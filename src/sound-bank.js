@@ -57,6 +57,29 @@ export const DIG_MACHINE_TONES = Object.freeze({
   'borer.daylight':[360, 'triangle', 0.8],
 });
 
+// The story's own instruments (docs/audio/cue-sheet.md, section 3.3). One stroke of the town's bell is the gate bell's
+// three partials at any pitch; `ring` stretches or damps it, `level` sets it against the cue's other strokes.
+const BELL = 496;
+const bell = (frequency, delay = 0, {ring = 1, level = 1} = {}) => [
+  tone(frequency, 1.2 * ring, .6 * level, 'sine', delay),
+  tone(frequency * 2.413, .56 * ring, .22 * level, 'triangle', delay),
+  tone(frequency * 3.52, .26 * ring, .14 * level, 'sine', delay),
+];
+// The forge's iron: a struck bar, whose partials do not agree as a bell's do.
+const iron = (frequency, delay = 0) => [
+  tone(frequency, .5, .5, 'triangle', delay), tone(frequency * 2.76, .28, .3, 'sine', delay),
+  tone(frequency * 5.4, .12, .16, 'sine', delay), {...noise(4200, .04, .3, 'highpass'), delay},
+];
+// The three rising notes that mean the fire held, and the low bell that means it did not.
+const HELD = [BELL * .75, BELL * .9375, BELL * 1.125], LOW_BELL = BELL / 2;
+const held = (delay = 0, {apart = .45, level = 1, ring = 1} = {}) =>
+  HELD.flatMap((note, index) => bell(note, delay + index * apart, {level, ring}));
+// A story cue takes its level from its seat (section 3.2): `volume` is set so that the cue alone measures the seat's
+// level at the game's master, and tools/test-story-sound.mjs holds each one to it. Alarms and turns lower the air
+// and the music while they sound.
+const story = (bus, seat, data) => cue(bus, {flag: 'story-choices', limit: 1, priority: {alarm: 88, turn: 86}[seat] ?? 60,
+  seat, ...(['alarm', 'turn'].includes(seat) && {duck: seat}), ...data});
+
 export const SOUND_BANK = {
   'story.ledger.open': cue('interface', {flag: 'story-choices', volume: .18, limit: 1,
     layers: [{...noise(2000, .18, .35), endFrequency: 650, attack: .03}, noise(780, .06, .15, 'highpass')]}),
@@ -746,6 +769,51 @@ export const SOUND_BANK = {
   'story.lights.far': cue('ambience', {flag: 'story-choices', volume: .29, limit: 1,
     layers: [{...noise(320, 1.29, .61, 'lowpass'), attack: .33, endFrequency: 610},
       {...noise(1180, .89, .21, 'bandpass'), delay: .4, attack: .22, endFrequency: 520}]}),
+  // SOUND-STORY-FIRE (docs/audio/cue-sheet.md section 3.3): a recorded fire for the hearth, the kiln, the forge and the
+  // braziers, in the Bed seat (16 dB under an alarm at the fire itself). The nearest two lit fires are heard.
+  'story.fire.hearth': cue('ambience', {flag: 'story-choices', file: 'story/fire-hearth.ogg', volume: .77, loop: true, priority: 30, limit: 2,
+    seat: 'bed', spatial: {refDistance: 4, maxDistance: 60, rolloff: 1.5}}),
+  // SOUND-CUE-SHEET part 4 (cue sheet, section 3.3): the start and the end of a night or a day, midnight and the five
+  // endings, made from the town's bell, the Ash Men's horn and the forge's iron. src/story-sound.js plays them from
+  // what the story's state shows; no scene names them.
+  ...Object.fromEntries([1, 2, 3, 4, 5].map(night => ['story.night.begins.' + night, story('interface', 'turn', {volume: .42,
+    layers: Array.from({length: night}, (_, toll) => bell(BELL, toll * .9)).flat()})])),
+  'story.day.begins': story('interface', 'turn', {volume: .46, layers: [...iron(880), ...iron(1320, .32)]}),
+  'story.night.held': story('interface', 'turn', {volume: .42, layers: held()}),
+  'story.night.lost': story('interface', 'turn', {volume: .63, layers: bell(LOW_BELL, .7, {ring: .45})}),
+  'story.midnight': story('interface', 'turn', {volume: .34,
+    layers: [tone(LOW_BELL, 2.4, .6, 'sine'), tone(LOW_BELL * 2.413, .7, .08, 'triangle')]}),
+  'story.ending.friends': story('interface', 'turn', {volume: .33,
+    layers: [...held(), ...bell(HELD[2] * 1.25, 1.5), ...bell(HELD[2] * 1.5, 1.95, {ring: 1.6})]}),
+  'story.ending.alone': story('interface', 'turn', {volume: .35, layers: held(0, {apart: .7, ring: 1.5})}),
+  // The bell and the horn together: the bell's note is three times the horn's, so the two agree.
+  'story.ending.shared': story('interface', 'turn', {volume: .35,
+    layers: [tone(BELL / 3, 2.6, .3, 'sawtooth'), tone(BELL / 2, 2.6, .18, 'triangle'),
+      ...bell(BELL, .25), ...bell(BELL, 1.15, {ring: 1.6})]}),
+  // `story.hearth.out` comes first, from the scene; the bell follows it.
+  'story.ending.cold-town': story('interface', 'turn', {volume: .36, layers: bell(LOW_BELL, 1.1, {ring: 1.5})}),
+  'story.ending.cold-night': story('interface', 'turn', {volume: .39,
+    layers: [...bell(LOW_BELL, 0, {ring: 1.3}), ...held(2.3, {level: .55})]}),
+  // Old Smoke's furnace (cue sheet, section 3.9). The furnace's fight asks for five borrowed sounds by name; when
+  // the story's switch is on, src/story-sound.js plays these in their place.
+  'story.furnace.stoke': story('impacts', 'alarm', {volume: 1.02, gap: 1,
+    layers: [{...noise(300, 1, .7, 'bandpass'), rise: {endFrequency: 1100, seconds: .8}},
+      tone(82, .95, .3, 'sawtooth', 0, 123)]}),
+  'story.furnace.door-open': story('impacts', 'reward', {volume: .63, gap: .3,
+    layers: [tone(196, .26, .5, 'triangle', 0, 294), tone(588, .32, .3, 'sine', .05), noise(1800, .08, .4)]}),
+  'story.furnace.door-slam': story('impacts', 'world', {volume: .29, gap: .3,
+    layers: [noise(300, .26, .7, 'lowpass'), tone(90, .32, .5, 'sine', 0, 50)]}),
+  'story.furnace.hit': story('impacts', 'reward', {volume: .56, gap: .2,
+    layers: [tone(660, .36, .5, 'triangle'), tone(1320, .2, .3, 'sine'), noise(2500, .05, .4)]}),
+  'story.furnace.cinders': story('impacts', 'alarm-low', {volume: .62, gap: .5,
+    layers: [noise(3000, .5, .6), {...noise(900, .36, .4, 'lowpass'), delay: .05}, tone(140, .3, .3, 'triangle', 0, 70)]}),
+  // The furnace dies: the doors fall, and the fire in it goes out in one long hiss.
+  'story.furnace.dead': story('impacts', 'turn', {volume: .65,
+    layers: [tone(115, 1.1, .45, 'sawtooth', 0, 40), {...noise(400, .5, .6, 'lowpass'), delay: .3},
+      {...noise(2400, 2.4, .5), delay: .5}, tone(62, 1.6, .3, 'sine', .3)]}),
+  // The furnace on the road: a low roll, made in code by src/story-sound.js (the recorded fire in it is SOUND-STORY-FURNACE).
+  'story.furnace.roll': story('ambience', 'bed', {volume: .16, loop: true, priority: 40,
+    spatial: {refDistance: 20, maxDistance: 400, rolloff: 1}}),
   'story.hearth.out': cue('impacts', {flag: 'story-choices', volume: .48, limit: 1,
     layers: [{...noise(2200, .96, .55, 'bandpass'), attack: .015, endFrequency: 250},
       tone(109, .75, .18, 'sine', .17, 42), {...noise(390, .34, .27, 'lowpass'), delay: .71}]}),
@@ -1358,6 +1426,9 @@ export const AMBIENCE = Object.fromEntries(
 export const DUCKING = {
   voice: { music: 0.32, ambience: 0.4 },
   blast: { music: 0.55, ambience: 0.6 },
+  // The story's alarms and turns (docs/audio/cue-sheet.md, section 3.2).
+  alarm: { music: 0.25, ambience: 0.35 },
+  turn: { music: 0.25, ambience: 0.5 },
 };
 
 const FALCONE_VOICE = {

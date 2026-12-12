@@ -412,8 +412,30 @@ assert.ok(mended.events.some(row => row.cue === 'open.haul.repaired'));
 
 // 10. On the refused run the Rats come on foot: drive both out to keep the cart, or lose the haul.
 const foot = P('axle-bend');
-const stand = step(begin(from('hold-road', marks('entered/break'))), foot, {onFoot: true});
+const standFrame = frame(begin(from('hold-road', marks('entered/break'))), foot, {onFoot: true});
+const stand = standFrame.open;
 assert.equal(active(stand)?.mission.kind, 'defend');
+// OPEN-T-ROAD-SECOND-DRIVE: as the stand begins Tally says the two have left their buggies, one on each side of the road.
+// They come one at a time, the first four seconds in and the second at sixteen, and she says where each one is coming
+// from. A man still waiting by his buggy is given no order to walk.
+const tallySays = moment => 'Tally: ' + story.beats['hold-road'].mission.lines.find(row => row.moment === moment).words;
+assert.ok(said(standFrame).includes(tallySays('begin')), 'Tally warns the player as the stand begins');
+assert.equal(standFrame.requests.find(row => row.type === 'say' && row.text === tallySays('begin'))?.urgent, true,
+  "Tally's warning goes ahead of the talk's last lines on screen");
+const holdId = active(stand).id, buggies = active(stand).state.homes;
+const facingFirst = Math.atan2(buggies[holdId + '/0'].x - foot.x, buggies[holdId + '/0'].z - foot.z);
+const byBuggies = Object.entries(buggies).map(([actorId, at]) => ({id: actorId, position: at}));
+let holding = stand;
+const holdSetOut = {}, holdWarnings = [];
+for (let second = 1; second <= 20 && active(holding)?.id === holdId; second++) {
+  const result = frame(holding, foot, {onFoot: true, actors: byBuggies, fighter: {position: foot, yaw: facingFirst, health: 100}}, 1);
+  for (const row of result.requests.filter(row => row.type === 'moveBrandAsh')) holdSetOut[row.id] ??= second;
+  holdWarnings.push(...said(result));
+  holding = result.open;
+}
+assert.deepEqual(holdSetOut, {[holdId + '/0']: 4, [holdId + '/1']: 16});
+assert.deepEqual(holdWarnings, [tallySays('coming-ahead'), tallySays('coming-behind')],
+  'facing the first man, the second comes from the other side of the road, behind the player');
 const fight = (open, won) => {
   if (!won) return step(open, foot, {onFoot: true, fighter: {position: foot, knockedDown: true}});
   const mission = active(open);

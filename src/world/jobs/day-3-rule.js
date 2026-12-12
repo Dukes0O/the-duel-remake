@@ -128,7 +128,8 @@ export function stepDay3Road(step, previous, view, dt) {
   const ashState = {...actual, ...scouted, roadMetres, roadSeconds, rookGap: inRookGap, ...(ashCovered && {plugElapsed: 0})};
   const outcome = stepEscort({...step, speed: ford?.speed ?? step.speed, dryEndsRun: true,
     ...(ashCovered && {plugUnderAsh: false}),
-    ...(inRookGap && {holeInterval: 2})}, ashState, view, dt);
+    ...(inRookGap && {holeInterval: 2})}, ashState,
+    {...view, playerFlaming: view.playerFlaming && previous.flameWarningSaid === true}, dt);
   if (outcome.events?.some(event => event.type === 'gasDry') || outcome.state?.gas <= 0)
     return finish('day3Stopped', 0);
   const gas = outcome.state?.gas ?? actual.gas;
@@ -143,12 +144,20 @@ export function stepDay3Road(step, previous, view, dt) {
   if (ford?.outcome) events.push({type: ford.outcome, actorId: step.actorId});
   const requests = (outcome.requests ?? []).map(request => request.type === 'follow'
     ? {...request, actorId: step.actorId, ...(ford && {track: actual.fordTrack})} : request);
+  const flameWarningSaid = previous.flameWarningSaid ||
+    (outcome.state.holes > 0 && (view.playerFlamerReady === true || view.playerFlaming === true));
+  if (flameWarningSaid && !previous.flameWarningSaid) requests.push({type: 'say', lineId: 'day-3-flame-warning', urgent: true});
+  const plugSaid = previous.plugSaid || requests.some(request => request.lineId === 'day-3-plug');
+  if (previous.plugSaid) {
+    for (let i = requests.length - 1; i >= 0; i--)
+      if (requests[i].lineId === 'day-3-plug') requests.splice(i, 1);
+  }
   if (openGap) requests.push({type: 'marker', place: step.ashOnBridge.marker});
   if (ford?.outcome) requests.push({type: 'say', lineId: ford.outcome});
   for (const lineId of said) requests.push({type: 'say', lineId});
   const mark = step.fordWidth && truck && step.path.find(place => alongPath(step.path, place.position).metres >= (actual.fordMetres ?? 0) + 18);
   if (mark) requests.push({type: 'marker', place: mark});
-  return {...outcome, state: {...outcome.state, ashFalling: !!ashFalling, ...(sack && {sack})}, requests, events};
+  return {...outcome, state: {...outcome.state, flameWarningSaid, plugSaid, ashFalling: !!ashFalling, ...(sack && {sack})}, requests, events};
 }
 
 export function stepDay3Ride(step, previous, view, dt) {

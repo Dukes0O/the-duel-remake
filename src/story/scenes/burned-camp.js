@@ -47,7 +47,7 @@ export function placeForThread(place, cast, view = {}) {
 
 export function radioScene(thread, beat, rule) {
   const questions = (beat.questions ?? []).filter(question => rule.ask(question.when) && !rule.has('asked', question.id))
-    .map(({id, words, lines}) => ({id, words: rule.line(words), lines: lines.filter(line => rule.ask(line.when))
+    .map(({id, words, asked, lines}) => ({id, words: rule.line(words), asked: asked && rule.line(asked), lines: lines.filter(line => rule.ask(line.when))
       .map(line => ({speaker: NAMES.find(row => row.name === rule.line(line.speaker))?.id ?? line.speaker, words: rule.line(line.words), radio: line.radio}))}));
   if (!questions.length) return null;
   const scene = {id: `${thread.id}/radio`, questions, choices: [{id: `${thread.id}/radio-done`, words: 'I will call again if I need you.'}]};

@@ -175,9 +175,11 @@ export const longHaul = {
     // The lads' take is told at the bend from the car, as the paid break is told at the axle.
     'lads-took-one': onRoad('meet'), 'lads-took-two': onRoad('meet'),
     'paid-leg': onRoad('meet'), 'paid-two-leg': onRoad('meet'), 'refused-leg': onRoad('meet'),
-    'paid-break': {at: haul('axle-bend'), within: 70}, break: {at: haul('axle-bend'), within: 70},
-    axle: {at: haul('tally-axle'), by: 'foot', within: 2.5, speaker: 'tally', automatic: true},
-    'hold-road': {at: haul('axle-bend'), by: 'foot', within: 30},
+    // From the break at the bend to the end of the fight there, a radio call waits (OPEN-T-ROAD-SECOND-DRIVE).
+    'paid-break': {at: haul('axle-bend'), within: 70, quiet: true},
+    break: {at: haul('axle-bend'), within: 70, quiet: true},
+    axle: {at: haul('tally-axle'), by: 'foot', within: 2.5, speaker: 'tally', automatic: true, quiet: true},
+    'hold-road': {at: haul('axle-bend'), by: 'foot', within: 30, quiet: true},
     'mended-home': onRoad('axle-bend'), 'truck-home': onRoad('axle-bend'),
     delivery: {at: ['tin-town', 'store'], within: 15},
     again: {at: haul('tally-store'), by: 'foot', within: 2.5, speaker: 'tally',

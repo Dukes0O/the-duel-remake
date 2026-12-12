@@ -39,6 +39,7 @@ export async function run(context) {
   await walk(ruts);
   await evaluate('advance', 2);
   await context.screenshot('ash-wagon-ash-men-walk-in-with-lamps');
-  await evaluate('advance', 5);
+  // The man on the road sets out 4 s in and walks the 40 m to the ruts in about 11 s (OPEN-T-ROAD-SECOND-DRIVE).
+  await evaluate('advance', 11);
   await context.screenshot('ash-wagon-ash-men-close-with-the-flamer');
 }

@@ -20,7 +20,7 @@ const note = (id, title, what, text, asker, voice, where, worth, lead, danger, c
 const otherNotes = Object.freeze([
   note('scablands', 'Go out into the Scablands', 'Leave Tin Town and find your own way across the open land.',
     'There is no race today. Drive out of Tin Town into the open land of the Scablands, look around, and find your own way home.',
-    'Moss', 'No race today. Have a look around, and bring yourself home in one piece.', 'Tin Town.',
+    'Moss', 'There is no race today, so have a look around and bring yourself home in one piece.', 'Tin Town.',
     'You can explore the open land.', 'You may meet someone who needs help.', 2, f => f.gate,
     {done: f => !!f.open}),
   note('ground', 'A piece of ground of your own', 'Ask Auntie Solder about a patch of ground beside Tin Town.',
@@ -58,7 +58,7 @@ const otherNotes = Object.freeze([
     'Auntie Solder', 'Pim has seen something on the line. He will tell you if you ask.', 'The Halt.',
     'You can work towards an Iron Mule of your own.', 'That train carries more than freight.', 3,
     f => f.ironLine && has(home(f)?.mule?.opened),
-    {duration: 'Several sittings. Some repairs take two days.', place: 'halt', done: f => has(home(f)?.mule?.owned)}),
+    {duration: 'Several sittings, and some repairs take two days.', place: 'halt', done: f => has(home(f)?.mule?.owned)}),
   note('collection', 'Notice of collection', 'Read the collection order and protect what your people have built.',
     'Mrs Vane has sent an order to collect goods from your ground. Read the order, then protect what your people have built.',
     'Mrs Vane', 'Your appointment is confirmed. Please have the goods ready for collection.', 'Mr Crisp, at the marked load.',

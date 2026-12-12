@@ -15,9 +15,19 @@ export const SERVICE_LANDMARKS = Object.freeze(BUILDINGS.flatMap(row => row.serv
   return [Object.freeze({id: row.id, person: service.by, ...at, ...sign, height: Math.max(2.6, row.size[2] - .14)})];
 })));
 
+export function backRoomOf(row) {
+  if (!row.backRoom) return null;
+  const centre = pointInBuilding(row);
+  return {id: row.id + '/back-room', place: row.place, origin: row.origin,
+    at: [row.at[0], row.at[1] - (row.size[1] + row.backRoom.size[1]) / 2],
+    size: row.backRoom.size, door: {side: 'south', width: row.backRoom.doorWidth}, cameraSide: 'south',
+    cameraSetback: .3, // Above the forge, close enough to see over the shut door and lintel.
+    floor: row.floor ?? scablandsSurfaceHeightAt(centre.x, centre.z), services: [], finds: [], room: {spots: {}, things: []}};
+}
+
 export function roomAt(point, rows = BUILDINGS) {
   if (!point) return null;
-  return rows.find(row => {
+  return rows.flatMap(row => row.backRoom ? [row, backRoomOf(row)] : [row]).find(row => {
     const centre = pointInBuilding(row);
     if (Math.abs(point.x - centre.x) >= row.size[0] / 2 - .08 ||
         Math.abs(point.z - centre.z) >= row.size[1] / 2 - .08) return false;

@@ -6,7 +6,7 @@ import {night5Job} from '../src/world/jobs/night-5.js';
 import {stepNight5Road} from '../src/world/jobs/night-5-rule.js';
 import {stepNight5Escape} from '../src/world/jobs/night-5-last-rule.js';
 import {MARKER_LINE_REACH_METRES, passedMarkerLine, takeMarkers} from '../src/world/jobs/night-5-markers.js';
-import {NIGHT_5_RECOVER, night5RecoverPlace, recoverNight5Road} from '../src/arena/modes/world-job.js';
+import {NIGHT_5_RECOVER, night5RecoverPlace, night5StillStep, recoverNight5Road} from '../src/arena/modes/world-job.js';
 import {SCABLANDS_SOLIDS} from '../src/world/scablands-solids.js';
 import {placeActor} from '../src/arena/arena-event.js';
 import {wrapHeading} from '../src/offroad-physics.js';
@@ -49,6 +49,30 @@ const line = [{x: 0, z: 0}, {x: 0, z: 100}, {x: 40, z: 200}, {x: 40, z: 300}].ma
   assert.equal(escape.state.reached, 1);
 }
 
+// ---- 1b. NIGHT-5-ROAD-STUCK: markers a car skips are not left behind it -------------------------------------------------------------------------
+{
+  const to = (x, z) => ({x, z});
+  // A car that comes back to the road at the third marker (touching it) takes the one before it as passed, and the first two before that.
+  assert.deepEqual(takeMarkers(line, 0, to(40, 300)), {reached: 4, passed: 3}, 'a car at the last marker has all four taken, three of them passed');
+  // A car past the third marker's line without touching it takes the third, and the ones before.
+  assert.deepEqual(takeMarkers(line, 0, to(70, 330)), {reached: 4, passed: 4});
+  // Still not a way to skip from afar: a car far from every later marker takes none.
+  assert.deepEqual(takeMarkers(line, 0, to(300, 150)), {reached: 0, passed: 0});
+  // The real road: 17 markers, the car cuts across and drives up to the bridge end with nine taken. The step ends there.
+  const world = newWorld({seed: 37, night: 5, embers: 2});
+  const road = night5Job(world.ledger.seed, {world}).steps.find(step => step.id === 'bridge-road');
+  assert.equal(road.path.length, 17, 'the road has seventeen markers');
+  const end = road.path.at(-1).position;
+  const cut = stepNight5Road(road, {reached: 9}, {carPosition: {x: end.x, z: end.z}, onFoot: false});
+  assert.equal(cut.complete, true, 'markers 10 to 16 missed by cutting across: the car at the bridge end finishes the road');
+  assert.equal(cut.state.reached, 17);
+  assert.equal(cut.state.passed, 7, 'seven markers cut out are counted as passed');
+  // A car 400 m short of the bridge, with nine taken and open ground between, holds nothing: the next marker is still the one it was told to go to.
+  const short = stepNight5Road(road, {reached: 9}, {carPosition: {x: road.path[9].position.x + 3, z: road.path[9].position.z + 3}, onFoot: false});
+  assert.equal(short.complete, false);
+  assert.equal(short.state.reached, 10, 'a car that drives the road takes the next marker as before');
+}
+
 // ---- 2. A real Night 5 job: the trusses at 190 km/h -----------------------------------------------------------------------------------------
 const mark = id => ({type: 'mark', id}), word = (person, set) => ({type: 'word', person, set});
 const effects = [mark('dot-pies'), mark('school-fire-long-cold'), mark('rule-fire-for-anyone'), mark('paid-ash-toll'), word('walkers', 'Sworn'), word('deck-folk', 'Sworn')];
@@ -84,6 +108,10 @@ const insideTruss = (x, z) => { const dx = x - truss.x, dz = z - truss.z; return
 // The car starts on the deck inside the truss's length, `gap` off its inner face, turned `degrees` toward it so that it touches it about 40 m on.
 function runAtTruss(degrees, direction, kmh = 190, seconds = 6) {
   const duel = startAtBridgeRoad(), s = duel.state, a = degrees * Math.PI / 180;
+  // The car is put on the deck with no markers taken. NIGHT-5-ROAD-STUCK counts the markers a car skips as taken once it reaches a later one, which would end the
+  // step at Clinker's place and hold the car; this section is about the rail, so the road is given a second marker too far off for any car here to reach.
+  const road = s.arena.worldJob.job.steps.find(step => step.id === 'bridge-road');
+  road.path = [road.path[0], {...road.path[0], id: 'far-off', position: {x: 1e6, y: 0, z: 1e6}}];
   const reach = Math.min(40, 3.6 / Math.tan(Math.max(a, 1e-3))), gap = 1.32 + reach * Math.tan(a);
   const heading = Math.atan2(alongV.x * direction * Math.cos(a) - inward.x * Math.sin(a), alongV.z * direction * Math.cos(a) - inward.z * Math.sin(a));
   const from = {x: truss.x + inward.x * (truss.halfX + gap) - alongV.x * direction * (reach + 15), z: truss.z + inward.z * (truss.halfX + gap) - alongV.z * direction * (reach + 15)};
@@ -183,6 +211,26 @@ for (const [one, two] of [[truss, other], [other, truss]]) {
     // A car that stuck would stop against it within metres (20 m run at 12 degrees with the rail off); one that slides runs on for as long as it rolls (62 to 64 m).
     assert.ok(travelled > 50, label + ': the car runs on along the truss (' + travelled.toFixed(0) + ' m)');
   }
+}
+
+// ---- 3a. NIGHT-5-ROAD-STUCK: a car bouncing against a rail is offered R ---------------------------------------------------------------------
+{
+  // A car held against a rail bounces between 1 and 11 km/h within a metre of where it stands, with the accelerator held. Each bounce above 8 km/h restarted
+  // the count of "under 8 km/h", so the offer never came.
+  const run = (frames, speedAt, offsetAt, driving = () => true) => {
+    const still = {seconds: 0, slow: 0, at: null}; let lostAt = null;
+    for (let n = 0; n < frames; n++) if (night5StillStep(still, {x: 100 + offsetAt(n), z: 40}, driving(n), speedAt(n), 1 / 60) && lostAt === null) lostAt = n / 60;
+    return lostAt;
+  };
+  const bounce = n => 1 + 10 * (Math.floor(n / 20) % 2), nudge = n => .8 * Math.sin(n / 9);
+  const bounced = run(10 * 60, bounce, nudge);
+  assert.ok(bounced !== null && bounced >= NIGHT_5_RECOVER.stillSeconds - .05 && bounced <= NIGHT_5_RECOVER.stillSeconds + .1, 'bouncing at the rail, R is offered at six seconds (' + bounced + ')');
+  // A slow creep along a rail, over 2 m, is stuck by the speed rule.
+  assert.ok(run(10 * 60, () => 4, n => n / 60 * 1.1) !== null, 'a car creeping at 4 km/h is offered R');
+  // A car that drives is not: 30 km/h, and a fast car that bounces about 3 m a second.
+  assert.equal(run(10 * 60, () => 30, n => n / 60 * 8.3), null, 'a car driving at 30 km/h is not offered R');
+  // Letting go of the accelerator restarts the count.
+  assert.equal(run(10 * 60, bounce, nudge, n => n % 240 < 239), null, 'a car whose accelerator is let go every four seconds is not offered R');
 }
 
 // ---- 3. R puts a stuck car back on the road --------------------------------------------------------------------------------------------------
