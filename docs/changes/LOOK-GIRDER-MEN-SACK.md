@@ -107,3 +107,5 @@ The enlarged close-ups of rounds 5 to 7 (`round-N-close.jpg`, named above) were 
 - `look-girder-men` passes on the merged tip (and passed on the three runs before it).
 - Left to the night by the lane tier: `test-arena-shove`, `test-convoy-tanker-art`, `test-radio-holdout-home`, `test-radio-home`, `test-test-runner`.
 - Not verified: Kyle has not looked at the round 7 sack.
+
+After the Director's rule 18 read, the over-the-truss limit is `overTruss >= flight * .6` rather than a fixed 0.59 s: 0.71 s for the 1.18 s flight, so it is tighter, moves with the flight and keeps the line's "most of its flight" true (measured 0.84 s). `test-day-3-looks` passes 5 of 5.

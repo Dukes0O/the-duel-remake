@@ -117,7 +117,7 @@ test('the girder sack is lobbed over the truss onto her tank, and bursts there i
   }
   assert(Math.abs(top - from.y - GIRDER_MEN.lob) < .05, `it climbs ${GIRDER_MEN.lob} m over his hand: ${top - from.y}`);
   assert(top > GIRDER_MEN.chordTop + 1.25, 'its top is above the truss: ' + top);
-  assert(overTruss >= .59, 'it is above the truss for most of its flight: ' + overTruss);
+  assert(overTruss >= flight * .6, 'it is above the truss for most of its flight: ' + overTruss);
   assert.equal(lobSeconds(from.y, tank.y).toFixed(3), flight.toFixed(3));
   assert(Math.hypot(last.x - tank.x, last.y - tank.y, last.z - tank.z) < .3, 'it comes down on her tank: ' + JSON.stringify(last));
   // The burst on her tank: larger, paler and longer than the lamp fight's puff, which Night 1 keeps.
