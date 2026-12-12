@@ -374,7 +374,7 @@ export function tradeDeal(world, placeId, loads, vehicle, serial = 0, options = 
   if (home && ['store', 'tank'].includes(load.from)) {
     const record = structuredClone(home);
     if (load.from === 'store') {
-      if (record.eggs - (record.darkEggs ?? 0) < 12) return no('The store has no twelve eggs to spare.');
+      if (freeEggs(record, [], options.timberEggs ?? 0) < 12) return no('The store has no twelve eggs to spare.');
       record.eggs -= 12;
     }
     else {

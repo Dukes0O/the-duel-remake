@@ -278,7 +278,8 @@ function stepBoards(next, context, dt, input, choices, events, requests) {
       if (view.onFoot && board.stoppedWell) requests.push(say('mend-offer/' + place.id,
         place.keeper + ": The pump's stopped. Bring a box of parts and mend it with the wrench. I'll give you thirty scrap, and I'll owe you one."));
     } else if (current && carNear) {
-      const deal = tradeDeal(world, place.id, next.loads, current, next.serial, {partOfDay: view.partOfDay});
+      const deal = tradeDeal(world, place.id, next.loads, current, next.serial,
+        {partOfDay: view.partOfDay, timberEggs: view.trade.timberEggs ?? 0});
       next.loads = deal.loads; next.serial = deal.serial;
       choice('deal/' + place.id + '/' + night + '/' + tick, deal.effects);
       requests.push(say('deal/' + place.id, deal.reason ?? dealLine(place, deal)));

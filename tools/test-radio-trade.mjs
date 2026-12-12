@@ -852,6 +852,24 @@ equal(spareWater.scrap, fullTank.scrap + 12, 'full tanks refund water instead of
 equal(freeEggs({...w.open.home, eggs: 20, darkEggs: 9}, []), 11, 'ordinary trade reserves dark eggs for special orders');
 const noCommon = {...w, open: {...w.open, home: {...w.open.home, eggs: 20, darkEggs: 9}}};
 equal(tradeDeal(noCommon, 'diner', [{...whole[0], from: 'store'}], 'car', 1).effects, [], 'a sale cannot take reserved dark eggs');
+const timberHeld = timberEggs({timberRun: {cargo: [{tender: {store: 'eggs', count: 6}}]},
+  apprenticeLoad: {cargo: [{store: 'eggs', count: 6}]}});
+const timberHome = {...w, open: {...w.open, home: {...w.open.home, eggs: 28, darkEggs: 5}}};
+const storeCrate = [{...whole[0], from: 'store'}];
+const heldSale = tradeDeal(timberHome, 'diner', storeCrate, 'car', 1, {weather: calm, timberEggs: timberHeld});
+equal(heldSale.effects, [], 'a sale cannot spend Timber Road tender or apprentice eggs');
+equal(heldSale.loads, storeCrate, 'refused reserved-egg sale keeps its load');
+const enoughHome = {...timberHome, open: {...timberHome.open, home: {...timberHome.open.home, eggs: 29}}};
+const enoughSale = tradeDeal(enoughHome, 'diner', storeCrate, 'car', 1, {weather: calm, timberEggs: timberHeld});
+check(enoughSale.effects.some(e => e.type === 'home' && e.record.eggs === 17), 'sale can spend exactly twelve eggs above all reservations');
+openTrade = beginOpenLand({id: 'timber-reservation', steps: [{kind: 'roam'}], open: {world: timberHome}});
+tradeView = {openRoam: true, onFoot: false, carPosition: boardAt, speedKmh: 0,
+  trade: {vehicle: 'car', timberEggs: timberHeld}, interact: false};
+stepTrade(); openTrade.parts.trade.loads = storeCrate;
+tapBoard(); tapBoard();
+equal(openTrade.world.scrap, timberHome.scrap, 'the trading part passes the reservation and earns nothing on refusal');
+equal(openTrade.world.open.home.eggs, 28, 'refused part sale leaves every stored egg');
+equal(openTrade.parts.trade.loads, storeCrate, 'refused part sale leaves the crate aboard');
 for (const place of TRADE_PLACES) {
   const solids = tradeBoardSolids([{place: place.id, at: tradePosition(place, 19)}]);
   equal(solids.length, place.well ? 2 : 1, 'every drawn board and pump has a physical shape');
