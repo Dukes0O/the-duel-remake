@@ -46,25 +46,25 @@ export const GIRDER_MEN = Object.freeze({
   // Day 3: the sack is lobbed. It climbs `lob` metres over the point where it leaves his hand and falls under gravity
   // from there onto her tank, so its flight lasts as long as that climb and fall take (about 2 s from the top chord);
   // a man up to 4 m behind Bess's own place still counts as ahead of her.
-  lob: 3, gravity: 9.8, aheadSlack: 4,
+  lob: .25, gravity: 9.8, aheadSlack: 4,
   // On Night 1 the burst lasts as long as the lamp fight's puff. The girder sack is larger than the lamp fight's, about a
   // feed sack (0.62 m across, 0.8 m tall), since it carries enough ash to smother a hole in a tank; it hangs `holdDrop`
   // below his hand while he winds up. Its cloth is soot-dark (`sackCloth`), so that it stands out against the pale sky,
   // while its pale trail stands out against the dark girders. On Day 3 the burst on her tank is `tankPuff` times the lamp
   // fight's puff, lasts `tankPuffSeconds` and is a paler ash (`tankAsh`), so that it shows against her rusted tank.
-  puffSeconds: .53, sackScale: 1.8, sackCloth: 0x4f4a44, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
+  puffSeconds: .53, sackScale: 2.6, sackCloth: 0xbaa684, holdDrop: .16, tankPuff: 2.4, tankPuffSeconds: 1.1,
   tankAsh: 0xa8a196,
   // The trail: while the sack flies it drops a cloud of the puff's dust every `every` seconds of its flight. Each cloud
   // starts `from` metres across, spreads to `to`, sinks at `sink` m/s and fades from `fade` to nothing over `life` seconds,
   // so a grey streak several metres long follows the sack and lies a moment after it. At most `most` are drawn.
-  trail: Object.freeze({every: .05, life: .8, from: .6, to: 1.6, sink: .5, fade: .9, most: 18}),
+  trail: Object.freeze({every: .04, life: 1, from: 1.1, to: 2.6, sink: .4, fade: 1, most: 24}),
   // Big Bess's tank in her rig's metres (+z forward, y up from the road): its crown is 3 m up over the tank's middle
   // (`BESS_TANK_TOP` in src/world/scablands-scene.js), it runs from z -3.65 to 1.45 and is 1.32 m wide each side of the
   // middle at 2 m up (measured with rays for src/world/bess-plate-look.js). Its top is drawn as an arch between the two.
   tank: Object.freeze({crown: 3, shoulder: 2, halfWidth: 1.32, from: -3.65, to: 1.45, middle: -1.7}),
   // The drawn shadow: its half width and darkness when the sack is at its lowest (0.3 m, 0.62) and 5 m or more above
   // what it is over (1.4 m, 0.14).
-  shadow: Object.freeze({small: .3, wide: 1.4, dark: .62, faint: .14, drop: 5}),
+  shadow: Object.freeze({small: 1.2, wide: 1.4, dark: .75, faint: .14, drop: 5}),
 });
 const M = GIRDER_MEN;
 
@@ -336,6 +336,108 @@ function createSackTrail() {
   }, dispose() { shape.dispose(); for (const cloud of clouds) cloud.material.dispose(); }};
 }
 
+// The girder sack, drawn in code (LOOK-GIRDER-MEN-SACK round 6): a filled burlap sack, not a smooth ball. A lathe body of 48 by 28 segments is pushed
+// about by the load (a few bulges where hard things press the cloth and a lopsided belly), creased by folds that run down from the gathered neck and
+// fade out low on the belly, and dirtied (vertex colours darker low down, in the creases and round the tie). A coarse weave on the cloth is a drawn
+// texture (a bump map and a colour map: only where a canvas exists, so the Node tests, which draw no pictures, get plain cloth). Sizes are metres
+// before `sackScale`: 0.34 m across, 0.44 m tall. The shape is the same every time: its numbers come from `sackNoise`, never from chance.
+const sackNoise = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+let sackWeave = null;
+function sackWeaveTexture() {
+  if (sackWeave || typeof document === 'undefined') return sackWeave;
+  const size = 128, canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const threads = 8, step = size / threads;
+  for (let row = 0; row < threads; row++) for (let col = 0; col < threads; col++) {
+    // Over and under, as plain weave: each square is a thread seen going across or up, with its own shade and a dark gap round it.
+    const across = (row + col) % 2 === 0, shade = 208 + Math.floor(sackNoise(row, col + 3) * 47);
+    ctx.fillStyle = 'rgb(' + shade + ',' + Math.floor(shade * .98) + ',' + Math.floor(shade * .93) + ')';
+    ctx.fillRect(col * step, row * step, step, step);
+    ctx.fillStyle = 'rgba(58,52,42,.5)';
+    if (across) { ctx.fillRect(col * step, row * step, step, 3); ctx.fillRect(col * step, row * step + step - 3, step, 3); }
+    else { ctx.fillRect(col * step, row * step, 3, step); ctx.fillRect(col * step + step - 3, row * step, 3, step); }
+  }
+  sackWeave = new THREE.CanvasTexture(canvas);
+  sackWeave.wrapS = sackWeave.wrapT = THREE.RepeatWrapping;
+  sackWeave.colorSpace = THREE.SRGBColorSpace;
+  sackWeave.repeat.set(10, 5);
+  return sackWeave;
+}
+
+function clothSackParts() {
+  const low = -.22, top = .17, rows = 28, round = 48;
+  const profile = [];
+  for (let i = 0; i <= rows; i++) {
+    const v = i / rows, belly = Math.sin(Math.min(1, v / .32) * Math.PI / 2) ** .6, taper = v < .32 ? 1 : 1 - ((v - .32) / .68) ** 1.25;
+    profile.push(new THREE.Vector2(Math.max(.032, lerp(.13, .18, belly) * taper), lerp(low, top, v)));
+  }
+  const geometry = new THREE.LatheGeometry(profile, round);
+  const position = geometry.attributes.position, count = position.count;
+  // What is inside: bulges at set places (angle round the sack, height 0 to 1 up it, width, how far out in metres).
+  const lumps = [[.6, .22, .7, .032], [2.3, .36, .55, .028], [3.7, .18, .6, -.02], [4.9, .3, .5, .026], [5.7, .52, .45, .018], [1.4, .55, .4, -.014]];
+  const colours = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i), r = Math.hypot(x, z);
+    const v = clamp((y - low) / (top - low), 0, 1), phi = Math.atan2(x, z) + Math.PI;
+    let push = Math.sin(phi * 2 + 1.1) * .008 * (1 - v) + Math.sin(phi * 3 + 4) * .006;            // a lopsided belly
+    for (const [at, high, width, size] of lumps) {
+      const turn = Math.atan2(Math.sin(phi - at), Math.cos(phi - at));
+      push += size * 1.4 * Math.exp(-(turn * turn / (width * width) + (v - high) ** 2 / .035)) * (v < .78 ? 1 : 0);
+    }
+    // Folds: creases that run down from the neck, wandering as they go, sharp at the bottom of each groove, fading out low down.
+    const reach = smooth(clamp((v - .12) / .5, 0, 1)), turn = phi * 9 + Math.sin(v * 5 + phi * 2) * .7 + v * 2.2;
+    const groove = Math.max(0, Math.cos(turn)) ** 7, ridge = Math.sin(turn * .5 + 1) ** 2;
+    push -= groove * .017 * reach; push += ridge * .006 * reach;
+    // The side seams of a sack: a pinched crease up each side, as in photographs of filled sacks.
+    const seam = Math.min(Math.abs(Math.atan2(Math.sin(phi - 1.57), Math.cos(phi - 1.57))), Math.abs(Math.atan2(Math.sin(phi - 4.71), Math.cos(phi - 4.71))));
+    push -= .014 * Math.exp(-seam * seam / .012) * smooth(clamp(v / .25, 0, 1));
+    const out = r > 1e-5 ? (r + push) / r : 1;
+    position.setXYZ(i, x * out, y, z * out);
+    const mottle = 1 + .1 * Math.sin(phi * 3 + v * 6) * Math.sin(phi * 5 - v * 3 + 1), dirt = mottle * lerp(.74, 1.04, smooth(clamp(v / .55, 0, 1))) * (1 - .22 * groove * reach) * (.86 + .14 * sackNoise(i % (round + 1), Math.floor(i / (round + 1)))) * (1 - .3 * smooth(clamp((v - .88) / .12, 0, 1)));
+    colours.set([dirt, dirt * .995, dirt * .97], i * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  geometry.computeVertexNormals();
+  // The seam of the lathe (first and last column round) takes one normal, so no line shows there.
+  const normal = geometry.attributes.normal;
+  for (let row = 0; row <= rows; row++) {
+    const first = row * (round + 1), last = first + round;
+    const nx = normal.getX(first) + normal.getX(last), ny = normal.getY(first) + normal.getY(last), nz = normal.getZ(first) + normal.getZ(last), length = Math.hypot(nx, ny, nz) || 1;
+    normal.setXYZ(first, nx / length, ny / length, nz / length); normal.setXYZ(last, nx / length, ny / length, nz / length);
+  }
+  const weave = sackWeaveTexture();
+  const cloth = () => new THREE.MeshStandardMaterial({color: M.sackCloth, roughness: 1, metalness: 0, vertexColors: true, ...(weave ? {map: weave, bumpMap: weave, bumpScale: 3.5} : {}), side: THREE.DoubleSide});
+  const body = new THREE.Mesh(geometry, cloth());
+  body.scale.z = .82;
+  // The mouth above the tie: an open cloth cuff, ragged and crumpled round its rim, leaning a little.
+  const cuff = new THREE.CylinderGeometry(.078, .036, .12, 36, 5, true), cuffAt = cuff.attributes.position, cuffColours = new Float32Array(cuffAt.count * 3);
+  for (let i = 0; i < cuffAt.count; i++) {
+    const x = cuffAt.getX(i), y = cuffAt.getY(i), z = cuffAt.getZ(i), r = Math.hypot(x, z), up = clamp((y + .06) / .12, 0, 1), phi = Math.atan2(x, z);
+    const crumple = (Math.sin(phi * 7 + 1) * .6 + Math.sin(phi * 13 + 2) * .4) * .012 * up + (sackNoise(Math.round(phi * 10), 5) - .5) * .014 * up ** 2;
+    const out = (r + crumple) / r;
+    cuffAt.setXYZ(i, x * out, y + (Math.sin(phi * 5) * .008) * up, z * out);
+    cuffColours.set([.86, .85, .82], i * 3);
+  }
+  cuff.setAttribute('color', new THREE.BufferAttribute(cuffColours, 3)); cuff.computeVertexNormals();
+  const mouth = new THREE.Mesh(cuff, cloth());
+  mouth.position.y = top + .055; mouth.scale.z = .8; mouth.rotation.z = .1;
+  // The rope: a tie round the neck, with a knot and two ends hanging loose.
+  const rope = new THREE.MeshStandardMaterial({color: 0x4a3724, roughness: 1, metalness: 0});
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(.042, .013, 10, 28), rope);
+  tie.position.y = top + .01; tie.rotation.x = Math.PI / 2;
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(.022, 12, 10), rope);
+  knot.position.set(.04, top + .01, .02);
+  const tails = [[.058, .02, -.05, .5], [.048, .005, -.04, -.4]].map(([tx, ty, tz, lean]) => {
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(.007, .006, .075, 7), rope);
+    tail.position.set(tx, top + ty, tz + .02); tail.rotation.set(.35, 0, lean); return tail;
+  });
+  const parts = [body, mouth, tie, knot, ...tails];
+  for (const part of parts) part.castShadow = true;
+  return parts;
+}
+
 export function createGirderMen(loadAsset) {
   const group = new THREE.Group();
   group.name = 'Men on the girders'; group.visible = false;
@@ -348,8 +450,10 @@ export function createGirderMen(loadAsset) {
   const lampAsh = puffAsh.getHex();
   effects.group.name = 'Girder sack and its puff'; sack.name = 'Girder ash sack'; puff.name = 'Girder ash sack puff';
   sack.scale.setScalar(M.sackScale);
-  // This sack's cloth is its own (one lamp-effects set is made for the girders), so darkening it leaves the lamp fight's.
-  sack.traverse(node => { if (node.isMesh) { node.castShadow = true; node.material.color.setHex(M.sackCloth); } });
+  // LOOK-GIRDER-MEN-SACK round 5: the lamp fight's low-facet knot is taken off this sack (its effects set is the girders' own, so the lamp fight keeps
+  // its own) and a cloth sack is drawn in its place: a rounded body that sags, a gathered neck with a flared mouth and a rope tie.
+  for (const child of [...sack.children]) { sack.remove(child); child.traverse(node => { node.geometry?.dispose(); node.material?.dispose?.(); }); }
+  for (const part of clothSackParts()) sack.add(part);
   group.add(effects.group);
   const shadow = createSackShadow(), trail = createSackTrail();
   group.add(shadow.mesh, trail.group);
