@@ -83,19 +83,6 @@ export function glassOnRound(points, clockSeconds) {
   return {...points[0], radius:FURNACE_GLASS.glassRadius};
 }
 
-// Sight and the moving patch are separate facts. Rock may hide a car even
-// inside the circle. A dark or unloaded pot never adds to the count.
-export function stepGlassSeen(state, {car, glass, loaded, visible}, dt) {
-  const illuminated = !!car && !!glass &&
-    Math.hypot(car.x - glass.x, car.z - glass.z) <= FURNACE_GLASS.glassRadius;
-  const seen = !!loaded && !!visible && illuminated;
-  const elapsed = Math.max(0, dt);
-  state.seenSeconds = Math.max(0, Math.min(FURNACE_PATIENCE_SECONDS,
-    (state.seenSeconds ?? 0) + (seen ? elapsed : -elapsed)));
-  state.inGlass = seen;
-  return state;
-}
-
 export function glassWarningDue(sight, warned) {
   return !warned && sight.inGlass && sight.seenSeconds >= FURNACE_PATIENCE_SECONDS;
 }

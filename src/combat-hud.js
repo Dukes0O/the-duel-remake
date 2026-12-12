@@ -394,8 +394,9 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       <div class="combat-lamp-progress" role="status" hidden><b></b><div class="combat-armor-track"><i></i></div></div>
     </div>
     <div class="combat-foot-kit">
+      <small class="combat-foot-mouse"></small>
       <div class="combat-foot-action"></div>
-      <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small><small class="combat-foot-mouse"></small></div>
+      <div class="combat-foot-gear" aria-label="On-foot equipment and controls"><b></b><strong></strong><small class="combat-foot-restock" hidden></small></div>
     </div>
     <div class="combat-slot-bar" role="group" aria-label="Combat weapons">
       ${WEAPON_IDS.map((id,slot) => `<button type="button" data-combat-weapon="${id}" data-combat-slot="${slot}" title="${WEAPONS[id].name} · Key ${slot+1} · Gamepad D-pad ${CAR_SLOT_PAD[slot]}"><span class="combat-slot-ring" aria-hidden="true"></span><span class="combat-slot-key">${slot+1} ${CAR_SLOT_DIRECTIONS[slot]}</span><span class="combat-slot-name">${WEAPONS[id].name}</span><span class="combat-slot-state"></span></button>`).join('')}
@@ -603,7 +604,7 @@ export function createCombatHud({root, app, projectOpponents = () => [], project
       const holstered = !belt && chapter?.holstered === true;
       const handsReady = !belt || (!!heldFootItem(state) && footItemRaised(state.footWeapons, state.stageTimeSec));
       const controlHint = app.footEntryHint || app.footMouseHint;
-      footGearBox.hidden = holstered && !controlHint;
+      footGearBox.hidden = holstered;
       footGearName.hidden = holstered;
       footGearAmmo.hidden = holstered;
       footAction.hidden = holstered || state.footWeapons?.lowered === true;
