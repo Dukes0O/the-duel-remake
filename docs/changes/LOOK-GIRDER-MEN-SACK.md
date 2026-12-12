@@ -75,3 +75,14 @@ Further runs (21:56 to 22:05, same machine, headless), with extra counting added
 - Colour only. Round 6's body measured saturation 0.57, value 0.48 (ochre): the cloth's warm weave colours and warm grime added colour. Now: cloth `sackCloth` 0xbaa684 (grey-beige, lighter), the weave colours near neutral, grime that darkens without adding colour, the cuff pale and neutral; the cloth was already fully matte.
 - Measured on the 50% close-up (`round-7-close.jpg`): body mean RGB (143, 126, 109), saturation 0.24, value 0.56 (the dark underside included; the lit half is value 0.75, saturation 0.15). Looked at beside the burlap photograph (Wikimedia Commons, public domain, viewed only).
 - Shape, arc (0.25 m climb), size and trail unchanged from round 6. Sheet `round-7.jpg` (25, 50, 75%), close-up `round-7-close.jpg`. `look-girder-men` passes on it.
+
+## Argus passed round 7 (11 December): the look is done
+
+Verdict: yes, the sack reads in flight and zoomed in as a filled burlap sack; nothing held.
+
+Status: the look is finished. NOT yet ready to merge: `tools/test-day-3-looks.mjs` fails its lob test (it pins the 2 m arc), and re-pinning it waits for Kyle's word (the edit was refused by the permission classifier; a peer's say-so does not lift it).
+The three numbers to apply, measured on the final 0.25 m arc and keeping the old margins (the Director's rule 18 review): flight 1.18 s (old arc 2.00 s), top 1.81 m over the chords (old 4.56 m), 0.84 s over the truss (old 1.75 s).
+
+- flight band: `flight >= .98 && flight <= 1.48` (was 1.8 to 2.3: the same 0.2 s below and 0.3 s above the arc's time)
+- top: `top > GIRDER_MEN.chordTop + 1.25` (was + 4: the same 0.56 m below the measured top)
+- over the truss: `overTruss >= .59` (was 1.5: the same 0.25 s below the measured time)
