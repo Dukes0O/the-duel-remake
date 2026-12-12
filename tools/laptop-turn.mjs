@@ -375,17 +375,26 @@ export async function gate(who, argv, options = {}) {
   if (skip) return {args, turn: {}, who: owner, done: async () => {}, renew: async () => {}};
   if (named() && booking === null) {
     const at = (options.now ?? (() => Date.now()))(), file = options.file ?? scheduleFile();
-    const held = readState(file).turns.find(row => row.who === owner && (row.exempt || at - row.since <= (row.minutes + TURN_GRACE_MIN) * MIN));
+    const alive = options.alive ?? processAlive, shut = readState(file);
+    // The seat's turn is used only when it is still good (not past its minutes plus the grace, its process, if any, alive, outside a closed window)
+    // and has the shape this tool needs: a browser place when the tool uses a browser, the whole laptop when the tool must be alone.
+    const mine = shut.turns.find(row => row.who === owner && (row.exempt || at - row.since <= (row.minutes + TURN_GRACE_MIN) * MIN) &&
+      !(row.pid && !alive(row.pid)) && !shut.closed.some(window => window.from <= at && at < window.to));
+    const held = mine && (!options.browser || mine.browser) && (!options.alone || mine.alone) ? mine : null;
+    if (mine && !held) (options.log ?? console.error)(`laptop-turn: ${owner} holds a turn without ${options.alone && !mine.alone ? 'the whole laptop' : 'a browser place'}; this tool waits for its own`);
     if (held) {
       (options.log ?? console.error)(`laptop-turn: ${owner} already holds a turn; this tool uses it`);
       process.env.LAPTOP_TURN_HELD = String(options.pid ?? process.pid);
       return {args, turn: {inherited: true}, who: owner, done: async () => {}, renew: async () => {}};
     }
   }
-  const turn = await takeTurn(owner, {...options, booking});
+  // A turn newly taken is named for the tool (unique), unless a booking is named: then it is the booking's owner. Two tools given one seat name
+  // would otherwise share one row and the limits would undercount them.
+  const takeAs = booking !== null ? owner : who;
+  const turn = await takeTurn(takeAs, {...options, booking});
   if (turn.refused || turn.timedOut) throw Error(turn.why);
-  return {args, turn, who: owner, done: async () => { if (turn.turn) await release(owner, {file: options.file}); },
-    renew: async () => { if (turn.turn) await renew(owner, {file: options.file}); }};
+  return {args, turn, who: takeAs, done: async () => { if (turn.turn) await release(takeAs, {file: options.file}); },
+    renew: async () => { if (turn.turn) await renew(takeAs, {file: options.file}); }};
 }
 
 export async function request(who, job, stated, {alone = false, browser = false, after = null, before = null, file = scheduleFile(), now = () => Date.now()} = {}) {

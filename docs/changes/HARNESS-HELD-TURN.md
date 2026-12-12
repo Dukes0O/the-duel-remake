@@ -10,3 +10,5 @@ A tool that takes a turn (the browser harness, the suite runner, run-tests) and 
 - The mark must be a live Windows process id: a Bash `$$` is not one.
 
 Checks: `test-laptop-turn` (seat used, no second turn, nothing given back, LAPTOP_TURN_AS, a seat with no turn queues, an old turn not used, `--no-turn` leaves the mark).
+
+Review (one independent review), mended: a turn newly taken is named for the tool, never the seat, so two tools in one shell are counted as two (the seat name is used only to find a held turn, or for a booking's owner); the seat's turn is used only if it is unexpired, its process (if any) is alive, no closed window covers it, and it has the shape the tool needs (a browser place for a browser tool; a tool that must be alone is sent to a request, as before). Left as noted: the use is by name and cooperative (nothing proves the caller is the seat, as before with `--as`); the held-turn mark stays set in a tool's own process for its children, so a long-lived process that gates repeatedly should clear `LAPTOP_TURN_HELD`; a tool may run past the seat's stated minutes, and a `wait` turn with no process id is not stopped by the closed-window sweep.
