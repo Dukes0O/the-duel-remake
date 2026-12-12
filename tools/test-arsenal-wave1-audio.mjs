@@ -209,7 +209,10 @@ check('released sound-bank entries and other exports stay exact', () => {
     // Workshop voices are new too; test-audio exercises their actual sample mixes.
     // New Kogane, Eifel and Scablands beds are outside this historical projection; every earlier bed stays pinned.
     [key, key === 'CAR_VOICES' ? Object.fromEntries(Object.entries(value).filter(([id]) => !['ferrari_enzo', 'mclaren_f1', 'bugatti_bolide', 'falcone_sirena', 'nissan_skyline_gtr_r34', 'falcone_vasca', 'rattler', 'longhaul', 'scarab', 'bully'].includes(id))) :
-      key === 'AMBIENCE' ? Object.fromEntries(Object.entries(value).filter(([id]) => !['kogane', 'kogane-night', 'eifel', 'scablands'].includes(id))) : value]))),
+      key === 'AMBIENCE' ? Object.fromEntries(Object.entries(value).filter(([id]) => !['kogane', 'kogane-night', 'eifel', 'scablands'].includes(id))) :
+      // SOUND-CUE-SHEET part 4 adds two kinds of giving way for the story (alarm, turn); test-story-sound holds their
+      // exact values. The two earlier kinds stay pinned here.
+      key === 'DUCKING' ? Object.fromEntries(Object.entries(value).filter(([id]) => !['alarm', 'turn'].includes(id))) : value]))),
     '4f41cdd93762f37b875ab7d52675a32c67cfd2335775b697503a934f48010a6b',
     'existing sound-bank exports remain exact');
 });

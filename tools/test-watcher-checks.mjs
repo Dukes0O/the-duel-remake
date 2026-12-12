@@ -56,7 +56,7 @@ check(lapsed.length === 1 && lapsed[0].to === 'local_dir' && /booking 22 \(claud
 const tip = hours => ({branch: 'codex/X', card: 'X', sha: 'a'.repeat(40), status: 'ready to merge', tipAt: now - hours * 3600000, merged: false});
 const found = hours => readyNotMerged([tip(hours)], state(), {now, director: 'local_dir'});
 check(found(2.9).length === 0, 'a ready branch under 3 hours is not reported');
-check(found(3.1).length === 1 && /X on codex\/X/.test(found(3.1)[0].text) && /Nobody has booked it/.test(found(3.1)[0].text), 'past 3 hours it is reported, naming the card, branch and wait');
+check(found(3.1).length === 1 && /X on codex\/X/.test(found(3.1)[0].text) && /not yet merged/.test(found(3.1)[0].text), 'past 3 hours it is reported, naming the card, branch and wait');
 check(found(5)[0].key === `ready-unmerged:codex/X:${'a'.repeat(40)}`, 'the key is the branch and the tip, so it goes once per tip');
 check(readyNotMerged([{...tip(5), merged: true}], state(), {now, director: 'd'}).length === 0, 'a merged branch is not reported');
 check(readyNotMerged([{...tip(5), status: 'building'}], state(), {now, director: 'd'}).length === 0, 'a branch not marked ready is not reported');

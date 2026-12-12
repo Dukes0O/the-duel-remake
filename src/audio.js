@@ -19,6 +19,7 @@ import {point, velocity} from './combat-weapons.js';
 import {actorForTarget} from './arsenal/targeting.js';
 import {bowlCrushCues} from './bowl/bowl-lines.js';
 import {createBorerSounds} from './machines/borer-sounds.js';
+import {createStorySound} from './story-sound.js';
 const bank = (id) => SOUND_BANK[id];
 const ARSENAL_EVENT_CUES = new Set([
   'weapon.oil.deploy', 'weapon.oil.slip', 'weapon.smoke.deploy',
@@ -165,6 +166,11 @@ export class EngineAudio {
       play: id => this.cueBuffers[id] ? this._playCue(id) : null,
       duration: id => this.cueBuffers[id]?.duration,
     });
+  }
+
+  // The story's own sounds (src/story-sound.js): nothing plays from it unless the story's switch is on.
+  get storySound() {
+    return this._storySound ??= createStorySound(this);
   }
 
   unlock() {
@@ -1135,6 +1141,10 @@ export class EngineAudio {
     if (def.flag && !admittedChapterGas && !this.flags.enabled(def.flag) && !admittedFlamer && !admittedShock &&
         !admittedSnowman && !admittedAvalanche && !admittedAttack && !(id === 'yeti.roar' && this.flags.enabled('yeti'))) return null;
     if (def.flag === 'arsenal-wave3' && !this.flags.enabled('arsenal')) return null;
+    if (def.gap && this.mixer && !this.mixer.admit(id)) {
+      onEnd?.();
+      return null;
+    }
     return this._runCue(
       id,
       () => {
@@ -1809,7 +1819,8 @@ export class EngineAudio {
       this.nextRadar = t + 1.2 - st.police.beep * 1.05;
     }
     this._updateVehicleVoices(st, environment);
-    if (st.paused || this.muted || st.hiddenRoadJourney?.controlsLocked) {
+    this.storySound.update(st, environment);
+    if (st.paused || this.muted || st.hiddenRoadJourney?.controlsLocked || this.storySound.holdsMusic(st)) {
       this.nextBeat = t + 0.15;
       return;
     }
@@ -1894,6 +1905,7 @@ export class EngineAudio {
     )
       return;
     this._syncMixer(state);
+    this.storySound.event(ev, state);
     if(ev.snowmanHit && state?.snowmenEnabled===true && this.flags.enabled('snowmen')){
       const hit=ev.snowmanHit, seen=this._snowmanAudioHits ??= new Set();
       if(typeof hit.id==='string' && !seen.has(hit.id) &&
@@ -2123,7 +2135,7 @@ export class EngineAudio {
         output.disconnect();
       } : output.disconnect;
       const chapter = state?.arena?.mode === 'world-job' ? state.arena.worldJob?.definition?.id : null;
-      const voice = this._playCue(ev.arenaTell.cue || 'arena.tell', {
+      const voice = this._playCue(this.storySound.cueFor(ev.arenaTell) || ev.arenaTell.cue || 'arena.tell', {
         destination: output.level, onEnd, ...(chapter === 'story-day-3' && {day3GasRun: true}),
         ...(chapter === 'story-day-4' && {day4GasRun: true}),
       });

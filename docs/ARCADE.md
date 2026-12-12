@@ -123,6 +123,12 @@ the assets change: the name, the characters, the pictures, the sounds, the music
 Duel and the Scablands. Kyle never asked a game to differ from the game it follows, and a builder never changes a
 central mechanic to make one differ.
 
+**Close to the action (Kyle, 11 December 2026).** "Sometimes the excitement comes from being close to the action. The
+farther away you are, the less it feels like you're actually in the action." A game's camera puts the player close
+enough to feel in the play: speed, hits and near misses fill the screen, not a far view of the whole field. Junk Karts
+races from low and close behind the kart. The three games already in the arcade are judged by this in play, and a
+camera that is too far gets a card with a before-and-after picture from the player's window.
+
 **When the outing ends first.** A go has started once its game has sent `ready` and the player has seen it playing;
 the cabinet tells the outing so. A go that never started gives its scrap back on every way out: the pause menu's "Home
 to the yard" saves the outing with that go's price given back, a save point never keeps it spent, and "Restart from
@@ -199,6 +205,9 @@ player back in the shed.
 Kyle's ideas of 8 and 9 December 2026. Each one plays as the old game it follows, with its mechanics kept; the
 name, characters, pictures, sounds, music and levels are our own. The titles are working titles. Each becomes a card
 when Kyle chooses it.
+
+**Kyle, 11 December 2026: no new games beyond The Derrick and Junk Karts for now.** The arcade lead improves the
+existing games instead: their feel, mechanics and graphics where they need it. The rest of this list waits.
 
 - **A shooter in the style of the 1978 invaders machines.** Kyle asked for it by kind on 9 December. Hold the Wall plays
   those mechanics (design: [arcade-hold-the-wall.md](arcade-hold-the-wall.md)).
